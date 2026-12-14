@@ -29,11 +29,18 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+
+private const val EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 
 class OpenReelLinksHookTest {
     /** The hook: read the source, ask with it, take the answer, OR it into the config's flag. */
@@ -239,8 +246,15 @@ class OpenReelLinksHookTest {
                     code.subList(at - 1, at + 1).map { it.opcode })
                 val tell = code[at] as RegisterRangeInstruction
                 assertEquals("$what: told with what the comment was on", listOf(site.type, 1), listOf(tell.startRegister, tell.registerCount))
-                assertTrue("$what: compared with a reel's type next",
-                    code[at + 1].opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) && code[at + 1].referenceText() == COMMENT_ON_REEL)
+                // 459 compares it with "glimmer" first, keeping the answer in another register.
+                val reel = (at + 1 until code.size).first {
+                    code[it].opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) && code[it].referenceText() == COMMENT_ON_REEL
+                }
+                assertTrue("$what: compared with a reel's type within two other comparisons", reel - (at + 1) in setOf(0, 3, 6))
+                val compare = code[reel + 1] as FiveRegisterInstruction
+                assertEquals("$what: the comparison", "Ljava/lang/String;->equals(Ljava/lang/Object;)Z", code[reel + 1].referenceText())
+                assertEquals("$what: of what the comment was on", site.type, compare.registerD)
+                assertTrue("$what: nothing writes it before", code.subList(at + 1, reel).none { (it as? OneRegisterInstruction)?.registerA == site.type })
                 assertTrue("$what: a jump lands on the hook", at !in method.jumpTargets())
                 stock.assertPreserved(what, method, setOf(at))
             }
@@ -307,6 +321,61 @@ class OpenReelLinksHookTest {
         val classes = FixtureDex.classes(apk, FixtureDex.classesLoading(apk, COMMENT_ID).map { it.type }.toSet()).values
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSharerLookupSite() }
         assertTrue(failure.message, failure.message!!.contains("\"$SHARER_LOOKUP\"") && failure.message!!.contains("found 0"))
+    }
+
+    /**
+     * The shared comment's tap on a fixture: 458 compared what the comment was on with "clips" right
+     * after reading it, 459 with "glimmer" first, keeping that answer in another register. Both are
+     * found right after the read. A tap writing over the type, or calling anything else, before its
+     * comparison with "clips" isn't, and the patch fails naming what it looked for.
+     */
+    @Test
+    fun theSharedCommentTapIsFoundWithOrWithoutAnotherComparisonFirst() {
+        val glimmerFirst = listOf("const-string v0, \"glimmer\"", "invoke-virtual {v0, v2}, $EQUALS", "move-result v3")
+        for ((what, before) in listOf("458" to emptyList(), "459" to glimmerFirst)) {
+            val site = PatchContexts.of(listOf(commentTap(before))).findSharedCommentSite()
+            assertEquals("$what: the tap", "onTap", site.method.name)
+            assertEquals("$what: right after the read", 6, site.index)
+            assertEquals("$what: the type's register", 2, site.type)
+        }
+        for ((what, before) in listOf(
+            "the type written over" to listOf("const-string v2, \"other\""),
+            "an answer in the type's register" to listOf("const-string v0, \"glimmer\"", "invoke-virtual {v0, v2}, $EQUALS", "move-result v2"),
+            "a call in between" to listOf("invoke-static {}, Lfixture/Other;->call()V"),
+        )) {
+            val failure = assertThrows(what, PatchException::class.java) {
+                PatchContexts.of(listOf(commentTap(before))).findSharedCommentSite()
+            }
+            assertTrue("$what: ${failure.message}", failure.message!!.contains("\"$COMMENT_ON_REEL\"") && failure.message!!.contains("found 0"))
+        }
+    }
+
+    /** A tap reading the comment's id and type from its link, then [before], then comparing the type with "clips". */
+    private fun commentTap(before: List<String>): ClassDef {
+        val type = "Lfixture/CommentTap;"
+        val query = "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;"
+        val lines = listOf(
+            "const-string v0, \"$COMMENT_ID\"",
+            "invoke-virtual {p1, v0}, $query",
+            "move-result-object v1",
+            "const-string v0, \"$COMMENT_MEDIA_TYPE\"",
+            "invoke-virtual {p1, v0}, $query",
+            "move-result-object v2",
+        ) + before + listOf(
+            "const-string v0, \"$COMMENT_ON_REEL\"",
+            "invoke-virtual {v0, v2}, $EQUALS",
+            "move-result v3",
+            "return-void",
+        )
+        val method = MutableMethod(
+            ImmutableMethod(
+                type, "onTap", listOf(ImmutableMethodParameter("Landroid/net/Uri;", null, null)), "V",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+                ImmutableMethodImplementation(6, emptyList(), null, null),
+            ),
+        )
+        method.addInstructionsWithLabels(0, lines.joinToString("\n"))
+        return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(ImmutableMethod.of(method)))
     }
 
     private fun BytecodePatchContext.mutableOf(method: Method): MutableMethod =

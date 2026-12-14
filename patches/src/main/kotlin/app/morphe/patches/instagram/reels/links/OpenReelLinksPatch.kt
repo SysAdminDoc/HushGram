@@ -41,6 +41,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 
 private const val PATCH = "Open reel links on that reel"
@@ -304,21 +305,30 @@ internal fun BytecodePatchContext.applyLinkInsert(method: Method) {
 
 /**
  * The method handling a tap on a comment shared in a chat, the index right after it reads what the
- * comment was on (where it next loads [COMMENT_ON_REEL] to compare), and the register holding it.
+ * comment was on (where it next compares that with [COMMENT_ON_REEL], or first with another type),
+ * and the register holding it.
  */
 internal class SharedCommentSite(val method: Method, val index: Int, val type: Int)
+
+/**
+ * How many other types the tap may compare what the comment was on with before [COMMENT_ON_REEL]:
+ * 459 compares it with "glimmer" first, keeping the answer for later, where 458 went straight to it.
+ */
+private const val OTHER_COMMENT_TYPES = 2
+
+private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 
 internal fun BytecodePatchContext.findSharedCommentSite(): SharedCommentSite {
     val methods = classesLoadingString(COMMENT_ID).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_ID) && loadsString(it, COMMENT_MEDIA_TYPE) }
-    // const-string "media_type", getQueryParameter, move-result-object, then const-string "clips".
+    // const-string "media_type", getQueryParameter, move-result-object, then the comparisons with "clips".
     val sites = methods.flatMap { method ->
         val code = method.code()
         code.indices.filter { at ->
             stringLoadedAt(code, at) == COMMENT_MEDIA_TYPE &&
                 (code.getOrNull(at + 1) as? ReferenceInstruction)?.reference?.toString() == QUERY_PARAMETER &&
                 code.getOrNull(at + 2)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
-                stringLoadedAt(code, at + 3) == COMMENT_ON_REEL
+                comparesWithReel(code, at + 3, (code[at + 2] as OneRegisterInstruction).registerA)
         }.map { method to it + 3 }
     }
     val (method, index) = sites.singleOrNull()
@@ -326,6 +336,32 @@ internal fun BytecodePatchContext.findSharedCommentSite(): SharedCommentSite {
     if (index in method.jumpTargets()) refuse("something in ${method.definingClass}->${method.name} jumps to the comparison with \"$COMMENT_ON_REEL\"")
     val type = (method.code()[index - 1] as OneRegisterInstruction).registerA
     return SharedCommentSite(method, index, type)
+}
+
+/**
+ * Whether [code] from [from] on compares [type] with [COMMENT_ON_REEL] through String.equals, after at
+ * most [OTHER_COMMENT_TYPES] comparisons with other types whose answers go to other registers, so
+ * nothing in between writes [type], branches or calls anything else.
+ */
+private fun comparesWithReel(code: List<Instruction>, from: Int, type: Int): Boolean {
+    var at = from
+    repeat(OTHER_COMMENT_TYPES + 1) {
+        val load = code.getOrNull(at) ?: return false
+        if (load.opcode != Opcode.CONST_STRING && load.opcode != Opcode.CONST_STRING_JUMBO) return false
+        val text = ((load as ReferenceInstruction).reference as StringReference).string
+        val loaded = (load as OneRegisterInstruction).registerA
+        val compare = code.getOrNull(at + 1) as? FiveRegisterInstruction ?: return false
+        if (loaded == type || (compare as ReferenceInstruction).reference.toString() != STRING_EQUALS ||
+            compare.registerCount != 2 || compare.registerC != loaded || compare.registerD != type
+        ) {
+            return false
+        }
+        if (text == COMMENT_ON_REEL) return true
+        val answer = code.getOrNull(at + 2) ?: return false
+        if (answer.opcode != Opcode.MOVE_RESULT || (answer as OneRegisterInstruction).registerA == type) return false
+        at += 3
+    }
+    return false
 }
 
 /** Right after the tap reads what the shared comment was on: tell [REEL_LINKS_COMMENT] with it. */
