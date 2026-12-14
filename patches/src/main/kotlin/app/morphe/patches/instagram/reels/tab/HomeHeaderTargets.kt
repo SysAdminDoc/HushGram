@@ -99,17 +99,20 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *    heart, which extends the same class as the image button and is the only other type it asks about
  *    that does;
  *  - the drawing method adds the heart's view, cast to [TOASTING_BADGE], to one of the header's
- *    LinearLayout fields through a static (ViewGroup, View) helper, and that field is the end row;
+ *    LinearLayout fields (through a static (ViewGroup, View) helper up to 458, ViewGroup.addView in
+ *    459), and that field is the end row;
  *  - where Instagram's newer header centers its logo, the drawing method gives two of the header's
  *    LinearLayout fields the same minimum width: the end row and the start row;
  *  - the header has one field of [TITLE_VIEW], the view between the two rows.
  */
 internal fun BytecodePatchContext.findHomeHeader(): HomeHeaderHook {
     val bar = classDefByOrNull(MAIN_FEED_ACTION_BAR) ?: refuse("this Instagram build has no $MAIN_FEED_ACTION_BAR")
+    // 459 added a trailing boolean (whether the floating header may take over), so flags may follow the state.
     val draws = bar.methods.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 3 &&
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size >= 3 &&
             method.parameterTypes[1].toString() == SESSION && method.parameterTypes[2].toString().startsWith("L") &&
-            !method.parameterTypes[2].toString().startsWith("Landroid/")
+            !method.parameterTypes[2].toString().startsWith("Landroid/") &&
+            method.parameterTypes.drop(3).all { it.toString().length == 1 }
     }
     val draw = draws.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found ${draws.size}")
     val stateType = draw.parameterTypes[2].toString()
@@ -240,24 +243,31 @@ internal fun widenedRows(code: List<Instruction>): List<FieldReference> = code.i
 }.distinctBy { it.name }
 
 /**
- * The header's LinearLayout fields the draw method adds the heart's view to: a read of the field
- * straight before a static (ViewGroup, View)V call handed it with a view the last write to was a cast
- * to [TOASTING_BADGE]. Image buttons go to the start or the end row by a server flag; the heart
- * always goes to the end row.
+ * The header's LinearLayout fields the draw method adds the heart's view to: an add of a view the last
+ * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field.
+ * Up to 458 the add is a static (ViewGroup, View)V helper straight after the read; 459 calls
+ * ViewGroup.addView(View) on a row it read at the top of the method. Image buttons go to the start or
+ * the end row by a server flag; the heart always goes to the end row.
  */
-private fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
-    val read = code[index]
-    val add = code.getOrNull(index + 1) ?: return@mapNotNull null
+internal fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
+    val add = code[index]
+    val method = (add as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    val adds = when (add.opcode) {
+        Opcode.INVOKE_STATIC -> method.returnType == "V" && parameters == listOf(VIEW_GROUP, VIEW)
+        Opcode.INVOKE_VIRTUAL -> method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) && method.name == "addView" &&
+            method.returnType == "V" && parameters == listOf(VIEW)
+        else -> false
+    }
+    if (!adds) return@mapNotNull null
+    val registers = add as FiveRegisterInstruction
+    fun lastWrite(register: Int) =
+        code.subList(0, index).lastOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+    val read = lastWrite(registers.registerC) ?: return@mapNotNull null
     val field = read.fieldReference()?.takeIf {
         read.opcode == Opcode.IGET_OBJECT && it.definingClass == MAIN_FEED_ACTION_BAR && it.type == LINEAR_LAYOUT
     } ?: return@mapNotNull null
-    ((add as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
-        add.opcode == Opcode.INVOKE_STATIC && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(VIEW_GROUP, VIEW)
-    } ?: return@mapNotNull null
-    val registers = add as FiveRegisterInstruction
-    if (registers.registerC != (read as OneRegisterInstruction).registerA) return@mapNotNull null
-    val view = registers.registerD
-    val written = code.subList(0, index).lastOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == view }
+    val written = lastWrite(registers.registerD)
     field.takeIf { written?.opcode == Opcode.CHECK_CAST && ((written as ReferenceInstruction).reference as? TypeReference)?.type == TOASTING_BADGE }
 }.distinctBy { it.name }
 
