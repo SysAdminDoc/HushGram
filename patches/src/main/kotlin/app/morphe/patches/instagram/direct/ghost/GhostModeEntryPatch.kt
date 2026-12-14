@@ -446,8 +446,9 @@ private fun zeroTestReaching(invoke: Method, call: Int): ((Int) -> Boolean)? {
 /**
  * Which numbers start a new message in [lambda] when its invoke doesn't call [start] itself but
  * hands its number to the one static method of its class taking the lambda and a number that does:
- * the numbers that method's switch takes to the call, among those the invoke hands it. Null when the
- * class has no such method, or its invoke doesn't hand that method the number it switches on.
+ * the numbers that method's switch (or its chain of tests, see [chainReaching]) takes to the call,
+ * among those the invoke hands it. Null when the class has no such method, or its invoke doesn't
+ * hand that method the number it switches on.
  */
 private fun outlinedStart(lambda: ClassDef, start: Method): ((Int) -> Boolean)? {
     val invoke = lambda.methods.singleOrNull { it.name == "invoke" && it.parameterTypes.isEmpty() } ?: return null
@@ -458,14 +459,104 @@ private fun outlinedStart(lambda: ClassDef, start: Method): ((Int) -> Boolean)? 
     }
     val helper = helpers.singleOrNull() ?: return null
     val handed = handedNumbers(invoke, helper) ?: return null
-    // The helper switches on its number as it came in.
+    // The helper switches on its number as it came in, or on 459's v7a and x86 builds tells its few
+    // numbers apart with a chain of tests against constants (LX/0JiA;->A00 on 386513438).
     val code = helper.code()
     val switchAt = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
     val number = helper.implementation!!.registerCount - 1
-    if (switchAt < 0 || (code[switchAt] as OneRegisterInstruction).registerA != number) return null
+    if (switchAt < 0) {
+        val chained = helper.callsOf(start.definingClass, start.name).map { chainReaching(helper, number, it) ?: return null }
+        if (chained.isEmpty()) return null
+        return { made: Int -> chained.any { it(made) } && handed(made) }
+    }
+    if ((code[switchAt] as OneRegisterInstruction).registerA != number) return null
     if ((0 until switchAt).any { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == number }) return null
     val keys = helper.callsOf(start.definingClass, start.name).flatMap { caseReaching(helper, it) }.toSet()
     return { made: Int -> made in keys && handed(made) }
+}
+
+/**
+ * Which numbers reach the instruction at [call] in [helper], which tells the number in register
+ * [number] apart with a chain of if-eq and if-ne tests against constants from its first instruction on,
+ * the way a small switch comes out of Redex. Walks the chain once for each number it tests and once
+ * for a number it doesn't, and the first instruction off the chain starts that number's case, so a
+ * case reaches the call when its code does. Null when the chain writes [number], tests it any other
+ * way, or compares it with a register holding no constant.
+ */
+private fun chainReaching(helper: Method, number: Int, call: Int): ((Int) -> Boolean)? {
+    val code = helper.code()
+    val address = IntArray(code.size + 1)
+    code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+    fun target(at: Int): Int? = address.indexOf(address[at] + (code[at] as OffsetInstruction).codeOffset).takeIf { it in code.indices }
+    val constants = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+    val tests = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_EQZ, Opcode.IF_NEZ)
+    val otherTests = setOf(
+        Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+        Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH,
+    )
+    val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+    val compared = HashSet<Int>()
+    // The first instruction off the chain for [value], or null when the chain can't be read.
+    fun landing(value: Int): Int? {
+        val known = HashMap<Int, Int>()
+        val seen = HashSet<Int>()
+        var at = 0
+        while (true) {
+            if (at !in code.indices || !seen.add(at)) return null
+            val instruction = code[at]
+            when (instruction.opcode) {
+                in constants -> {
+                    val register = (instruction as OneRegisterInstruction).registerA
+                    if (register == number) return null
+                    known[register] = (instruction as NarrowLiteralInstruction).narrowLiteral
+                    at++
+                }
+                in gotos -> at = target(at) ?: return null
+                in tests -> {
+                    val first = (instruction as OneRegisterInstruction).registerA
+                    val second = (instruction as? TwoRegisterInstruction)?.registerB
+                    val other = when {
+                        second == null -> if (first == number) 0 else null
+                        first == number -> known[second] ?: return null
+                        second == number -> known[first] ?: return null
+                        else -> null
+                    } ?: return at
+                    compared += other
+                    val equal = value == other
+                    val jumps = if (instruction.opcode == Opcode.IF_EQ || instruction.opcode == Opcode.IF_EQZ) equal else !equal
+                    at = if (jumps) target(at) ?: return null else at + 1
+                }
+                in otherTests -> {
+                    val first = (instruction as OneRegisterInstruction).registerA
+                    if (first == number || (instruction as? TwoRegisterInstruction)?.registerB == number) return null
+                    return at
+                }
+                else -> return at
+            }
+        }
+    }
+    val unseen = Int.MIN_VALUE
+    val landings = HashMap<Int, Int>()
+    landings[unseen] = landing(unseen) ?: return null
+    while (true) {
+        val next = compared.firstOrNull { it !in landings } ?: break
+        landings[next] = landing(next) ?: return null
+    }
+    if (unseen in compared || compared.isEmpty()) return null
+    val flow = try { ControlFlow.of(helper) } catch (failure: IllegalArgumentException) { return null }
+    fun reaches(from: Int): Boolean {
+        val seen = HashSet<Int>()
+        val pending = ArrayDeque<Int>().apply { add(from) }
+        while (pending.isNotEmpty()) {
+            val index = pending.removeFirst()
+            if (!seen.add(index)) continue
+            pending.addAll(flow.normal[index])
+        }
+        return call in seen
+    }
+    val keys = compared.filter { reaches(landings.getValue(it)) }.toSet()
+    val others = reaches(landings.getValue(unseen))
+    return { made: Int -> if (made in compared) made in keys else others }
 }
 
 /**
