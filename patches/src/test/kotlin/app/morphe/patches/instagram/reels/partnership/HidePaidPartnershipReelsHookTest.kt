@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.ailabel.AI_PAGE_FILTER
 import app.morphe.patches.instagram.reels.captionwords.CAPTION_PAGE_FILTER
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
+import app.morphe.patches.instagram.reels.suggested.fixtureReelsConverter
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -281,8 +282,9 @@ class HidePaidPartnershipReelsHookTest {
         var checked = 0
         for (bundle in bundles) {
             val MEDIA = FixtureDex.models(bundle).media
-            val converterClasses = FixtureDex.classesHolding(bundle, TO_CLIPS_ITEM)
-            val converterMethod = converterClasses.flatMap { it.methods }.single { method -> method.code().any { it.string() == TO_CLIPS_ITEM } }
+            val found = fixtureReelsConverter(bundle)
+            val converterClasses = found.classes
+            val converterMethod = found.method
             val itemType = converterMethod.returnType
 
             val parents = mutableMapOf<String, List<String>>()

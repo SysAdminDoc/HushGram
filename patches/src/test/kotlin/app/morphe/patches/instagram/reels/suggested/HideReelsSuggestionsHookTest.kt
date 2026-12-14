@@ -26,7 +26,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -143,6 +142,59 @@ class HideReelsSuggestionsHookTest {
         }
     }
 
+    /**
+     * From 459 Redex makes the converter's live branch a static helper taking the live's broadcast,
+     * and that helper is what loads the live preview's name. The converter is then the one static
+     * method calling it that answers the same item and takes no broadcast; none, two, or a helper
+     * that isn't static stops the patch.
+     */
+    @Test
+    fun aConverterWithItsLiveBranchOutlinedIsFoundThroughTheHelper() {
+        val live = "Lfixture/LiveItems;"
+        val liveTakes = listOf(LIVE_BROADCAST, session, "Ljava/lang/String;")
+        val liveCall = "$live->live(${liveTakes.joinToString("")})$item"
+        fun liveClasses(callers: Int, static: Boolean = true, callerTakesBroadcast: Boolean = false): List<ClassDef> {
+            val helper = method(live, "live", liveTakes, item, 2, static = static, body = """
+                const-string v0, "$TO_CLIPS_ITEM"
+                new-instance v1, $item
+                invoke-direct { v1 }, $item-><init>()V
+                return-object v1
+            """)
+            val converters = (0 until callers).map { copy ->
+                val takes = if (callerTakesBroadcast) listOf(LIVE_BROADCAST, session) else listOf("Lfixture/ServerItem;", session)
+                method(converter, if (copy == 0) "convert" else "convert${copy + 1}", takes, item, 2, static = true, body = """
+                    const/4 v0, 0x0
+                    invoke-static { v0, p1, v0 }, $liveCall
+                    move-result-object v1
+                    return-object v1
+                """)
+            }
+            // An instance caller answering the item isn't the converter, and isn't counted.
+            val other = method("Lfixture/Viewer;", "show", listOf(session), item, 2, body = """
+                const/4 v0, 0x0
+                invoke-static { v0, p1, v0 }, $liveCall
+                move-result-object v1
+                return-object v1
+            """)
+            return listOf(classDef(live, listOf(helper)), classDef(converter, converters), classDef("Lfixture/Viewer;", listOf(other)), classDef(item, emptyList()))
+        }
+
+        val found = PatchContexts.of(liveClasses(1)).reelsItemConverter("Patch")
+        assertEquals("the converter", converter to "convert", found.definingClass to found.name)
+
+        val maker = "Patch: expected one Reels item converter calling the live item maker $live->live, found"
+        val cases = listOf(
+            liveClasses(0) to "$maker []",
+            liveClasses(2) to "$maker [$converter->convert, $converter->convert2]",
+            liveClasses(1, callerTakesBroadcast = true) to "$maker []",
+            liveClasses(1, static = false) to "Patch: the Reels live item maker $live->live, holding \"$TO_CLIPS_ITEM\", isn't static",
+        )
+        for ((classes, expected) in cases) {
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).reelsItemConverter("Patch") }
+            assertEquals(expected, failure.message)
+        }
+    }
+
     /** In each declared build every return of the converter is filtered, and its netego return asks first. */
     @Test
     fun eachDeclaredBuildFiltersEveryReturn() {
@@ -163,9 +215,10 @@ class HideReelsSuggestionsHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
-        val converters = FixtureDex.classesLoading(bundle, TO_CLIPS_ITEM)
+        val found = fixtureReelsConverter(bundle)
+        val converters = found.classes
         val dispatches = FixtureDex.classesHolding(bundle, CREATORS_TO_FOLLOW)
-        val converter = converters.flatMap { it.methods }.single { method -> method.code().any { it.string() == TO_CLIPS_ITEM } }
+        val converter = found.method
         val itemType = converter.returnType
         val itemClass = FixtureDex.classes(bundle, setOf(itemType)).values
         val fieldTypes = itemClass.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()
@@ -189,7 +242,11 @@ class HideReelsSuggestionsHookTest {
         assertEquals("${label}: methods hooked", 1, written.size)
         val method = written.single()
         assertTrue("${label}: the converter has no friends tab filter", method.code().none { it.referenceText() == FRIENDS_TAB_FILTER })
-        assertTrue("${label}: the converter", method.code().any { it.string() == TO_CLIPS_ITEM })
+        assertEquals(
+            "${label}: the converter",
+            Triple(converter.definingClass, converter.name, converter.parameterTypes.map(Any::toString)),
+            Triple(method.definingClass, method.name, method.parameterTypes.map(Any::toString)),
+        )
         assertEveryReturnFiltered(label, method, itemType)
         val code = method.code()
         val asked = code.indexOfFirst { it.referenceText() == NETEGO_FILTER }
@@ -439,8 +496,6 @@ class HideReelsSuggestionsHookTest {
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
     private fun Instruction.referenceText(): String? = reference()?.toString()
-
-    private fun Instruction.string(): String? = (reference() as? StringReference)?.string
 
     private fun Instruction.twoRegisters(): List<Int> = (this as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }
 

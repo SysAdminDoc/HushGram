@@ -9,7 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
-import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
+import app.morphe.patches.instagram.reels.suggested.fixtureReelsConverter
 import app.morphe.patches.instagram.reels.time.ShowReelTimeHookTest.Companion.assertNothingElseChanged
 import app.morphe.patches.instagram.reels.time.ShowReelTimeHookTest.Companion.assertPickHook
 import app.morphe.patches.instagram.reels.time.ShowReelTimeHookTest.Companion.assertRenderHook
@@ -191,12 +191,9 @@ class NativeShowReelTimeTest {
             val pick = pickOf(subtitleClass, stateOf(maker))
             val made = FixtureDex.classes(bundle, madeBy(pick))
             val iconText = iconTextOf(pick, made)
-            val converting = FixtureDex.classesLoading(bundle, TO_CLIPS_ITEM)
-            val convertingByType = converting.associateBy { it.type }
-            val converter = converting.flatMap { it.methods }.single { method ->
-                !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
-                    FixtureDex.loads(method, TO_CLIPS_ITEM, convertingByType)
-            }
+            val found = fixtureReelsConverter(bundle)
+            val converting = found.classes
+            val converter = found.method
             val through = maker.code().filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.reference() as? FieldReference }
                 .single { it.definingClass != title }
             val chain = mutableSetOf<String>()

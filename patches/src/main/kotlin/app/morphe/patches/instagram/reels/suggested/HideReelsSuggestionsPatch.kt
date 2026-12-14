@@ -13,6 +13,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.feed.back.enumConstantName
 import app.morphe.patches.instagram.feed.requireOneKindField
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -108,10 +109,16 @@ val hideReelsSuggestionsPatch = bytecodePatch(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
+/** The live broadcast a server's Reels item can carry, which the converter makes a live preview item from. */
+internal const val LIVE_BROADCAST = "Lcom/instagram/api/schemas/BroadcastIntf;"
+
 /**
  * The converter that makes a clips item from the server's Reels item: the one method loading
- * [TO_CLIPS_ITEM], however Redex pooled it. None or more than one stops [patch] before anything
- * changes.
+ * [TO_CLIPS_ITEM], however Redex pooled it. From 459 Redex moves the converter's live branch out
+ * into a static helper of its own, taking the live's [LIVE_BROADCAST] first and answering the same
+ * item (`LX/05MX;->A02` on 386513489), so when the method loading the name is that helper, the
+ * converter is the one static method calling it that answers the same item and takes no broadcast
+ * itself. None or more than one of either stops [patch] before anything changes.
  */
 internal fun BytecodePatchContext.reelsItemConverter(patch: String): MutableMethod {
     // A pool's own getter holds every string it pools, so it's left out.
@@ -119,14 +126,41 @@ internal fun BytecodePatchContext.reelsItemConverter(patch: String): MutableMeth
         !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
             loadsString(method, TO_CLIPS_ITEM)
     }
-    val converter = found.singleOrNull() ?: throw PatchException(
+    val loader = found.singleOrNull() ?: throw PatchException(
         "$patch: expected exactly one Reels item converter holding \"$TO_CLIPS_ITEM\" in this Instagram build, found " +
             if (found.isEmpty()) "none" else found.joinToString { "${it.definingClass}->${it.name}" },
     )
+    val converter = if (loader.parameterTypes.firstOrNull()?.toString() == LIVE_BROADCAST) liveItemConverter(patch, loader) else loader
     return mutableClassDefBy(converter.definingClass).methods.single { method ->
         method.name == converter.name && method.returnType == converter.returnType &&
             method.parameterTypes.map(Any::toString) == converter.parameterTypes.map(Any::toString)
     }
+}
+
+/**
+ * The converter calling [live], the static helper 459 makes of its live branch: the one static
+ * method of the app calling it that answers the same item and takes no [LIVE_BROADCAST].
+ */
+private fun BytecodePatchContext.liveItemConverter(patch: String, live: Method): Method {
+    val parameters = live.parameterTypes.map(Any::toString)
+    val where = "${live.definingClass}->${live.name}"
+    if (!AccessFlags.STATIC.isSet(live.accessFlags)) {
+        throw PatchException("$patch: the Reels live item maker $where, holding \"$TO_CLIPS_ITEM\", isn't static")
+    }
+    val callers = classesCalling(live.definingClass, live.name, parameters, live.returnType).sortedBy { it.type }
+        .flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == live.returnType &&
+                method.parameterTypes.none { it.toString() == LIVE_BROADCAST } &&
+                method.implementation?.instructions?.any { instruction ->
+                    val called = instruction.methodReference()
+                    called != null && called.definingClass == live.definingClass && called.name == live.name &&
+                        called.parameterTypes.map(Any::toString) == parameters && called.returnType == live.returnType
+                } == true
+        }
+    return callers.singleOrNull() ?: throw PatchException(
+        "$patch: expected one Reels item converter calling the live item maker $where, found " +
+            callers.map { "${it.definingClass}->${it.name}" },
+    )
 }
 
 /**
