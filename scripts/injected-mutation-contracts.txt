@@ -4000,7 +4000,12 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileHighlights;->keepTray
 # picks the setting for your own profile or everyone else's from the two IDs (#296). Left out, every
 # tab stays; twice or elsewhere, it isn't the hook the patch wrote. HideProfileTabsHookTest checks on
 # every 452 fixture that it lands right before the one return, naming the builder, the user and the list.
+# From 459 the builder takes a profile model made from the user (0MIu.A00 on 386513489, the one
+# static method loading the user's graph data by the type hash 0x91be3333), so that maker hands the
+# user and the model to ProfileTabs.made right before it returns them, and the hook reads the user
+# back by the model. Left out, every profile counts as someone else's.
 once-call Lapp/hushgram/extension/instagram/profile/ProfileTabs;->tabs(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (L*;)Ljava/util/List; pooled holding profile_media_grid profile_clips profile_reposts profile_tagged_media_photos_of_you
+once-call Lapp/hushgram/extension/instagram/profile/ProfileTabs;->made(Ljava/lang/Object;Ljava/lang/Object;)V in static (L*;)L*; sites returns holding ig4a-instagram-schema const:0x91be3333
 # Hide the Threads button hands the list a profile's top bar builds its buttons from to
 # ThreadsButton.buttons right after the bar's binder reads it (ProfileActionBar.A00 on 450, the one
 # method of its shape reading the bar's A06 group), and builds from the answer. Left out, the

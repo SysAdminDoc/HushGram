@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.profile;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -34,7 +35,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram draws no strip at all, as it already does for an account with nothing but a grid.
  *
  * <p>A profile is your own when its user's ID is the signed-in account's. When either ID can't be
- * read, the profile counts as someone else's.
+ * read, the profile counts as someone else's. From 459 the builder takes a profile model Instagram
+ * makes from the user just before, so the patch tells {@link #made} which user each model came from.
  *
  * <p>Fails open: with nothing saved, HushGram paused, the settings not read yet or anything thrown,
  * the list goes back as Instagram made it.
@@ -82,12 +84,22 @@ public final class ProfileTabs {
         }
     };
 
+    /** The profile models made lately (459 on), and the users they were made from, by slot. */
+    @SuppressWarnings("unchecked")
+    private static final WeakReference<Object>[] MADE = new WeakReference[4];
+
+    @SuppressWarnings("unchecked")
+    private static final WeakReference<Object>[] MADE_FROM = new WeakReference[4];
+
+    /** The slot the next model made goes in. Guarded by [MADE]. */
+    private static int next;
+
     private ProfileTabs() {
     }
 
     /**
      * Injected where Instagram's builder of a profile's tab keys returns its list, with the builder
-     * and the user whose profile it is. Answers a copy of [tabs] without the tabs the setting for
+     * and the user whose profile it is (459 on, the profile model made from that user). Answers a copy of [tabs] without the tabs the setting for
      * that profile names, or [tabs] itself when there's nothing to drop. Never throws, and never
      * waits for the settings.
      */
@@ -95,11 +107,54 @@ public final class ProfileTabs {
         return tabs(builder, user, tabs, PATCHED);
     }
 
+    /**
+     * Injected where Instagram 459 on makes the profile model its builder of tab keys takes, from
+     * [user], the user whose profile it is, as it returns [profile]. The builder no longer sees the
+     * user, so {@link #tabs} looks the user up by the model it's handed. Never throws.
+     */
+    public static void made(@Nullable Object user, @Nullable Object profile) {
+        if (user == null || profile == null) return;
+        try {
+            synchronized (MADE) {
+                MADE[next] = new WeakReference<>(profile);
+                MADE_FROM[next] = new WeakReference<>(user);
+                next = (next + 1) % MADE.length;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_TABS, "profile model", failure);
+        }
+    }
+
+    /** The user the model [profile] was made from, or [profile] itself when it's no model made lately (458's user). */
+    @Nullable
+    static Object userOf(@Nullable Object profile) {
+        if (profile == null) return null;
+        synchronized (MADE) {
+            for (int at = 0; at < MADE.length; at++) {
+                WeakReference<Object> made = MADE[at];
+                if (made != null && made.get() == profile) {
+                    Object user = MADE_FROM[at].get();
+                    return user == null ? profile : user;
+                }
+            }
+        }
+        return profile;
+    }
+
+    /** Forgets the models made so far. For tests. */
+    static void forgetMade() {
+        synchronized (MADE) {
+            Arrays.fill(MADE, null);
+            Arrays.fill(MADE_FROM, null);
+            next = 0;
+        }
+    }
+
     static List<String> tabs(@Nullable Object builder, @Nullable Object user, List<String> tabs, Reader reader) {
         try {
             HookStatus.invoked(FamilyNames.PROFILE_TABS);
             if (tabs == null || !Utils.settingsReady() || HushgramPause.isPaused()) return tabs;
-            Set<String> hidden = parse(hiddenFor(isOwn(builder, user, reader)));
+            Set<String> hidden = parse(hiddenFor(isOwn(builder, userOf(user), reader)));
             List<String> kept = without(tabs, hidden);
             if (kept == null) return tabs;
             HookStatus.counted(FamilyNames.PROFILE_TABS, LEFT_OFF);

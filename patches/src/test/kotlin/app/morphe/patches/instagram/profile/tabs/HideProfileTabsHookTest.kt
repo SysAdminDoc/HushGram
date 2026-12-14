@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -40,6 +41,8 @@ class HideProfileTabsHookTest {
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val string = "Ljava/lang/String;"
     private val readers = listOf("profileId", "viewerId")
+    private val profile = "Lfixture/Profile;"
+    private val makerType = "Lfixture/Maker;"
 
     /** The hook and the two readers the patch writes are in the ProfileTabs the bundle ships, public and static. */
     @Test
@@ -51,6 +54,64 @@ class HideProfileTabsHookTest {
         for (reader in readers) {
             assertTrue("$reader is not in the extension: $declared", "$reader(Ljava/lang/Object;)$string" in declared)
         }
+        assertTrue("$PROFILE_MADE is not in the extension: $declared", PROFILE_MADE.substringAfter("->") in declared)
+    }
+
+    /**
+     * From 459 the builder takes a profile model the code asking it makes from the user with one
+     * static method. That maker hands the user and the model it made to the extension right before
+     * it returns, so the extension can tell whose profile the builder's model is.
+     */
+    @Test
+    fun aProfileModelsMakerTellsTheExtensionWhichUserItCameFrom() {
+        val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + ExtensionDex.classDef(PROFILE_TABS))
+        val site = context.findTabList()
+        val found = site.maker!!
+        assertEquals(makerType, found.type)
+        assertEquals("the user's register", 1, found.user)
+        assertEquals("the return and the model's register", listOf(2 to 0), found.returns)
+
+        context.hideProfileTabs(site)
+
+        val made = context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code()
+        assertEquals(listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.RETURN_OBJECT), made.map { it.opcode })
+        assertEquals(PROFILE_MADE, made[2].reference())
+        val call = made[2] as FiveRegisterInstruction
+        assertEquals("the user, the model", listOf(2, 1, 0), listOf(call.registerCount, call.registerC, call.registerD))
+        val build = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code()
+        assertEquals(1, build.count { it.reference() == TABS_HOOK })
+    }
+
+    /** A profile model the patch can't trace to one maker fails at patch time, with nothing changed. */
+    @Test
+    fun aProfileModelWithoutOneMakerFailsBeforeAnythingChanges() {
+        val other = "Lfixture/OtherMaker;"
+        val cases = listOf(
+            listOf(caller(emptyList())) to "makes one from a $user with 0 static methods, not one",
+            listOf(caller(listOf(makerType, other)), maker(), maker(other)) to "makes one from a $user with 2 static methods, not one",
+            listOf(caller(), maker(static = false)) to "isn't static",
+            listOf(caller(), maker(overwrite = true)) to "writes over parameter 0",
+            listOf(caller()) to "the maker of $profile, isn't in this build",
+        )
+        for ((classes, expected) in cases) {
+            val context = PatchContexts.of(models() + builder(takes = profile) + classes)
+            val failure = assertThrows(expected, PatchException::class.java) { context.findTabList() }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+        }
+
+        // An extension without made() fails before the builder or the maker is touched.
+        val shipped = ExtensionDex.classDef(PROFILE_TABS)
+        val withoutMade = ImmutableClassDef(
+            PROFILE_TABS, shipped.accessFlags, shipped.superclass, null, null, null, null, shipped.methods.filter { it.name != "made" },
+        )
+        val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + withoutMade)
+        val site = context.findTabList()
+        val buildBefore = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
+        val makeBefore = context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code().map { it.shape() }
+        val failure = assertThrows(PatchException::class.java) { context.hideProfileTabs(site) }
+        assertTrue(failure.message, failure.message!!.contains("has no static made("))
+        assertEquals(buildBefore, context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() })
+        assertEquals(makeBefore, context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code().map { it.shape() })
     }
 
     /**
@@ -195,9 +256,38 @@ class HideProfileTabsHookTest {
         val holders = FixtureDex.classesLoading(bundle, PROFILE_TAB_KEYS.last())
         val models = FixtureDex.classes(bundle, setOf(user, session)).values
         assertEquals("$label: the user and the session", 2, models.size)
-        val classes = (FixtureDex.withStringPools(bundle, holders) + models).distinctBy { it.type }
+        val pooled = FixtureDex.withStringPools(bundle, holders)
+        // From 459 the builder takes a profile model made from the user, so the code asking it and
+        // the maker it calls come along.
+        val byType = pooled.associateBy { it.type }
+        val built = holders.flatMap { it.methods }.filter { method ->
+            method.returnType == "Ljava/util/List;" && method.parameterTypes.size == 1 &&
+                PROFILE_TAB_KEYS.all { FixtureDex.loads(method, it, byType) }
+        }
+        assertEquals("$label: the builders", 1, built.size)
+        val takes = built.single().parameterTypes.single().toString()
+        val makers = if (takes == user) emptyList() else {
+            val builder = built.single()
+            val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builder.definingClass } }) { method ->
+                method.implementation?.instructions?.any { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.definingClass == builder.definingClass && it.name == builder.name
+                    } == true
+                } == true
+            }
+            val made = callers.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { it.returnType == takes && it.parameterTypes.map(CharSequence::toString) == listOf(user) }
+                .map { it.definingClass }
+            FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + made).values.toList()
+        }
+        val classes = (pooled + models + makers).distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(PROFILE_TABS))
         val site = context.findTabList()
+        assertEquals("$label: a maker exactly when the builder takes a profile model", takes != user, site.maker != null)
+        val makerBefore = site.maker?.let { maker ->
+            context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }
+                .code().map { it.shape() }
+        }
         fun MutableMethod.isSite() = name == site.name && parameterTypes.map(Any::toString) == site.parameters
         val method = context.mutableClassDefBy(site.type).methods.single { it.isSite() }
         val locals = method.implementation!!.registerCount - 1 - method.parameterTypes.size
@@ -228,6 +318,23 @@ class HideProfileTabsHookTest {
         assertEquals("$label: the rest is untouched", before, after.filterIndexed { i, _ -> i !in at - wide.size..at + 1 }.map { it.shape() })
         assertTrue("$label: the session is the builder's own", site.session.startsWith("${site.type}->"))
         assertReadersWritten(context, site.userId, site.session, user)
+
+        // The maker hands the user and the model to the extension right before each return, and
+        // keeps the rest of its code.
+        site.maker?.let { maker ->
+            val made = context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }.code()
+            val calls = made.indices.filter { made[it].reference() == PROFILE_MADE }
+            assertEquals("$label: one call per return", maker.returns.size, calls.size)
+            for (at in calls) {
+                val call = made[at] as FiveRegisterInstruction
+                assertEquals("$label: the maker's return follows", Opcode.RETURN_OBJECT, made[at + 1].opcode)
+                assertEquals(
+                    "$label: the user and the model", listOf(2, maker.user, (made[at + 1] as OneRegisterInstruction).registerA),
+                    listOf(call.registerCount, call.registerC, call.registerD),
+                )
+            }
+            assertEquals("$label: the maker's own code", makerBefore, made.filterIndexed { i, _ -> i !in calls }.map { it.shape() })
+        }
     }
 
     /** The readers cast to the user [model], ask it for [userId] and read the session through [sessionField]. */
@@ -323,6 +430,7 @@ class HideProfileTabsHookTest {
         registers: Int = 4,
         sessions: Int = 1,
         publicSession: Boolean = true,
+        takes: String = user,
     ): ClassDef {
         val loads = keys.joinToString("\n") { "const-string v1, \"$it\"" }
         val listParameter = if (static) "p0" else "p1"
@@ -349,7 +457,7 @@ class HideProfileTabsHookTest {
         val build = ImmutableMethod.of(
             MutableMethod(
                 ImmutableMethod(
-                    type, "build", listOf(ImmutableMethodParameter(user, null, null)), returns, flags, null, null,
+                    type, "build", listOf(ImmutableMethodParameter(takes, null, null)), returns, flags, null, null,
                     ImmutableMethodImplementation(if (static) registers - 1 else registers, emptyList(), null, null),
                 ),
             ).apply { addInstructionsWithLabels(0, body) },
@@ -357,6 +465,49 @@ class HideProfileTabsHookTest {
         val fieldFlags = if (publicSession) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value
         val fields = (0 until sessions).map { ImmutableField(type, "session" + (if (it == 0) "" else "$it"), session, fieldFlags, null, null, null) }
         return classOf(type, fields, listOf(build))
+    }
+
+    /** The maker of a profile model from a user, as 459's: static, with the user in p0 (v1). */
+    private fun maker(type: String = makerType, static: Boolean = true, overwrite: Boolean = false): ClassDef {
+        val body = buildString {
+            appendLine("new-instance v0, $profile")
+            appendLine("invoke-direct { v0 }, $profile-><init>()V")
+            if (overwrite) appendLine("move-object ${if (static) "p0" else "p1"}, v0")
+            appendLine("return-object v0")
+        }
+        val flags = AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0)
+        val make = ImmutableMethod.of(
+            MutableMethod(
+                ImmutableMethod(
+                    type, "make", listOf(ImmutableMethodParameter(user, null, null)), profile, flags, null, null,
+                    ImmutableMethodImplementation(if (static) 2 else 3, emptyList(), null, null),
+                ),
+            ).apply { addInstructionsWithLabels(0, body) },
+        )
+        return classOf(type, emptyList(), listOf(make))
+    }
+
+    /** The code asking the builder for a profile's tabs, making the model it hands over with each of [makers] first. */
+    private fun caller(makers: List<String> = listOf(makerType)): ClassDef {
+        val body = buildString {
+            appendLine("const/4 v0, 0x0")
+            for (maker in makers) {
+                appendLine("invoke-static { p1 }, $maker->make($user)$profile")
+                appendLine("move-result-object v0")
+            }
+            appendLine("const/4 v1, 0x0")
+            appendLine("invoke-virtual { v1, v0 }, $owner->build($profile)Ljava/util/List;")
+            appendLine("return-void")
+        }
+        val open = ImmutableMethod.of(
+            MutableMethod(
+                ImmutableMethod(
+                    "Lfixture/Caller;", "open", listOf(ImmutableMethodParameter(user, null, null)), "V", AccessFlags.PUBLIC.value, null, null,
+                    ImmutableMethodImplementation(4, emptyList(), null, null),
+                ),
+            ).apply { addInstructionsWithLabels(0, body) },
+        )
+        return classOf("Lfixture/Caller;", emptyList(), listOf(open))
     }
 
     private fun method(type: String, name: String, parameters: List<String>, returns: String, registers: Int, body: String): Method =

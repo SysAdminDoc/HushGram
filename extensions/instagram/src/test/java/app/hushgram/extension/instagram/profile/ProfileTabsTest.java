@@ -300,6 +300,49 @@ public class ProfileTabsTest {
         assertTrue(report, report.contains("Counted: " + ProfileTabs.LEFT_OFF + " 2"));
     }
 
+    /**
+     * From 459 the builder gets a profile model made from the user, and the patch tells the extension
+     * which user each model came from: the readers get that user, an unknown model goes through as
+     * itself, and only the last few models made are kept.
+     */
+    @Test
+    public void aProfileModelIsReadAsTheUserItWasMadeFrom() {
+        ProfileTabs.forgetMade();
+        try {
+            List<Object> asked = new ArrayList<>();
+            ProfileTabs.Reader reader = new ProfileTabs.Reader() {
+                @Override
+                public String profileId(Object user) {
+                    asked.add(user);
+                    return user == USER ? "7" : "8";
+                }
+
+                @Override
+                public String viewerId(Object builder) {
+                    return "7";
+                }
+            };
+            Settings.HIDDEN_OWN_PROFILE_TABS.save(REELS);
+            Settings.HIDDEN_PROFILE_TABS.save("");
+            Object model = new Object();
+            ProfileTabs.made(USER, model);
+            assertEquals(Arrays.asList(GRID, REPOSTS, TAGGED), ProfileTabs.tabs(BUILDER, model, all(), reader));
+            assertSame(USER, asked.get(0));
+
+            Object unknown = new Object();
+            assertSame(unknown, ProfileTabs.userOf(unknown));
+            assertSame(USER, ProfileTabs.userOf(USER));
+            ProfileTabs.made(null, new Object());
+            ProfileTabs.made(new Object(), null);
+            assertSame("nothing null is kept", USER, ProfileTabs.userOf(model));
+
+            for (int i = 0; i < 4; i++) ProfileTabs.made(new Object(), new Object());
+            assertSame("the oldest model is forgotten", model, ProfileTabs.userOf(model));
+        } finally {
+            ProfileTabs.forgetMade();
+        }
+    }
+
     /** Saved text keeps only the keys offered, once each, in the order the dialog lists them. */
     @Test
     public void savedTextIsTidied() {
