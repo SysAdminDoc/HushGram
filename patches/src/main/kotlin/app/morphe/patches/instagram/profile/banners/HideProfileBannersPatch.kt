@@ -421,7 +421,8 @@ private fun BytecodePatchContext.stub(name: String) = mutableClassDefBy(PROFILE_
 /**
  * Where a profile's header reads its row of links for drawing: the method, the index of the
  * instance-of asking whether the header has links, the register holding them and the field they're
- * read from, and the header parameter with its fields of the view model and the signed-in session,
+ * read from, and the register holding the header parameter there (its own, or a copy of it), with
+ * the header's fields of the view model and the signed-in session,
  * the view model's way to the profile's user, and the user model's getter of its ID.
  */
 internal class ProfileLinks(
@@ -515,7 +516,14 @@ private fun BytecodePatchContext.profileLinksAt(method: Method, at: Int, field: 
     }
     val (index, headerClass, kept) = headers.singleOrNull()
         ?: refuse("expected one parameter of $where keeping a $VIEW_MODEL and a $BANNER_SESSION, found ${headers.size}")
-    method.requireParameterIntact(PATCH, index, listOf(at))
+    // The header's own register, or a copy of it when the method has put something else there (459's
+    // 0Chf.A00 on 386513489 moves the header from v22 into v27 first, then reuses v22).
+    val own = method.parameterRegisterNumber(index)
+    val holding = registersHoldingParameter(method, index, at)
+    val header = if (own in holding) own else holding.minOrNull() ?: run {
+        method.requireParameterIntact(PATCH, index, listOf(at))
+        refuse("$where never reaches the question about the profile's links with its header")
+    }
 
     val user = findProfileUser(::refuse)
     val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
@@ -539,7 +547,7 @@ private fun BytecodePatchContext.profileLinksAt(method: Method, at: Int, field: 
     fun FieldReference.smali() = "$definingClass->$name:$type"
     return ProfileLinks(
         method.definingClass, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType,
-        at, links, field, method.parameterRegisterNumber(index), headerClass.type,
+        at, links, field, header, headerClass.type,
         kept.first.smali(), kept.second.smali(), user, userId,
     )
 }
@@ -598,7 +606,7 @@ internal fun BytecodePatchContext.hideProfileLinks(found: ProfileLinks) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.returnType == found.returnType && it.parameterTypes.map(CharSequence::toString) == found.parameters
     }
-    val header = method.freeLocalsAt(PATCH, found.at, 1, except = listOf(found.links)).single()
+    val header = method.freeLocalsAt(PATCH, found.at, 1, except = listOf(found.links, found.header)).single()
     method.addInstructions(
         found.at,
         """
@@ -635,6 +643,46 @@ private fun Instruction.calls(builder: MuseBannerBuilder): Boolean {
     val called = methodReference() ?: return false
     return called.definingClass == builder.type && called.name == builder.name && called.returnType == builder.returnType &&
         called.parameterTypes.map(CharSequence::toString) == builder.parameters
+}
+
+private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * The registers holding declared parameter [index] of [method] at instruction [at] on every way
+ * there: the parameter's own register while nothing writes over it, and each register a move-object
+ * copied it into from one still holding it. A write takes effect on its normal successors only, so
+ * an exception handler sees the registers as they were before the instruction that threw.
+ */
+private fun registersHoldingParameter(method: Method, index: Int, at: Int): Set<Int> {
+    val flow = ControlFlow.of(method)
+    val into = arrayOfNulls<Set<Int>>(flow.instructions.size)
+    into[0] = setOf(method.parameterRegisterNumber(index))
+    val pending = ArrayDeque(listOf(0))
+    fun reach(next: Int, held: Set<Int>) {
+        val known = into[next]
+        val merged = known?.intersect(held) ?: held
+        if (known == null || merged != known) {
+            into[next] = merged
+            pending += next
+        }
+    }
+    while (pending.isNotEmpty()) {
+        val step = pending.removeFirst()
+        val held = into[step]!!
+        val instruction = flow.instructions[step]
+        flow.normal[step].forEach { reach(it, held.after(instruction)) }
+        flow.exceptional[step].forEach { reach(it, held) }
+    }
+    return into.getOrNull(at).orEmpty()
+}
+
+/** The registers of this set still holding the value once [instruction] has run. */
+private fun Set<Int>.after(instruction: Instruction): Set<Int> {
+    val written = (instruction as? OneRegisterInstruction)?.registerA
+    if (!instruction.opcode.setsRegister() || written == null) return this
+    val kept = filterTo(mutableSetOf()) { it != written && !(instruction.opcode.setsWideRegister() && it == written + 1) }
+    if (instruction.opcode in MOVE_OBJECTS && (instruction as TwoRegisterInstruction).registerB in this) kept += written
+    return kept
 }
 
 /** The last instruction before [before] that writes [register], or null. */

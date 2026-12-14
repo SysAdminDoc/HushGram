@@ -108,6 +108,24 @@ class HideProfileBannersHookTest {
         assertEquals("the binder is left alone", 4, patch.mutableClassDefBy(linksBinder).methods.single().code().size)
     }
 
+    /**
+     * 459's arm64 build moves the header out of its parameter's register first and puts other values
+     * there before asking about the links (0Chf.A00 on 386513489, v22 into v27), so the hook reads the
+     * copy.
+     */
+    @Test
+    fun aHeaderMovedOutOfItsParameterIsReadFromTheCopy() {
+        val patch = PatchContexts.of(linksClasses(headerCopied = true))
+        val found = patch.findProfileLinks()
+        assertEquals("the copy, not the reused parameter", 3, found.header)
+        val before = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
+
+        patch.hideProfileLinks(found)
+
+        val after = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
+        assertLinksFiltered("copied", found, before, after)
+    }
+
     @Test
     fun anUnfamiliarLinksRowIsRefused() {
         val refusals = mapOf(
@@ -117,6 +135,7 @@ class HideProfileBannersHookTest {
             "no session on the header" to linksClasses(session = false),
             "a private header" to linksClasses(publicHeader = false),
             "the header written first" to linksClasses(headerWritten = true),
+            "the header copied on one way only" to linksClasses(copiedOnOneWay = true),
             "no ID getter in hashCode" to linksClasses(hashed = false),
         )
         for ((case, classes) in refusals) {
@@ -601,6 +620,8 @@ class HideProfileBannersHookTest {
         publicHeader: Boolean = true,
         headerWritten: Boolean = false,
         hashed: Boolean = true,
+        headerCopied: Boolean = false,
+        copiedOnOneWay: Boolean = false,
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val instance = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
@@ -613,9 +634,25 @@ class HideProfileBannersHookTest {
             return-void
         """, static)))
         // v0 asks, v1 holds the links, v2 the cast links; p0 is the data, p1 a flag, p2 (v5) the header.
+        // Copied, v3 keeps the header and p2 (v6) takes something else, as in 459's 0Chf.A00 on 386513489.
+        val copy = when {
+            copiedOnOneWay -> """
+                const/4 v3, 0x0
+                if-eqz p1, :copied
+                move-object v3, p2
+                :copied
+                const/4 p2, 0x0
+            """
+            headerCopied -> """
+                move-object v3, p2
+                const/4 p2, 0x0
+            """
+            else -> ""
+        }
         val rowBody = """
             const/4 v2, 0x0
             ${if (headerWritten) "const/4 v5, 0x0" else ""}
+            $copy
             $read
             ${if (jumpOnto) ":ask" else ""}
             instance-of v0, v1, $linksModel
@@ -627,10 +664,12 @@ class HideProfileBannersHookTest {
             if-eqz v2, :end
             invoke-virtual { v2 }, $OBJECT_TYPE->toString()$string
             :end
+            ${if (headerCopied || copiedOnOneWay) "invoke-virtual { v3 }, $OBJECT_TYPE->toString()$string" else ""}
             return-void
         """
+        val registers = if (headerCopied || copiedOnOneWay) 7 else 6
         val rowClass = classDef(linksRow, OBJECT_TYPE, (0 until readers).map { copy ->
-            method(linksRow, if (copy == 0) "draw" else "draw$copy", listOf(headerData, "Z", linksHeader), "V", 6, rowBody, static)
+            method(linksRow, if (copy == 0) "draw" else "draw$copy", listOf(headerData, "Z", linksHeader), "V", registers, rowBody, static)
         })
         val headerClass = ImmutableClassDef(
             linksHeader, (if (publicHeader) AccessFlags.PUBLIC.value else 0) or AccessFlags.FINAL.value, OBJECT_TYPE, null, null, null,
