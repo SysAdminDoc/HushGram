@@ -419,6 +419,9 @@ internal fun BytecodePatchContext.findInboxRows(): InboxRows {
 
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
+/** A string load either way: 459's 386513438 loads the starter's reason "thread_list" with const-string/jumbo (LX/0Igp;->accept). */
+private val STRING_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
+
 /**
  * The write of the inbox's list at [at] in [native]: its value must not be read after it, both
  * registers must fit the filter's call, and the next instruction must start the row factory on the
@@ -447,7 +450,7 @@ private fun BytecodePatchContext.rowsWrite(native: Method, at: Int, starter: Met
     val callback = if (takesReason) startCallback(code, resumed, holder) else null
     val reasonAt = callback?.let { it.second + 1 } ?: resumed
     val loaded = code.getOrNull(reasonAt)?.takeIf {
-        takesReason && it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA != holder
+        takesReason && it.opcode in STRING_LOADS && (it as OneRegisterInstruction).registerA != holder
     }
     val reason = (loaded?.visualReference() as? StringReference)?.string
     val next = code.getOrNull(reasonAt + if (loaded == null) 0 else 1)
@@ -528,7 +531,7 @@ private fun laterStartReason(method: Method, code: List<Instruction>, at: Int, h
         ) {
             val start = step as FiveRegisterInstruction
             if (start.registerC != holder) return null
-            val loaded = code.getOrNull(index - 1)?.takeIf { it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA == start.registerD }
+            val loaded = code.getOrNull(index - 1)?.takeIf { it.opcode in STRING_LOADS && (it as OneRegisterInstruction).registerA == start.registerD }
             reasons += (loaded?.visualReference() as? StringReference)?.string
             continue
         }
