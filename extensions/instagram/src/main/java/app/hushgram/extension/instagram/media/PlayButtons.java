@@ -31,9 +31,11 @@ import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
  * itself starts it without the button's click, so the button under that tap is found instead
  * ({@link PlayButtonFinder}) and hidden the same way (#229).
  *
- * <p>The click hands the start to Instagram before the hook hears of it, and Instagram usually
- * starts the video inside that call, so a start that came after the tap and before the click
- * returned is the button's as much as one that comes after it.
+ * <p>Up to 458 the click hands the start to Instagram before the hook hears of it, and Instagram
+ * usually starts the video inside that call, so a start that came after the tap and before the
+ * click returned is the button's as much as one that comes after it. From 459 the click runs the
+ * start itself, right after the hook, so the button is hidden first and claims the start that
+ * follows.
  */
 final class PlayButtons {
     /** How long after a tap on a button a start still counts as the button's. */

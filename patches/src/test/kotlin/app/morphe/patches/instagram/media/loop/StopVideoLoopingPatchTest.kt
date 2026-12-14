@@ -324,7 +324,10 @@ class StopVideoLoopingPatchTest {
         // playInternal, the setter, and the step 458 added, which takes the engine it is handed and sets the kept flag on it.
         assertEquals("$label: the methods calling setLooping", 3, sites.sites.size)
         assertEquals("$label: once each", listOf(1, 1, 1), sites.sites.map { it.second.size })
-        assertEquals("$label: one is static, playInternal", 1, sites.sites.count { AccessFlags.STATIC.isSet(it.first.accessFlags) })
+        // Static up to 458, an instance method taking the flag first from 459.
+        assertEquals("$label: one is playInternal", 1, sites.sites.count { site ->
+            site.first.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == PLAY_INTERNAL }
+        })
         val setters = sites.sites.map { it.first }.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Z") }
         assertEquals("$label: one is the setter", 1, setters.size)
 

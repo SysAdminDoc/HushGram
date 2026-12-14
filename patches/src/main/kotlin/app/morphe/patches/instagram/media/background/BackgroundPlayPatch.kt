@@ -224,7 +224,8 @@ internal class StoryPlayerSites(
  * Its pause is the one instance (String) method loading both [FRAGMENT_PAUSED] and
  * [SINGLE_TAP_PAUSED], and its stop the one (String, boolean) loading [UI_THREAD] and
  * [FRAGMENT_PAUSED]. The release is the one other (String) method calling the stop, and the play the
- * one other (String, boolean) calling playInternal and loading [RESUME]. Whether it plays is the one
+ * one other (String, boolean) calling playInternal (itself or through a static helper of the player's)
+ * and loading [RESUME]. Whether it plays is the one
  * no-argument boolean of its own that both the pause and the stop ask, and the volume setter is the
  * (float, int) method clamping the volume with Math.max and Math.min. The engine field is the one of
  * the type the pause hands its reason to. Everything the extension calls or reads from outside the
@@ -246,9 +247,15 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
         method !== pause && method.takes(STRING) && method.returnType == "V" &&
             method.code().any { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference()?.key() == stop.key() }
     }
+    // 459 outlined the play's call into a static helper of the player's, so the play reaches
+    // playInternal directly or through one of those.
+    val playsInternal = setOf(playInternal.key()) + playerClass.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+            method.code().any { it.methodReference()?.key() == playInternal.key() }
+    }.map { it.key() }
     val play = instance.single("a play (String, boolean) calling playInternal and loading \"$RESUME\"", player) { method ->
         method !== stop && method.takes(STRING, "Z") && method.returnType == "V" && loadsString(method, RESUME) &&
-            method.code().any { it.methodReference()?.key() == playInternal.key() }
+            method.code().any { it.methodReference()?.key() in playsInternal }
     }
     val setVolume = instance.single("a volume setter (float, int) clamping with Math.max and Math.min", player) { method ->
         method.takes("F", "I") && method.returnType == "V" && method.code().mapNotNull { it.methodReference()?.key() }

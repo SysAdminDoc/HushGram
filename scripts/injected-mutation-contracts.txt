@@ -2489,22 +2489,23 @@ once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->switchReady(Lja
 # 449 and twice on 454, whose check has two returns. The touch dispatch feeds the tap clock first. IgVideoPlayerImpl's playInternal asks
 # allowStart() first, after reading the IgGrootPlayer it plays and checking whether its logger is
 # the Reels viewer's (the Tap to play choice of where, #39); it's the one method holding its log
-# line, a static taking its player, a reason and two flags. IgGrootPlayer's pause tells paused()
+# line, from 459 an instance method taking a flag, a reason and two more flags (a static taking its
+# player in the flag's place up to 458). IgGrootPlayer's pause tells paused()
 # first. Its strings are a tap's reasons on 451 and none on 450, nothing to anchor a rule on, so
 # the rule picks it by its class's prepare log line: of the class's
 # two methods taking a string and answering nothing, the pause is the one that hands a string on to
 # a (String) method of one of Instagram's renamed classes, the player underneath; the other only
 # logs. Left out, a video starts with no tap, or a pause no longer disarms the player; twice or
 # elsewhere, it isn't the hook the patch wrote.
-start-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowStart(Ljava/lang/Object;Ljava/lang/String;I)Z in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
-once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowStart(Ljava/lang/Object;Ljava/lang/String;I)Z in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+start-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowStart(Ljava/lang/Object;Ljava/lang/String;I)Z in instance (ZLjava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowStart(Ljava/lang/Object;Ljava/lang/String;I)Z in instance (ZLjava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
 start-call Lapp/hushgram/extension/instagram/media/TapToPlay;->paused(Ljava/lang/Object;Ljava/lang/String;)V in instance (Ljava/lang/String;)V calling instance LX/*;->*(Ljava/lang/String;)V class-holding IgGrootPlayer.prepare
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->paused(Ljava/lang/Object;Ljava/lang/String;)V in instance (Ljava/lang/String;)V calling instance LX/*;->*(Ljava/lang/String;)V class-holding IgGrootPlayer.prepare
 start-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowDirectStart(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;Z)V holding retry play_after_recovery
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->allowDirectStart(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;Z)V holding retry play_after_recovery
 start-call Lapp/hushgram/extension/instagram/media/TapToPlay;->rebound(Ljava/lang/Object;)V in instance (Landroid/view/ViewGroup;*)V holding IgGrootPlayer.prepare
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->rebound(Ljava/lang/Object;)V in instance (Landroid/view/ViewGroup;*)V holding IgGrootPlayer.prepare
-once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->autoplayAllowed(I)Z in instance ()Z sites 2 holding VideoAutoplayChecker zero_rating_or_data_saver
+once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->autoplayAllowed(I)Z in instance ()Z sites 2 holding VideoAutoplayChecker egress_capping_enabled
 start-call Lapp/hushgram/extension/instagram/media/TapClock;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
 once-call Lapp/hushgram/extension/instagram/media/TapClock;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
 # Stop videos looping hands the loop flag IgVideoPlayerImpl's playInternal gives IgGrootPlayer to
@@ -2512,7 +2513,7 @@ once-call Lapp/hushgram/extension/instagram/media/TapClock;->touch(Landroid/app/
 # allowStart() may sit ahead of it too. The player's own loop setter gets the same hook, but it holds
 # no string and takes a plain boolean like several of the player's methods, so the patch test covers
 # it. Left out, videos keep looping with the switch on.
-shared-call Lapp/hushgram/extension/instagram/media/StopLooping;->loop(Ljava/lang/Object;I)Z in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+shared-call Lapp/hushgram/extension/instagram/media/StopLooping;->loop(Ljava/lang/Object;I)Z in instance (ZLjava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
 # Replay button at the end (#1071) hands the player to StopLooping.playedToEnd() right before each
 # return of its callback for a video that played to its end, the callback Resume long videos starts
 # with ResumePlayback.ended(). Left out, no replay button shows.
@@ -2535,9 +2536,11 @@ once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->resumeOnTap(ILjava
 # each declared build too.
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->resumeHeldStory(ILjava/lang/Object;)Z in instance (Ljava/lang/String;Z)V holding LX/*;->*:Lcom/instagram/model/reels/ReelItem; LX/*;->*:Ljava/lang/Runnable;
 # The feed's Litho play button tells playButtonTapped() right after its click hands the video to
-# Instagram. The click is one arm of a merged lambda switch (a static A00 on 450, an invoke on 449),
+# Instagram, or from 459, where the click runs the start itself, right before that run. The click is
+# one arm of a merged lambda switch (a static A00 on 450, an invoke on 449 and on 459's arm64 and
+# armeabi-v7a builds, a static void A0J taking the event first on 459's x86 build),
 # whose arm holds no string of its own, so the rule holds the call to one site in the whole APK, there.
-single-call Lapp/hushgram/extension/instagram/media/TapToPlay;->playButtonTapped(Ljava/lang/Object;)V in A00|invoke
+single-call Lapp/hushgram/extension/instagram/media/TapToPlay;->playButtonTapped(Ljava/lang/Object;)V in A00|A0J|invoke
 # The Reels auto scroller's move to the next reel tells autoScrolled() right in front of its call
 # that moves the pager on, after its null check of the pager, so the call isn't first and follows no
 # call. The move is the one static method taking the scroller and a flag that carries its
@@ -2608,7 +2611,7 @@ once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->hold(Ljava/la
 once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->hold(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;Z)V holding clips_pip ig_text
 start-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->hold(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;)V holding fragment_paused LX/*;->*(Landroid/media/AudioManager$OnAudioFocusChangeListener;Z)V
 once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->hold(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;)V holding fragment_paused LX/*;->*(Landroid/media/AudioManager$OnAudioFocusChangeListener;Z)V
-once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->started(Ljava/lang/Object;)V in instance (ZLjava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
 start-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding autoplay LX/*;->*:Lcom/instagram/model/reels/ReelItem;
 once-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding autoplay LX/*;->*:Lcom/instagram/model/reels/ReelItem;
 start-call Lapp/hushgram/extension/instagram/media/BackgroundPlay;->releasing(Ljava/lang/Object;Ljava/lang/String;)Z in instance (Ljava/lang/String;)V calling instance LX/*;->*(Ljava/lang/String;Z)V class-holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
@@ -5891,7 +5894,7 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen
 # clearFlags. playInternal tells ReelScreenSleep.started about each player it starts. Left out, a
 # paused reel keeps the screen on; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->keepAwake(Landroid/view/Window;I)V in instance (Z)V holding const:0x80 Landroid/app/Activity;->getWindow()Landroid/view/Window; Landroid/view/Window;->clearFlags(I)V
-once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->started(Ljava/lang/Object;)V in instance (ZLjava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
 # The player's own wake locks (#973) are made by ReelScreenSleep.newWakeLock in place of
 # PowerManager.newWakeLock, on the same registers: in IgVideoPlayerImpl's constructor and the
 # runnable of its that makes the lock again (each loading its lock tag), and in the (boolean) method

@@ -332,7 +332,8 @@ public final class TapToPlay {
 
     /**
      * The hook in the click of the feed's Litho play button, right after it hands its video to
-     * Instagram, with the click event. While the switch is on, the button's view is hidden until
+     * Instagram (right before it starts the video itself from 459), with the click event. While
+     * the switch is on, the button's view is hidden until
      * the start the tap asked for ends ({@link PlayButtons}); a click that carries no view leaves
      * the button as it is.
      */

@@ -305,15 +305,15 @@ class BackgroundPlayPatchTest {
         if ("386513489" in label) {
             assertEquals(
                 "$label: Instagram's names",
-                listOf("A0c", "A0g", "A0d", "A0f", "A0q", "A0U", "${sites.player}->A0G:LX/06B8;"),
+                listOf("A0e", "A0i", "A0f", "A0h", "A0s", "A0W", "${sites.player}->A0G:LX/05m1;"),
                 listOf(sites.pause.name, sites.stop.name, sites.release.name, sites.play.name, sites.isPlaying.name, sites.setVolume.name, sites.engine),
             )
             assertEquals(
                 "$label: the story player's names",
                 listOf(
-                    "LX/0IyR;", "Glp", "H6f", "A0A", "A0L", "LX/0IyR;->A0G:LX/06B8;",
-                    "LX/06B8;->A0w()Z",
-                    "G4r", "LX/0IyR;->A0P:Ljava/lang/Runnable;",
+                    "LX/0J5m;", "Gfs", "H0m", "A0A", "A0L", "LX/0J5m;->A0G:LX/05m1;",
+                    "LX/05m1;->A0w()Z",
+                    "Fyg", "LX/0J5m;->A0P:Ljava/lang/Runnable;",
                 ),
                 listOf(story.type, story.pause.name, story.resume.name, story.start.name, story.setVolume.name, story.engine) +
                     story.playing + listOf(story.prepared.name, story.parked),

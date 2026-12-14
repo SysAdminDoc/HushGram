@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireLocals
@@ -58,7 +59,8 @@ internal const val TOUCH = "$EXTENSION_PACKAGE/media/TapClock;->touch(Landroid/a
 internal const val PLAY_INTERNAL = "IgVideoPlayerImpl.playInternal playAfterSeek: "
 internal const val GROOT_PREPARE = "IgGrootPlayer.prepare"
 internal val GROOT_PLAY = listOf("retry", "play_after_recovery")
-internal val AUTOPLAY_CHECKER = listOf("VideoAutoplayChecker", "zero_rating_or_data_saver")
+// 459 dropped the check's "zero_rating_or_data_saver" reason; the egress cap's stayed in every build.
+internal val AUTOPLAY_CHECKER = listOf("VideoAutoplayChecker", "egress_capping_enabled")
 internal const val PLAY_BUTTON_BINDER = "VideoPlayButtonBinder.bindView"
 
 /** The activity every Instagram screen extends, which Redex leaves under its own name. */
@@ -72,6 +74,7 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val ENUM = "Ljava/lang/Enum;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
+private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
 
 /**
  * Videos, reels and stories wait for a tap.
@@ -134,9 +137,13 @@ internal class PlayerHooks(
 
 /**
  * The feed's Litho play button's click, the index of its call that hands the video to Instagram,
- * and which of its parameters is the click event.
+ * and which of its parameters is the click event. [runs] when the click runs its start itself (459
+ * on), where the hook goes in front of that run, not after it.
  */
-internal class PlayButtonClick(val method: Method, val call: Int, val event: Int)
+internal class PlayButtonClick(val method: Method, val call: Int, val event: Int, val runs: Boolean = false) {
+    /** Where the hook goes: right after the call handing the start over, or right before the start's own run. */
+    val hookAt: Int get() = if (runs) call else call + 1
+}
 
 internal fun BytecodePatchContext.holdStartsWithoutATap() {
     val hooks = findPlayerHooks()
@@ -146,13 +153,14 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
 
     mutable(hooks.playInternal).apply {
         requireLocals(PATCH, 2)
+        val reason = parameterRegister(startReasonIndex())
         addInstructionsWithLabels(
             0,
             """
                 iget-object v0, p0, ${hooks.grootField}
                 iget-object v1, p0, ${hooks.reelsLogger.field}
                 instance-of v1, v1, ${hooks.reelsLogger.type}
-                invoke-static { v0, p1, v1 }, $ALLOW_START
+                invoke-static { v0, $reason, v1 }, $ALLOW_START
                 move-result v0
                 if-nez v0, :start
                 return-void
@@ -196,9 +204,10 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     }
     mutable(hooks.touch).addInstructions(0, "invoke-static/range { p0 .. p1 }, $TOUCH")
     // After the call, so a branch to the instruction after it, from the click's other cases, skips
-    // the hook.
+    // the hook. Where the click runs its start itself, in front of that run instead: 459 jumps onto
+    // the run from another case's lambda, and the jump keeps its label on the run, past the hook.
     mutable(hooks.playButton.method).addInstructions(
-        hooks.playButton.call + 1,
+        hooks.playButton.hookAt,
         hooks.playButton.method.parameterRegister(hooks.playButton.event).let { "invoke-static/range { $it .. $it }, $PLAY_BUTTON_TAPPED" },
     )
     hookReelTap(reelTap)
@@ -221,7 +230,7 @@ internal fun BytecodePatchContext.findPlayerHooks(): PlayerHooks {
     }
     val playInternal = findPlayInternal()
     val owner = playInternal.definingClass
-    if (playInternal.parameterRegisterNumber(1) > 15) {
+    if (playInternal.parameterRegisterNumber(playInternal.startReasonIndex()) > 15) {
         throw PatchException("$PATCH: $owner->${playInternal.name} keeps its start reason past v15")
     }
 
@@ -274,10 +283,13 @@ internal fun BytecodePatchContext.findPlayerHooks(): PlayerHooks {
 }
 
 /**
- * IgVideoPlayerImpl's playInternal, the one method holding [PLAY_INTERNAL], which has to be static
- * void (its player, String, boolean, boolean). Its class is the player every feed, reel and story
- * video plays through, so a patch that needs that class asks here and fails under its own name,
- * [patch], when the build differs.
+ * IgVideoPlayerImpl's playInternal, the one method holding [PLAY_INTERNAL]. Up to 458 Redex made it
+ * static void (its player, String, boolean, boolean); 459 keeps it an instance method of the player,
+ * void (boolean, String, boolean, boolean), the play-after-seek flag first and a flag of its own
+ * added last (`LX/05k3;->A0M` on 386513489). Either way p0 is the player and the one String is the
+ * start reason ([startReasonIndex]). Its class is the player every feed, reel and story video plays
+ * through, so a patch that needs that class asks here and fails under its own name, [patch], when
+ * the build differs.
  */
 internal fun BytecodePatchContext.findPlayInternal(patch: String = PATCH): Method {
     val internals = mutableListOf<Method>()
@@ -285,13 +297,21 @@ internal fun BytecodePatchContext.findPlayInternal(patch: String = PATCH): Metho
     val playInternal = internals.singleOrNull()
         ?: throw PatchException("$patch: expected one method holding \"$PLAY_INTERNAL\", found ${internals.size}")
     val owner = playInternal.definingClass
-    if (!AccessFlags.STATIC.isSet(playInternal.accessFlags) || playInternal.returnType != "V" ||
-        playInternal.parameterTypes.map(Any::toString) != listOf(owner, STRING, "Z", "Z")
-    ) {
-        throw PatchException("$patch: $owner->${playInternal.name}, playInternal, isn't static void ($owner, String, boolean, boolean)")
+    val parameters = playInternal.parameterTypes.map(Any::toString)
+    val static = AccessFlags.STATIC.isSet(playInternal.accessFlags)
+    val shaped = playInternal.returnType == "V" &&
+        if (static) parameters == listOf(owner, STRING, "Z", "Z") else parameters == listOf("Z", STRING, "Z", "Z")
+    if (!shaped) {
+        throw PatchException(
+            "$patch: $owner->${playInternal.name}, playInternal, isn't static void ($owner, String, boolean, boolean) " +
+                "or an instance void (boolean, String, boolean, boolean)",
+        )
     }
     return playInternal
 }
+
+/** The index of playInternal's start reason among its declared parameters, its one String. */
+internal fun Method.startReasonIndex(): Int = parameterTypes.map(Any::toString).indexOf(STRING)
 
 /** [player]'s field holding the video logger it was made with, and the class of the Reels viewer's logger. */
 internal class ReelsLogger(val field: FieldReference, val type: String)
@@ -325,10 +345,12 @@ internal fun BytecodePatchContext.findReelsLogger(player: String): ReelsLogger {
  * and the one enum every binder takes is the button's state. The Litho button is the one class
  * holding that state and a Function0, the video's start, and its click is the one method reading that
  * Function0, an invoke(Object) taking the click event, which hands it to a static (Context, *,
- * UserSession, Function0) that asks about mobile data before it starts the video. The click must
- * read the start once and make that one call, with the start it read, so the hook after the call
- * is sure to follow the button's own start. The event must still be in its own register at that
- * call, where the hook reads it.
+ * UserSession, Function0) that asks about mobile data before it starts the video. 459 dropped that
+ * ask, and the click runs the start it read itself (0P23.invoke on 386513489, the merged static void
+ * 0D79.A0J, which takes the event first, on 386513440). The click must read
+ * the start once and make that one call, or that run, with the start it read, so the hook is sure
+ * to go with the button's own start. The event must still be in its own register at that call,
+ * where the hook reads it.
  */
 internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
     val binders = mutableListOf<Method>()
@@ -364,16 +386,19 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
     val click = clicks.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method reading ${button.type}->${start.name}, the play button's start, found ${clicks.size}")
     // 449 keeps the click in its own lambda's invoke(Object). 450's Redex merges lambdas into one
-    // static (int case, Object lambda, Object event) method switching on the case.
+    // static (int case, Object lambda, Object event) method switching on the case. 459's x86 build
+    // merges them into a static void (Object event, lambda, int case) the lambda's invoke calls.
     val static = AccessFlags.STATIC.isSet(click.accessFlags)
     val parameters = click.parameterTypes.map(Any::toString)
-    if (click.returnType != OBJECT || parameters != if (static) listOf("I", OBJECT, OBJECT) else listOf(OBJECT)) {
-        throw PatchException(
-            "$PATCH: ${click.definingClass}->${click.name}, the play button's click, isn't an instance Object invoke(Object) " +
-                "or a merged static Object (int, Object, Object)",
+    val event = when {
+        !static && click.returnType == OBJECT && parameters == listOf(OBJECT) -> 0
+        static && click.returnType == OBJECT && parameters == listOf("I", OBJECT, OBJECT) -> 2
+        static && click.returnType == "V" && parameters == listOf(OBJECT, click.definingClass, "I") -> 0
+        else -> throw PatchException(
+            "$PATCH: ${click.definingClass}->${click.name}, the play button's click, isn't an instance Object invoke(Object), " +
+                "a merged static Object (int, Object, Object) or a merged static void (Object, ${click.definingClass}, int)",
         )
     }
-    val event = parameters.lastIndex
     val code = click.code()
     val where = "${click.definingClass}->${click.name}, the play button's click,"
     val reads = code.indices.filter { index ->
@@ -385,16 +410,21 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
         return code[index].opcode == Opcode.INVOKE_STATIC && reference != null && reference.returnType == "V" &&
             reference.parameterTypes.map(Any::toString).let { it.size == 4 && it[0] == CONTEXT && it[2] == USER_SESSION && it[3] == FUNCTION0 }
     }
+    val loaded = (code[read] as TwoRegisterInstruction).registerA
+    // 459's click runs the start itself, with no data saver check in between.
+    fun runs(index: Int): Boolean =
+        (code[index].opcode == Opcode.INVOKE_INTERFACE || code[index].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
+            code[index].methodReference()?.toString() == FUNCTION0_RUN && code[index].argumentRegisters() == listOf(loaded)
     // A merged method's other cases make calls of their own, so the call is the first one after the read.
-    val call = (read + 1 until code.size).firstOrNull { handsOver(it) }
-        ?: throw PatchException("$PATCH: $where makes no static (Context, *, UserSession, Function0) call after reading its start")
-    if (!static && code.indices.count { handsOver(it) } != 1) {
+    val call = (read + 1 until code.size).firstOrNull { handsOver(it) || runs(it) }
+        ?: throw PatchException("$PATCH: $where makes no static (Context, *, UserSession, Function0) call after reading its start, nor runs it")
+    val run = runs(call)
+    if (!static && !run && code.indices.count { handsOver(it) } != 1) {
         throw PatchException("$PATCH: $where makes more than one static (Context, *, UserSession, Function0) call")
     }
     (read + 1 until call).firstOrNull { code[it] is OffsetInstruction || !code[it].opcode.canContinue() }?.let {
         throw PatchException("$PATCH: $where can leave the way from its start to the call at instruction $it")
     }
-    val loaded = (code[read] as TwoRegisterInstruction).registerA
     if (code[call].argumentRegisters().lastOrNull() != loaded) {
         throw PatchException("$PATCH: $where doesn't hand the start it read, v$loaded, to ${code[call].methodReference()}")
     }
@@ -404,7 +434,7 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
             (set.registerA == loaded || code[index].opcode.setsWideRegister() && set.registerA + 1 == loaded)
     }?.let { throw PatchException("$PATCH: $where writes over its start, v$loaded, at instruction $it, before it hands it over") }
     click.requireParameterIntact(PATCH, event, listOf(call))
-    return PlayButtonClick(click, call, event)
+    return PlayButtonClick(click, call, event, run)
 }
 
 private fun Instruction.argumentRegisters(): List<Int> = when (this) {
@@ -425,7 +455,8 @@ private fun Method.grootField(grootType: String, play: Method): FieldReference {
             it.definingClass == definingClass && it.type == grootType
         } == true
     }
-    val player = parameterRegisterNumber(0)
+    // p0, the player playInternal was handed up to 458 and the player itself from 459.
+    val player = localRegisterCount()
     val fields = reads.map { it.value.fieldReference()!! }.distinctBy { "${it.definingClass}->${it.name}" }
     val field = fields.singleOrNull()
         ?: throw PatchException("$PATCH: $definingClass->$name reads ${fields.size} IgGrootPlayer fields of its player, expected one")

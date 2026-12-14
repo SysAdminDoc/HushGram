@@ -311,23 +311,32 @@ class TapToPlayHookTest {
      * UserSession, Function0) call, the shape the patch takes it by, handed a Function0 the click
      * read from a field. A merged click's other cases make static calls of their own that take a
      * Context first (385611400 and 385611440 each have one well before the start's), so the first
-     * such call isn't the start's. Answers the call's index.
+     * such call isn't the start's. 459's click runs the start itself, and another case jumps onto
+     * that run, so there the hook goes right in front of the run and the jump still lands on the run.
+     * Answers the call's index in the stock click.
      */
     private fun assertPlayButtonHooked(code: List<Instruction>, eventRegister: Int, what: String = "the play button's click"): Int {
         val calls = code.indices.filter { code[it].handsOverTheStart() }
-        assertEquals("$what: one call handing over the start", 1, calls.size)
-        val call = calls.single()
+        val hooks = code.indices.filter { code[it].referenceText() == PLAY_BUTTON_TAPPED }
+        assertEquals("$what: one hook", 1, hooks.size)
+        val at = hooks.single()
+        val runs = calls.isEmpty()
+        val call = if (runs) at + 1 else calls.single()
+        if (runs) {
+            assertEquals("$what: the start's own run right after the hook", "$function0->invoke()$objectType", code[call].referenceText())
+            assertEquals("$what: as an interface call", Opcode.INVOKE_INTERFACE, code[call].opcode)
+        } else {
+            assertEquals("$what: one call handing over the start", 1, calls.size)
+            assertEquals("$what: the hook right after the call", call + 1, at)
+        }
         val start = code[call].namedRegisters().last()
         val read = (call - 1 downTo 0).first { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == start }
         assertEquals("$what: the start handed over is read from a field", Opcode.IGET_OBJECT, code[read].opcode)
         assertEquals("$what: the start is a Function0", function0, ((code[read] as ReferenceInstruction).reference as FieldReference).type)
-        val hook = code[call + 1]
-        assertEquals("$what: the hook right after the call", PLAY_BUTTON_TAPPED, hook.referenceText())
-        assertEquals("$what: the click event", listOf(eventRegister, 1), (hook as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
-        assertEquals("$what: one hook", 1, code.count { it.referenceText() == PLAY_BUTTON_TAPPED })
+        assertEquals("$what: the click event", listOf(eventRegister, 1), (code[at] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
         code.indices.filter { code[it] is OffsetInstruction && code[it].opcode != Opcode.PACKED_SWITCH && code[it].opcode != Opcode.SPARSE_SWITCH }
-            .forEach { assertTrue("$what: the branch at $it lands on the hook", code.target(it) != call + 1) }
-        return call
+            .forEach { assertTrue("$what: the branch at $it lands on the hook", code.target(it) != at) }
+        return if (runs) at else call
     }
 
     /** A static (Context, *, UserSession, Function0) call answering nothing, the data saver check handed the start. */
@@ -336,6 +345,37 @@ class TapToPlayHookTest {
         val parameters = called.parameterTypes.map(Any::toString)
         return opcode == Opcode.INVOKE_STATIC && called.returnType == "V" && parameters.size == 4 &&
             parameters[0] == "Landroid/content/Context;" && parameters[2] == session && parameters[3] == function0
+    }
+
+    /**
+     * 459's click runs the start it read itself, and another case of the merged lambda jumps onto
+     * that run with a Function0 of its own. The hook goes right in front of the run, and that jump
+     * still lands on the run, so only the play button's click tells the extension.
+     */
+    @Test
+    fun aClickRunningItsStartItselfIsHookedRightBeforeTheRun() {
+        val context = PatchContexts.of(classes(start = Start.RUN))
+        context.holdStartsWithoutATap()
+        val code = context.method(lambdas, "invoke").code()
+        val hook = assertPlayButtonHooked(code, eventRegister = 6)
+        val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
+        assertEquals("the other case's jump lands on the run, past the hook", hook + 1, code.target(jump))
+    }
+
+    /**
+     * 459's x86 build merges the click into a static void (Object event, lambda, int case) the
+     * lambda's invoke(Object) calls, so there the hook hands over the first parameter, and the
+     * lambda's invoke stays as it was.
+     */
+    @Test
+    fun aMergedVoidClickHandsOverItsFirstParameter() {
+        val context = PatchContexts.of(classes(start = Start.RUN, mergedVoidClick = true))
+        context.holdStartsWithoutATap()
+        val code = context.method(lambdas, "A0J").code()
+        val hook = assertPlayButtonHooked(code, eventRegister = 5)
+        val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
+        assertEquals("the other case's jump lands on the run, past the hook", hook + 1, code.target(jump))
+        assertTrue("the lambda's invoke only calls the click", context.method(lambdas, "invoke").code().none { it.referenceText() == PLAY_BUTTON_TAPPED })
     }
 
     /**
@@ -349,9 +389,11 @@ class TapToPlayHookTest {
             "two buttons" to classes(buttons = 2),
             "two starts" to classes(twoStarts = true),
             "event written over" to classes(clobberedEvent = true),
+            "a merged void click's event written over" to classes(clobberedEvent = true, start = Start.RUN, mergedVoidClick = true),
             "start read twice" to classes(start = Start.READ_TWICE),
             "start written over before the call" to classes(start = Start.WRITTEN_OVER),
             "another Function0 handed over" to classes(start = Start.OTHER),
+            "another Function0 run" to classes(start = Start.RUN_OTHER),
             "two calls" to classes(start = Start.TWO_CALLS),
             "no binder" to classes(binder = false),
             "a state that isn't an enum" to classes(enumState = false),
@@ -580,6 +622,13 @@ class TapToPlayHookTest {
         assertGateFirst("$label: playInternal", internal, ALLOW_START, prefix = playInternalPrefix)
         assertEquals("$label: the logger read", hooks.reelsLogger.field.toString(), internal[1].referenceText())
         assertEquals("$label: the logger check", hooks.reelsLogger.type, internal[2].referenceText())
+        // The gate hands over the start reason, playInternal's one String: p1 when it was static (its
+        // player first), p2 on 459's instance method, past `this` and the play-after-seek flag.
+        val internalTakes = hooks.playInternal.parameterTypes.map(Any::toString)
+        val static = AccessFlags.STATIC.isSet(hooks.playInternal.accessFlags)
+        assertEquals("$label: playInternal's shape", if (static) listOf(hooks.playInternal.definingClass, "Ljava/lang/String;", "Z", "Z") else listOf("Z", "Ljava/lang/String;", "Z", "Z"), internalTakes)
+        val reason = hooks.playInternal.implementation!!.registerCount - internalTakes.size - (if (static) 0 else 1) + (if (static) 1 else 2)
+        assertEquals("$label: the gate's start reason", reason, (internal[3] as FiveRegisterInstruction).registerD)
         assertGateFirst("$label: play", after(hooks.play), ALLOW_DIRECT_START)
         assertEquals("$label: pause", PAUSED, after(hooks.pause)[0].referenceText())
         assertEquals("$label: prepare", REBOUND, after(hooks.prepare)[0].referenceText())
@@ -604,7 +653,9 @@ class TapToPlayHookTest {
             filled(context, GROOT_OF, STORY_PLAYER_READER),
         )
         val click = hooks.playButton.method
-        val call = assertPlayButtonHooked(after(click), click.implementation!!.registerCount - 1, "$label: the play button's click")
+        // The event is the click's last parameter, except in x86's merged static void (Object event, lambda, int case).
+        val eventRegister = click.implementation!!.registerCount - if (click.returnType == "V") click.parameterTypes.size else 1
+        val call = assertPlayButtonHooked(after(click), eventRegister, "$label: the play button's click")
         assertEquals("$label: the start's call is the one the patch found", hooks.playButton.call, call)
         val scroll = after(autoScroll.move)
         assertAutoScrollHooked(scroll, "$label: the auto scroll")
@@ -723,6 +774,7 @@ class TapToPlayHookTest {
         binder: Boolean = true,
         enumState: Boolean = true,
         start: Start = Start.HANDED_OVER,
+        mergedVoidClick: Boolean = false,
         story: Story = Story(),
         scroller: Scroller = Scroller(),
         reelsLoggers: Int = 1,
@@ -827,7 +879,7 @@ class TapToPlayHookTest {
             listOf(
                 method(checker, "A01", emptyList(), "Z", 3, static = false, body = """
                     const-string v0, "VideoAutoplayChecker"
-                    const-string v0, "zero_rating_or_data_saver"
+                    const-string v0, "egress_capping_enabled"
                     const/4 v1, 0x1
                     if-eqz v1, :done
                     const/4 v1, 0x0
@@ -847,7 +899,7 @@ class TapToPlayHookTest {
             ),
         )
         return listOfNotNull(videoPlayer, grootPlayer, autoplayChecker, if (activity) fragmentActivity else null) + loggers +
-            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start) + storyClasses(story) +
+            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, mergedVoidClick) + storyClasses(story) +
             scrollerClasses(scroller) +
             ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER)
     }
@@ -865,6 +917,7 @@ class TapToPlayHookTest {
         binder: Boolean,
         enumState: Boolean,
         start: Start,
+        mergedVoid: Boolean,
     ): List<ClassDef> {
         val binderClass = classDef(
             this.binder,
@@ -896,28 +949,48 @@ class TapToPlayHookTest {
                 ),
             )
         }
-        val click = method(lambdas, "invoke", listOf(objectType), objectType, 7, static = false, body = """
-            iget v0, p0, $lambdas->kind:I
+        // 459's x86 build merges the click into a static void (Object event, lambda, int case): the
+        // event in p0, the lambda in p1 and the case in p2, past the same five locals.
+        val self = if (mergedVoid) "p1" else "p0"
+        val event = if (mergedVoid) "p0" else "p1"
+        val clickBody = """
+            ${if (mergedVoid) "move v0, p2" else "iget v0, p0, $lambdas->kind:I"}
             if-eqz v0, :other
-            ${if (clobberedEvent) "const/4 p1, 0x0" else ""}
-            iget-object v0, p0, $lambdas->A01:$objectType
+            ${if (clobberedEvent) "const/4 $event, 0x0" else ""}
+            iget-object v0, $self, $lambdas->A01:$objectType
             check-cast v0, $button
             iget-object v1, v0, $button->A01:$session
             iget-object v2, v0, $button->A00:Lfixture/Module;
             iget-object v3, v0, $button->A02:$function0
             ${if (start == Start.WRITTEN_OVER) "const/4 v3, 0x0" else ""}
             const/4 v0, 0x0
-            invoke-static { v0, v2, v1, ${if (start == Start.OTHER) "v4" else "v3"} }, $dataSaver
+            ${when (start) {
+                Start.RUN -> ":run\ninvoke-interface { v3 }, $function0->invoke()$objectType"
+                Start.RUN_OTHER -> ":run\ninvoke-interface { v4 }, $function0->invoke()$objectType"
+                else -> "invoke-static { v0, v2, v1, ${if (start == Start.OTHER) "v4" else "v3"} }, $dataSaver"
+            }}
             ${if (start == Start.TWO_CALLS) "invoke-static { v0, v2, v1, v3 }, $dataSaver" else ""}
             :done
-            const/4 v0, 0x0
-            return-object v0
+            ${if (mergedVoid) "return-void" else "const/4 v0, 0x0\nreturn-object v0"}
             :other
-            move-object v5, p1
+            move-object $self, $event
             ${if (start == Start.READ_TWICE) "iget-object v4, v0, $button->A02:$function0" else ""}
-            goto :done
-        """)
-        val lambdaClass = classDef(lambdas, listOf(click), listOf(field(lambdas, "kind", "I"), field(lambdas, "A01", objectType)))
+            ${if (start == Start.RUN || start == Start.RUN_OTHER) "const/4 v3, 0x0\nconst/4 v4, 0x0\ngoto :run" else "goto :done"}
+        """
+        val clickMethods = if (mergedVoid) {
+            listOf(
+                method(lambdas, "invoke", listOf(objectType), objectType, 3, static = false, body = """
+                    iget v0, p0, $lambdas->kind:I
+                    invoke-static { p1, p0, v0 }, $lambdas->A0J($objectType${lambdas}I)V
+                    const/4 v0, 0x0
+                    return-object v0
+                """),
+                method(lambdas, "A0J", listOf(objectType, lambdas, "I"), "V", 8, static = true, body = clickBody),
+            )
+        } else {
+            listOf(method(lambdas, "invoke", listOf(objectType), objectType, 7, static = false, body = clickBody))
+        }
+        val lambdaClass = classDef(lambdas, clickMethods, listOf(field(lambdas, "kind", "I"), field(lambdas, "A01", objectType)))
         return listOfNotNull(if (binder) binderClass else null) + stateClass + holderClass + buttonClasses + lambdaClass
     }
 
@@ -929,6 +1002,9 @@ class TapToPlayHookTest {
         WRITTEN_OVER,
         OTHER,
         TWO_CALLS,
+        /** As 459 does: read once and run by the click itself, with another case jumping onto that run. */
+        RUN,
+        RUN_OTHER,
     }
 
     /** How a test's Reels tap stand-ins differ from 449's. */
