@@ -204,7 +204,8 @@ internal fun BytecodePatchContext.findMusicCard(): FlagLoad = findMusicCardReads
  * one read. 456 also copies the check into the two places the stories viewer filters its list of
  * items (ReelViewerFragment.A1g and 0MbB.A04 on 386214574), each reading the flag itself, so when
  * there's more than one read, exactly one has to be the session check and every other one has to
- * be handed only that list. Fails before anything changes when any of it isn't so, since that's an
+ * be handed that list first and nothing after it but flags (459 keeps one copy, ReelViewerFragment.A1W
+ * on 386513489, handed a boolean too). Fails before anything changes when any of it isn't so, since that's an
  * update this patch hasn't seen.
  */
 internal fun BytecodePatchContext.findMusicCardReads(): List<FlagLoad> {
@@ -213,7 +214,7 @@ internal fun BytecodePatchContext.findMusicCardReads(): List<FlagLoad> {
     if (repositories.isEmpty()) refuse("no class holds $MUSIC_CARD_REPOSITORY, so $flag isn't the Music for you card's flag")
     val reads = findFlagLoads(PATCH, MUSIC_CARD_FLAG, "Z")
     val read = reads.singleOrNull() ?: reads.filter { it.parameters == listOf(USER_SESSION) && it.returnType == "Z" }.singleOrNull()
-        ?.takeIf { check -> reads.all { it === check || it.parameters == listOf("Ljava/util/List;") } }
+        ?.takeIf { check -> reads.all { it === check || it.handedTheViewersList() } }
         ?: refuse("expected one read of the Music for you card flag $flag, found ${reads.size}")
     val where = "${read.type}->${read.name}"
     if (read.shared) refuse("the read of $flag in $where is shared with another flag")
@@ -230,6 +231,10 @@ internal fun BytecodePatchContext.findMusicCardReads(): List<FlagLoad> {
     if (!casts) refuse("nothing that asks $where casts to the class holding $MUSIC_CARD_REPOSITORY")
     return listOf(read) + reads.filter { it !== read }
 }
+
+/** A copy of the check in the stories viewer's filter: handed its list of items first, then flags only (459 adds one). */
+private fun FlagLoad.handedTheViewersList(): Boolean =
+    parameters.firstOrNull() == "Ljava/util/List;" && parameters.drop(1).all { it.length == 1 }
 
 /**
  * The classes built with the name [MUSIC_CARD_REPOSITORY], which the repository hands its base
