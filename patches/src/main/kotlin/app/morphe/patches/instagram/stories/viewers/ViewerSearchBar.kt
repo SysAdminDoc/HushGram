@@ -23,10 +23,10 @@ internal const val STORY_VIEWER_SEARCH = "$EXTENSION_PACKAGE/settings/StoryViewe
 internal const val STORY_VIEWER_ROW = "$STORY_VIEWER_SEARCH->row(Landroid/view/View;)V"
 
 /**
- * One row of a story's viewer list (`story_viewers_list_interaction_row`), 458's id (aapt2; 0x7f0e1618
- * on 457; read it again each update).
+ * One row of a story's viewer list (`story_viewers_list_interaction_row`), 459's id on all three builds
+ * (aapt2; 0x7f0e1621 on 458, 0x7f0e1618 on 457; read it again each update).
  */
-internal const val VIEWER_ROW_LAYOUT = 0x7f0e1621
+internal const val VIEWER_ROW_LAYOUT = 0x7f0e1611
 
 private const val VIEW = "Landroid/view/View;"
 private const val VIEW_GROUP = "Landroid/view/ViewGroup;"
@@ -37,7 +37,7 @@ private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toStrin
 /**
  * Where each row of a story's viewer list is bound: of the classes loading [VIEWER_ROW_LAYOUT], each
  * one with a method making a view from an int and a holder that loads it (Instagram's row maker,
- * `LX/0YXO;->createView` on 386314341), and that class's one instance method binding an int, a
+ * `LX/0ZuX;->createView` on 386513489), and that class's one instance method binding an int, a
  * view and two objects. Answers none, with a warning, when no class makes the row, so the list
  * keeps no search bar and Keep story viewers works as before. Refuses when a maker has no one bind
  * method or the extension lacks [STORY_VIEWER_ROW].
