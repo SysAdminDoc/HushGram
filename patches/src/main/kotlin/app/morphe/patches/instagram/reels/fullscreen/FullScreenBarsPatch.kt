@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.reels.fullscreen
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -12,16 +11,16 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
-import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.glass.giveTheCameraTheStatusBar
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.misc.theme.ChatBackgroundSite
@@ -38,7 +37,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val FULL_SCREEN_BARS_PATCH = "Full screen Reels and Home"
 internal const val FULL_SCREEN_BARS = "$EXTENSION_PACKAGE/reels/FullScreenBars;"
@@ -66,11 +64,45 @@ internal const val STATUS_BAR_CHANGED =
 internal const val NAV_BAR_CHANGED =
     "Nab bar height: old=%d new=%d, Activity=%s RetryCount=%d isFullScreenFlagSet=%b windowFlags=0x%X"
 
-/** Instagram's window insets listener on each activity's window, by the two lines it logs. */
-internal object BarHeightsFingerprint : Fingerprint(
-    filters = listOf(string(STATUS_BAR_CHANGED)),
-    custom = { method, _ -> method.holdsString(STATUS_BAR_CHANGED) && method.holdsString(NAV_BAR_CHANGED) },
-)
+/**
+ * Instagram's window insets listener on each activity's window, by the two lines it logs: the one
+ * method loading both. On 459's armeabi-v7a and x86 builds Redex moves each line out into a static
+ * helper of its own taking the listener first (02hR.A00 and A01 beside the listener 02hR.F5q on
+ * 386513438), and the listener is then the one method calling both helpers. None or more than one of
+ * either stops the patch.
+ */
+private fun BytecodePatchContext.findBarHeightsListener(): MutableMethod {
+    fun logging(line: String) = classesLoadingString(line).flatMap { it.methods }.filter { loadsString(it, line) }
+    val status = logging(STATUS_BAR_CHANGED)
+    val nav = logging(NAV_BAR_CHANGED)
+    val both = status.filter { method -> nav.any { it.sameMethodAs(method) } }
+    val listener = both.singleOrNull() ?: run {
+        if (both.isNotEmpty()) refuse("expected exactly one window insets listener in this Instagram build, found ${both.size}")
+        val statusLog = status.singleOrNull()
+        val navLog = nav.singleOrNull()
+        if (statusLog == null || navLog == null) {
+            refuse("expected exactly one window insets listener in this Instagram build, found none, and ${status.size} and ${nav.size} methods logging its lines")
+        }
+        val logs = listOf(statusLog, navLog)
+        if (logs.any { !AccessFlags.STATIC.isSet(it.accessFlags) }) {
+            refuse("the window insets listener's lines are logged apart, by methods that aren't static")
+        }
+        val callers = classesCalling(statusLog.definingClass, statusLog.name, statusLog.parameterTypes.map(CharSequence::toString), statusLog.returnType)
+            .flatMap { it.methods }.filter { method -> logs.all { log -> method.calls(log) } }
+        callers.singleOrNull()
+            ?: refuse("expected exactly one window insets listener calling both of its log lines' helpers, found ${callers.size}")
+    }
+    return mutableClassDefBy(listener.definingClass).methods.single { it.sameMethodAs(listener) }
+}
+
+private fun Method.sameMethodAs(other: Method) = definingClass == other.definingClass && name == other.name &&
+    returnType == other.returnType && parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
+
+private fun Method.calls(target: Method) = implementation?.instructions?.any { instruction ->
+    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+    call != null && call.definingClass == target.definingClass && call.name == target.name && call.returnType == target.returnType &&
+        call.parameterTypes.map(CharSequence::toString) == target.parameterTypes.map(CharSequence::toString)
+} == true
 
 /**
  * Has both bar heights Instagram's window insets listener keeps ask FullScreenBars first, once for
@@ -147,16 +179,12 @@ val fullScreenBarsPatch = bytecodePatch(
 
 private fun refuse(why: String): Nothing = throw PatchException("$FULL_SCREEN_BARS_PATCH: $why")
 
-private fun Method.holdsString(value: String) = implementation?.instructions?.any {
-    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
-} == true
-
 /** One store of a bar height: where it is, the register it stores and the field it stores to. */
 internal data class BarHeightStore(val index: Int, val register: Int, val field: FieldReference)
 
 /** The insets listener, proved to hold both stores before anything changes. */
 internal fun BytecodePatchContext.findBarHeights(): MutableMethod {
-    val listener = uniqueMethod(FULL_SCREEN_BARS_PATCH, "window insets listener", BarHeightsFingerprint)
+    val listener = findBarHeightsListener()
     listener.barHeightStores()
     return listener
 }

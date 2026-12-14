@@ -5410,8 +5410,10 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->photoTi
 # hidden, and the navigation bar's also while a floating glass pill shows. Left out, Reels and Home
 # keep an empty strip where each hidden bar was, and a strip stays under the floating pill. Twice or
 # elsewhere, a height stays kept. FullScreenBarsHookTest finds both stores in the three 452 builds.
-once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->barHeight(I)I in instance (Landroid/view/View;L*;)L*; holding Status\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X Nab\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X
-once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->navBarHeight(I)I in instance (Landroid/view/View;L*;)L*; holding Status\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X Nab\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X
+# Class-holding: 459's armeabi-v7a and x86 builds log each line from a static helper of the
+# listener's class, so the listener itself holds neither (02hR.F5q on 386513438).
+once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->barHeight(I)I in instance (Landroid/view/View;L*;)L*; class-holding Status\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X Nab\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X
+once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->navBarHeight(I)I in instance (Landroid/view/View;L*;)L*; class-holding Status\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X Nab\sbar\sheight:\sold=%d\snew=%d,\sActivity=%s\sRetryCount=%d\sisFullScreenFlagSet=%b\swindowFlags=0x%X
 # The bar heights listeners (#200, #203): Instagram's registration of a screen's heights listener
 # (08bA.A07 on 456's 386214574, an instance method of the heights holder's companion taking the
 # activity, the listener and a boolean) hands it to FullScreenBars.heightsAsked first, and its
