@@ -104,11 +104,11 @@ public class FontsTest {
      * #1088: a bold font file (SF Pro Text Bold) loads as its family's regular face. Typeface.Builder
      * took the file's 700 as the family's own, so bold on it asked for 1000 and Android thickened the
      * bold strokes again. Now bold asks for 700, the file itself, and plain text is the file as it is.
-     * Android 9 has no way to say so.
+     * Android 9 has no way to say so, so this runs on Android 10 and newer only, never skipped on 28.
      */
     @Test
+    @Config(sdk = 37)
     public void aBoldFileLoadsAsTheRegularFaceSoBoldIsTheFileItself() throws IOException {
-        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
         File file = boldFontFile();
         assertEquals("the file says it is bold", 700, new android.graphics.fonts.Font.Builder(file).build().getStyle().getWeight());
 
@@ -136,10 +136,10 @@ public class FontsTest {
         }
     }
 
-    /** #1088: a file that isn't a font loads nothing, so the pick is refused rather than kept. */
+    /** #1088: a file that isn't a font loads nothing, so the pick is refused rather than kept (Android 10 and newer). */
     @Test
+    @Config(sdk = 37)
     public void aFileThatIsNotAFontLoadsNothing() throws IOException {
-        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
         File file = File.createTempFile("not-a-font", ".ttf");
         try {
             Files.write(file.toPath(), "not a font at all".getBytes(StandardCharsets.UTF_8));

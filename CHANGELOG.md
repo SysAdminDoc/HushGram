@@ -194,6 +194,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release walk reads the settings overview in category-page mode, where the first screen shows only the category rows.
 * **Tooling:** The release walk knows a category's own page by its selected chip, since 0.0.24 left the bar above it empty.
 * **Tooling:** The dependency audit reads the advisory exception lists from the tree it audits, so its own contract tests no longer trip over the repository's reviewed exceptions.
+* **Tooling:** Two font file tests that only mean something on Android 10 and newer now run there alone. They used to skip on Android 9, and the release check counts a skip as a gap.
 * **Tooling:** Morphe Desktop 2.7.0 has its reviewed advisory exceptions. Its Bouncy Castle files are the same ones 2.6.3 carried, so that review moved over to the new JAR.
 * **Tooling:** The story header tests size their long name to the test run's fonts, so they pass in the whole runtime suite. The profile row's leak check runs the main looper first, since Android 17 keeps a closed window until then.
 * **Tooling:** The direct and download patch tests no longer run out of memory. Copied fixture classes kept their whole dex through lists of type names, the model class cache kept every patch context, and fingerprints kept their last match.
