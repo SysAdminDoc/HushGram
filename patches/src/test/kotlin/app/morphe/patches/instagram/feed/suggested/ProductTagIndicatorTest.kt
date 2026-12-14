@@ -222,7 +222,7 @@ class ProductTagIndicatorTest {
         val found = context.findProductTagIndicators()
         found.forEach { it.write(context) }
 
-        if (label == "instagram-458.0.0.58.163-386421780.apks") {
+        if (label == "instagram-459.0.0.47.68-386513489.apks") {
             // Read off the dex by hand: only the newer feed model's picker is left, its answer at the
             // end, jumped to on the static check's yes and on the tagged items check's.
             assertEquals(label, listOf("LX/03p7;->A0F"), found.map { "${it.type}->${it.name}" })

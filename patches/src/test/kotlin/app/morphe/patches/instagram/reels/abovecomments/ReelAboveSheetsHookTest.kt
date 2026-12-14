@@ -231,7 +231,7 @@ class ReelAboveSheetsHookTest {
             }
         }
         assertTrue("$name: the More menu moves its sheet", moved > 0)
-        if (name.contains("-458.0.0.58.163-")) {
+        if (name.contains("-459.0.0.47.68-")) {
             assertEquals("$name: fitting its rows, putting its height back, and the runnable's: ${stockMoves.keys.map { it.text() }}", 3, moved)
         }
 

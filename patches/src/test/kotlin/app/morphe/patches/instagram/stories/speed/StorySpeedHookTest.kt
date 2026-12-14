@@ -58,7 +58,7 @@ class StorySpeedHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the player, the speed setter and the callback",
                         listOf("LX/0RWm;", "HWg", "Gex"),

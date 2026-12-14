@@ -109,7 +109,7 @@ class MapIntroCountTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386421780)
+        val BUILDS = listOf(386513489)
         const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
         /** The classes naming the preference, every class reading one of their static object fields, and their string pools, with the types naming it. */

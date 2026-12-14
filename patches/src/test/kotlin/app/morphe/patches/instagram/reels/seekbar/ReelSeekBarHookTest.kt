@@ -982,10 +982,10 @@ class ReelSeekBarHookTest {
         const val AD_FIELD = "$ITEM_TYPE->A17:Z"
 
         /** The ads' minimum and hidden kind on 455 (454: 0x8208d0000013a4 and 0x8108d000153243), read in the same places as the ordinary reels'. */
-        // 458 moved it from 457's 0x8208b10000133c.
-        const val AD_MIN_SECONDS = 0x82089b000012c4L
-        // 458 moved it from 457's 0x8108b1001531e0.
-        const val AD_LAZY = 0x81089b0015313fL
+        // 459 moved it from 458's 0x82089b000012c4.
+        const val AD_MIN_SECONDS = 0x82088b0000128cL
+        // 459 moved it from 458's 0x81089b0015313f.
+        const val AD_LAZY = 0x81088b001530f1L
 
         val ORGANIC_MIN_SECONDS_HEX = "0x${ORGANIC_MIN_SECONDS.toString(16)}L"
         val AD_MIN_SECONDS_HEX = "0x${AD_MIN_SECONDS.toString(16)}L"

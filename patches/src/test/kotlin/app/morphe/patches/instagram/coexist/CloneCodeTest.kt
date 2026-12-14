@@ -39,10 +39,10 @@ class CloneCodeTest {
      * and keeps 96.
      */
     private val authorityLoads = mapOf(
-        "386421780" to 36,
+        "386513489" to 36,
     )
     private val keptLoads = mapOf(
-        "386421780" to 96,
+        "386513489" to 96,
     )
 
     /**
@@ -70,7 +70,7 @@ class CloneCodeTest {
      * 386113969 have no counterpart).
      */
     private val googlePlayUses = mapOf(
-        "386421780" to 5,
+        "386513489" to 5,
     )
 
     /**
@@ -80,7 +80,7 @@ class CloneCodeTest {
      * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build has it in the subclass.
      */
     private val shareHandler = mapOf(
-        "386421780" to "BaseShareHandlerActivity",
+        "386513489" to "BaseShareHandlerActivity",
     )
 
     /**
@@ -113,7 +113,7 @@ class CloneCodeTest {
         run {
             val authorities = readCloneManifest(CloneFixtures.manifest(file)).authorities
             val classes = CloneFixtures.classes(file, authorities)
-            if (build == "386421780") {
+            if (build == "386513489") {
                 val withoutAnswer = PatchContexts.of(classes).planClone(clone, authorities)
                 val refusal = assertThrows(PatchException::class.java) { withoutAnswer.requireComplete() }
                 assertTrue(refusal.message, refusal.message!!.contains("OwnPackage.name()"))

@@ -272,7 +272,7 @@ class NativeFindReelOriginTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386421780)
+        val BUILDS = listOf(386513489)
         /** What the binder of a tile in a profile's Reels grid names the tile's thumbnail view by. */
         const val GRID_THUMB = "thumb_"
         const val SET_TRANSITION_NAME = "Landroid/view/View;->setTransitionName(Ljava/lang/String;)V"

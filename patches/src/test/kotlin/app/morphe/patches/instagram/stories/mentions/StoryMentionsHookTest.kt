@@ -546,7 +546,7 @@ class StoryMentionsHookTest {
                     "${buildOf(bundle)}: every binder naming the trace is hooked: $naming",
                     found.binds.map { "${it.type}->${it.name}" }.containsAll(naming),
                 )
-                assertEquals("${buildOf(bundle)}: one of them on 458, two before", if ("386421780" in bundle.name) 1 else 2, found.binds.size)
+                assertEquals("${buildOf(bundle)}: one of them on 458, two before", if ("386513489" in bundle.name) 1 else 2, found.binds.size)
                 val touched = touch.implementation!!.instructions.toList()
                 assertEquals("${buildOf(bundle)}: the pill's hook first in dispatchTouchEvent", PILL_TOUCH, touched[0].referenceText())
                 assertEquals("${buildOf(bundle)}: Instagram's own code after it", 4, (touched[2] as BuilderOffsetInstruction).target.location.index)

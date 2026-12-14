@@ -57,7 +57,7 @@ class KeepHdrOnPhotoUploadsHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = hooks(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals("${bundle.name}: the check", "LX/0T0J;->A00", "${sites.gate.type}->${sites.gate.name}")
                     assertEquals("${bundle.name}: its return", 17 to 3, sites.gateReturn to sites.gateRegister)
                     assertEquals("${bundle.name}: the renderer", "LX/0VtQ;->H0u", "${sites.renderer.type}->${sites.renderer.name}")

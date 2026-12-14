@@ -37,15 +37,15 @@ internal const val AUTO_SCROLL_LEAD_TIME = "$REEL_AUTO_SCROLL->leadTime(I)I"
  * The MobileConfig flag deciding whether this account is offered auto scroll in Reels at all, read
  * as a wide constant by the one check of it (076m.A09 on 456's 386214574). No other method loads it.
  */
-// 458 moved it from 457's 0x8108e8000032f9.
-internal const val OPT_IN_AUTOSCROLL_FLAG = 0x8108d10000325cL
+// 459 moved it from 458's 0x8108d10000325c.
+internal const val OPT_IN_AUTOSCROLL_FLAG = 0x8108c00000320cL
 
 /**
  * The MobileConfig flag the scroller's check of whether to move on reads as it decides (0AMZ.A07 on
  * 456's 386214574), loaded as a wide constant. No other method in the app loads it.
  */
-// 458 moved it from 457's 0x810d7500a24c26.
-internal const val SCROLLER_SHOULD_SCROLL_FLAG = 0x810d4600a24b6fL
+// 459 moved it from 458's 0x810d4600a24b6f.
+internal const val SCROLLER_SHOULD_SCROLL_FLAG = 0x810d2400a24af0L
 
 /** What the scroller's move to the next reel logs (0AMZ.A04 on 456's 386214574). No other method loads it. */
 internal const val SCROLLER_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scroll"
@@ -54,8 +54,8 @@ internal const val SCROLLER_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scro
  * The MobileConfig flag for how long before a reel's end the scroller may move on, read as a wide
  * constant by the scroller's constructor alone (0AMZ.<init> on 456's 386214574).
  */
-// 458 moved it from 457's 0x8208e8000c13c3.
-internal const val SCROLLER_LEAD_FLAG = 0x8208d1000c1349L
+// 459 moved it from 458's 0x8208d1000c1349.
+internal const val SCROLLER_LEAD_FLAG = 0x8208c0000c1310L
 
 /** Every method loading [flag] as a wide constant. */
 internal fun BytecodePatchContext.methodsLoadingWide(flag: Long): List<Method> =

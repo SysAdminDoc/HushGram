@@ -122,7 +122,7 @@ class SwipeLikedReelsHookTest {
         assertTrue("$label: Your activity's open is the fetch's callback", ACTIVITY_CENTER_EMPTY in activity.open.texts())
         assertTrue("$label: Your activity's open sets the screen the reel came from",
             activity.open.implementation!!.instructions.any { it.opcode == Opcode.IPUT_OBJECT && it.text() == activity.viewer.screen })
-        if ("386421780" in label) {
+        if ("386513489" in label) {
             val builder = bloks.viewer.builder
             assertEquals("LX/0OtG;->A00", "${bloks.open.definingClass}->${bloks.open.name}")
             assertEquals(listOf(0, 2, 9), listOf(bloks.builderRegister, bloks.activity, bloks.context))

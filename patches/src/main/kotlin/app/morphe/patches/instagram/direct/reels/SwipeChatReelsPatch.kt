@@ -113,8 +113,8 @@ internal const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageId
  * the Reels viewer, and which the chat and the Reels viewer ask too. 455's was 0x8114d60000718c,
  * 454's 0x8114ef00007096, 453's 0x81153c00006fb6 and 452.1's 0x81155f00006ed0.
  */
-// 458 moved it from 457's 0x81148600007260.
-internal const val CHAT_REELS_FLAG = 0x811446000072c3L
+// 459 moved it from 458's 0x811446000072c3.
+internal const val CHAT_REELS_FLAG = 0x811410000072c9L
 
 /**
  * The trace name of the Reels viewer's dual paging request (LX/0Dyz;->A03 on 385914557, LX/0Fit;->A03

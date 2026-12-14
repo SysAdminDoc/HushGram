@@ -41,29 +41,29 @@ internal const val STRIP = "$FEED_HOLD->strip(D)D"
  */
 // 456 renumbered the whole config from 455's 0x810ead (config index -29, slot -43), as 455 did from
 // 454's 0x810ec4 (config index -23, slot -33).
-// 458 moved it from 457's 0x810e7300025129.
-internal const val HOLD_FLAG = 0x810e4300025089L
+// 459 moved it from 458's 0x810e4300025089.
+internal const val HOLD_FLAG = 0x810e1d00025009L
 
 /**
  * One for each kind of post the press entry tells apart. It picks one in a branch and reads
  * whichever it picked in one place.
  */
-// 458 moved them from 457's 0x810e730004512b, 0x810e730005512c and 0x810e730003512a.
-internal val KIND_FLAGS = listOf(0x810e430004508bL, 0x810e430005508cL, 0x810e430003508aL)
+// 459 moved them from 458's 0x810e430004508b, 0x810e430005508c and 0x810e430003508a.
+internal val KIND_FLAGS = listOf(0x810e1d0004500bL, 0x810e1d0005500cL, 0x810e1d0003500aL)
 
 /** The speed-up itself, and a carousel's, which skips the other. */
-// 458 moved it from 457's 0x810e7300015128.
-internal const val FAST_FLAG = 0x810e4300015088L
-// 458 moved it from 457's 0x810e7300005127.
-internal const val CAROUSEL_FLAG = 0x810e4300005087L
+// 459 moved it from 458's 0x810e4300015088.
+internal const val FAST_FLAG = 0x810e1d00015008L
+// 459 moved it from 458's 0x810e4300005087.
+internal const val CAROUSEL_FLAG = 0x810e1d00005007L
 
 /** Whether the strip along each side where a hold counts is a fixed width, about 50dp. */
-// 458 moved it from 457's 0x20810e730006512d.
-internal const val FIXED_STRIP_FLAG = 0x20810e430006508dL
+// 459 moved it from 458's 0x20810e430006508d.
+internal const val FIXED_STRIP_FLAG = 0x20810e1d0006500dL
 
 /** The strip as a share of the video's width, when it isn't fixed. Read as a double on every 456 build. */
-// 458 moved it from 457's 0x840e7300070383.
-internal const val STRIP_FLAG = 0x840e4300070364L
+// 459 moved it from 458's 0x840e4300070364.
+internal const val STRIP_FLAG = 0x840e1d00070366L
 
 /**
  * Turns on Instagram's own hold for 2x on feed videos, which it keeps behind server flags in the

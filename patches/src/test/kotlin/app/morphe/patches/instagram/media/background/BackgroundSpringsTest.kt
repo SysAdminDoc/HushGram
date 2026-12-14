@@ -116,7 +116,7 @@ class BackgroundSpringsTest {
         val loopers = FixtureDex.subclasses(bundle, holders.flatMap { it.fields }.map { it.type }.filter { it.startsWith("LX/") }.toSet())
         val context = PatchContexts.of((holders + loopers + ExtensionDex.classDef(BACKGROUND_PLAY)).distinctBy { it.type })
         val springs = context.findSpringActivate("test")
-        if ("386421780" in label) {
+        if ("386513489" in label) {
             assertEquals(
                 "$label: Instagram's names",
                 listOf("LX/08Dz;->A04", "LX/08Dz;->A04:LX/0Kcj;", "LX/03pG;->A02:$frameCallback"),

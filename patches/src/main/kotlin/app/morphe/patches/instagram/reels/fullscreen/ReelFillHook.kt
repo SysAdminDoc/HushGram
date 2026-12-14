@@ -70,8 +70,8 @@ private const val CLIPS = "CLIPS"
  * The server flag Instagram's reel item layout, which keeps a reel 9:16 on a wider screen, reads first
  * (0A78.A0p on 456's 386214574). Nothing else loads it.
  */
-// 458 moved it from 457's 0x8111e5001a649f.
-internal const val REEL_INSETS_FLAG = 0x8111aa001a6491L
+// 459 moved it from 458's 0x8111aa001a6491.
+internal const val REEL_INSETS_FLAG = 0x81117a001a6438L
 
 /** 9:16 as a float's bits, the shape that layout compares the screen's and the item's with. */
 private const val NINE_SIXTEENTHS = 0x3f100000
@@ -80,8 +80,8 @@ private const val NINE_SIXTEENTHS = 0x3f100000
 internal const val STORY_ASPECT_RATIO = "ReelViewerMediaAspectRatioUtil.maybeAdjustLayoutBasedOnAspectRatio"
 
 /** The server flag Instagram's reel crop decision reads, which nothing else loads. */
-// 458 moved it from 457's 0x84138d000d04de.
-internal const val REEL_CROP_FLAG = 0x84134f000d04beL
+// 459 moved it from 458's 0x84134f000d04be.
+internal const val REEL_CROP_FLAG = 0x841319000d04c3L
 
 /** Where the viewer was opened from, which the decision takes as a parameter. */
 internal const val REEL_VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;"

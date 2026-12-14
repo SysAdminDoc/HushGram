@@ -85,8 +85,8 @@ private const val VIEW = "Landroid/view/View;"
  * 0x81063c00111e3b, 0x8103e60006103b, 0x8103e4001b1031 and 0x811616000174d6, 453
  * 0x81066200111e66, 0x81040000061068, 0x8103fe001b105e and 0x81166400017394).
  */
-// 458 moved them from 457's 0x81061f00111db1, 0x8103d200060feb, 0x8103d0001b0fe1 and 0x8115ab00017750.
-internal val SEARCH_FLAGS = listOf(0x81061700111d52L, 0x8103cf00060fbbL, 0x8103cd001b0fb1L, 0x81156c000177f3L)
+// 459 moved them from 458's 0x81061700111d52, 0x8103cf00060fbb, 0x8103cd001b0fb1 and 0x81156c000177f3.
+internal val SEARCH_FLAGS = listOf(0x81061000111d2aL, 0x8103cc00060fb0L, 0x8103ca001b0fa6L, 0x8115340001781bL)
 
 /** The Search tab's flag, which the search results page reads too (#152). */
 internal val RESULTS_FLAG = SEARCH_FLAGS[0]

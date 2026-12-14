@@ -55,7 +55,7 @@ class KeepHdrOnVideoUploadsHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val site = hooks(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals("${bundle.name}: the search", "LX/0MES;->A00", "${site.search.type}->${site.search.name}")
                     assertEquals("${bundle.name}: its parameters", listOf("LX/0MHO;", "I", "I", "Z", "Z", "Z"), site.search.parameters)
                     assertEquals("${bundle.name}: after the SDR mark, the mark, whether HLG is asked for", listOf(97, 21, 26), listOf(site.markedAt, site.flag, site.wanted))

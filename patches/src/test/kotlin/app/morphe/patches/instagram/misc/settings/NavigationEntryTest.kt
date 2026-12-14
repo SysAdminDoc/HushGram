@@ -122,7 +122,7 @@ class NavigationEntryTest {
     }
 
     @Test fun declaredBuildProvesBothVariantsAndPreservesAllNativeFactoryCalls() {
-        val bundle = Fixtures.files { it.name == "instagram-458.0.0.58.163-386421780.apks" }.single()
+        val bundle = Fixtures.files { it.name == "instagram-459.0.0.47.68-386513489.apks" }.single()
         builds(bundle, bundle.name)
     }
 

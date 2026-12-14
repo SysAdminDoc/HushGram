@@ -706,6 +706,6 @@ class CommentPhotoHookTest {
          * instagram_gif_outline_24 (0x7f082660 in 456.1) and the label loaded beside it in the bar
          * (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1).
          */
-        val GIF_BUTTONS = mapOf("458.0.0.58.163" to (0x7f0810df to 0x7f137575))
+        val GIF_BUTTONS = mapOf("459.0.0.47.68" to (0x7f0810df to 0x7f137575))
     }
 }

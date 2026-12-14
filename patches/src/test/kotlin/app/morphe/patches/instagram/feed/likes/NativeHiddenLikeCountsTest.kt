@@ -168,14 +168,14 @@ class NativeHiddenLikeCountsTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386421780)
+        val BUILDS = listOf(386513489)
 
         /**
          * How many methods load the flag's key and ask the decider after it, by build, counted in the
          * build's own dex: on 386421780, 0D7V.A01, 03hD.A0M, 06cN.A02, 02w0.A00, 02w0.A02, 03Ok.A01,
          * 03Ok.A08, 03Ok.A09, 03i0.A00, 0Cny.A02 and 0OMi.A00.
          */
-        val BUILD_ROWS = mapOf(386421780 to 11)
+        val BUILD_ROWS = mapOf(386513489 to 11)
 
         /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */
         val OUTLINED_TAILS = listOf(listOf("Ljava/lang/Object;", "I"), listOf("I", "Z"))

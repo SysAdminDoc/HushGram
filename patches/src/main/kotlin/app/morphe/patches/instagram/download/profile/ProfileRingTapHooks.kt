@@ -71,8 +71,8 @@ private const val STATE_WITHIN = 12
  * Instagram's own store of stories, when the header's state says to show the picture. Off, a tap
  * on a ringed picture opens the picture until the header has the story. 0x81172b00007a9f on 456.1.
  */
-// 458 moved it from 457's 0x81170500007b6a.
-internal const val STORY_FIRST_FLAG = 0x8116c700007c7dL
+// 459 moved it from 458's 0x8116c700007c7d.
+internal const val STORY_FIRST_FLAG = 0x81169000007cfbL
 
 /** What the tap logs, which names the method on every 456 and 457 build. */
 internal const val TAP_PICTURE = "tap_profile_pic"

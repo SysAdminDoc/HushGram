@@ -57,8 +57,8 @@ internal val RENDER_STRINGS = mapOf(
 
 /** Parts whose render is the one loading a resource id or a flag of its own, by marker. */
 internal val RENDER_LITERALS = mapOf(
-    // 458 moved it from 457's 0x81126f00006726.
-    "ClipsFollowButtonComponent_render" to 0x8112340000672dL,
+    // 459 moved it from 458's 0x8112340000672d.
+    "ClipsFollowButtonComponent_render" to 0x811201000066d2L,
     // 458's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0801de and
     // 0x7f1102f5 on 457).
     "ClipsMetaAiPillComponent_render" to 0x7f0802aeL,

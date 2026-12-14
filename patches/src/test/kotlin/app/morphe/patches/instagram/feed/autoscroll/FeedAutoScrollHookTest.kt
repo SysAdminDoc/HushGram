@@ -66,7 +66,7 @@ class FeedAutoScrollHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(classes(bundle), bundle.name)
-                if (bundle.name.contains("386421780")) {
+                if (bundle.name.contains("386513489")) {
                     assertEquals(
                         "${bundle.name}: the player and its callbacks for a video starting over and ending",
                         listOf("LX/05dF;", "FpD", "FJv"),

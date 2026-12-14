@@ -201,7 +201,7 @@ class HideFeedFollowPatchTest {
      * by Subscribe's label and the click that casts to the header and calls the logger's A07.
      */
     private val subscribeBuilds = mapOf(
-        "386421780" to NativeSubscribe("LX/03Vc;", "A0o", "LX/03Ao;", "LX/0C4g;", "LX/0Dmu;", 0x7f138a38),
+        "386513489" to NativeSubscribe("LX/03Vc;", "A0o", "LX/03Ao;", "LX/0C4g;", "LX/0Dmu;", 0x7f138a38),
     )
 
     private val FEED_BUTTON = "$EXTENSION_PACKAGE/feed/FeedFollowButton;"

@@ -43,8 +43,8 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * goes on to the end on a yes, and reads it again only on a no. With the switch on the first read
  * answers yes, so the second can't run. With it off both keep Instagram's answer.
  */
-// 458 moved it from 457's 0x81064000001ec6.
-internal const val INBOX_TABS_FLAG = 0x81063800001e62L
+// 459 moved it from 458's 0x81063800001e62.
+internal const val INBOX_TABS_FLAG = 0x81063100001e32L
 
 /**
  * Primary and General tabs (#832). Instagram already draws the tabs for the accounts in its test,

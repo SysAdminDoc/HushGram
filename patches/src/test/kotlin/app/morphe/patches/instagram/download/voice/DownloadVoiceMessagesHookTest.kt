@@ -314,7 +314,7 @@ class DownloadVoiceMessagesHookTest {
                 val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
                     it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
                 }
-                if (bundle.name == "instagram-458.0.0.58.163-386421780.apks") {
+                if (bundle.name == "instagram-459.0.0.47.68-386513489.apks") {
                     // Where it lands on 458's declared build, read off the dex by hand.
                     val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
                     assertEquals(

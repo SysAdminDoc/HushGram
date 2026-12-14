@@ -369,7 +369,7 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val read = storedTrayFiltered(bundle, bundle.name)
-                if (version == "458.0.0.58.163") assertEquals("${bundle.name}: the read", "A00", read.site.name)
+                if (version == "459.0.0.47.68") assertEquals("${bundle.name}: the read", "A00", read.site.name)
                 checked += version
             }
         }
@@ -504,7 +504,7 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val found = viewerStepHooked(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the step, the list, its read, the reel's model and its check",
                         listOf("$REEL_VIEWER->F13", "$REEL_VIEWER->A2H", "D7X", "A0b", "A1K"),

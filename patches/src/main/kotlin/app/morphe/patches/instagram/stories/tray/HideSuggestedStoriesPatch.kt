@@ -74,8 +74,8 @@ internal const val MUSIC_CARD = "$EXTENSION_PACKAGE/stories/StoriesTray;->musicC
  * 0x810c56000145f8, read by 00bM.A00 on 386113969, and 456 to 0x810c3e000145aa, read by 018d.A00
  * on 386214574.
  */
-// 458 moved it from 457's 0x810c2d00014526.
-internal const val MUSIC_CARD_FLAG = 0x810c0600014474L
+// 459 moved it from 458's 0x810c0600014474.
+internal const val MUSIC_CARD_FLAG = 0x810bec0001440aL
 
 /** The name only the music midcard repository's constructor holds, which it gives its base class. */
 internal const val MUSIC_CARD_REPOSITORY = "MusicMidcardRepository"

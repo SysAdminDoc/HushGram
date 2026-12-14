@@ -66,7 +66,7 @@ class StorySeekBarHookTest {
                     assertEquals("${bundle.name}: the pause", "$REEL_VIEWER_FRAGMENT->A0o($REEL_VIEWER_FRAGMENT$STRING)V", sites.pause)
                     assertEquals("${bundle.name}: the resume", "F8S", sites.resume)
                 }
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals("${bundle.name}: the callback for a story's video starting", "Gex", sites.started)
                 }
                 checked += version

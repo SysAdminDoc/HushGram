@@ -61,7 +61,7 @@ class FeedSeekBarHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the player, its progress callback, the holder's view, the seek, the pause and the play",
                         listOf(
@@ -172,7 +172,7 @@ class FeedSeekBarHookTest {
         for (key in listOf(SPRITE_URLS, "thumbnail_width", "thumbnail_height", "thumbnails_per_row", "max_thumbnails_per_sprite", "thumbnail_duration")) {
             assertTrue("$label: the map holds $key", context.loadsString(sheet.builder, key))
         }
-        if (label.contains("386421780")) {
+        if (label.contains("386513489")) {
             assertEquals(
                 "$label: the post, its strip and the strip's map",
                 listOf("LX/04PO;->A03:Ljava/lang/Object;", "hush\$thumbnails", "LX/09la;", "A02"),
@@ -223,7 +223,7 @@ class FeedSeekBarHookTest {
             scrubber.map { it.definingClass to it.returnType },
         )
         assertEquals("$label: the map is the same builder's", sheet.builder.name, scrubber.last().name)
-        if (label.contains("386421780")) {
+        if (label.contains("386513489")) {
             // 458 keeps image_versions2 in Media's holder, so the first is the getter heldGetter writes.
             assertEquals("$label: the reel strip's getters", listOf("hush\$image_versions2", "DHM", "E2z"), scrubber.dropLast(1).map { it.name })
         }

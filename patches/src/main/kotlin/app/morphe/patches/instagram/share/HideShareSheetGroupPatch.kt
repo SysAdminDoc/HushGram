@@ -72,8 +72,8 @@ internal const val QUICK_SEND_FETCHED = "$EXTENSION_PACKAGE/share/QuickSend;->fe
  * its apps. The extension answers yes in place of a no while either Hold Share switch is on, and
  * passes Instagram's answer on otherwise.
  */
-// 458 moved it from 457's 0x810f0c00005436.
-internal const val QUICK_SEND_FETCH_FLAG = 0x810eda000053aaL
+// 459 moved it from 458's 0x810eda000053aa.
+internal const val QUICK_SEND_FETCH_FLAG = 0x810eb10000533aL
 
 /**
  * The server test that gives an account the row of people a long press on Share opens (#889). On
@@ -82,8 +82,8 @@ internal const val QUICK_SEND_FETCH_FLAG = 0x810eda000053aaL
  * The test's name is hashed in the app, so it's known only by this id. The long press is the read
  * the finder checks for: an `(Rect, ViewParent, Media, int)V` method.
  */
-// 458 moved it from 457's 0x2081039400000e7e.
-internal const val QUICK_SEND_FLAG = 0x2081039100000e64L
+// 459 moved it from 458's 0x2081039100000e64.
+internal const val QUICK_SEND_FLAG = 0x2081038f00000e56L
 internal val BytecodePatchContext.QUICK_SEND_PRESS: List<String> get() = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", modelMedia, "I")
 
 /** The message the face for a rank throws with past the ranks it knows. Only that constructor loads it. */

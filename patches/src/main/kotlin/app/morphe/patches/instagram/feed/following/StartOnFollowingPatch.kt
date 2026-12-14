@@ -79,16 +79,16 @@ private const val FREEZE_REACH = 6
 internal const val SAVED_FEED_KEY = "last_selected_feed_type"
 
 /** The server flag that has Instagram remember the feed you pick. 451 had it as 810e5f00064f24, 453 as 810e3300064e36, 454 as 810dfb00064e49, 455 as 810de400064e1b. */
-// 458 moved it from 457's 0x810db000064d69.
-internal const val REMEMBERED_FEED_FLAG = 0x810d8100064cc4L
+// 459 moved it from 458's 0x810d8100064cc4.
+internal const val REMEMBERED_FEED_FLAG = 0x810d5e00064c4aL
 
 /**
  * The server flag that puts For you first in Home's feed picker and the picked feed's name at the
  * top of Home. 451 had it as 810e5f00004f1e, 453 as 810e3300004e30, 454 as 810dfb00004e43, 455 as 810de400004e15. Without it the picker has no
  * For you, since Home stands for it, and Home's top shows only the picker's arrow.
  */
-// 458 moved it from 457's 0x810db000004d63.
-internal const val FOR_YOU_PICKER_FLAG = 0x810d8100004cbeL
+// 459 moved it from 458's 0x810d8100004cbe.
+internal const val FOR_YOU_PICKER_FLAG = 0x810d5e00004c44L
 
 /** The flags the patch answers on: together they're Instagram's own For you and Following picker. */
 internal val FEED_PICKER_FLAGS = listOf(REMEMBERED_FEED_FLAG, FOR_YOU_PICKER_FLAG)

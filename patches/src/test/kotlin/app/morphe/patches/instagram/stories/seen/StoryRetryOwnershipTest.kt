@@ -228,7 +228,7 @@ class StoryRetryOwnershipTest {
     private fun forInputs(check: (List<ClassDef>) -> Unit) {
         check(StorySeenHookTest().standIns())
         check(StorySeenHookTest().standIns(splitQueue = true))
-        for (bundle in Fixtures.files { it.name == "instagram-458.0.0.58.163-386421780.apks" }) {
+        for (bundle in Fixtures.files { it.name == "instagram-459.0.0.47.68-386513489.apks" }) {
             check(StorySeenHookTest().keptFixtureClasses(bundle))
         }
     }

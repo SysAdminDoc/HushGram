@@ -171,7 +171,7 @@ class SwipeSavedReelsHookTest {
         assertEquals("$label: the Saved reels tab", SAVED_TAB_SOURCE,
             enumConstantName(context.classDefBy(VIEWER_SOURCE), ImmutableFieldReference(VIEWER_SOURCE, tab, VIEWER_SOURCE)))
         assertTrue("$label: the fragment's arguments", found.arguments.startsWith("$fragment->") && found.arguments.endsWith(bundleType))
-        if ("386421780" in label) {
+        if ("386513489" in label) {
             val builder = found.builder
             assertEquals("LX/0nzB;->A02", "${found.factory.definingClass}->${found.factory.name}")
             assertEquals(listOf("$builder->A3k:$VIEWER_SOURCE", "$builder->A3l:$session", "$builder->A1o:Ljava/lang/String;"),

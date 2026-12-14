@@ -76,7 +76,7 @@ class StoryHoldSpeedHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "458.0.0.58.163") {
+                if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the delegate, the hold, the finger-up, the kind, the media type and the check",
                         listOf("LX/050Q;", "FoR", "Gay", "$STORY_ITEM->A1H", "$STORY_ITEM->A0J", "A1W"),

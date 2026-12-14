@@ -201,10 +201,11 @@ class ChangeVersionCodeTest {
      * Android 8: below API 28 it reads versionCode from the same PackageInfo instead. That's Instagram's
      * own code too, one more own read. The declared arm64 build is the .apks bundle, the others are
      * folders named by version code. On 457 only the armeabi-v7a build, 386314340, had minSdk 26;
-     * 458's one build so far is arm64 at 28, so none has it.
+     * 458's one build was arm64 at 28. 459's armeabi-v7a and x86 builds, 386513438 and 386513440,
+     * list minSdk 26.
      */
     private fun hasPre28Fallback(label: String) =
-        label.substringAfterLast('-') in setOf<String>()
+        label.substringAfterLast('-') in setOf("386513438", "386513440")
 
     private fun builds(bundle: File, label: String) {
         val code = realVersionCode(label.removeSuffix(".apks").substringAfterLast('-'))

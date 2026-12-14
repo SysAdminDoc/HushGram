@@ -153,7 +153,7 @@ class ShareSheetHeightHookTest {
         val faces = FixtureDex.classes(bundle, sheet.interfaces.toSet()).values
         val context = PatchContexts.of(listOf(sheet) + faces + ImmutableClassDef.of(ExtensionDex.classDef(SHEET_HEIGHT_TYPE)))
         val heights = context.findSheetHeights()
-        if ("386421780" in label) {
+        if ("386513489" in label) {
             assertEquals("$label: the interface", "LX/0mdF;", heights.face)
             assertEquals("$label: the view", "Dez", heights.view)
             assertEquals("$label: the answers", setOf("EGn", "EuU", "Exw"), heights.shares.map { it.name }.toSet())
