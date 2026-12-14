@@ -162,15 +162,19 @@ internal fun BytecodePatchContext.findProfileRoute(route: String): ProfileRoute 
 
 /**
  * Reads the push the follow prompt does: the factory's call building the Fragment, then a new
- * navigator from the activity and the session, and the calls that set it going.
+ * navigator from the activity and the session, and the calls that set it going. From 459 the
+ * factory answers the profile's own Fragment class (`LX/08h3` on 386513489) instead of a Fragment.
  */
 internal fun BytecodePatchContext.findProfilePush(factory: String): ProfilePush {
+    fun Instruction.buildsProfile() = called()?.let { call ->
+        call.definingClass == factory && call.parameterTypes.map(CharSequence::toString) == listOf(SESSION, LAUNCH_CONFIG) &&
+            isFragment(call.returnType)
+    } == true
     val marked = classesLoadingString(FOLLOW_PROMPT).flatMap { owner -> owner.methods.filter { loadsString(it, FOLLOW_PROMPT) } }
-    val method = marked.singleOrNull { candidate ->
-        candidate.code().any { it.called()?.let { call -> call.definingClass == factory && call.takes(FRAGMENT, SESSION, LAUNCH_CONFIG) } == true }
-    } ?: refuse("no one method loading $FOLLOW_PROMPT builds a profile with $factory")
+    val method = marked.singleOrNull { candidate -> candidate.code().any { it.buildsProfile() } }
+        ?: refuse("no one method loading $FOLLOW_PROMPT builds a profile with $factory")
     val code = method.code()
-    val builds = code.indexOfFirst { it.called()?.takes(FRAGMENT, SESSION, LAUNCH_CONFIG) == true && it.called()!!.definingClass == factory }
+    val builds = code.indexOfFirst { it.buildsProfile() }
     val created = (builds until code.size).firstOrNull { code[it].opcode == Opcode.NEW_INSTANCE } ?: refuse("the push makes no navigator")
     val navigator = code[created].type()
     val made = code[created + 1].called()?.takeIf { it.name == "<init>" && it.definingClass == navigator && it.parameterTypes.size == 2 && it.parameterTypes[0].toString() == ACTIVITY }
@@ -308,6 +312,17 @@ internal fun BytecodePatchContext.writeProfilePush(push: ProfilePush) {
             invoke-direct { p3, p0, p2 }, ${push.navigator}
         """.trimIndent() + "\n" + replay + "\nreturn-void",
     )
+}
+
+/** Whether [type] is a Fragment: [FRAGMENT] itself or a class of the app extending it. */
+private fun BytecodePatchContext.isFragment(type: String): Boolean {
+    var current: String? = type
+    val seen = HashSet<String>()
+    while (current != null && seen.add(current)) {
+        if (current == FRAGMENT) return true
+        current = classDefByOrNull(current)?.superclass
+    }
+    return false
 }
 
 /** Instagram's classes the extension's stub reaches have to be public, or the call dies on the phone. */
