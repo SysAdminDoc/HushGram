@@ -50,11 +50,11 @@ manager-floor = "2.11.0"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 # The Android Gradle plugin and Kotlin come from the software.morphe.patches settings plugin
-# (2.3.0 brings AGP 9.5.3 and Kotlin 2.4.21); nothing here pins them.
+# (2.3.1 brings AGP 9.5.3 and Kotlin 2.4.21); nothing here pins them.
 annotation = "1.11.0"
 gson = "2.15.0"
 # Test-only for the extension: see extensions/instagram/build.gradle.kts. Kept at the Kotlin
-# the settings plugin brings (2.4.21 with plugin 2.3.0), which is also patcher 2.9.0's runtime.
+# the settings plugin brings (2.4.21 with plugin 2.3.1), which is also patcher 2.9.0's runtime.
 kotlin-stdlib = "2.4.21"
 # The settings plugin classpath and every com.google.guava:guava request in :patches, :extensions:instagram and
 # :extensions:shared:library is rewritten to this (GHSA-xxph-c9ww-hj94 covers everything
