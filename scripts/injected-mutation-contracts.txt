@@ -337,8 +337,9 @@ first-call Lapp/hushgram/extension/instagram/direct/HiddenChats;->redraw(Ljava/l
 # HiddenChats.pager right before its constructor returns. It holds no string, so the rule takes its
 # class by the MobileConfig param its should-load check reads, which only that class loads
 # (0x810d9b00194cf3 on 456.1). Left out, shown hidden chats stay the ones on the inbox's first page
-# after a fresh start.
-once-call Lapp/hushgram/extension/instagram/direct/HiddenChats;->pager(Ljava/lang/Object;)V in instance (LX/*;)V class-holding const:0x810d5500194bb2
+# after a fresh start. On 459 the param is 0x810d3200194b31 (06h9.ENz on 386513489, 021i.ETh on
+# 386513438, 06h2.EOC on 386513440), still loaded by that class alone.
+once-call Lapp/hushgram/extension/instagram/direct/HiddenChats;->pager(Ljava/lang/Object;)V in instance (LX/*;)V class-holding const:0x810d3200194b31
 # They also filter the Messages search in three places: the row builder, the See all reader and the
 # message match builder. No rule here either: HiddenChatHookTest proves those hooks the same way.
 # The recent searches the search lists before you type go through the same filter in the recent
