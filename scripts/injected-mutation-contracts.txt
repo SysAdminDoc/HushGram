@@ -3951,8 +3951,9 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentGifPick;->picked(Ljav
 # the back dispatcher, and the controller's Back (04hD.A0t on 457, which IgFragmentActivity's
 # onBackPressed asks before the dispatcher) asks CommentPhotoBack first. Left out, Back closes the
 # comments under the photo again; twice or elsewhere, it isn't the hook the patch wrote.
-# CommentPhotoBackPatchTest checks where both land on each 457 build.
-once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0718 const:0x7f0b19b6
+# CommentPhotoBackPatchTest checks where both land on each 457 build. On 459 the viewer (0cmX.A01 on
+# 386513489) loads its layout and view ids as 0x7f0e0711 and 0x7f0b19b1 on all three builds.
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0711 const:0x7f0b19b1
 start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 
@@ -3960,9 +3961,10 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver
 # (0Txp.A01 on 457's 386314286), with its activity and the photo's ImageUrl, and returns when the
 # photo opened in HushGram's viewer. Left out, a comment's photo opens in Instagram's overlay with
 # no zoom; twice, elsewhere or later in the method, it isn't the hook the patch wrote.
-# CommentPhotoZoomPatchTest checks where it lands on each 457 build.
-start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0718 const:0x7f0b19b6
-once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0718 const:0x7f0b19b6
+# CommentPhotoZoomPatchTest checks where it lands on each 457 build. On 459 the method holds the
+# viewer's renumbered ids (0x7f0e0711 and 0x7f0b19b1), as the Back rule above says.
+start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0711 const:0x7f0b19b1
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0711 const:0x7f0b19b1
 
 # Open comment GIFs full screen (#918) and Don't reply on comment tap (#917) go in both comment rows'
 # single taps (0EcE and 0Ecb on 457's 386314341), which share their strings and shape and are told
