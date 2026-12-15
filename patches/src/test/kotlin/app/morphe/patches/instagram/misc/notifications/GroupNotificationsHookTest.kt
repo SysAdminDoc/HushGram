@@ -166,7 +166,7 @@ class GroupNotificationsHookTest {
 
     /**
      * The declared arm64 build posts from ten methods without a tag and eight with one (Firebase's
-     * display notifications among them), and cancels from four without a tag and twenty
+     * display notifications among them), and cancels from five without a tag and twenty-one
      * with one (the message notifications' withdraw and trim among them). Every one of those calls
      * goes to its stand-in on the same registers, with the instruction count unchanged, and none is
      * left behind. The other builds of that version split their code differently (armeabi-v7a
@@ -212,8 +212,9 @@ class GroupNotificationsHookTest {
         }
         if (pinned) {
             assertEquals("${label}: methods posting by shape", mapOf(untagged to 10, tagged to 8), byShape)
-            // 458 cancels by id alone from five methods, one more than 457.
-            assertEquals("${label}: methods cancelling by shape", mapOf(cancelUntagged to 5, cancelTagged to 20), cancelsByShape)
+            // 458 cancels by id alone from five methods, one more than 457. 459 cancels with a tag from one more
+            // than 458: LX/05di;->A02 takes the unseen activity reminder ("Could not cancel the Whisper tray row").
+            assertEquals("${label}: methods cancelling by shape", mapOf(cancelUntagged to 5, cancelTagged to 21), cancelsByShape)
         } else {
             byShape.forEach { (shape, count) -> assertTrue("${label}: nothing posts as $shape", count > 0) }
             cancelsByShape.forEach { (shape, count) -> assertTrue("${label}: nothing cancels as $shape", count > 0) }
