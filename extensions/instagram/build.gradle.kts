@@ -171,6 +171,12 @@ val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") 
 // testDebugUnitTest is the whole of it, but a second unit-test variant would otherwise start a
 // test JVM on a graph nothing had looked at.
 tasks.withType<Test>().configureEach {
+    // The test JVMs leave jar_extract_*_tmp class files in this task's temporary folder (their
+    // java.io.tmpdir) on every run, and nothing removes them. Over 16,000 piled up here, and the
+    // Morphe settings plugin walks this tree before every build, which slows every build's start.
+    // Emptying it first keeps one run's worth at most.
+    val scratch = temporaryDir
+    doFirst { scratch.listFiles()?.forEach { it.deleteRecursively() } }
     dependsOn(verifyBouncyCastleTestGraph)
     // Robolectric otherwise omits the highest SDK from names. A bare name cannot prove API 37.
     systemProperty("robolectric.alwaysIncludeVariantMarkersInTestName", "true")
