@@ -6050,8 +6050,10 @@ start-call Lapp/hushgram/extension/instagram/settings/StoryViewerSearch;->row(La
 # FeedViewInfo.held right before testing it for null. On 458 the second takes one object fewer after
 # the session (0Kju.A00 on 386421780). Left out, the posts you looked at still go to Instagram; twice
 # or elsewhere, it isn't the hook the patch wrote. Some builds may pool the name (pooled).
+# 459 keeps only the first (03cb.A02 on 386513489, 03iu.A02 on 386513438, 03dh.A02 on 386513440):
+# no other method loads the name on its three builds, so the second's rule skips them.
 once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V pooled holding feed_view_info
-once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;)V pooled holding feed_view_info
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;)V pooled holding feed_view_info
 # Hide captions leaves a caption out at its render (#395, #680). The feed caption's render, the one
 # method holding the caption's tag and its expand animation, asks HideCaptions.hideFeedCaption first.
 # Each of the reel caption's two renders, the looks Instagram picks between (one joins the caption's
