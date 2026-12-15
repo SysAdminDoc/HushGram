@@ -597,7 +597,9 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideProductP
 # config that reads the config's source and loads the flag below: 459 dropped the toString naming
 # its class (0AQz on 386513489). The source's method it calls is A0L(UserSession)Z on arm64 and
 # A0M(UserSession)Z on armeabi-v7a, so the source field, named alike in all three builds, holds
-# it. Its check for bubbles above the author is the
+# it. The music sticker's builder (0APj.A0P on 386513489) reads the same source and loads the same
+# flag, so the shape holds the use case's Integer and Function0 side by side, which that builder
+# lacks. Its check for bubbles above the author is the
 # static method taking three objects that reads the info overlay's flags. 456 merges the check that
 # left out the Liked by line into the method making it, the one instance method answering a boolean
 # that loads the coexistence marker itself (Redex's pool loads it too). The flag the bubbles check
@@ -610,8 +612,8 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFoo
 shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (LX/*;)LX/*; pooled holding clips_inline_comment_text_component
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (LX/*;)LX/*; pooled holding clips_friendly_viewer_component
 shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (LX/*;)LX/*; pooled holding clips_friendly_viewer_component
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*)LX/*; holding const:0x8109b2000037cb Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
-shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*)LX/*; holding const:0x8109b2000037cb Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;*)LX/*; holding const:0x8109b2000037cb Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
+shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;*)LX/*; holding const:0x8109b2000037cb Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialContext(Ljava/lang/Object;)Z in instance (*)Z holding android_purge_26_q3_MediaSocialContextViewUtil_isCoexistenceWithBubblesEnabled
 # 456's comment bar controller is held by the layout warning its onViewCreated logs, and its show by
 # the flag it reads.
