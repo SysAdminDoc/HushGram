@@ -167,9 +167,11 @@ once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in 
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (LX/*;)V holding const:0x81150d00007709
 # Its stories-off test (0x8115d3000e755d on 455, 0x8115f0000e7443 on 454) is read where the row's stacks
 # get registered and on the way into your messages (#717). On 458 the second read sits in a merged
-# invoke() (01OH on 386421780).
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Z)V holding const:0x81150d000e7716
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in instance ()Ljava/lang/Object; holding const:0x81150d000e7716
+# invoke() (01OH on 386421780). On 459 the test is read in two static (UserSession) boolean getters
+# instead (08fw.A03 and A04 on 386513489), each reading it and then 0x81150d00247728: one asks
+# MobileConfig with the id alone, the other with a Redex option first, so each rule holds its call.
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in static (Lcom/instagram/common/session/UserSession;)Z calling instance Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->*(J)Z holding const:0x81150d000e7716 const:0x81150d00247728
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in static (Lcom/instagram/common/session/UserSession;)Z calling instance Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->*(LX/*;J)Z holding const:0x81150d000e7716 const:0x81150d00247728
 # Tab bar layout (#356) hands each of the three returns of Instagram's newer tab bar gate (00PP.A04
 # on 454's 386014758), the static (UserSession) method answering a boolean from an override and the navigation
 # config, to TabBarLayout.newTabBar(int) first. The config's string read has another shape, so the
