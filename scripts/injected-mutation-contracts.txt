@@ -3274,7 +3274,9 @@ shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljav
 # buttons (04JN.A0p on 457's 386314341, the one method naming both lambdas below) hands the Like
 # button it wraps with the LIKE_LINK click area through FeedSaveRow.likeButton once, right before
 # its own null check, so a null answer leaves the heart out and the comment button takes its place.
-# LikeButtonHookTest checks on every build that the call, answer and cast sit right before that check.
+# From 459 the builder (01Ob.A0o on 386513489) makes the heart whole (01Qb, whose render wraps itself
+# with LIKE_LINK) and adds it with no check, so the call, answer and cast come right before the add
+# and the hook's own null check skips it. LikeButtonHookTest checks either shape on every build.
 once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->likeButton(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; pooled holding getCommentComponent getShareComponent
 # Hide Reply on comments (#619), under Hide comments: the composable drawing the line under a
 # comment (0IEk.A04 on 454, the static one of the two methods holding the Reply button's tag below)

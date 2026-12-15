@@ -72,8 +72,14 @@ class CommentSpacingHookTest {
         val made = code.filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
             .filter { it !in have }
+        // 459 makes the Like button whole, and its own render loads the click area.
+        val madeEnums = FixtureDex.classes(bundle, made.toSet()).values.flatMap { it.methods }.flatMap { it.code() }
+            .filter { it.opcode == Opcode.SGET_OBJECT }
+            .map { (it as ReferenceInstruction).reference as FieldReference }
+            .filter { it.type == it.definingClass && it.definingClass !in have }
+            .map { it.definingClass }
         val context = PatchContexts.of(
-            loading + FixtureDex.classes(bundle, (enums + made).toSet()).values + ExtensionDex.classDef(SAVE_ROW),
+            loading + FixtureDex.classes(bundle, (enums + made + madeEnums).toSet()).values + ExtensionDex.classDef(SAVE_ROW),
         )
 
         val like = context.findFeedLikeButton()

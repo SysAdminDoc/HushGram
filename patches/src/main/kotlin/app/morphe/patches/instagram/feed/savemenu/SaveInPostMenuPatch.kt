@@ -5,6 +5,9 @@
 package app.morphe.patches.instagram.feed.savemenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -382,18 +385,33 @@ internal fun BytecodePatchContext.findLikesRowsOrWarn(): LikesRows? = try {
  * component handed to a static wrapper along with the [LIKE_CLICK_AREA] constant of Instagram's click
  * areas, and the wrapper's answer is checked for null and added to the row's left-hand buttons, the
  * comment and share ones after it. [at] is that null check, which nothing else jumps to, and
- * [register] holds the answer, of [type]. Nothing is changed until [FeedLikeButton.write].
+ * [register] holds the answer, of [type]. From 459 the builder makes the Like button whole, a class
+ * of its own ([heart]) whose render wraps itself with the click area, and adds it with no check:
+ * there [at] is the add, which nothing jumps to and whose answer nothing reads, [register] holds the
+ * button and [type] is [heart]. Nothing is changed until [FeedLikeButton.write].
  */
-internal class FeedLikeButton(val method: MutableMethod, val at: Int, val register: Int, val type: String) {
+internal class FeedLikeButton(val method: MutableMethod, val at: Int, val register: Int, val type: String, val heart: String? = null) {
     /**
      * Hands the wrapped Like button through [LIKE_BUTTON] right before Instagram's own null check, so a
-     * null answer skips the add and the comment button takes its place.
+     * null answer skips the add and the comment button takes its place. With no check of Instagram's
+     * own (459), the hook's null check skips the add itself.
      */
-    fun write() = method.addInstructions(at, """
-        invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
-        move-result-object v$register
-        check-cast v$register, $type
-    """.trimIndent())
+    fun write() {
+        if (heart == null) {
+            method.addInstructions(at, """
+                invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
+                move-result-object v$register
+                check-cast v$register, $type
+            """.trimIndent())
+            return
+        }
+        method.addInstructionsWithLabels(at, """
+            invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
+            move-result-object v$register
+            check-cast v$register, $type
+            if-eqz v$register, :skip_like
+        """.trimIndent(), ExternalLabel("skip_like", method.getInstruction(at + 1)))
+    }
 }
 
 internal fun BytecodePatchContext.findFeedLikeButton(): FeedLikeButton {
@@ -403,18 +421,77 @@ internal fun BytecodePatchContext.findFeedLikeButton(): FeedLikeButton {
     val (owner, builder) = builders.singleOrNull()
         ?: refuse("expected one method loading \"$COMMENT_COMPONENT\" and \"$SHARE_COMPONENT\", found ${builders.size}")
     val code = builder.code()
-    val sites = code.indices.mapNotNull { likeAddAt(code, it) }
-    val (at, register, type) = sites.singleOrNull()
+    val wrapped = code.indices.mapNotNull { likeAddAt(code, it) }
+    val made = code.indices.mapNotNull { madeLikeAddAt(code, it) }
+    val sites: List<Pair<Triple<Int, Int, String>, String?>> = wrapped.map { it to null } + made.map { it to it.third }
+    val (site, heart) = sites.singleOrNull()
         ?: refuse("${owner.type}->${builder.name} adds the $LIKE_CLICK_AREA button to its row ${sites.size} times")
+    val (at, register, type) = site
     branchesOnto(code, at).takeIf { it.isNotEmpty() }?.let {
-        refuse("${owner.type}->${builder.name} jumps onto the Like button's null check from $it")
+        refuse("${owner.type}->${builder.name} jumps onto the Like button's ${if (heart == null) "null check" else "add"} from $it")
     }
     val method = mutableClassDefBy(owner.type).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
     }
-    return FeedLikeButton(method, at, register, type)
+    return FeedLikeButton(method, at, register, type, heart)
 }
+
+/**
+ * The add, register and class of a Like button made whole at [made] (459): a `new-instance` of a class
+ * whose own code hands the click areas' [LIKE_CLICK_AREA] constant first to a static wrapper, its
+ * constructor called within [MADE_REACH] (386513489's `LX/01Ob.A0o` copies eight arguments in first),
+ * and the button added to a collection within [WRAP_REACH] after that, the register untouched and
+ * nothing landing in between, the add's answer unread, the register within a result's reach. The
+ * heart is `LX/01Qb` there. Null for anything else.
+ */
+private fun BytecodePatchContext.madeLikeAddAt(code: List<Instruction>, made: Int): Triple<Int, Int, String>? {
+    if (code[made].opcode != Opcode.NEW_INSTANCE) return null
+    val type = ((code[made] as ReferenceInstruction).reference as TypeReference).type
+    val register = (code[made] as OneRegisterInstruction).registerA
+    if (register > 255) return null
+    // Redex copies the button into a range of registers for its constructor, so the first may be a copy.
+    fun holdsMade(held: Int, before: Int): Boolean = held == register ||
+        (before - 1 downTo made + 1).firstOrNull { code[it].writesRegister(held) }?.let { copy ->
+            code[copy].opcode in OBJECT_COPIES && (code[copy] as TwoRegisterInstruction).registerB == register
+        } == true
+    val init = (made + 1..minOf(code.size - 1, made + MADE_REACH)).firstOrNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            call?.name == "<init>" && call.definingClass == type && code[at].firstArgument()?.let { holdsMade(it, at) } == true
+    } ?: return null
+    val add = (init + 1..minOf(code.size - 2, init + WRAP_REACH)).firstOrNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        (code[at].opcode == Opcode.INVOKE_VIRTUAL || code[at].opcode == Opcode.INVOKE_INTERFACE) && call?.name == "add" &&
+            call.parameterTypes.map(CharSequence::toString) == listOf(OBJECT) && (code[at] as? FiveRegisterInstruction)
+            ?.let { it.registerCount == 2 && it.registerD == register } == true
+    } ?: return null
+    if ((made + 1 until add).any { code[it].writesRegister(register) || branchesOnto(code, it).isNotEmpty() }) return null
+    if (code[add + 1].opcode == Opcode.MOVE_RESULT) return null
+    val heart = classDefByOrNull(type) ?: return null
+    val wraps = heart.methods.any { method ->
+        val body = method.implementation?.instructions?.toList() ?: return@any false
+        body.indices.any { load -> wrapsLikeAt(body, load) }
+    }
+    return if (wraps) Triple(add, register, type) else null
+}
+
+/**
+ * Whether [load] loads the click areas' [LIKE_CLICK_AREA] constant and a static call within [WRAP_REACH]
+ * takes it first (386513489's `LX/01Qb.A0o` hands it to `LX/07oD.A00` eight instructions on).
+ */
+private fun BytecodePatchContext.wrapsLikeAt(code: List<Instruction>, load: Int): Boolean {
+    val area = code[load]
+    if (area.opcode != Opcode.SGET_OBJECT) return false
+    val field = (area as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
+    if (field.type != field.definingClass) return false
+    val enum = classDefByOrNull(field.definingClass) ?: return false
+    if (enumConstantName(enum, field) != LIKE_CLICK_AREA) return false
+    val loaded = (area as OneRegisterInstruction).registerA
+    return (load + 1..minOf(code.size - 1, load + WRAP_REACH)).any { at -> code[at].staticCall() != null && code[at].firstArgument() == loaded }
+}
+
+private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
  * The null check, answer register and type of a Like button added at [load]: a load of the click areas'
@@ -455,6 +532,9 @@ private fun BytecodePatchContext.likeAddAt(code: List<Instruction>, load: Int): 
 
 /** How many instructions after the click area's load the wrapper's call may come, its arguments copied in between. */
 private const val WRAP_REACH = 8
+
+/** How many instructions after a made Like button's `new-instance` its constructor may come, its arguments copied in between. */
+private const val MADE_REACH = 32
 
 /** [findFeedLikeButton], or null with a warning, so Save and the other switches still go in. */
 internal fun BytecodePatchContext.findFeedLikeButtonOrWarn(): FeedLikeButton? = try {
@@ -508,12 +588,14 @@ internal class FeedCommentSpacing(
 internal fun BytecodePatchContext.findFeedCommentSpacing(like: FeedLikeButton): FeedCommentSpacing {
     val code = like.method.implementation!!.instructions.toList()
     val where = "${like.method.definingClass}->${like.method.name}"
-    val component = when (val wrap = code[like.at - 2]) {
-        is RegisterRangeInstruction -> (wrap.startRegister + 1).takeIf { wrap.registerCount >= 2 }
-        is FiveRegisterInstruction -> wrap.registerD.takeIf { wrap.registerCount >= 2 }
-        else -> null
-    } ?: refuse("$where wraps the Like button without a component beside the click area")
-    val heartType = madeType(code, like.at - 2, component) ?: refuse("$where doesn't make the Like button itself")
+    val heartType = like.heart ?: run {
+        val component = when (val wrap = code[like.at - 2]) {
+            is RegisterRangeInstruction -> (wrap.startRegister + 1).takeIf { wrap.registerCount >= 2 }
+            is FiveRegisterInstruction -> wrap.registerD.takeIf { wrap.registerCount >= 2 }
+            else -> null
+        } ?: refuse("$where wraps the Like button without a component beside the click area")
+        madeType(code, like.at - 2, component) ?: refuse("$where doesn't make the Like button itself")
+    }
     val heartClass = classDefByOrNull(heartType) ?: refuse("$where makes the Like button from $heartType, which isn't there")
     val hearts = heartClass.methods.flatMap { method ->
         val body = method.code()
