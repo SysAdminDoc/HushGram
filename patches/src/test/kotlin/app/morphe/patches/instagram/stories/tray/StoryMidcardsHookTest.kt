@@ -50,11 +50,13 @@ class StoryMidcardsHookTest {
     private val mapperRef = "$names->A00($integer)Ljava/lang/String;"
     private val helperRef = "Lfixture/MidcardHelper;->A1I($session$integer${list}I)V"
     private val viewerSetup = "Lfixture/ViewerSetup;"
+    private val instantsHolder = "Lfixture/InstantsCard;"
     private val hasNext = "Ljava/util/Iterator;->hasNext()Z"
     private val branches = setOf(
         Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
         Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
     )
+    private val returns = setOf(Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID)
 
     /** The hook the patch writes is in the StoriesTray the bundle ships, public and static. */
     @Test
@@ -180,6 +182,31 @@ class StoryMidcardsHookTest {
         assertEquals(listOf(0, 0), builds.map { (code[it + 2] as OneRegisterInstruction).registerA })
     }
 
+    /**
+     * 459's armeabi-v7a build moves the Instants card into a static of its own answering an int
+     * (`ReelViewerFragment.A03`), whose branches jump to the card when it's wanted and fall through to
+     * a return when it isn't. Its build asks too, and a yes goes to that return.
+     */
+    @Test
+    fun aCardBuiltInAStaticOfItsOwnGoesToItsOtherReturn() {
+        val context = PatchContexts.of(classes(instantsCard = true))
+        val midcards = context.findStoryMidcards()
+        assertEquals(listOf("$instantsHolder->A03"), midcards.inline.map { "${it.type}->${it.name}" })
+        context.hideStoryMidcards(midcards)
+
+        val method = context.mutableClassDefBy(instantsHolder).methods.single()
+        assertEquals(1, assertGoesAround("instants", method))
+        val code = method.implementation!!.instructions
+        val build = code.indexOfFirst { it.referenceText() == reelInit }
+        val around = (code[build + 5] as BuilderOffsetInstruction).target.location.index
+        assertEquals("the return without the card", Opcode.RETURN, code[around].opcode)
+        assertEquals("what it answers without the card", 1, (code[around] as OneRegisterInstruction).registerA)
+        // The borrowed register is none the add, its return or the way around reads.
+        val borrowed = (code[build + 2] as OneRegisterInstruction).registerA
+        assertTrue("v$borrowed", borrowed != 1 && borrowed != 2 && borrowed != 4)
+        assertEquals("the card is still added after a no", "Ljava/util/ArrayList;->add(ILjava/lang/Object;)V", code[build + 6].referenceText())
+    }
+
     /** 453 has a second namer holding the midcard's name; the one the reel constructor asks is taken. */
     @Test
     fun theNamerTheReelAsksIsTaken() {
@@ -201,6 +228,10 @@ class StoryMidcardsHookTest {
             // around reads a register written after the branch.
             classes(inline = true, inlineGuard = "") to "$viewerSetup->A1A adds the midcard it builds at",
             classes(inline = true, inlineBeforeBuild = "const/4 v7, 0x0") to "$viewerSetup->A1A adds the midcard it builds at",
+            // A card in a static of its own whose return before it reads a register the card's code
+            // writes, and one with no return before it, where the code runs on into the card.
+            classes(instantsCard = true, instantsBeforeBuild = "const/4 v1, 0x0") to "$instantsHolder->A03 adds the midcard it builds at",
+            classes(instantsCard = true, instantsExit = "invoke-static {}, Lfixture/Viewer;->none()V") to "$instantsHolder->A03 adds the midcard it builds at",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -382,9 +413,11 @@ class StoryMidcardsHookTest {
             assertEquals("$what: the check's register", free, (code[build + 5] as OneRegisterInstruction).registerA)
             val around = (code[build + 5] as BuilderOffsetInstruction).target.location.index
             val guarded = { (code[(build - 1 downTo 0).first { code[it].opcode in branches }] as BuilderOffsetInstruction).target.location.index }
+            // Or the return right before where that branch goes, when it jumps to the card instead.
+            val returned = { code[around].opcode in returns && around + 1 == guarded() }
             assertTrue(
                 "$what: a yes goes to ${code[around].opcode} ${code[around].referenceText()} at $around",
-                (around < build && code[around].referenceText() == hasNext) || around == guarded(),
+                (around < build && code[around].referenceText() == hasNext) || around == guarded() || returned(),
             )
         }
         return asking.size
@@ -418,7 +451,9 @@ class StoryMidcardsHookTest {
      * With [helperCopy] the helper hands the reel a copy of its type, followed by that code. With
      * [inline], a viewer setup shaped like 458's `ReelViewerFragment.A1A` builds and adds two cards
      * itself: one per turn of a loop over an iterator, and one behind [inlineGuard] with
-     * [inlineBeforeBuild] right after it.
+     * [inlineBeforeBuild] right after it. With [instantsCard], a static shaped like 459 armeabi-v7a's
+     * `ReelViewerFragment.A03` builds and adds the Instants card alone, with [instantsExit] before the
+     * code building it and [instantsBeforeBuild] first in that code.
      */
     private fun classes(
         name: String = SUGGESTED_USERS_MIDCARD,
@@ -432,6 +467,9 @@ class StoryMidcardsHookTest {
         inline: Boolean = false,
         inlineGuard: String = "if-lt v2, v3, :next",
         inlineBeforeBuild: String = "",
+        instantsCard: Boolean = false,
+        instantsExit: String = "return v1",
+        instantsBeforeBuild: String = "",
     ): List<ClassDef> {
         val namer = method(names, "A00", listOf(integer), "Ljava/lang/String;", 1, static, "const-string v0, \"$name\"\nreturn-object v0")
         val second = method(names, "A01", listOf(integer), "Ljava/lang/String;", 1, static, "const-string v0, \"$name\"\nreturn-object v0")
@@ -593,9 +631,30 @@ class StoryMidcardsHookTest {
                 return-void
             """,
         )
+        // Shaped like 459 armeabi-v7a's ReelViewerFragment.A03: jumps to the card when it's wanted,
+        // answers 1 without it, and answers 0 once it's added.
+        val instants = method(
+            instantsHolder, "A03", listOf("Lfixture/Viewer;", "Ljava/util/ArrayList;", "Z"), "I", 6, static,
+            """
+                const/4 v1, 0x1
+                const/4 v2, 0x0
+                invoke-virtual {p1}, Ljava/util/ArrayList;->size()I
+                move-result v0
+                if-eq v0, v2, :build
+                if-eqz p2, :build
+            """ + "\n$instantsExit\n:build\n$instantsBeforeBuild\n" + """
+                sget-object v3, $types->A15:$integer
+                new-instance v4, $reel
+                const/4 v5, 0x0
+                invoke-direct {v4, v5, v3, v5, v5}, $reelInit
+                invoke-virtual {p1, v2, v4}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+                return v2
+            """,
+        )
         return listOfNotNull(
             classDef(names, if (twoMappers) listOf(namer, second) else listOf(namer)),
             if (inline) classDef(viewerSetup, listOf(setup)) else null,
+            if (instantsCard) classDef(instantsHolder, listOf(instants)) else null,
             classDef(reel, listOf(init)),
             if (adders) classDef("Lfixture/SuggestedUsersAdder;", listOf(sync)) else null,
             if (adders) classDef("Lfixture/SuggestedUsersAsync;", listOf(async)) else null,

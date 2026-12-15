@@ -97,7 +97,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * build does it for two midcards, and so does the armeabi-v7a 454.0.0.54.77 one), so the methods calling such a helper that answer the same way
  * are adders too. 458.0.0.58.163 builds the Suggested for you page and the Instants card right in
  * the story viewer's reel setup instead, a build followed by an add to a list at a position, so a
- * method that isn't an adder or a helper and builds a midcard that way is found too ([inlineMidcards]).
+ * method that isn't an adder or a helper and builds a midcard that way is found too ([inlineMidcards]);
+ * 459's armeabi-v7a build moves the Instants card into a static of its own answering an int, which
+ * is found the same way.
  * One of the adders or those methods has to ask [SUGGESTED_USERS_REPOSITORY]. Fails before anything
  * changes when any of it isn't so, since that's an update this patch hasn't seen.
  */
@@ -276,9 +278,11 @@ private fun ControlFlow.straightPath(from: Int, stops: Collection<Int>): List<In
  * goto after the add goes back to an `Iterator.hasNext()` above the build, the card is one of a
  * loop's (458's Suggested for you page, one per suggestion) and that's the next turn. Otherwise it's
  * where the branch right before the build goes, when nothing else jumps in between (458's Instants
- * card, skipped when there are too few). Null when it's neither, or when a register written between
- * that loop's head or that branch and the build is read on from there: going around the card would
- * hand it a value Instagram's own way there never does.
+ * card, skipped when there are too few). When only jumps lead into the code building the card and a
+ * return comes right before it, it's that return ([exitBefore], 459's armeabi-v7a build outlining the
+ * Instants card into a static answering an int). Null when it's none of them, or when a register
+ * written between that loop's head, that branch or that return and the build is read on from there:
+ * going around the card would hand it a value Instagram's own way there never does.
  */
 private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Int? {
     val flow = ControlFlow.of(this)
@@ -288,10 +292,16 @@ private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Int
     val (from, around) = if (back != null && back < build && code[back].referenceText() == HAS_NEXT) {
         back to back
     } else {
-        val guard = flow.branchBefore(build, jumpTargets()) ?: return null
-        val target = flow.normal[guard].first()
-        if (target in guard..add) return null
-        guard to target
+        val entered = jumpTargets()
+        val guard = flow.branchBefore(build, entered)
+        if (guard != null) {
+            val target = flow.normal[guard].first()
+            if (target in guard..add) return null
+            guard to target
+        } else {
+            val exit = flow.exitBefore(build, entered) ?: return null
+            exit to exit
+        }
     }
     val written = (from + 1..build).flatMap { code[it].written() }.toSet()
     if (RegisterLiveness.of(this).liveInto(around).any { it in written }) return null
@@ -314,6 +324,29 @@ private fun ControlFlow.branchBefore(build: Int, entered: Set<Int>): Int? {
     }
     return null
 }
+
+/**
+ * The return right before the code that runs straight into [build], within [INLINE_REACH]
+ * instructions, when only jumps lead into that code: the way out of a method whose branches jump to
+ * the card when it's wanted and fall through to that return when it isn't (459's armeabi-v7a
+ * `ReelViewerFragment.A03`, which builds the Instants card alone). Null otherwise.
+ */
+private fun ControlFlow.exitBefore(build: Int, entered: Set<Int>): Int? {
+    var at = build
+    while (build - at < INLINE_REACH) {
+        if (at in entered) {
+            val exit = instructions.getOrNull(at - 1) ?: return null
+            return (at - 1).takeIf { exit.opcode in RETURNS }
+        }
+        at--
+        if (at < 0) return null
+        val instruction = instructions[at]
+        if (!instruction.opcode.canContinue() || instruction is OffsetInstruction) return null
+    }
+    return null
+}
+
+private val RETURNS = setOf(Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID)
 
 /** A call adding to a list at a position, `add(int, Object)`. */
 private fun Instruction.addsAtAPosition(): Boolean {
