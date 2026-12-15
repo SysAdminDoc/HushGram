@@ -147,8 +147,9 @@ internal fun BytecodePatchContext.findFeedProfileOpens(): List<FeedProfileOpen> 
 /**
  * The places right before each call of [open], a labelled profile open taking no Media, with the
  * register its caller holds the post's media in there ([heldMedia]). On 459 (386513489) 06cR.A07
- * takes a tree model its one caller, 06cR.F9f, makes from its Media parameter, and 06cR.A01 a part
- * of the post's tree, handed it by 0Cdl.A0E, which keeps the post's Media in a field. Fails when
+ * takes a tree model each of its four callers (06cR.F9f, FAF, FAU and FAb, the header's taps) makes
+ * from its Media parameter, and 06cR.A01 a part of the post's tree, handed it by 06cR.FAJ from its
+ * Media parameter and by 0Cdl.A0E, which keeps the post's Media in a field. Fails when
  * nothing calls [open], or a caller holds no one Media where it calls it.
  */
 private fun BytecodePatchContext.mediaHandedTo(open: Method): List<FeedProfileOpen> {

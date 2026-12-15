@@ -4534,10 +4534,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(L
 # open. Up to 458 both labelled methods took the post's Media (00QE.A06 and its static twin 00QE.A04
 # on 386214574) and handed it to openingFromFeed first. On 459 neither takes one (06cR.A07 a tree
 # model, 06cR.A01 a part of the post's tree on 386513489), so the hook goes right before each call
-# of them instead: in 06cR.F9f, the one caller of A07, from its Media parameter, and in 0Cdl.A0E, the
-# one caller of A01, from the Media it keeps in a field. Left out, a name tap on a feed reel holds
-# nothing; twice or elsewhere, it isn't the hook the patch wrote.
+# of them instead: in each of A07's four callers, the header's taps, from their Media parameter
+# (06cR.F9f, FAF, FAU and FAb, each the one method of its shape calling A07 in its class), and in
+# A01's two, 06cR.FAJ from its Media parameter and 0Cdl.A0E from the Media it keeps in a field. Left
+# out, a name tap on a feed reel holds nothing; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;LX/*;I)V calling instance LX/*;->*(LX/*;LX/*;Ljava/lang/String;IZ)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;Ljava/lang/String;IZ)V calling instance LX/*;->*(LX/*;LX/*;Ljava/lang/String;IZ)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;LX/*;LX/*;)V calling static LX/*;->*(LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;I)V calling instance LX/*;->*(LX/*;LX/*;Ljava/lang/String;IZ)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;IZ)V calling instance LX/*;->*(LX/*;LX/*;Ljava/lang/String;IZ)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;)V pooled holding itas-android
 # Blur the bars around Reels hands ReelBlurBars.pager the Reels pager (AndroidX's ViewPager2, whose pages
 # each hold the reel's TextureView) right after the viewer's pager setup stores it (04QD.HRh on 452),
