@@ -3660,7 +3660,14 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0813f0 const:0x21dd2ca5
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f9 const:0x8a8105f0
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f9 const:0x21dd2ca5
-single-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->defaultIcon(J)J in A1O|A1L|A19|A1F
+# On 459 the wrapper is 0C5a.A1I on 386513489, 0C1b.A1F on 386513438 and 0C23.A16 on 386513440, so
+# its rule no longer names it: it loads nothing of its own, and Redex merges it into a different class
+# on each build. Each build's rule takes the one static of the wrapper's shape that calls a draw taking
+# the color (a long) in the one class holding a literal or string no other class with a static of that
+# shape holds.
+on 386513489 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->defaultIcon(J)J in static (LX/*;LX/*;LX/*;Ljava/lang/String;)V calling static LX/*;->*(LX/*;LX/*;LX/*;Ljava/lang/String;J)V class-holding const:0xd313282e
+on 386513438 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->defaultIcon(J)J in static (LX/*;LX/*;LX/*;Ljava/lang/String;)V calling static LX/*;->*(LX/*;LX/*;LX/*;Ljava/lang/String;J)V class-holding attribution_placement
+on 386513440 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->defaultIcon(J)J in static (LX/*;LX/*;LX/*;Ljava/lang/String;)V calling static LX/*;->*(LX/*;LX/*;LX/*;Ljava/lang/String;J)V class-holding const:0x6355e4b0
 # Explore's chip list finds the outlined view of the icon chip before its chips (settings_background,
 # 0x7f0b3b38 on 457) in one method (0CUr.A0c on 386314286). Accent color hands the view to
 # AccentTheme.explorePill right after it's taken. The method loads no string, so the rule names the
