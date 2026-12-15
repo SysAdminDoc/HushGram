@@ -3785,8 +3785,10 @@ Meta AI rows	Meta AI 选项
 Shadow strength	阴影强度
 # context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
 Your font on shared posts	分享的帖子使用你的字体
-# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	分享到快拍的帖子上的名称会使用“你的快拍字体”中的第一个字体。手机会把名称画进快拍，所以观看者也会看到这个字体.
+# context: Stories: the summary of Your font on shared posts (#968). Turning the switch on opens the phone's file picker for a font file.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	分享到快拍的帖子上的名称会使用你选择的字库文件。启用时会请你选取文件。手机会把名称画进快拍，所以观看者也会看到这个字体。
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	已保存分享帖子的字体。
 # context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
 Open Accounts first in search results	搜索结果先打开“账户”
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.

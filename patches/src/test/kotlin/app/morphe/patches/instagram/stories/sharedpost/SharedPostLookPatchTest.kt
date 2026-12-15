@@ -40,7 +40,7 @@ import java.io.File
  * aren't touched.
  */
 class SharedPostLookPatchTest {
-    private val hooks = setOf(CARD_WIDTH, CORNER_RADIUS, CARD_SHADOW, NAME_PAINT)
+    private val hooks = setOf(CARD_WIDTH, CORNER_RADIUS, CARD_SHADOW, NAME_PAINT, NAME_SIZE, NAME_BUILT)
     private val stickerParameters = listOf(
         "Lcom/instagram/common/typedurl/ImageUrl;",
         "Lcom/instagram/model/mediatype/MediaType;",
@@ -181,7 +181,13 @@ class SharedPostLookPatchTest {
         assertEquals("$label: right before the sticker keeps it", Opcode.IPUT, build[sites.radiusAt + 2].opcode)
         assertEquals("$label: the name is still made fake bold", setFakeBold, build[sites.nameAt + 2].call().toString())
         assertRangeCall(label, build[sites.nameAt + 3], NAME_PAINT, sites.nameRegister)
-        assertEquals("$label: the constructor otherwise as it was", stockBuild.unpadded(), build.withoutHooks().unpadded())
+        val finish = sites.nameFinish ?: throw AssertionError("$label: no place to finish the name")
+        val returns = stockBuild.indices.filter { stockBuild[it].opcode == Opcode.RETURN_VOID }
+        assertEquals("$label: the name is finished at each return", returns, finish.returns)
+        assertEquals("$label: one size and one shadow per return", returns.size, build.count { it.method() == NAME_SIZE })
+        assertEquals("$label: one shadow per return", returns.size, build.count { it.method() == NAME_BUILT })
+        assertEquals("$label: through the name's own setter", returns.size, build.count { it.method() == finish.sizeSetter })
+        assertEquals("$label: the constructor otherwise as it was", stockBuild.unpadded(), build.withoutNameFinish(finish).withoutHooks().unpadded())
 
         val draw = patched.methods.single { it.key() == drawKey }.code()
         val shadows = draw.indices.filter { draw[it].method() == CARD_SHADOW }
@@ -253,6 +259,33 @@ class SharedPostLookPatchTest {
     private fun Instruction.method(): String? = call()?.toString()
 
     private fun Instruction.literal(): Int? = if (opcode == Opcode.CONST) (this as NarrowLiteralInstruction).narrowLiteral else null
+
+    /**
+     * The code without the blocks that finish the name before each return: from the copy of `this`
+     * to the nop the skip lands on, each checked for the shape the patch writes.
+     */
+    private fun List<Instruction>.withoutNameFinish(finish: NameFinish): List<Instruction> {
+        val kept = toMutableList()
+        while (true) {
+            val built = kept.indexOfFirst { it.method() == NAME_BUILT }
+            if (built < 0) return kept
+            val start = built - 8
+            val block = kept.subList(start, built + 2)
+            assertEquals(
+                listOf(
+                    Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+                    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_STATIC, Opcode.NOP,
+                ),
+                block.map { it.opcode },
+            )
+            assertEquals(finish.nameField, block[1].field().toString())
+            assertEquals(finish.paintField, block[3].field().toString())
+            assertEquals(NAME_SIZE, block[5].method())
+            assertEquals(finish.sizeSetter, block[7].method())
+            assertEquals("the return right after", Opcode.RETURN_VOID, kept[built + 2].opcode)
+            block.clear()
+        }
+    }
 
     /** The code without the patch's calls and the move-result each answer goes through. */
     private fun List<Instruction>.withoutHooks(): List<Instruction> {

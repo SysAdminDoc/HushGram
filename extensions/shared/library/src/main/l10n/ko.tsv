@@ -3781,8 +3781,10 @@ Meta AI rows	Meta AI 항목
 Shadow strength	그림자 강도
 # context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
 Your font on shared posts	공유한 게시물에 내 글꼴 사용
-# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 내 스토리 글꼴의 첫 번째 글꼴이 사용됩니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
+# context: Stories: the summary of Your font on shared posts (#968). Turning the switch on opens the phone's file picker for a font file.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 직접 고른 글꼴 파일이 사용됩니다. 켜면 파일을 고르라고 합니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	공유 게시물 글꼴을 저장했습니다.
 # context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
 Open Accounts first in search results	검색 결과에서 계정 탭 먼저 열기
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
