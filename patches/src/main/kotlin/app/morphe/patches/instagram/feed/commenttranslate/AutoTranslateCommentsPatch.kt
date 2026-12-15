@@ -50,6 +50,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import app.morphe.patches.instagram.misc.extension.modelMedia
+import app.morphe.patches.instagram.download.mediaIdGetter
 
 internal const val AUTO_TRANSLATE_STATUS = "autoTranslateComments"
 
@@ -566,10 +567,11 @@ private fun captionGateAt(code: List<Instruction>, at: Int, captionType: String,
  * the caption's footer ("2 days ago • See translation"). [span] is the link's class, one Instagram
  * makes only where it offers to translate the caption, holding the post ([media]) and the caption's
  * translation state at the time the link was made ([state]). Its [click] is its onClick, which
- * never reads the view it's handed and hands the post, [state] and the post's [id] (read through
- * [post]) to the feed's event bus, which asks for the translation when [state] is [original].
- * [draw] is the class the span's updateDrawState comes from. [caption] is the post's caption
- * getter and [text] the caption's text as written.
+ * never reads the view it's handed and hands [state] and the post (458) or a model of it (459) to
+ * the feed's event bus, which asks for the translation when [state] is [original]. [id] is the
+ * post's id getter, the key the extension notes the caption under. [draw] is the class the span's
+ * updateDrawState comes from. [caption] is the post's caption getter and [text] the caption's text
+ * as written.
  */
 internal class CaptionFooter(
     val span: String,
@@ -577,8 +579,7 @@ internal class CaptionFooter(
     val click: MethodReference,
     val state: FieldReference,
     val media: FieldReference,
-    val post: FieldReference,
-    val id: FieldReference,
+    val id: MethodReference,
     val caption: MethodReference,
     val text: MethodReference,
     val original: FieldReference,
@@ -596,14 +597,16 @@ private const val PANDO_TREE = "Lcom/facebook/pando/TreeJNI;"
 private const val PANDO_STRING = "getStringValueByHashCode"
 
 /**
- * Finds the link that shows See translation under a feed post's caption: `LX/06Es` on 386314341,
- * `LX/06Ek` on 386314286 and `LX/06Pw` on 386314340. Its state is the enum naming the four caption
- * translation states (`LX/05Fl` on 386314341), and its class is the one keeping exactly one of them
- * and one post, whose onClick never reads its view and builds an event from the post, the state and
- * the post's ID, the ID read off the post right there, and hands the event to one of its own fields.
- * The caption's text is read the way Instagram's own caption reads do, through the post's getter
- * loading "caption" ([captionText]). Fails naming [patch] before anything changes when no link, or
- * more than one, is that shape.
+ * Finds the link that shows See translation under a feed post's caption: `LX/04QS` on 386513489,
+ * `LX/07Mt` on 386513438 and `LX/04VV` on 386513440. Its state is the enum naming the four caption
+ * translation states (`LX/05vJ` on 386513489), and its class is the one keeping exactly one of them
+ * and one post, whose onClick never reads its view and builds one event from the state and the post,
+ * each read off the link right there (459 hands a model of the post a static call makes from it,
+ * `LX/0Pdb.A00` on 386513489), and hands the event to one of its own fields. 459's event no longer
+ * carries the post's ID, so the key is the post's own id getter ([mediaIdGetter]). The caption's text
+ * is read the way Instagram's own caption reads do, through the post's getter loading "caption"
+ * ([captionText]). Fails naming [patch] before anything changes when no link, or more than one, is
+ * that shape.
  */
 internal fun BytecodePatchContext.findCaptionFooters(patch: String): List<CaptionFooter> {
     val states = enumConstants(CAPTION_STATE_NAMES.last(), CAPTION_STATE_NAMES, listOf(CAPTION_ORIGINAL))
@@ -628,34 +631,39 @@ private fun BytecodePatchContext.footerOf(span: ClassDef, original: FieldReferen
     val code = click.code()
     val self = click.implementation!!.registerCount - 2
     if (code.any { it.mentions(self + 1) }) return null
+    fun writeAt(register: Int, before: Int): Int? = (before - 1 downTo 0).firstOrNull { code[it].writes(register) }
+    fun readOff(register: Int, before: Int, from: Int): FieldReference? = writeAt(register, before)?.let { code[it] }
+        ?.takeIf { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerB == from }?.field()
+    // The post goes in as it is (458) or as what one static call answers for it alone (459's model of it).
+    fun handsPost(register: Int, before: Int): Boolean {
+        if (readOff(register, before, self).sameAs(media)) return true
+        val made = writeAt(register, before)?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT } ?: return false
+        val call = code[made - 1].takeIf { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE } ?: return false
+        val post = call.registers().singleOrNull() ?: return false
+        return readOff(post, made - 1, self).sameAs(media)
+    }
     val built = code.indices.filter { at ->
         val made = code[at].call() ?: return@filter false
-        (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) && made.name == "<init>" &&
-            made.parameterTypes.map(Any::toString).let { it.size == 6 && it[0] == MEDIA && it[1] == state.type && it.drop(3) == listOf(STRING, STRING, "Z") }
+        if (code[at].opcode != Opcode.INVOKE_DIRECT && code[at].opcode != Opcode.INVOKE_DIRECT_RANGE || made.name != "<init>") return@filter false
+        val types = made.parameterTypes.map(Any::toString)
+        val handed = code[at].registers().takeIf { it.size == types.size + 1 } ?: return@filter false
+        val slot = types.indexOf(state.type).takeIf { it >= 0 && it == types.lastIndexOf(state.type) } ?: return@filter false
+        readOff(handed[slot + 1], at, self).sameAs(state) &&
+            types.indices.any { it != slot && handsPost(handed[it + 1], at) }
     }
     val at = built.singleOrNull() ?: return null
-    val handed = code[at].registers().takeIf { it.size == 7 } ?: return null
-    fun writer(register: Int, before: Int): Instruction? = (before - 1 downTo 0).firstOrNull { code[it].writes(register) }?.let { code[it] }
-    fun readOff(register: Int, before: Int, from: Int): FieldReference? = writer(register, before)
-        ?.takeIf { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerB == from }?.field()
-    if (!readOff(handed[1], at, self).sameAs(media) || !readOff(handed[2], at, self).sameAs(state)) return null
-    val idAt = (at - 1 downTo 0).firstOrNull { code[it].writes(handed[4]) } ?: return null
-    val id = code[idAt].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.takeIf { it.type == STRING } ?: return null
-    val holder = (code[idAt] as TwoRegisterInstruction).registerB
-    val postAt = (idAt - 1 downTo 0).firstOrNull { code[it].writes(holder) } ?: return null
-    val post = code[postAt].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()
-        ?.takeIf { it.definingClass == MEDIA && it.type == id.definingClass } ?: return null
-    if (!readOff((code[postAt] as TwoRegisterInstruction).registerB, postAt, self).sameAs(media)) return null
+    val event = code[at].registers()[0]
     val posted = (at + 1 until code.size).any { send ->
         val target = code[send].registers()
-        code[send].opcode == Opcode.INVOKE_VIRTUAL && target.size == 2 && target[1] == handed[0] &&
+        code[send].opcode == Opcode.INVOKE_VIRTUAL && target.size == 2 && target[1] == event &&
             readOff(target[0], send, self)?.definingClass == span.type
     }
     if (!posted) return null
+    val id = mediaIdGetter() ?: return null
     val draw = span.superclass ?: return null
     if (span.methods.none { it.isDraw() } && drawnBy(draw) == null) return null
     return CaptionFooter(span.type, draw, ImmutableMethodReference(span.type, click.name, click.parameterTypes, "V"),
-        state, media, post, id, caption, text, original)
+        state, media, ImmutableMethodReference(MEDIA, id.name, emptyList(), STRING), caption, text, original)
 }
 
 /** Whether this is an instance updateDrawState(TextPaint) with code that a subclass may override. */
@@ -879,9 +887,8 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
                 appendLine("iget-object v0, p0, ${link.media}")
                 appendLine("if-eqz v0, :none")
                 if (name == "first") {
-                    appendLine("iget-object v0, v0, ${link.post}")
-                    appendLine("if-eqz v0, :none")
-                    appendLine("iget-object v0, v0, ${link.id}")
+                    appendLine("invoke-virtual { v0 }, ${link.id}")
+                    appendLine("move-result-object v0")
                 } else {
                     appendLine("invoke-virtual { v0 }, ${link.caption}")
                     appendLine("move-result-object v0")

@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.mediaIdGetter
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -212,16 +213,17 @@ class AutoTranslateCommentsPatchTest {
     }
 
     /**
-     * Each 457 build has one See translation link under a feed caption (LX/06Es on 386314341,
-     * LX/06Ek on 386314286, LX/06Pw on 386314340). It gets an updateDrawState that hands it to the
+     * Each 459 build has one See translation link under a feed caption (LX/04QS on 386513489,
+     * LX/07Mt on 386513438, LX/04VV on 386513440). It gets an updateDrawState that hands it to the
      * extension first and then draws it as its superclass does, and nothing else of it changes. The
-     * bridges read its state, its post's ID through the fields its onClick reads and the caption's
-     * text, and ask through its onClick, with no view, only while its state is Original.
+     * bridges read its state, its post's ID through the post's id getter (459's onClick no longer
+     * reads it) and the caption's text, and ask through its onClick, with no view, only while its
+     * state is Original.
      */
     @Test
     fun eachBuildFindsTheFeedCaptionLinkAndHooksItsDraw() {
         val bundles = bundles()
-        assertEquals("every 457 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 459 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val media = FixtureDex.models(bundle).media
             val loading = FixtureDex.classesLoadingAny(bundle, setOf("PartiallyTranslated"))
@@ -250,9 +252,10 @@ class AutoTranslateCommentsPatchTest {
             assertEquals(where, footer.state.type, footer.original.definingClass)
             assertEquals(where, footer.state.type, footer.original.type)
             assertEquals(where, media, footer.media.type)
-            assertEquals(where, media, footer.post.definingClass)
-            assertEquals(where, footer.post.type, footer.id.definingClass)
-            assertEquals(where, "Ljava/lang/String;", footer.id.type)
+            assertEquals(where, media, footer.id.definingClass)
+            assertTrue(where, footer.id.parameterTypes.isEmpty())
+            assertEquals(where, "Ljava/lang/String;", footer.id.returnType)
+            assertEquals("$where: the post's own id getter", context.mediaIdGetter()?.name, footer.id.name)
             assertEquals(where, media, footer.caption.definingClass)
             assertTrue(where, footer.caption.parameterTypes.isEmpty())
             assertEquals(where, footer.caption.returnType, footer.text.definingClass)
@@ -291,7 +294,8 @@ class AutoTranslateCommentsPatchTest {
             assertTrue("$where: the link is its own caption", checks(bridge("comment")) && bridge("comment").any { it.opcode == Opcode.RETURN_OBJECT })
             assertTrue(where, bridge("state").any { it.field() == footer.state.toString() })
             val first = bridge("first")
-            for (field in listOf(footer.media, footer.post, footer.id)) assertTrue("$where: first reads $field", first.any { it.field() == field.toString() })
+            assertTrue("$where: first reads ${footer.media}", first.any { it.field() == footer.media.toString() })
+            assertTrue("$where: and asks the post its id", first.any { it.method() == footer.id.toString() && it.opcode == Opcode.INVOKE_VIRTUAL })
             assertTrue("$where: no second string", !checks(bridge("second")))
             val text = bridge("text")
             assertTrue(where, text.any { it.field() == footer.media.toString() })
