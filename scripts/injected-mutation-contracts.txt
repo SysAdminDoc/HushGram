@@ -5533,8 +5533,12 @@ once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in insta
 # leaves the parameters open; the flag id there is pinned 455 data (0x811534000171f9 on 454). Each
 # rule picks one method on the declared builds, and HideProfileNotesHookTest still checks where each
 # answer lands. Left out, notes stay on profile pictures with the switch on.
+# 459's 32-bit builds (386513438, 386513440) move the NotesRepository list call out of the fragment's
+# method (A0u on 386513438, A0v on 386513440) into a static helper of the fragment; the method still
+# reads the userId and starts the repository's fetchNoteForUser coroutine, so the rule takes that there.
 shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in instance (Landroid/view/View;*Z)V holding self_profile external_profile
-shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in static (Lcom/instagram/profile/fragment/UserDetailFragment;Z)V calling instance Lcom/instagram/direct/inbox/notes/data/repository/NotesRepository;->*(Ljava/lang/String;)Ljava/util/List; holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
+except 386513438,386513440 shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in static (Lcom/instagram/profile/fragment/UserDetailFragment;Z)V calling instance Lcom/instagram/direct/inbox/notes/data/repository/NotesRepository;->*(Ljava/lang/String;)Ljava/util/List; holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
+on 386513438,386513440 shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in static (Lcom/instagram/profile/fragment/UserDetailFragment;Z)V holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String; Lcom/instagram/direct/inbox/notes/data/repository/NotesRepository$fetchNoteForUser$1;-><init>(Lcom/instagram/direct/inbox/notes/data/repository/NotesRepository;LX/*;Ljava/lang/String;LX/*;Z)V
 once-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in (*)Ljava/lang/Object; holding const:0x81145300017472
 # The same patch answers the header builder's one read of is_creation_disabled, the flag holding
 # back the prompt to post a Note on your own picture, through ProfileNotes.creationDisabled, right
