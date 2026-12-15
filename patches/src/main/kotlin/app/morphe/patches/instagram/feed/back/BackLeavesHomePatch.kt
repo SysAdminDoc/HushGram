@@ -214,8 +214,9 @@ internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
 /**
  * The name [field], one of [enum]'s constants, is built with: its static initializer makes each
  * constant as `new-instance`, a call of the constructor with the name's register second, and a store
- * of the new object into the field, and the name is the string loaded into that register. Null when
- * the initializer doesn't build it that way.
+ * of the new object into the field, and the name is the string loaded into that register. 459 makes
+ * some enums' constants through a static factory of the enum's own instead ([factoryNameAt]). Null
+ * when the initializer doesn't build it either way.
  */
 internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
     val code = enum.methods.singleOrNull { it.name == "<clinit>" }?.instructions() ?: return null
@@ -225,6 +226,13 @@ internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
     }
     val store = stores.singleOrNull() ?: return null
     val constant = (code[store] as OneRegisterInstruction).registerA
+    factoryNameAt(enum, code, store, constant)?.let { named ->
+        val load = (named.first - 1 downTo 0).firstOrNull { index ->
+            val instruction = code[index]
+            instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == named.second
+        } ?: return null
+        return code[load].stringLoaded()
+    }
     // Instagram 456 builds some constants in a high register and calls the constructor on a low copy of it.
     val construct = (store - 1 downTo 0).firstOrNull { index ->
         val called = code[index].methodReference()
@@ -241,6 +249,39 @@ internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
         instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == name
     } ?: return null
     return code[load].stringLoaded()
+}
+
+/**
+ * When the store at [store] keeps, from [constant], the answer of a static factory of [enum]'s own
+ * that only makes a constant with its first parameter as the name (`LX/0UMp;->A00(String, I)` on
+ * 459's 386513489: new-instance, the constructor handed p0 second, return), the factory call's index
+ * and the register it's handed the name in. Null for anything else.
+ */
+private fun factoryNameAt(enum: ClassDef, code: List<Instruction>, store: Int, constant: Int): Pair<Int, Int>? {
+    val made = code.getOrNull(store - 1)
+    if (made?.opcode != Opcode.MOVE_RESULT_OBJECT || (made as OneRegisterInstruction).registerA != constant) return null
+    val callAt = store - 2
+    val call = code.getOrNull(callAt) ?: return null
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val called = call.methodReference() ?: return null
+    if (called.definingClass != enum.type || called.returnType != enum.type ||
+        called.parameterTypes.firstOrNull()?.toString() != "Ljava/lang/String;"
+    ) return null
+    val factory = enum.methods.singleOrNull {
+        it.name == called.name && it.returnType == called.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+    } ?: return null
+    val body = factory.instructions()
+    val registers = factory.implementation?.registerCount ?: return null
+    val first = registers - factory.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    if (body.size != 3 || body[0].opcode != Opcode.NEW_INSTANCE || body[2].opcode != Opcode.RETURN_OBJECT) return null
+    val instance = (body[0] as OneRegisterInstruction).registerA
+    val constructor = body[1].methodReference()
+    val arguments = body[1].argumentRegisters()
+    if (constructor?.name != "<init>" || constructor.definingClass != enum.type || arguments.getOrNull(0) != instance ||
+        arguments.getOrNull(1) != first || (body[2] as OneRegisterInstruction).registerA != instance
+    ) return null
+    return callAt to (call.argumentRegisters().firstOrNull() ?: return null)
 }
 
 /** The register a move-object copied into [register], when that copy is its last write before [index]. */
