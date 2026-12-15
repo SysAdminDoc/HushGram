@@ -2030,13 +2030,21 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->reelsControl(Lja
 # static taking its holder and an int on most builds, and the lambda's invoke() itself on the
 # armeabi-v7a 453.0.0.57.79, so its rules take any parameters. On 458 the parameter builder no
 # longer reads the flag itself: the static it asks for the pagination source does (session, String,
-# two flags, answering the source; 03ca.A00 on 386421780).
+# two flags, answering the source; 03ca.A00 on 386421780). 459 moves both title names into a helper
+# the title setup hands the title switcher (05rK.A00 on 386513489), so there the title setup is the
+# (boolean) method that locks the switcher's first title, reads the For you flag and calls that helper
+# (04kH.A0B on 386513489, 05iD.A0B on 386513438, 04lF.A0B on 386513440). A static beside it, taking
+# the action bar, the title setup's class and a Redex object, locks the same first title, calls the
+# same helper and reads both flags, so it passes two reads through flag() (04kH.A08 on 386513489,
+# 05iD.A08 on 386513438, 04lF.A08 on 386513440).
 # StartOnFollowingHookTest checks all fifteen reads on the fixture.
 once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->saved(Ljava/lang/String;)Ljava/lang/String; in instance ()Ljava/lang/String; class-holding last_selected_feed_type
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance ()Ljava/lang/String; class-holding last_selected_feed_type
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/os/Bundle;)V holding MainFeedFragment.onCreate launched_in_tab
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;ZZ)Ljava/lang/String; holding pagination_source
-shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V holding feed_title_with_chevron logo_with_chevron
+except 386513489,386513438,386513440 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V holding feed_title_with_chevron logo_with_chevron
+on 386513489,386513438,386513440 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V holding const:0x810d5e00004c44 LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
+on 386513489,386513438,386513440 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;LX/*;LX/*;)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V sites 2 holding const:0x810d5e00064c4a const:0x810d5e00004c44 LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in (*)Ljava/lang/Object; holding FeedPickerStateManager feedPickerStateManager
 # Its second switch hands the picker's list of feeds to limitPicker just before the same list build
 # freezes it, once. Left out, For you stays in the picker; twice or elsewhere, it isn't that list.
