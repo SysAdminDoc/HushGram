@@ -5905,7 +5905,12 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z 
 # loading the two group keys below on all four 457 builds (0Dgg.A00 on 386314341, 0Dj5.A00 on
 # 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip. 458 renames both
 # group keys; the composable is still the one method loading the new pair (0Dj9.A00 on 386421780).
-once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xb1e59441 const:0xb8aee58
+# 459 checks the list one level up and hands the strip a "draw it" flag (the patch's flagCheckAt):
+# the check sits in the static composable taking five Compose objects, a Function2 and two ints that
+# loads the group keys below on all three builds (0DfA.A01 on 386513489, 0I2N.A01 on 386513438,
+# 0Dry.A01 on 386513440).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xb1e59441 const:0xb8aee58
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;II)V holding const:0x8f0e6c70 const:0x9f821c69
 # Hide GIFs in comments (#511) asks CommentGifs before the comment row builder does anything, the one
 # method loading both keys below (LX/0JCn.A00 on 454's 386014758): hiding, then dropsComment with the
 # raw comment's GIF, its media's GIF and its words, answering null for no row. keptGif takes the GIF the
