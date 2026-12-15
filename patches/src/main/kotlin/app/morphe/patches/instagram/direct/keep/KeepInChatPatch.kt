@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -393,13 +394,33 @@ internal fun BytecodePatchContext.findSentMessage(mediaParse: MutableMethod, vie
     }
     // The register holds the message for the whole parse: only the new-instance writes it, a
     // wide result in the register before it would overwrite it too.
-    fun writes(register: Int, except: Opcode? = null) = code.count { instruction ->
-        val written = (instruction as? OneRegisterInstruction)?.registerA ?: return@count false
-        instruction.opcode != except && ((instruction.opcode.setsRegister() && written == register) ||
-            (instruction.opcode.setsWideRegister() && (written == register || written + 1 == register)))
+    fun Instruction.writesRegister(register: Int, except: Opcode? = null): Boolean {
+        val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+        return opcode != except && ((opcode.setsRegister() && written == register) ||
+            (opcode.setsWideRegister() && (written == register || written + 1 == register)))
     }
-    // The builder writes the message once, with its new-instance. The key reader is handed it.
-    val messageWrites = writes(message)
+    fun writes(register: Int, except: Opcode? = null) = code.count { it.writesRegister(register, except) }
+    // The builder writes the message once, with its new-instance. The key reader is handed it. 459's
+    // builder also reuses the register for the text of the NullPointerException it throws over a
+    // missing field (02Pl.unsafeParseFromJson on 386513489, three times); those paths only throw,
+    // so a write counts only when a store, the call to the key reader or the return can follow it.
+    val flow = ControlFlow.of(parse)
+    val uses = (stores + listOfNotNull(sharedCall) + code.indices.filter {
+        code[it].opcode == Opcode.RETURN_OBJECT && (code[it] as OneRegisterInstruction).registerA == message
+    }).toSet()
+    fun reachesUse(from: Int): Boolean {
+        val seen = HashSet<Int>()
+        val pending = ArrayDeque(flow.normal[from] + flow.exceptional[from])
+        while (pending.isNotEmpty()) {
+            val at = pending.removeFirst()
+            if (at in uses) return true
+            if (!seen.add(at)) continue
+            pending += flow.normal[at]
+            pending += flow.exceptional[at]
+        }
+        return false
+    }
+    val messageWrites = code.indices.count { code[it].writesRegister(message) && reachesUse(it) }
     if (messageWrites != (if (fieldReader) 0 else 1)) refuse("the message register is written $messageWrites times")
     if (!fieldReader && !code.any { it.opcode == Opcode.RETURN_OBJECT && (it as OneRegisterInstruction).registerA == message }) {
         refuse("the message parser doesn't return the message")

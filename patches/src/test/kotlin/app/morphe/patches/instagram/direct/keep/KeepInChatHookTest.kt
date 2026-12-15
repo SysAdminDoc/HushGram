@@ -88,6 +88,17 @@ class KeepInChatHookTest {
         assertStubs("stand-in", context, sent)
     }
 
+    /** 459 reuses the message's register only on its way to throwing, where no store or return follows. */
+    @Test
+    fun aMessageRegisterReusedOnlyToThrowIsAccepted() {
+        val context = PatchContexts.of(standIns(messages = listOf(messageParser(throwsOverMissing = true))))
+        val (parse, store) = context.findViewModeStore()
+        val sent = context.findSentMessage(parse, store)
+        keepViewModeInChat(parse, store)
+        context.keepSentMediaAsSent(sent)
+        assertMessageHooked("throwing stand-in", context, MESSAGE_PARSER, sent)
+    }
+
     @Test
     fun aMessageItCantTellApartFailsThePatch() {
         refusesSent("found none", standIns(messages = emptyList()))
@@ -675,6 +686,7 @@ class KeepInChatHookTest {
             writeReader: Boolean = false,
             sessions: Int = 1,
             sessionOwner: String = READER,
+            throwsOverMissing: Boolean = false,
         ): ClassDef {
             val reader = 3
             val visual = ImmutableFieldReference(MESSAGE, "visual", visualType)
@@ -705,6 +717,11 @@ class KeepInChatHookTest {
             if (senderStore) code += ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, message, sender)
             code += ImmutableInstruction10t(Opcode.GOTO, 1)
             code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, message)
+            // 459 throws over a missing field with the exception's text in the message's register.
+            if (throwsOverMissing) {
+                code += ImmutableInstruction21c(Opcode.CONST_STRING, message, ImmutableStringReference("JSON field value was null for non-nullable type"))
+                code += ImmutableInstruction11x(Opcode.THROW, 0)
+            }
             val parse = ImmutableMethod(
                 type, "parseMessage", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), "Ljava/lang/Object;",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(reader + 1, code, null, null),
