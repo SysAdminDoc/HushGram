@@ -1987,8 +1987,11 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava
 # four of the model's parts, which holds it too. 458 leaves one method answering it, taking a session,
 # two posts and two lambdas, in a class holding the schema name, and it reaches PRODUCTS behind two
 # static checks, so it asks twice there (03p7.A0F on 386421780); the newer model's method is gone.
-once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)LX/*; sites 2 class-holding itas-android
-except 386421780 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
+# 459 adds a boolean after the two lambdas and still asks twice (06mS.A0G on 386513489, A0S on the
+# 32-bit builds).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)LX/*; sites 2 class-holding itas-android
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/*; sites 2 class-holding itas-android
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
 #
 # Hide 'Are you interested?' bubbles asks FeedInterest once in Home's row builder, where its two
 # module checks meet and the question's row is about to be added, and a yes goes on to the builder's
