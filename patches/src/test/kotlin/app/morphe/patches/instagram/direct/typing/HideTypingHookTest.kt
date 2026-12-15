@@ -94,6 +94,17 @@ class HideTypingHookTest {
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             )),
         )))
+    /** 459 sends the command from the service itself, so the service is the sender and its own send is what the flag guards. */
+    @Test fun aServiceThatSendsTheCommandItselfIsHeld() {
+        val input = listOf(TypingFixture.inlinedService(), TypingFixture.listener(), TypingFixture.extension("I"))
+        val context = PatchContexts.of(input)
+        assertEquals(TypingFixture.SERVICE, context.findTyping().sender.definingClass)
+        context.holdBackTyping()
+        assertTypingGuard(context.mutableClassDefBy(TypingFixture.SERVICE).methods.single { it.name == "report" },
+            TypingFixture.text(0, TYPING_SERVICE))
+    }
+    @Test fun aServiceThatSendsTheCommandWhenYouStopIsRefused() = refuses("sent when you stop typing",
+        listOf(TypingFixture.inlinedService(sendOnStop = true), TypingFixture.listener(), TypingFixture.extension("I")))
     @Test fun aSecondTypingSenderIsRefused() =
         refuses("one typing indicator sender, found 2", TypingFixture.classes() + TypingFixture.sender("Lfixture/SecondSender;"))
 
@@ -175,6 +186,28 @@ internal object TypingFixture {
             code[2] = ImmutableInstruction21t(code[2].opcode, 3, offset(code, 2, 5))
         }
         return clazz(type, listOf(method(type, "report", listOf("Z"), "V", 4, code)))
+    }
+
+    /**
+     * report(Z)V as 459 has it: the flag's typing side builds the typing command and sends it itself,
+     * with no sender of its own, and the stop side cancels a timer. [sendOnStop] swaps the two.
+     */
+    fun inlinedService(sendOnStop: Boolean = false): ClassDef {
+        val send = listOf(
+            text(0, TYPING_COMMAND),
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 1, ImmutableFieldReference("Lfixture/Realtime;", "client", REALTIME_CLIENT)),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 1, 0, 0, 0, 0,
+                ImmutableMethodReference(REALTIME_CLIENT, "sendCommand", listOf(STRING, STRING, CALLBACK), "V")),
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        )
+        val cancel = listOf(call(emptyList(), "Lfixture/Timer;", "cancel", emptyList()), ImmutableInstruction10x(Opcode.RETURN_VOID))
+        val (near, far) = if (sendOnStop) cancel to send else send to cancel
+        val code = mutableListOf(text(0, TYPING_SERVICE), text(1, TYPING_ENABLED), ImmutableInstruction21t(Opcode.IF_EQZ, 3, 0))
+        code += near
+        val stop = code.size
+        code += far
+        code[2] = ImmutableInstruction21t(Opcode.IF_EQZ, 3, offset(code, 2, stop))
+        return clazz(SERVICE, listOf(method(SERVICE, "report", listOf("Z"), "V", 4, code)))
     }
 
     /** Sends the typing command over the realtime connection, as 450's sender does. */

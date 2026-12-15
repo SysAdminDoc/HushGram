@@ -85,12 +85,21 @@ internal fun BytecodePatchContext.findTyping(): TypingTargets {
             body.any { it.call()?.let { call -> call.definingClass == REALTIME_CLIENT && call.name == "sendCommand" } == true }
     }.one("typing indicator sender")
     val senderKey = sender.key()
-    val calls = classesCalling(sender.definingClass, sender.name).flatMap { it.methods }.flatMap { method ->
-        val body = method.code()
-        body.indices.filter { body[it].call()?.key() == senderKey }.map { method.key() to it }
+    val callAt = if (senderKey == service.key()) {
+        // 459 builds the command inside the service itself (03ZC.A0Q on 386513489), so the send that
+        // has to sit on the flag's non-zero side is the service's own, and whoever calls the service
+        // goes through the hold.
+        code.indices.filter { code[it].call()?.let { call -> call.definingClass == REALTIME_CLIENT && call.name == "sendCommand" } == true }
+            .one("command the typing status service sends")
+    } else {
+        val calls = classesCalling(sender.definingClass, sender.name).flatMap { it.methods }.flatMap { method ->
+            val body = method.code()
+            body.indices.filter { body[it].call()?.key() == senderKey }.map { method.key() to it }
+        }
+        val (caller, at) = calls.one("call of the typing indicator sender")
+        if (caller != service.key()) refuse("the typing indicator is sent from outside the typing status service")
+        at
     }
-    val (caller, callAt) = calls.one("call of the typing indicator sender")
-    if (caller != service.key()) refuse("the typing indicator is sent from outside the typing status service")
 
     val flow = ControlFlow.of(service)
     val jump = flow.normal[branchAt].filter { it != branchAt + 1 }.one("typing flag check's jump")

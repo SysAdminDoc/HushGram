@@ -46,8 +46,14 @@ class NativeTypingTest {
             assertEquals("native $type changed", original.filterNot { it.first.startsWith(hooked) }, now.filterNot { it.first.startsWith(hooked) })
         }
         val senderKey = found.sender.toString()
-        assertEquals("only the service sends the typing indicator", 1,
-            classes.values.flatMap { it.methods }.sumOf { method -> method.code().count { it.reference() == senderKey } })
+        if (senderKey == found.service.toString()) {
+            // 459 builds and sends the command inside the service itself.
+            assertEquals("only the service sends the typing indicator", 1,
+                classes.values.flatMap { it.methods }.count { method -> method.code().any { it.text() == TYPING_COMMAND } })
+        } else {
+            assertEquals("only the service sends the typing indicator", 1,
+                classes.values.flatMap { it.methods }.sumOf { method -> method.code().count { it.reference() == senderKey } })
+        }
     }
 
     @Test fun dexBackedInstructionReReadsResolveTheSameService() = fixtures { bundle -> dexBackedInstructionReReadsResolveTheSameServiceOn(bundle) }
