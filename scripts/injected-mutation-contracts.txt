@@ -731,8 +731,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelsTopBar;->friendsTabAnyway
 # switch hands lane(Object) its lane first thing; it's the one static method loading both the reload
 # reason and the Following pick's name.
 # 458's builder also takes an Integer (07NW.A06 on 386421780).
-once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->following(I)Z in instance (Lcom/instagram/common/session/UserSession;*)L*; pooled holding ClipsViewerLauncher.KEY_CONFIG const:0x8112e001976a49
-once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->lane(Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;IZZ)V pooled holding content_lane_switch is_following_selected
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->following(I)Z in instance (Lcom/instagram/common/session/UserSession;*)L*; pooled holding ClipsViewerLauncher.KEY_CONFIG const:0x8112e001976a49
+# 459's builder (09GP.A06 on 386513489) reads the viewer flag under another id, so there the rule
+# holds it to the Integer it takes beside the session, which no other method asking for the key does.
+# Its lane switch takes one more boolean (0DcK.A01).
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->following(I)Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;)L*; pooled holding ClipsViewerLauncher.KEY_CONFIG
+once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->lane(Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;IZZ*)V pooled holding content_lane_switch is_following_selected
 # Keep clear mode on, the same patch's eighth switch, has Instagram's clear mode (its fullscreen view)
 # carry from reel to reel. On 450 to 455 the patch finds its places by Instagram's markers, and the
 # handler's turn-on tells entered() itself. 456 keeps none of the nine markers and runs the handler's
