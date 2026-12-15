@@ -78,6 +78,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* HushGram now patches Instagram 459.0.0.47.68 instead of 458.0.0.58.163. Get APKMirror's arm64-v8a bundle, build 386513489. 32-bit phones take build 386513438 (armeabi-v7a) and x86 emulators build 386513440.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
