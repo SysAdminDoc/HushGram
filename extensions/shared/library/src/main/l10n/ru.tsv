@@ -2605,7 +2605,7 @@ The name and progress bar sit in the middle of the black space above the story.	
 The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Имя и строки под ним сдвигаются на её место, а нажатие на имя по-прежнему открывает профиль. Если показаны и время, и давность публикации, они занимают одну строку.
 The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	Имя на публикации, которой вы делитесь в истории, набирается шрифтом из выбранного вами файла. При включении потребуется выбрать файл. Телефон встраивает его в историю, поэтому зрители тоже видят этот шрифт.
 # context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
-Font saved. The next post you share to your story uses it.	Шрифт сохранён. Он появится на следующей публикации, которой вы поделитесь в истории.
+Font saved for shared posts.	Шрифт для репостов публикаций сохранён.
 The name over a feed video stays while you hold it for 2x. Instagram's 2x and time labels don't show then.	Имя над видео в ленте остаётся видимым при удержании для ускорения 2x. Подписи «2x» и времени от Instagram при этом не показываются.
 The navigation bar only	Только панель навигации
 The newest 500 stay, however old they are.	Сохраняются 500 последних записей независимо от их давности.

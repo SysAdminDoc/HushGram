@@ -3782,7 +3782,7 @@ Your font on shared posts	แบบอักษรของคุณบนโพ
 # context: Stories: the summary of Your font on shared posts (#968). Turning the switch on opens the phone's file picker for a font file.
 The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	ชื่อบนโพสต์ที่คุณแชร์ไปยังสตอรี่จะใช้ไฟล์แบบอักษรที่คุณเลือก การเปิดใช้งานจะขอให้คุณเลือกไฟล์ โทรศัพท์ของคุณวาดชื่อลงในสตอรี่ ผู้ชมจึงเห็นแบบอักษรนั้นด้วย
 # context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
-Font saved. The next post you share to your story uses it.	บันทึกแบบอักษรแล้ว โพสต์ถัดไปที่คุณแชร์ไปยังสตอรี่จะใช้แบบอักษรนี้
+Font saved for shared posts.	บันทึกแบบอักษรสำหรับโพสต์ที่แชร์แล้ว
 # context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
 Open Accounts first in search results	เปิดแท็บบัญชีก่อนในผลการค้นหา
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
