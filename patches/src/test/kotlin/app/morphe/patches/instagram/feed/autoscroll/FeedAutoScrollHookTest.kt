@@ -53,9 +53,9 @@ class FeedAutoScrollHookTest {
     }
 
     /**
-     * On 456.0.0.53.78's arm64 build 386214574 the patch finds the feed player 03hQ by its progress
-     * callback, and its G01(I)V and FVn()V, the ones IgVideoPlayerImpl (03Hj) calls on its listener
-     * (a 0Hfo, which 03hQ's superclass 00i5 is) from G03, which loads "Playback looping ", and FVp,
+     * On 459.0.0.47.68's arm64 build 386513489 the patch finds the feed player 03jF by its progress
+     * callback G0J, and its Fj2(I)V and FDQ()V, the ones IgVideoPlayerImpl (05k3) calls on its listener
+     * (a 0Lrz, which 03jF's superclass 01Cw is) from Fj4, which loads "Playback looping ", and FDS,
      * which loads "Playback completed ".
      * Each build has its own names.
      */
@@ -69,7 +69,7 @@ class FeedAutoScrollHookTest {
                 if (bundle.name.contains("386513489")) {
                     assertEquals(
                         "${bundle.name}: the player and its callbacks for a video starting over and ending",
-                        listOf("LX/05dF;", "FpD", "FJv"),
+                        listOf("LX/03jF;", "Fj2", "FDQ"),
                         listOf(sites.player, sites.looped, sites.ended),
                     )
                 }
