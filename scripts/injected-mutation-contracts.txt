@@ -1977,7 +1977,8 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchMapButton;->bind(Ljava
 # Explore page parser Hide the Explore grid hooks, with the page's section list. The section parser
 # also builds the sections nested inside a section, so a hook there emptied a slot of the outer
 # layout (#393); the page's own list holds only top-level sections. Since 456 the parser's shared field reader answers whether it took the field (a Z, no longer a V).
-once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava/util/List;)Ljava/util/List; in instance (LX/*;)Ljava/lang/Object; calling static LX/*;->*(LX/*;LX/*;Ljava/lang/String;)Z class-holding sectional_items session_paging_token
+# 459's parser asks a string pool for sectional_items (see Hide the Explore grid), so the class counts pooled strings.
+once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava/util/List;)Ljava/util/List; in instance (LX/*;)Ljava/lang/Object; calling static LX/*;->*(LX/*;LX/*;Ljava/lang/String;)Z pooled class-holding sectional_items session_paging_token
 #
 # It also asks ProductTags once in each method picking a corner indicator, between the static check
 # of the products and the branch to the PRODUCTS constant, the only places in the app that answer it.
