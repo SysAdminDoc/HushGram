@@ -2003,7 +2003,11 @@ except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension
 # "feed_timeline_older"). On 453 both builders are buildRowViewTypes taking a row list and two
 # objects; the feed adapter's holds the builder's own trace prefix, the binder group's the
 # favorites feed's older-page name.
-once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->hide()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding feed_timeline feed_timeline_older buildRowViewTypes:\s
+# 459's 32-bit builds (386513438, 386513440) drop the trace prefix from the feed adapter's builder
+# (04tX on 386513438, 03wU on 386513440); it still loads the feed item type's key, which the binder
+# group's builder doesn't, so the rule takes that key there.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->hide()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding feed_timeline feed_timeline_older buildRowViewTypes:\s
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->hide()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding feed_timeline feed_timeline_older feedItemType
 once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->hide()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V pooled holding feed_timeline feed_timeline_favorites_older
 #
 # Reels ask the same question in their footer (#131), and the patch passes the reel's control through
