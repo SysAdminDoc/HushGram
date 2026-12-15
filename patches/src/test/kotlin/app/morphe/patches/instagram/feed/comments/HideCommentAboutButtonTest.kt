@@ -85,6 +85,25 @@ class HideCommentAboutButtonTest {
         assertNull(empty.findCommentAboutOrWarn())
     }
 
+    /**
+     * 459's row sets the button's role through a shared static helper and never loads it itself
+     * (`LX/0Xb6;->A0o` calling `LX/0C34;->A0y` on 386513489): it's found and hooked the same way. A
+     * helper that loads some other role, or isn't static, doesn't count.
+     */
+    @Test
+    fun aRowSettingTheRoleThroughAHelperIsFound() {
+        val context = context(throughHelper = true)
+        val plan = context.findCommentAbout()
+        assertEquals(row, plan.type)
+        assertEquals("$row->explanation:$explanation", plan.field)
+        val stock = context.rowCode(plan)
+        context.hideCommentAbout(plan)
+        assertAsks("through a helper", context.rowCode(plan), stock, plan)
+        refuses("found 0", context(throughHelper = true, buttonRole = false))
+        refuses("found 0", context(throughHelper = true, staticHelper = false))
+        refuses("found 2", context(throughHelper = true, rows = 2))
+    }
+
     /** 458's data classes extend Object, so one of those is the explanation too. */
     @Test
     fun aDataClassExtendingObjectIsTheExplanationToo() {
@@ -126,7 +145,23 @@ class HideCommentAboutButtonTest {
         val loading = FixtureDex.classesLoading(bundle, BUTTON_ROLE)
         val model = FixtureDex.classes(bundle, setOf(COMMENT_LIST_VIEW_MODEL)).values
         val answered = model.flatMap { it.methods }.map { it.returnType }.filter { it.startsWith("L") }.toSet()
-        val classes = (loading + model + FixtureDex.classes(bundle, answered).values).distinctBy { it.type }
+        // 459's row sets the role through a static helper: the classes calling one that keep something the model answers.
+        val byType = loading.associateBy { it.type }
+        val helpers = loading.flatMap { it.methods }.filter { AccessFlags.STATIC.isSet(it.accessFlags) && FixtureDex.loads(it, BUTTON_ROLE, byType) }
+            .mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        val owners = helpers.mapTo(HashSet()) { it.substringBefore("->") }
+        val callers = LinkedHashMap<String, ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            if (dex.stringSection.none { it in owners }) return@forEach
+            for (classDef in dex.classes) {
+                if (classDef.type in callers || classDef.fields.none { it.type in answered }) continue
+                val calls = classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() in helpers } == true
+                }
+                if (calls) callers[classDef.type] = ImmutableClassDef.of(classDef)
+            }
+        }
+        val classes = (loading + model + FixtureDex.classes(bundle, answered).values + callers.values).distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val plan = try {
             context.findCommentAbout()
@@ -362,8 +397,12 @@ class HideCommentAboutButtonTest {
         writeBetween: Boolean = false,
         jumpOntoTheHook: Boolean = false,
         dataClass: Boolean = true,
+        throughHelper: Boolean = false,
+        staticHelper: Boolean = true,
     ): BytecodePatchContext {
         val classes = mutableListOf<ClassDef>()
+        val helperCall = if (staticHelper) "invoke-static {p1}, $SEMANTICS->button(Ljava/lang/Object;)Ljava/lang/Object;"
+            else "invoke-virtual {p1}, $SEMANTICS->button()Ljava/lang/Object;"
         repeat(rows) { index ->
             val type = if (index == 0) row else "Lfixture/HeaderRow$index;"
             val body = buildString {
@@ -372,9 +411,11 @@ class HideCommentAboutButtonTest {
                 if (jumpOntoTheHook) appendLine("if-nez v0, :after")
                 appendLine("return-object p1")
                 appendLine(":read")
+                // 459 sets a button's description and role through a static helper loading the role.
+                if (throughHelper) appendLine(helperCall)
                 appendLine("iget-object v0, p0, $type->explanation:$explanation")
                 if (jumpOntoTheHook) appendLine(":after")
-                appendLine(if (buttonRole) "const-string v1, \"$BUTTON_ROLE\"" else "const-string v1, \"android.widget.TextView\"")
+                appendLine(if (buttonRole && !throughHelper) "const-string v1, \"$BUTTON_ROLE\"" else "const-string v1, \"android.widget.TextView\"")
                 if (writeBetween) appendLine("const/4 v0, 0x0")
                 appendLine("if-eqz v0, :end")
                 appendLine("invoke-virtual {v1}, Ljava/lang/Object;->hashCode()I")
@@ -401,6 +442,20 @@ class HideCommentAboutButtonTest {
             List(fields) { ImmutableField(explanation, "A0$it", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null) },
             superclass,
         )
+        if (throughHelper) {
+            val role = if (buttonRole) BUTTON_ROLE else "android.widget.TextView"
+            classes += classDef(
+                SEMANTICS,
+                listOf(
+                    if (staticHelper) {
+                        method(SEMANTICS, "button", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 1,
+                            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, "const-string v0, \"$role\"\nreturn-object p0")
+                    } else {
+                        method(SEMANTICS, "button", emptyList(), "Ljava/lang/Object;", 1, final, "const-string v0, \"$role\"\nreturn-object v0")
+                    },
+                ),
+            )
+        }
         if (viewModel) {
             classes += classDef(
                 COMMENT_LIST_VIEW_MODEL,
@@ -439,5 +494,8 @@ class HideCommentAboutButtonTest {
 
     private companion object {
         val RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE)
+
+        /** A shared helper setting a button's role, the way 459's `LX/0C34;->A0y` does. */
+        const val SEMANTICS = "Lfixture/Semantics;"
     }
 }

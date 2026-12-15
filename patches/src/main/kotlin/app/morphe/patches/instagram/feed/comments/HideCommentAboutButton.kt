@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.comment.reference
 import app.morphe.patches.instagram.misc.comment.refuse
 import app.morphe.patches.instagram.misc.comment.writes
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -117,18 +118,37 @@ private fun explanationReadsIn(method: Method, types: Set<String>): List<Int> {
 }
 
 /**
+ * The methods calling a static one of [loading], the methods loading [BUTTON_ROLE]: 459's Redex
+ * moves a button's description and role into shared static helpers (`LX/0C34;->A0y` on 386513489,
+ * which the (i) row `LX/0Xb6;->A0o` calls), so a row can set the role without loading it.
+ */
+private fun BytecodePatchContext.settingRoleThroughHelpers(loading: List<Method>): List<Method> =
+    loading.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.flatMap { helper ->
+        val parameters = helper.parameterTypes.map(Any::toString)
+        classesCalling(helper.definingClass, helper.name, parameters, helper.returnType).flatMap { it.methods }.filter { method ->
+            method.code().any { instruction ->
+                instruction.call()?.let {
+                    it.definingClass == helper.definingClass && it.name == helper.name && it.returnType == helper.returnType &&
+                        it.parameterTypes.map(Any::toString) == parameters
+                } == true
+            }
+        }
+    }.distinctBy { it.text() }
+
+/**
  * Finds the row above a comment sheet's comments that draws the (i): the one method in the app
  * loading [BUTTON_ROLE] that reads an explanation of a [commentExplanationTypes] type from its own
- * field and tests it, once. The read's next instruction mustn't be a jump target, since the hook
- * goes in right there. Every refusal happens here, before anything changes.
+ * field and tests it, once. Where no method loading the role itself does, the one calling a static
+ * helper that loads it ([settingRoleThroughHelpers]). The read's next instruction mustn't be a jump
+ * target, since the hook goes in right there. Every refusal happens here, before anything changes.
  */
 internal fun BytecodePatchContext.findCommentAbout(): CommentAboutPlan = discovering(ABOUT_PATCH) {
     val types = commentExplanationTypes()
     if (types.isEmpty()) refuse("$COMMENT_LIST_VIEW_MODEL makes no data class of two strings for its (i)")
-    val (row, readAt) = classesLoadingString(BUTTON_ROLE).flatMap { it.methods }
-        .filter { loadsString(it, BUTTON_ROLE) }
-        .mapNotNull { method -> explanationReadsIn(method, types).singleOrNull()?.let { method to it } }
-        .one("row loading \"$BUTTON_ROLE\" that reads and tests the comment sheet's (i) explanation once")
+    val loading = classesLoadingString(BUTTON_ROLE).flatMap { it.methods }.filter { loadsString(it, BUTTON_ROLE) }
+    fun reading(rows: List<Method>) = rows.mapNotNull { method -> explanationReadsIn(method, types).singleOrNull()?.let { method to it } }
+    val (row, readAt) = reading(loading).ifEmpty { reading(settingRoleThroughHelpers(loading)) }
+        .one("row loading \"$BUTTON_ROLE\", itself or through a static helper, that reads and tests the comment sheet's (i) explanation once")
     if (readAt + 1 in row.jumpTargets()) refuse("${row.text()} jumps to right after its read of the (i) explanation")
     val read = row.code()[readAt]
     val field = read.field()!!
