@@ -6099,10 +6099,17 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelLines(I)I i
 # by its read of the post's Media, since the ":" render's class loads caption_vertical_scroll and
 # calls concat too on 386215121 and 386215123); the ":" render six times, its text builder twice and
 # its static date helper once. Left out, a reel caption keeps Instagram's "..."; elsewhere, it
-# isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 7 holding is_reels_caption_expanded Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
-once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in static (L*;L*;)L*; calling instance L*;->*()J class-holding is_reels_caption_expanded
-once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 6 holding is_reels_caption_expanded :
+# isn't the hook the patch wrote. 459's concat date helper reads the post's time through a static
+# instead (0KQy.A0B on 386513489, 069k.A04 on 386513438, 0KYN.A04 on 386513440), so there it's picked
+# by the render body it calls, which takes one object fewer ahead of the text than the ":" render's.
+# 459's renders read the flag once more each, the concat render eight times (0KQy.A0o on 386513489,
+# 069k.A0o on 386513438, 0KYN.A0o on 386513440) and the ":" render seven (0YMH.A0o, 0dDB.A0o, 0a6w.A0o).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 7 holding is_reels_caption_expanded Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 8 holding is_reels_caption_expanded Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in static (L*;L*;)L*; calling instance L*;->*()J class-holding is_reels_caption_expanded
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in static (L*;L*;)L*; calling instance L*;->*(Landroid/text/TextUtils$TruncateAt;L*;Ljava/lang/CharSequence;Lkotlin/jvm/functions/Function1;IIJZZZZZ)L*; class-holding is_reels_caption_expanded
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 6 holding is_reels_caption_expanded :
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;)L*; sites 7 holding is_reels_caption_expanded :
 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in instance (L*;Ljava/lang/CharSequence;Lkotlin/jvm/functions/Function1;)L*; sites 2 class-holding is_reels_caption_expanded :
 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen(I)Z in static (L*;L*;)L*; class-holding is_reels_caption_expanded :
 # Let the screen sleep when a reel stops hands ReelScreenSleep.keepAwake the window and the boolean
