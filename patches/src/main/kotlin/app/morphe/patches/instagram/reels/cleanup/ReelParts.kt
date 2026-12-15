@@ -55,7 +55,8 @@ internal val FOLLOW_PARTS = listOf(
  * The pills that prompt you to make something or promote something. On Instagram 449 the first
  * four and the glasses pills sit above the author, built by the component that also draws a live
  * badge and a state-controlled media label, which have renders of their own and stay. The Meta AI
- * pill sits in the reel's media info.
+ * pill sits in the reel's media info. Instagram 459 dropped the blue glasses pill and the three shop
+ * glasses pills (Ray-Ban Meta black and semi-transparent, AI glasses), leaving three glasses pills.
  */
 internal val CHIP_PARTS = listOf(
     "ClipsBaselAttributionPillComponent_render",
@@ -65,12 +66,8 @@ internal val CHIP_PARTS = listOf(
     "ClipsMetaAiPillComponent_render",
     "MetaAffiliateCTAComponent_render",
     "ClipsWearablesAttributionBlackToGradientPillComponent_render",
-    "ClipsWearablesAttributionBluePillComponent_render",
     "ClipsWearablesAttributionRimLightInnerPillComponent_render",
     "ClipsWearablesAttributionSemiTransparentPillComponent_render",
-    "ClipsWearablesAttributionShopAIGlassesSemiTransparentPillComponent_render",
-    "ClipsWearablesAttributionShopRBMGlassesBlackPillComponent_render",
-    "ClipsWearablesAttributionShopRBMGlassesSemiTransparentPillComponent_render",
 ).map { ReelPart(it, HIDE_CHIPS) }
 
 /**

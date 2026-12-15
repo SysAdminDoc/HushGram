@@ -41,7 +41,6 @@ internal val RENDER_STRINGS = mapOf(
     "ClipsBaselCreativeToolAttributionPillComponent_render" to "ClipsBaselCreativeToolAttributionPillComponent",
     "ClipsBaselPlatformizedCreativeToolAttributionComponent_render" to "ClipsBaselPlatformizedCreativeToolAttributionPillComponent",
     "StoriesTemplatePillComponent_render" to "STORIES_TEMPLATE_PILL",
-    "ClipsWearablesAttributionBluePillComponent_render" to "ClipsWearablesAttributionBluePillComponent",
     "ClipsWearablesAttributionSemiTransparentPillComponent_render" to "ClipsWearablesAttributionSemiTransparentPillComponent",
     "ClipsContentDeepDiveComponent_render" to "content_deep_dive_icon",
     "ProductTagCTAComponent_render" to "product_tag_cta_component",
@@ -67,8 +66,6 @@ internal val RENDER_LITERALS = mapOf(
 
 private const val SUBSCRIPTION = "SubscriptionCtaButtonComponent_render"
 private const val AFFILIATE = "MetaAffiliateCTAComponent_render"
-private const val RBM_BLACK = "ClipsWearablesAttributionShopRBMGlassesBlackPillComponent_render"
-private const val RBM_SEMI = "ClipsWearablesAttributionShopRBMGlassesSemiTransparentPillComponent_render"
 private const val SHOPPING_CTA = "ShoppingCtaComponent_render"
 private const val BUBBLES_CHECK = "ClipsInfoOverlayUseCase_shouldShowFloatingBubblesAboveUsername"
 
@@ -81,16 +78,6 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
  */
 internal const val AFFILIATE_ICON = 0x7f08141dL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
-
-/**
- * The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. On 459 (aapt2)
- * they're drawable/instagram_chevron_right_outline_44, named only in the density split's table (the armeabi-v7a
- * and x86 builds leave its slot unnamed between outline_24 and outline_rtl_12), and
- * drawable/clips_viewer_wearables_attribution_pill_semi_transparent_background (0x7f080f02 and 0x7f080630 on 458,
- * 0x7f080e0c and 0x7f080559 on 457).
- */
-internal const val GLASSES_ICON = 0x7f080f04L
-internal const val SEMI_BACKGROUND = 0x7f08062cL
 
 /** The dwell CTA's text, which two renders load: the shopping CTA's keeps four fields, the other many more. */
 internal const val DWELL_CTA = "trans_key_dwell_cta"
@@ -137,7 +124,7 @@ internal val ANCHOR_STRINGS = RENDER_STRINGS.values.toSet() + setOf(
     AUTHOR_INFO, DWELL_CTA, INFO_OVERLAY, LIKE_BUTTON, COMMENT_BUTTON_NAME, SAVE_BUTTON, SAVE_COUNT, PAUSE_ICON, PAUSE_SOUND,
     PAUSE_CTA, BUBBLES_NAME, COMMENT_BAR_LAYOUT, DIRECT_REPLY_BAR_NAME,
 )
-internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, GLASSES_ICON, SEMI_BACKGROUND, UFI_ID, COMMENT_BAR_SHOWN)
+internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID, COMMENT_BAR_SHOWN)
 
 /**
  * Finds each part's method: the one holding its marker, or, with none holding it, the one its
@@ -228,8 +215,6 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         return when (marker) {
             SUBSCRIPTION -> subscription()
             AFFILIATE -> rendersLoading(AFFILIATE_ICON).filter { it.refersTo(AFFILIATE_INFO) }
-            RBM_BLACK -> rendersLoading(GLASSES_ICON).filter { !it.loadsLiteral(SEMI_BACKGROUND) && it.unmarked() }
-            RBM_SEMI -> rendersLoading(GLASSES_ICON).filter { it.loadsLiteral(SEMI_BACKGROUND) && it.unmarked() }
             SHOPPING_CTA -> rendersLoading(DWELL_CTA).filter { render ->
                 classOf(render).fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) } == SHOPPING_CTA_FIELDS
             }
@@ -351,8 +336,6 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             .map { it.name }.toSet()
         return controllerMethods(controller).filter { it.name in called }
     }
-
-    private fun Method.unmarked() = markers().none { it in CLEANUP_MARKERS }
 
     private fun Method.refersTo(type: String) = code().any { instruction ->
         when (val reference = (instruction as? ReferenceInstruction)?.reference) {
