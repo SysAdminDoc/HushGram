@@ -2087,7 +2087,12 @@ once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->sourceSet(I)I in
 once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->source(Ljava/lang/String;)Ljava/lang/String; in instance (LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;ZZ)LX/*; pooled holding hoisted_media_id hoisted_media_shortcode
 once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->nextCursor(Ljava/lang/String;)Ljava/lang/String; in (LX/*;Z)V pooled holding SHELL_RESPONSE_RECEIVED_FROM_NETWORK
 once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->moreAvailable(I)I in (LX/*;Z)V pooled holding SHELL_RESPONSE_RECEIVED_FROM_NETWORK
-once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->rewound(Ljava/lang/String;)Ljava/lang/String; in (LX/*;LX/*;LX/*;IZ)V pooled holding No\snew\sitems\sdelivered
+# 459's 32-bit builds (386513438, 386513440) move the rewind out of the delivery into a static helper
+# of its class that the delivery calls, the class's one static taking two objects and answering one
+# (03qM.A02 on 386513438, 02tC.A02 on 386513440): it reads the request's cursor and writes it back to
+# the state it asks a static getter for. The patch follows the delivery into those helpers.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->rewound(Ljava/lang/String;)Ljava/lang/String; in (LX/*;LX/*;LX/*;IZ)V pooled holding No\snew\sitems\sdelivered
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FollowingMix;->rewound(Ljava/lang/String;)Ljava/lang/String; in static (LX/*;LX/*;)LX/*; calling static LX/*;->*(LX/*;)LX/*; pooled class-holding No\snew\sitems\sdelivered
 # Stop swipe to create hands every move of Home's sliding container to SwipeToCreate.hold right
 # before the move's animate flag is read, in the container's setInternalPosition. It loads no string,
 # and setPosition has the same shape and reads the same flag, so the rule picks it as the one also
