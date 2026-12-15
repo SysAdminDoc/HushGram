@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -71,8 +72,9 @@ internal class MuseButtonTest(
  * the bar's two groups, then walks the list of items it's handed, testing each one's class in turn
  * and adding one view for it before going back for the next. The Muse button's item is the one
  * class it tests for whose view comes from a static builder answering the view that holds
- * [MUSE_BUTTON_VIEW]. It's tested for once, with an if-eqz on the answer right after, so the code
- * just inside that branch runs for the Muse button and nothing else.
+ * [MUSE_BUTTON_VIEW], or whose whole branch is a static making that view. It's tested for once,
+ * with an if-eqz on the answer right after, so the code just inside that branch runs for the Muse
+ * button and nothing else.
  *
  * Fails, since that's an update this patch hasn't seen, when the bar is missing or calls no such
  * filler or more than one, when no tested class or more than one has the Muse view's builder, when
@@ -96,8 +98,14 @@ internal fun BytecodePatchContext.findMuseButtonTest(): MuseButtonTest {
 
     val tested = code.filter { it.opcode == Opcode.INSTANCE_OF }.mapTo(HashSet()) { it.referenceText() }
     val museViews = classesLoadingString(MUSE_BUTTON_VIEW).mapTo(HashSet()) { it.type }
-    val items = code.mapNotNull { it.staticCall() }.filter { it.returnType in museViews }
-        .flatMap { builder -> builder.parameterTypes.map(CharSequence::toString).filter { it in tested } }.distinct()
+    val built = code.mapNotNull { it.staticCall() }.filter { it.returnType in museViews }
+        .flatMap { builder -> builder.parameterTypes.map(CharSequence::toString).filter { it in tested } }
+    // 459's 32-bit builds outline the whole branch into a static making the view itself and handed the
+    // item as its supertype (LX/0GKy;->A00 on 386513438, making LX/0dQW;), so the test right before it names the item.
+    val outlined = code.indices.filter { index ->
+        code[index].staticCall()?.let { call -> call.returnType !in museViews && makesView(call, museViews) } == true
+    }.mapNotNull { call -> itemTestedFor(code, call) }
+    val items = (built + outlined).distinct()
     val item = items.singleOrNull()
         ?: throw PatchException("$where builds the Muse button ($MUSE_BUTTON_VIEW) for ${items.size} kinds of item, not one")
     val tests = code.indices.filter { code[it].opcode == Opcode.INSTANCE_OF && code[it].referenceText() == item }
@@ -164,6 +172,41 @@ internal fun BytecodePatchContext.holdMuseButton(test: MuseButtonTest) {
     )
 }
 
+/** Whether [call]'s own code makes one of the [views]. */
+private fun BytecodePatchContext.makesView(call: MethodReference, views: Set<String>): Boolean {
+    val parameters = call.parameterTypes.map(CharSequence::toString)
+    val callee = classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
+        it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(CharSequence::toString) == parameters
+    } ?: return false
+    return callee.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() in views }
+}
+
+/**
+ * The class the last instance-of before the [call] at that index tests for, when an if-eqz on its
+ * answer right after it leads away from the call (on to the next test, or back to the walk's head)
+ * and the call is handed the tested register or a copy of it.
+ */
+private fun itemTestedFor(code: List<Instruction>, call: Int): String? {
+    val test = (call - 1 downTo 0).firstOrNull { code[it].opcode == Opcode.INSTANCE_OF } ?: return null
+    val answer = code[test] as TwoRegisterInstruction
+    val branch = code.getOrNull(test + 1)
+    if (branch?.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != answer.registerA) return null
+    if ((code.museTarget(test + 1) ?: return null) in test + 2..call) return null
+    val holders = mutableSetOf(answer.registerB)
+    for (index in test + 2 until call) {
+        val instruction = code[index]
+        if (instruction.opcode in MUSE_OBJECT_MOVES) {
+            instruction as TwoRegisterInstruction
+            if (instruction.registerB in holders) holders += instruction.registerA else holders -= instruction.registerA
+        } else if (instruction.opcode.setsRegister()) {
+            (instruction as? OneRegisterInstruction)?.let { holders -= it.registerA }
+        }
+    }
+    return code[test].referenceText()?.takeIf { code[call].museArguments().any { it in holders } }
+}
+
+private val MUSE_OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /** Whether this is the filler's shape: [BAR_FILLER], answering nothing. */
 private fun MethodReference.fillsBar(): Boolean {
     val takes = parameterTypes.map(CharSequence::toString)
@@ -183,6 +226,25 @@ private fun Instruction.firstRegister(): Int? = when (this) {
     is FiveRegisterInstruction -> registerC.takeIf { registerCount > 0 }
     is RegisterRangeInstruction -> startRegister.takeIf { registerCount > 0 }
     else -> null
+}
+
+/** The registers an invoke hands over, in order. */
+private fun Instruction.museArguments(): List<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> emptyList()
+}
+
+/** The index the branch at [index] lands on. */
+private fun List<Instruction>.museTarget(index: Int): Int? {
+    val branch = getOrNull(index) as? OffsetInstruction ?: return null
+    val address = take(index).sumOf { it.codeUnits } + branch.codeOffset
+    var current = 0
+    for (candidate in indices) {
+        if (current == address) return candidate
+        current += this[candidate].codeUnits
+    }
+    return null
 }
 
 /** The register a move-result-object at [index] fills, or null when there's none there. */
