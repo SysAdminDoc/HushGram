@@ -4539,7 +4539,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (result.request == PICK_FONT) {
             Utils.showToastLong(L10n.t("Font saved. Restart Instagram to see it."));
         } else if (result.request == PICK_SHARED_POST_FONT) {
-            Utils.showToastLong(L10n.t("Font saved. The next post you share to your story uses it."));
+            Utils.showToastLong(L10n.t("Font saved for shared posts."));
         } else if (result.request == PICK_STORY_FONT) {
             Utils.showToastLong(L10n.f("Added %1$s. Pick it in the story text editor.",
                     L10n.isolate(result.name)));
