@@ -138,6 +138,39 @@ class FollowBacksHookTest {
         assertEquals("the loop's way out lands on the call", hook, patched.targetOf(outOfAccounts))
     }
 
+    /**
+     * 459's armeabi-v7a and x86 read each key in a static of the parser's own class answering whether
+     * it took the key (`LX/03V9;->A01` on 386513438), and the list is answered there the same way.
+     */
+    @Test
+    fun aKeyReadInAStaticOfTheParsersClassIsAnswered() {
+        val context = PatchContexts.of(splitClasses())
+        val site = context.findFollowBacks()
+        context.hideFollowBacks(site)
+
+        assertEquals("the reader", "read", site.name)
+        assertEquals("what it answers", "I", site.returnType)
+        assertEquals("the field", followBacksField, site.field)
+        val patched = context.mutableClassDefBy(parser).methods.single { it.name == "read" }
+        assertAnswered("split stand-in", patched, site.register, site.field)
+        val code = patched.code()
+        val hook = code.indexOfFirst { it.referenceText() == FOLLOW_BACKS }
+        val outOfAccounts = code.indexOfFirst { it.referenceText() == "$json->user()Ljava/lang/Object;" } + 2
+        assertEquals("the loop's way out lands on the call", hook, patched.targetOf(outOfAccounts))
+        assertTrue("the parser itself is left alone", context.mutableClassDefBy(parser).methods.single { it.name == "unsafeParseFromJson" }
+            .code().none { it.referenceText() == FOLLOW_BACKS })
+    }
+
+    /** The same static in a class that parses nothing isn't the notifications' parser. */
+    @Test
+    fun aKeyReaderOutsideAParsersClassFailsBeforeAnythingChanges() {
+        val classes = splitClasses(parses = false)
+        val context = PatchContexts.of(classes)
+        val failure = assertThrows(PatchException::class.java) { context.findFollowBacks() }
+        assertTrue(failure.message, failure.message!!.contains("expected one parser loading \"$FOLLOW_BACKS_KEY\" once, found 0 loads"))
+        assertTrue("nothing written", context.mutableClassDefBy(parser).methods.none { method -> method.code().any { it.referenceText() == FOLLOW_BACKS } })
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -184,9 +217,12 @@ class FollowBacksHookTest {
             context.hideFollowBacks(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
-                it.name == "unsafeParseFromJson" && it.returnType == "Ljava/lang/Object;" &&
-                    it.parameterTypes.map(CharSequence::toString) == site.parameters
+                it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
             }
+            assertTrue(
+                "${bundle.name}: ${site.name} is neither the parser nor a static of its class reading the key",
+                site.name == "unsafeParseFromJson" || AccessFlags.STATIC.isSet(patched.accessFlags) && site.returnType == "I",
+            )
             assertAnswered(bundle.name, patched, site.register, site.field)
             val hook = patched.code().indexOfFirst { it.referenceText() == FOLLOW_BACKS }
             val targets = patched.jumpTargets()
@@ -305,6 +341,48 @@ class FollowBacksHookTest {
         ).joinToString("\n")
         val parse = method(parser, "unsafeParseFromJson", listOf(json), "Ljava/lang/Object;", 7, AccessFlags.PUBLIC.value, body)
         return listOf(classDef(parser, "Ljava/lang/Object;", listOf(parse)))
+    }
+
+    /**
+     * Shaped like 459's armeabi-v7a `LX/03V9;`: the parser hands each key's name to a static of its own
+     * class with the model and the reply, which answers 1 when the key was its own, after making and
+     * filling the follow back list and writing it into the model. [parses] false leaves the parser out.
+     */
+    private fun splitClasses(parses: Boolean = true): List<ClassDef> {
+        val read = method(parser, "read", listOf(inbox, json, "Ljava/lang/String;"), "I", 4, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, """
+            const/4 v3, 0x0
+            const-string v0, "$FOLLOW_BACKS_KEY"
+            invoke-virtual {p2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :other
+            new-instance v2, Ljava/util/ArrayList;
+            invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
+            :item
+            invoke-virtual {p1}, $json->user()Ljava/lang/Object;
+            move-result-object v0
+            if-eqz v0, :kept
+            invoke-virtual {v2, v0}, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z
+            goto :item
+            :kept
+            iput-object v2, p0, $inbox->followBacks:Ljava/util/List;
+            const/4 v0, 0x1
+            return v0
+            :other
+            return v3
+        """)
+        val parse = method(parser, "unsafeParseFromJson", listOf(json), "Ljava/lang/Object;", 3, AccessFlags.PUBLIC.value, """
+            new-instance v0, $inbox
+            invoke-direct {v0}, $inbox-><init>()V
+            :next
+            invoke-virtual {p1}, $json->name()Ljava/lang/String;
+            move-result-object v1
+            if-eqz v1, :done
+            invoke-static {v0, p1, v1}, $parser->read($inbox${json}Ljava/lang/String;)I
+            goto :next
+            :done
+            return-object v0
+        """)
+        return listOf(classDef(parser, "Ljava/lang/Object;", if (parses) listOf(parse, read) else listOf(read)))
     }
 
     /**

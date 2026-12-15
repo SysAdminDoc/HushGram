@@ -3965,7 +3965,10 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->hideCom
 # the one method loading that key. A null answer reads as a reply without those accounts. Left out,
 # the section comes back; twice or elsewhere, it isn't the hook the patch wrote. FollowBacksHookTest
 # checks on all seven 450 builds that the write is that one and that the parser's loop lands on the call.
-once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->followBacks(Ljava/util/List;)Ljava/util/List; in instance (L*;)Ljava/lang/Object; holding follow_backs
+# 459's armeabi-v7a 386513438 and x86 386513440 read each key in a static of the parser's class that
+# answers whether it took the key (LX/03V9;->A01 writing LX/0Fnr;->A0Q on 386513438), and the call is there.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->followBacks(Ljava/util/List;)Ljava/util/List; in instance (L*;)Ljava/lang/Object; holding follow_backs
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->followBacks(Ljava/util/List;)Ljava/util/List; in static (L*;L*;Ljava/lang/String;)I holding follow_backs
 #
 # The newer notifications reply sends the same accounts as a suggestion section typed FOLLOW_BACK, and
 # the notifications' list builder (LX/0BYR.A00 on 385611438), the one method loading
