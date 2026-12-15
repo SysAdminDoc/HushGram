@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.download.reel
 import app.morphe.Fixtures
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -69,7 +70,9 @@ class ReelMenuBuildersFixtureTest {
             val flowClass = FixtureDex.classes(bundle, setOf(flow.definingClass)).getValue(flow.definingClass)
             val eligible = flowClass.methods.filter { method ->
                 val takes = method.parameterTypes.map(Any::toString)
+                // An instance method, as the patch takes it: 459 put a static check of the same shape in the class.
                 method.returnType == "Z" && takes.size == 2 && session in takes && takes.all { it.startsWith("L") } &&
+                    !AccessFlags.STATIC.isSet(method.accessFlags) &&
                     asked.any { it.name == method.name && it.parameterTypes.map(Any::toString) == takes }
             }.single()
             val loaders = FixtureDex.methodsWhere(bundle, { true }) { method ->
