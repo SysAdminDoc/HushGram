@@ -44,13 +44,14 @@ private const val FIND_VIEW = "$VIEW->findViewById(I)$VIEW"
 internal val BOX_BUTTON_NAMES = listOf("GALLERY", "STICKER", "VOICE_MESSAGE")
 
 /**
- * Instagram 458's row_thread_composer_button_gallery, row_thread_composer_button_sticker and
- * row_thread_composer_voice ids, in the order of [BOX_BUTTON_NAMES] (aapt2; 457 had 0x7f0b385c, 0x7f0b3866
+ * Instagram 459's row_thread_composer_button_gallery, row_thread_composer_button_sticker and
+ * row_thread_composer_voice ids, in the order of [BOX_BUTTON_NAMES], the same in all three of its builds
+ * (aapt2; 458 had 0x7f0b3883, 0x7f0b388d and 0x7f0b38a7, 457 0x7f0b385c, 0x7f0b3866
  * and 0x7f0b3880, 456 0x7f0b387b, 0x7f0b3885 and 0x7f0b389f, 455 0x7f0b3870, 0x7f0b387a and 0x7f0b3894, 454 0x7f0b3833, 0x7f0b383d and 0x7f0b3857).
  * 453 gave 0x7f0b3859 to a row_thread_composer_button_voice nothing here looks up, so the voice id isn't the
  * one after the sticker's any more.
  */
-internal val BOX_BUTTON_IDS = listOf(0x7f0b3883, 0x7f0b388d, 0x7f0b38a7)
+internal val BOX_BUTTON_IDS = listOf(0x7f0b3875, 0x7f0b387f, 0x7f0b3899)
 
 /**
  * Leaves the gallery, sticker and voice message buttons off the message box of a chat, as the user

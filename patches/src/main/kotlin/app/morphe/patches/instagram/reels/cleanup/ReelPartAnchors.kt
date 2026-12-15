@@ -97,8 +97,11 @@ private const val SHOPPING_CTA_FIELDS = 4
 /** The reel's info overlay, whose render asks the floating bubbles check. */
 internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
-/** The clips UFI's render loads this id, right before it builds the share count (458's id/share_count; 0x7f0b3b57 on 457). */
-internal const val UFI_ID = 0x7f0b3b9fL
+/**
+ * The clips UFI's render loads this id, right before it builds the share count (459's id/share_count, the same in
+ * all three of its builds; 0x7f0b3b9f on 458, 0x7f0b3b57 on 457).
+ */
+internal const val UFI_ID = 0x7f0b3b92L
 internal const val LIKE_BUTTON = "like_button"
 internal const val COMMENT_BUTTON_NAME = "comment_button"
 internal const val SAVE_BUTTON = "save_button"

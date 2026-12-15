@@ -46,12 +46,12 @@ internal const val BIND_LIVE_SEEN_BUTTON = "$LIVE_SEEN_BUTTON->bind(Landroid/vie
 
 /**
  * The live header's three-dot menu and close button (`id/iglive_header_options` and
- * `id/iglive_header_close`) on 458 (aapt2; every 456 and 457 build had 0x7f0b1f6c and 0x7f0b1f64, 455 0x7f0b1f77 and
- * 0x7f0b1f6f, 454 0x7f0b1f45 and 0x7f0b1f3d). The live viewer's header
- * holds both; the host's own header has only the close button.
+ * `id/iglive_header_close`) on 459, the same in all three of its builds (aapt2; 458 had 0x7f0b1f7f and 0x7f0b1f77,
+ * every 456 and 457 build 0x7f0b1f6c and 0x7f0b1f64, 455 0x7f0b1f77 and 0x7f0b1f6f, 454 0x7f0b1f45 and 0x7f0b1f3d).
+ * The live viewer's header holds both; the host's own header has only the close button.
  */
-internal const val LIVE_HEADER_OPTIONS = 0x7f0b1f7f
-internal const val LIVE_HEADER_CLOSE = 0x7f0b1f77
+internal const val LIVE_HEADER_OPTIONS = 0x7f0b1f83
+internal const val LIVE_HEADER_CLOSE = 0x7f0b1f7a
 internal const val VIEW = "Landroid/view/View;"
 
 /**

@@ -28,10 +28,11 @@ private const val VIEW = "Landroid/view/View;"
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
 /**
- * The tab layout Saved's filters along the top are inflated from (`fixed_tabbar_button`), 458's id
- * (aapt2; 0x7f0e0612 on 457; read it again each update). The class making Saved's tabs loads it.
+ * The tab layout Saved's filters along the top are inflated from (`fixed_tabbar_button`), 459's id, the
+ * same in all three of its builds (aapt2; 0x7f0e05f9 on 458, 0x7f0e0612 on 457; read it again each update).
+ * The class making Saved's tabs loads it.
  */
-internal const val SAVED_TAB_BUTTON = 0x7f0e05f9
+internal const val SAVED_TAB_BUTTON = 0x7f0e05f3
 
 /** Hands the extension a filter's background, the tab it's for and its id, and gives the tab what comes back (#187). */
 internal const val SAVED_FILTER = "$ACCENT_THEME->savedFilter($DRAWABLE${VIEW}I)$DRAWABLE"
