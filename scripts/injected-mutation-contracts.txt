@@ -121,7 +121,13 @@ shared-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapShown(I)I in 
 # read it in one getter (LX/034Z;->A00 on 386314341), whose class's setup names the preference.
 # 386314340 has no getter: the notes row's check (LX/04O6;->A04) and the introduction's check
 # (LX/0XzH;->A00) read the preference's field LX/051J;->A00 themselves. MapIntroCountTest checks it.
-except 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (LX/*;)I class-holding friend_map_location_nux_shown_times
+# 459 has no getter either: the introduction's check is an instance (UserSession) boolean (0b1u.A00
+# on 386513489), the one method loading the introduction's timestamp key, and the notes row's check
+# a static (UserSession, long) boolean (05T1.A04), the one of that shape loading the week in
+# milliseconds (0x240c8400) and reading the preference's array of keys. 386513440 also reads the count
+# in the dismissal's lambda (0TrI.invoke) to add one and write it back, a read the patch leaves alone.
+except 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in instance (Lcom/instagram/common/session/UserSession;)Z holding friend_map_location_nux_shown_timestamp
+except 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (Lcom/instagram/common/session/UserSession;J)Z holding const:0x240c8400 LX/*;->*:[LX/*;
 on 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (Lcom/instagram/common/session/UserSession;J)Z holding LX/051J;->A00:LX/0Moc;
 on 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in instance (Lcom/instagram/common/session/UserSession;)Z holding LX/051J;->A00:LX/0Moc;
 # Hide the search bar in Messages asks at the same place, right after or right before NotesRow

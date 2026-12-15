@@ -29,10 +29,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Skip the map's introduction (#995) on each 457 build: every read of how many times the introduction has
+ * Skip the map's introduction (#995) on each 459 build: every read of how many times the introduction has
  * shown hands the count to the hook right after it lands in its register, the hook's answer takes its place,
- * and nothing else in those methods moves. Most builds read it in one getter; 386314340 has none and reads it
- * in the notes row's check and the introduction's check themselves (#995 again, its patch refused there).
+ * and nothing else in those methods moves. 459 has no getter: the notes row's check and the introduction's
+ * check read it themselves, as 457's 386314340 did (#995 again, its patch refused there). 386513440 also
+ * reads it where dismissing the introduction adds one to it and writes it back, which stays Instagram's.
  */
 class MapIntroCountTest {
     @Test fun theHookIsInTheExtension() {
@@ -46,7 +47,7 @@ class MapIntroCountTest {
         val checked = mutableListOf<String>()
         for (bundle in bundles()) {
             val name = bundle.absolutePath
-            val (classes, holders) = slice(bundle)
+            val classes = slice(bundle).first
             val context = PatchContexts.of(classes + ExtensionDex.classDef(NOTES_ROW))
             val reads = context.findMapIntroCount()
             assertTrue("$name: something reads the count", reads.isNotEmpty())
@@ -58,15 +59,11 @@ class MapIntroCountTest {
                 assertEquals(name, read.register, (before[read.read] as OneRegisterInstruction).registerA)
             }
             // What scripts/injected-mutation-contracts.txt picks for the hook on each build.
+            // The dismissal's read, which adds one and writes the count back, isn't among them.
             val shapes = methods.keys.map { context.method(it).shape() }.sorted()
-            if (name.contains("-386314340")) {
-                assertEquals("$name: the notes row's check and the introduction's check read it themselves",
-                    listOf("instance ($USER_SESSION)Z", "static (${USER_SESSION}J)Z"), shapes)
-            } else {
-                assertEquals("$name: one getter reads it, once", 1, reads.size)
-                assertTrue("$name: in the class naming the preference, ${reads.single().type}", reads.single().type in holders)
-                assertTrue("$name: a static getter taking one object, $shapes", shapes.single().matches(Regex("""static \(LX/[^;]+;\)I""")))
-            }
+            assertEquals("$name: the notes row's check and the introduction's check read it themselves",
+                listOf("instance ($USER_SESSION)Z", "static (${USER_SESSION}J)Z"), shapes)
+            assertEquals("$name: once each", 2, reads.size)
 
             context.skipMapIntro(reads)
 
@@ -109,7 +106,7 @@ class MapIntroCountTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386513489)
+        val BUILDS = listOf(386513489, 386513438, 386513440)
         const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
         /** The classes naming the preference, every class reading one of their static object fields, and their string pools, with the types naming it. */

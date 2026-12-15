@@ -396,8 +396,10 @@ internal class MapIntroCountRead(val type: String, val name: String, val paramet
  * unboxes the Number itself (`LX/04O6;->A04`) and the introduction's check asks a shared helper for the int
  * (`LX/0029;->A04` in `LX/0XzH;->A00`). So each use of the field is read: handed to a call returning an int,
  * or a Number unboxed right after, it's a read; handed to a call returning nothing, it's a write (dismissing
- * the introduction adds one). Any other use, no read at all, or other than one such preference stops the
- * patch before anything changes.
+ * the introduction adds one). A read whose preference is then handed to such a write, before anything else
+ * lands in its register, is that dismissal reading the count to add one to it (459's 386513440 inlines it in
+ * a lambda, `LX/0TrI;->invoke`), so it's left alone and the hook's answer is never written back. Any other
+ * use, no read at all, or other than one such preference stops the patch before anything changes.
  */
 internal fun BytecodePatchContext.findMapIntroCount(): List<MapIntroCountRead> {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -432,7 +434,8 @@ private fun BytecodePatchContext.mapIntroPreference(setup: Method): FieldReferen
 /**
  * The indexes of the `move-result`s putting the count in a register, one for each read of [preference] here
  * that hands it to a call returning an int or a Number unboxed right after. A read handed to a call returning
- * nothing writes the count. One used any other way, before or without handing it to a call, is refused.
+ * nothing writes the count, and a read whose preference goes on to such a write adds one to it, so neither
+ * is one. One used any other way, before or without handing it to a call, is refused.
  */
 private fun Method.countReads(preference: FieldReference, refuse: (String) -> Nothing): List<Int> {
     val code = instructions()
@@ -455,8 +458,23 @@ private fun Method.countReads(preference: FieldReference, refuse: (String) -> No
                 ?: refuse("$where doesn't keep the count ${called.name} reads")
             OBJECT -> code.unboxedAfter(use) ?: refuse("$where doesn't unbox the count ${called.name} reads")
             else -> refuse("$where reads the count's preference as ${called.returnType}")
-        }
+        }?.takeUnless { code.writesBack(held, use) }
     }
+}
+
+/**
+ * Whether the preference in [register], read by the call at [read], is handed to a call returning nothing
+ * further on, before anything else lands in that register: the count read to add one to it and written back.
+ */
+private fun List<Instruction>.writesBack(register: Int, read: Int): Boolean {
+    for (at in read + 1 until size) {
+        val step = this[at]
+        if (register in step.argumentRegisters() && step.methodCalled()?.returnType == "V") return true
+        val written = (step as? OneRegisterInstruction)?.registerA
+        if (step.opcode.setsRegister() && (written == register || step.opcode.setsWideRegister() && written?.plus(1) == register)) return false
+        if (!step.opcode.canContinue()) return false
+    }
+    return false
 }
 
 /** The index of the `move-result` holding the int unboxed from the Number the call at [call] returns, or null when it isn't one. */
