@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
@@ -159,6 +160,33 @@ class ShowHiddenLikeCountsHookTest {
             snapshot(context.mutableClassDefBy(LikeFixture.OUTLINED).methods))
     }
 
+    /**
+     * 459's like count model (LX/0Ao7;->A02 on 386513489): the tree read out of a field into v1, the
+     * flag kept over it in v1, so the hook reads the tree again into a free local for the extension.
+     */
+    @Test fun aRowKeepingTheFlagOverItsTreeReadsTheTreeAgain() {
+        val input = LikeFixture.classes() + LikeFixture.ownTreeModel()
+        val context = PatchContexts.of(input)
+        val anchors = context.findHiddenLikeCounts()
+        assertEquals(4, anchors.rows.size)
+        val row = anchors.rows.single { it.method.definingClass == LikeFixture.OWN_TREE_MODEL }
+        assertEquals("the kept answer, the free local and the flag", listOf(3, 0, 1), listOf(row.at, row.tree, row.flag))
+        assertEquals("the tree's owner and field", 4 to "${LikeFixture.HOLDER}->A01:${LikeFixture.TREE}",
+            row.treeField?.let { it.owner to it.field.toString() })
+        assertEquals("the other rows keep their tree", listOf(null), anchors.rows.filter { it !== row }.map { it.treeField }.distinct())
+        val original = LikeFixture.ownTreeModel().methods.single().code()
+        context.applyHiddenLikeCounts(anchors)
+        assertRowHook(context.mutableClassDefBy(LikeFixture.OWN_TREE_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.treeField)
+    }
+
+    /** A row keeping the flag over a tree it didn't just read out of a field has no tree left to hand on. */
+    @Test fun aRowKeepingTheFlagOverATreeItWasHandedIsRefused() = refuses("reads the flag over its own data tree",
+        LikeFixture.classes() + LikeFixture.ownTreeModel(fromField = false))
+
+    /** Nor does one whose field's owner is written again before the flag's read. */
+    @Test fun aRowWritingTheTreesOwnerBeforeTheFlagIsRefused() = refuses("reads the flag over its own data tree",
+        LikeFixture.classes() + LikeFixture.ownTreeModel(ownerSpoiled = true))
+
     /** The key-first helper given false, or doing more than the read, doesn't answer the flag. */
     @Test fun aKeyFirstHelperGivenFalseOrDoingMoreIsNoRow() {
         for (input in listOf(
@@ -257,19 +285,26 @@ class ShowHiddenLikeCountsHookTest {
 
         /**
          * The row hands its tree and the flag it just read to the extension right after keeping it,
-         * at [flagAt] + 1, and nothing else changes.
+         * at [flagAt] + 1, and nothing else changes. With [treeField] it reads the tree out of that
+         * field into [tree] first.
          */
-        internal fun assertRowHook(method: Method, original: List<Instruction>, flagAt: Int, tree: Int, flag: Int) {
+        internal fun assertRowHook(method: Method, original: List<Instruction>, flagAt: Int, tree: Int, flag: Int, treeField: TreeField? = null) {
             val code = method.code()
+            val added = if (treeField == null) 1 else 2
             assertEquals(1, code.count { it.reference() == ROW_READ })
             assertEquals(Opcode.MOVE_RESULT_OBJECT, code[flagAt].opcode)
             assertEquals(listOf(flag), code[flagAt].namedRegisters())
-            assertEquals(Opcode.INVOKE_STATIC, code[flagAt + 1].opcode)
-            assertEquals(ROW_READ, code[flagAt + 1].reference())
-            assertEquals("the tree and the flag", listOf(tree, flag), code[flagAt + 1].namedRegisters())
+            if (treeField != null) {
+                assertEquals(Opcode.IGET_OBJECT, code[flagAt + 1].opcode)
+                assertEquals("the tree read again", listOf(tree, treeField.owner), code[flagAt + 1].namedRegisters())
+                assertEquals(treeField.field.toString(), code[flagAt + 1].reference())
+            }
+            assertEquals(Opcode.INVOKE_STATIC, code[flagAt + added].opcode)
+            assertEquals(ROW_READ, code[flagAt + added].reference())
+            assertEquals("the tree and the flag", listOf(tree, flag), code[flagAt + added].namedRegisters())
             // Dex alignment may add or drop a nop around a switch payload when an odd-sized call goes in.
-            assertEquals(original.withoutNops().size + 1, code.withoutNops().size)
-            assertEquals(original.withoutNops().map { it.shape() }, (code.take(flagAt + 1) + code.drop(flagAt + 2)).withoutNops().map { it.shape() })
+            assertEquals(original.withoutNops().size + added, code.withoutNops().size)
+            assertEquals(original.withoutNops().map { it.shape() }, (code.take(flagAt + 1) + code.drop(flagAt + 1 + added)).withoutNops().map { it.shape() })
         }
 
         /**
@@ -330,7 +365,8 @@ internal object LikeFixture {
     const val BINDER = "Lfixture/LikeBinder;"
     const val COUNT_MODEL = "Lfixture/LikeCountModel;"
     const val OUTLINED = "Lfixture/Outlined;"
-    private const val HOLDER = "Lfixture/Holder;"
+    const val OWN_TREE_MODEL = "Lfixture/OwnTreeModel;"
+    const val HOLDER = "Lfixture/Holder;"
     private const val SELF = "Lfixture/Self;"
     private const val OBJECT = "Ljava/lang/Object;"
     private const val BOOLEAN = "Ljava/lang/Boolean;"
@@ -511,6 +547,27 @@ internal object LikeFixture {
         ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
         ImmutableInstruction11x(Opcode.RETURN, 0),
     ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+
+    /**
+     * 459's like count model (LX/0Ao7;->A02): the holder in p0 (v4), its tree read out of A01 into v1
+     * (or, unless [fromField], moved there from a tree parameter), the flag read off it at instruction
+     * 2 and kept over it in v1 at 3, unboxed into v3, then the decider. [ownerSpoiled] writes the
+     * holder's register between the field read and the flag's.
+     */
+    fun ownTreeModel(fromField: Boolean = true, ownerSpoiled: Boolean = false): ClassDef = clazz(OWN_TREE_MODEL, listOf(method(OWN_TREE_MODEL, "model",
+        listOf(if (fromField) HOLDER else TREE, SESSION, STRING), "Z", 7, listOfNotNull(
+            if (fromField) ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 4, ImmutableFieldReference(HOLDER, "A01", TREE))
+            else ImmutableInstruction12x(Opcode.MOVE_OBJECT, 1, 4),
+            if (ownerSpoiled) ImmutableInstruction11n(Opcode.CONST_4, 4, 0) else null,
+            ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 1, 0, 0, 0, 0, flagRead),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(BOOLEAN, "booleanValue", emptyList(), "Z")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 2, 5, 6, 3, 0, ImmutableMethodReference(DECIDER, "A06", DECIDE, "Z")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 0),
+        ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
 
     /**
      * 458's 001N.A1Y: reads its int's key off the tree, boxes its boolean and answers whether that

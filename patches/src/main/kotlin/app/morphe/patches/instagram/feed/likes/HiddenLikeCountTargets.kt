@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.instagram.misc.extension.modelMedia
 
@@ -109,9 +110,14 @@ internal class HiddenLikeCountAnchors(
  * register [tree], and keeps the answer, a Boolean, in register [flag] at instruction [at]. Where
  * Redex moved the read into a static helper comparing it with true (457's armeabi-v7a, 458's like
  * count model), the answer is a boolean, and the hook boxes it into [box], a local nothing reads
- * afterwards, first.
+ * afterwards, first. Where the row keeps the flag over the tree it read it off (459's like count
+ * model, `LX/0Ao7;->A02` on 386513489), [tree] is a free local the hook reads the tree into again,
+ * from [treeField].
  */
-internal class RowRead(val method: Method, val at: Int, val tree: Int, val flag: Int, val box: Int? = null)
+internal class RowRead(val method: Method, val at: Int, val tree: Int, val flag: Int, val box: Int? = null, val treeField: TreeField? = null)
+
+/** The field a row read its data tree out of, right before reading the flag, and its owner's register. */
+internal class TreeField(val owner: Int, val field: FieldReference)
 
 /** Boxes an outlined row's boolean for [ROW_READ]. */
 internal const val BOX_BOOLEAN = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;"
@@ -192,7 +198,7 @@ internal fun BytecodePatchContext.findHiddenLikeCounts(): HiddenLikeCountAnchors
         val reader = "${method.definingClass}->${method.name}"
         val rowCode = method.code()
         val call = rowCode[readAt] as FiveRegisterInstruction
-        val rowTree = call.registerC
+        val readTree = call.registerC
         val rowFlag = (rowCode[readAt + 1] as OneRegisterInstruction).registerA
         val called = (call as ReferenceInstruction).reference as MethodReference
         val outlined = call.opcode == Opcode.INVOKE_STATIC
@@ -200,12 +206,23 @@ internal fun BytecodePatchContext.findHiddenLikeCounts(): HiddenLikeCountAnchors
         if (read?.toString() != treeFlagRead.toString()) {
             refuse("$reader reads the flag with a different call than $where does")
         }
-        if (rowTree == rowFlag) refuse("$reader reads the flag over its own data tree")
+        // A row keeping the flag over its tree had to read that tree out of a field just before, so
+        // the hook can read it again.
+        val treeField = if (readTree == rowFlag) {
+            method.treeFieldBefore(readAt, readTree) ?: refuse("$reader reads the flag over its own data tree")
+        } else null
         // An outlined row's boolean is boxed with a range call, which names any register.
-        if (rowTree > 15 || (!outlined && rowFlag > 15)) refuse("$reader keeps the data tree or the flag in a register the hook can't name")
+        if ((treeField == null && readTree > 15) || (!outlined && rowFlag > 15)) {
+            refuse("$reader keeps the data tree or the flag in a register the hook can't name")
+        }
         if (readAt + 2 >= rowCode.size || readAt + 2 in method.jumpTargets()) refuse("a branch in $reader lands right after its flag read")
-        val box = if (outlined) method.freeLocalsAt(HIDDEN_LIKE_COUNTS_PATCH, readAt + 2, 1, except = listOf(rowTree, rowFlag)).single() else null
-        RowRead(method, readAt + 1, rowTree, rowFlag, box)
+        val borrowed = (if (treeField != null) 1 else 0) + (if (outlined) 1 else 0)
+        val free = if (borrowed == 0) emptyList() else method.freeLocalsAt(
+            HIDDEN_LIKE_COUNTS_PATCH, readAt + 2, borrowed, except = listOfNotNull(readTree, rowFlag, treeField?.owner),
+        )
+        val rowTree = if (treeField != null) free.first() else readTree
+        val box = if (outlined) free.last() else null
+        RowRead(method, readAt + 1, rowTree, rowFlag, box, treeField)
     }
 
     return HiddenLikeCountAnchors(decider, poster, flag, counter, read + 1, tree, count, treeFlagRead, countRead, childRead, textRead, rows)
@@ -491,6 +508,32 @@ private fun List<Instruction>.branchTarget(at: Int): Int {
     forEachIndexed { index, instruction -> addresses[index] = address; address += instruction.codeUnits }
     val target = addresses[at] + (this[at] as OffsetInstruction).codeOffset
     return addresses.indexOf(target)
+}
+
+/**
+ * The field [tree] was read out of by the last write of [tree] within the three instructions before
+ * [at], with its owner's register, or null when that isn't an object field read into [tree] from
+ * another register, when the owner's register is written again before [at], or when anything can
+ * reach [at] or what's between from elsewhere.
+ */
+private fun Method.treeFieldBefore(at: Int, tree: Int): TreeField? {
+    val code = code()
+    val targets = jumpTargets()
+    fun Instruction.sets(register: Int): Boolean {
+        val first = (this as? OneRegisterInstruction)?.registerA ?: return false
+        return opcode.setsRegister() && (first == register || (opcode.setsWideRegister() && first + 1 == register))
+    }
+    // The key's constant may sit between the field read and the call (`LX/0Ao7;->A02` on 386513489).
+    for (k in at - 1 downTo maxOf(0, at - 3)) {
+        if (k + 1 in targets) return null
+        val before = code[k]
+        if (!before.sets(tree)) continue
+        if (before.opcode != Opcode.IGET_OBJECT) return null
+        before as TwoRegisterInstruction
+        if (before.registerB == tree || (k + 1 until at).any { code[it].sets(before.registerB) }) return null
+        return TreeField(before.registerB, (before as ReferenceInstruction).reference as FieldReference)
+    }
+    return null
 }
 
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()

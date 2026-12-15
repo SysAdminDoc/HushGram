@@ -96,7 +96,8 @@ class NativeHiddenLikeCountsTest {
                     val load = body.indexOfFirst { it.opcode in CONSTS && (it as NarrowLiteralInstruction).narrowLiteral == LIKES_HIDDEN_KEY }
                     load >= 0 && body.drop(load + 1).any { (it as? ReferenceInstruction)?.reference?.toString() == anchors.decider.toString() }
                 }.map { it.toString() }.toSet()
-                assertEquals("$name: the rows are the methods reading the flag and asking the decider", asking, rowMethods)
+                assertTrue("$name: ${OWN_READS - asking} no longer read the flag and ask the decider", asking.containsAll(OWN_READS))
+                assertEquals("$name: the rows are the methods reading the flag and asking the decider", asking - OWN_READS, rowMethods)
                 assertEquals("$name: rows", BUILD_ROWS.getValue(build), rowMethods.size)
             }
             val hooked = setOf(anchors.decider.toString(), anchors.counter.toString()) + rowMethods
@@ -125,7 +126,7 @@ class NativeHiddenLikeCountsTest {
                     val row = here.singleOrNull() ?: continue
                     val box = row.box
                     if (box == null) {
-                        assertRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag)
+                        assertRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, row.treeField)
                     } else {
                         assertBoxedRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, box)
                     }
@@ -172,10 +173,22 @@ class NativeHiddenLikeCountsTest {
 
         /**
          * How many methods load the flag's key and ask the decider after it, by build, counted in the
-         * build's own dex: on 386421780, 0D7V.A01, 03hD.A0M, 06cN.A02, 02w0.A00, 02w0.A02, 03Ok.A01,
-         * 03Ok.A08, 03Ok.A09, 03i0.A00, 0Cny.A02 and 0OMi.A00.
+         * build's own dex: on 386513489, 006E.A00, 00dB.A02, 01U4.A02, 01fE.A0N, 06tL.A09, 06tL.A0A,
+         * 06uC.A00, 06uC.A02, 0Ao7.A02 (the like count model, keeping the flag over its tree) and
+         * 0Ozj.A00, less [OWN_READS].
          */
-        val BUILD_ROWS = mapOf(386513489 to 11)
+        val BUILD_ROWS = mapOf(386513489 to 10)
+
+        /**
+         * Methods that load the flag's key and ask the decider after it, but whose read isn't what the
+         * decider is asked about. 386513489's long video header (0dlG.A01) reads the flag through
+         * 00N3.A1G only to drop its view count itself, and asks the decider some 500 instructions on
+         * about the flag 0inE.A00 read into 0i6l, out of reach of its own read
+         * (ShowHiddenLikeCountsHookTest.aDeciderCallOutOfReachIsNoRow).
+         */
+        val OWN_READS = setOf(
+            "LX/0dlG;->A01(LX/0jtw;LX/0dlG;LX/0oxq;LX/0kvJ;LX/0jk7;)LX/0iFY;",
+        )
 
         /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */
         val OUTLINED_TAILS = listOf(listOf("Ljava/lang/Object;", "I"), listOf("I", "Z"))
