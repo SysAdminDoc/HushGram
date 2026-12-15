@@ -17,10 +17,8 @@ import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.misc.Fonts;
@@ -46,12 +44,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   alone.</li>
  *   <li>{@link #namePaint}: the name under or above the card in a semibold face at the iOS size, where
  *   Instagram thickens its regular face, with a soft shadow under it. With "Your font on shared posts"
- *   on, the face is the font file picked for it at that weight.</li>
+ *   on, the face is the font file picked for it at that weight, or the first of your story fonts until
+ *   one is picked, as before it had a file of its own.</li>
  * </ul>
  *
  * <p>The Shadow strength slider scales both shadows' darkness, from none to three times the look.
- * The card's shadow reads it as each card is drawn, and so does the name's: Instagram can set its
- * own shadow on the name's paint after the sticker is built, so each draw sets the look's back.
+ * The card's shadow reads it as each card is drawn. The name's is set as the sticker is built, and
+ * set again as a card is drawn only when the slider or the density has moved since, so a sticker made
+ * before a change follows it and nothing else on the name's paint is touched.
  *
  * <p>Nothing here asks Instagram for anything. Every hook fails open: off, paused, the settings
  * not read yet, or anything thrown, and Instagram's own values and drawing go through.
@@ -96,7 +96,8 @@ public final class SharedPostLook {
     static final String SHADOWED = "card shadow drawn";
     static final String NAMED = "name set in semibold";
     static final String NAME_SHADOWED = "name shadow set";
-    static final String NAME_FONT = "name set in your shared post font";
+    static final String NAME_FONT = "name set in your story font";
+    static final String NAME_OWN_FONT = "name set in your shared post font";
 
     /** Where the hooks are counted when one throws. */
     static final String WIDTH_HOOK = "shared post width";
@@ -111,8 +112,8 @@ public final class SharedPostLook {
     /** The shadow's paint for the last density and opacity drawn at; never changed once made. */
     private static volatile ShadowPaint shadow;
 
-    /** The names' paints the look has set, so each card drawn can set their shadow again. */
-    private static final Set<Paint> NAMES = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /** The names' paints the look has set, each with the {@link #shadowKey} of the shadow it last set there. */
+    private static final Map<Paint, Long> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The picked font as last loaded, and the kept file's size and time it was read at. */
     @Nullable
@@ -159,8 +160,8 @@ public final class SharedPostLook {
 
     /**
      * Injected right before the shared post's sticker draws its card [card] with the post's picture
-     * in [cardPaint]. Sets the names' shadows at the slider's strength again, then draws the card's
-     * soft shadow first, under it, as faded as the card is. Never throws.
+     * in [cardPaint]. Sets the names' shadows again when the slider has moved since they were set, then
+     * draws the card's soft shadow first, under it, as faded as the card is. Never throws.
      */
     public static void cardShadow(Canvas canvas, Path card, Paint cardPaint) {
         try {
@@ -196,15 +197,23 @@ public final class SharedPostLook {
             Typeface base = paint.getTypeface();
             if (base == null) base = Typeface.DEFAULT;
             Typeface semibold = Typeface.create(base, NAME_WEIGHT, base.isItalic());
-            Typeface picked = Settings.IOS_SHARED_POST_FONT.get() ? font() : null;
-            Typeface ours = picked != null ? Fonts.styled(picked, semibold) : null;
+            Typeface own = null;
+            Typeface ours = null;
+            if (Settings.IOS_SHARED_POST_FONT.get()) {
+                own = font();
+                ours = own != null ? Fonts.styled(own, semibold) : StoryFonts.stickerFont(semibold);
+            }
             paint.setTypeface(ours != null ? ours : semibold);
             paint.setFakeBoldText(false);
-            paint.setTextSize(paint.getTextSize() * NAME_SCALE);
+            float density = density();
+            int alpha = nameShadowAlpha(strength());
+            Long before = NAMES.put(paint, shadowKey(alpha, density));
+            if (before == null) paint.setTextSize(paint.getTextSize() * NAME_SCALE);
             HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAMED);
-            if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_FONT);
-            NAMES.add(paint);
-            if (shadeName(paint, density())) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SHADOWED);
+            if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, own != null ? NAME_OWN_FONT : NAME_FONT);
+            if (shadeName(paint, alpha, density, hadShadow(before))) {
+                HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SHADOWED);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_HOOK, failure);
         }
@@ -256,26 +265,40 @@ public final class SharedPostLook {
         return NAME_SHADOW_DROP_DP * density;
     }
 
-    /** Sets the look's shadow on the name's [paint] at the slider's strength, or none at 0%. Answers whether one is set. */
-    private static boolean shadeName(Paint paint, float density) {
-        int alpha = nameShadowAlpha(strength());
+    /** The name shadow the look sets at [alpha] and [density], as one value: the opacity high, the density's bits low. */
+    static long shadowKey(int alpha, float density) {
+        return ((long) alpha << 32) | (Float.floatToRawIntBits(density) & 0xffffffffL);
+    }
+
+    /** Whether the look had set a shadow on a name before, from the {@link #shadowKey} it kept, or null. */
+    private static boolean hadShadow(@Nullable Long key) {
+        return key != null && (key >>> 32) > 0;
+    }
+
+    /**
+     * Sets the look's shadow on the name's [paint] at [alpha]. At 0 it takes off only a shadow the look
+     * set itself ([hadOne]), so a shadow Instagram set stays. Answers whether one is set.
+     */
+    private static boolean shadeName(Paint paint, int alpha, float density, boolean hadOne) {
         if (alpha <= 0) {
-            paint.clearShadowLayer();
+            if (hadOne) paint.clearShadowLayer();
             return false;
         }
         paint.setShadowLayer(nameShadowBlur(density), 0f, nameShadowDrop(density), Color.argb(alpha, 0, 0, 0));
         return true;
     }
 
-    /** Sets every name the look has set its shadow again, in case Instagram set its own since or the slider moved. */
+    /** Sets again the shadow of every name the look has set whose slider strength or density has moved since. */
     private static void shadeNames(float density) {
-        List<Paint> names;
+        int alpha = nameShadowAlpha(strength());
+        long key = shadowKey(alpha, density);
         synchronized (NAMES) {
-            if (NAMES.isEmpty()) return;
-            names = new ArrayList<>(NAMES);
-        }
-        for (Paint name : names) {
-            if (name != null) shadeName(name, density);
+            for (Map.Entry<Paint, Long> name : NAMES.entrySet()) {
+                Long before = name.getValue();
+                if (before != null && before == key) continue;
+                shadeName(name.getKey(), alpha, density, hadShadow(before));
+                name.setValue(key);
+            }
         }
     }
 
