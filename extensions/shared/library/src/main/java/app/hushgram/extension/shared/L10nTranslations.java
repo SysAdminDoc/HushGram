@@ -1756,10 +1756,10 @@ public final class L10nTranslations {
                     "\u064a\u062a\u0627\u0628\u0639\u0643");
             table.put("Font",
                     "\u0627\u0644\u062e\u0637");
+            table.put("Font saved for shared posts.",
+                    "\u062a\u0645 \u062d\u0641\u0638 \u062e\u0637 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0645\u0634\u062a\u0631\u0643\u0629.");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062e\u0637. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Instagram \u0644\u0631\u0624\u064a\u062a\u0647.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062e\u0637. \u0633\u064a\u0633\u062a\u062e\u062f\u0645\u0647 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0627\u0644\u062a\u0627\u0644\u064a \u0627\u0644\u0630\u064a \u062a\u0634\u0627\u0631\u0643\u0647 \u0641\u064a \u0642\u0635\u062a\u0643.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u0644\u0640 WhatsApp \u0648\u0645\u062d\u0631\u0631\u064a \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0645\u062b\u0644 CapCut \u0648InShot\u060c \u0623\u0648 \u0645\u0639\u0631\u0636 \u0623\u0648 \u0645\u0634\u063a\u0651\u0644 \u064a\u0634\u063a\u0651\u0644 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0627\u062a \u062f\u0648\u0646 \u0635\u0648\u062a. \u0642\u062f \u064a\u0642\u0644\u0644 \u0627\u0644\u062c\u0648\u062f\u0629.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -8006,10 +8006,10 @@ public final class L10nTranslations {
                     "Folgt dir");
             table.put("Font",
                     "Schriftart");
+            table.put("Font saved for shared posts.",
+                    "Schriftart f\u00fcr geteilte Beitr\u00e4ge gespeichert.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Schrift gespeichert. Starte Instagram neu.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Schrift gespeichert. Der n\u00e4chste Beitrag, den du in deiner Story teilst, nutzt sie.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "F\u00fcr WhatsApp, Videoeditoren wie CapCut und InShot oder wenn eine Galerie oder ein Player gespeicherte Videos ohne Ton abspielt. Kann die Qualit\u00e4t senken.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -14256,10 +14256,10 @@ public final class L10nTranslations {
                     "Te sigue");
             table.put("Font",
                     "Fuente");
+            table.put("Font saved for shared posts.",
+                    "Fuente guardada para publicaciones compartidas.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Fuente guardada. Reinicia Instagram para verla.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Fuente guardada. La pr\u00f3xima publicaci\u00f3n que compartas en tu historia la usar\u00e1.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "Para WhatsApp, editores de video como CapCut e InShot, o una galer\u00eda o un reproductor que reproduzca sin sonido los videos guardados. Puede bajar la calidad.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -20506,10 +20506,10 @@ public final class L10nTranslations {
                     "Mengikuti kamu");
             table.put("Font",
                     "Font");
+            table.put("Font saved for shared posts.",
+                    "Font untuk postingan yang dibagikan disimpan.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Font disimpan. Mulai ulang Instagram untuk melihatnya.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Font disimpan. Postingan berikutnya yang kamu bagikan ke ceritamu akan memakainya.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "Untuk WhatsApp, editor video seperti CapCut dan InShot, atau galeri atau pemutar yang memutar video tersimpan tanpa suara. Kualitas bisa lebih rendah.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -26756,10 +26756,10 @@ public final class L10nTranslations {
                     "Ti segue");
             table.put("Font",
                     "Carattere");
+            table.put("Font saved for shared posts.",
+                    "Carattere salvato per i post condivisi.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Carattere salvato. Riavvia Instagram per vederlo.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Carattere salvato. Il prossimo post che condividi nella tua storia lo user\u00e0.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "Per WhatsApp, editor video come CapCut e InShot, o una galleria o un lettore che riproduce i salvataggi senza audio. Pu\u00f2 ridurre la qualit\u00e0.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -33006,10 +33006,10 @@ public final class L10nTranslations {
                     "\ub098\ub97c \ud314\ub85c\uc6b0\ud558\uace0 \uc788\uc74c");
             table.put("Font",
                     "\uae00\uaf34");
+            table.put("Font saved for shared posts.",
+                    "\uacf5\uc720 \uac8c\uc2dc\ubb3c \uae00\uaf34\uc744 \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4.");
             table.put("Font saved. Restart Instagram to see it.",
                     "\uae00\uaf34\uc744 \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \ubcf4\ub824\uba74 Instagram\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\uae00\uaf34\uc744 \uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4. \ub2e4\uc74c\uc5d0 \uc2a4\ud1a0\ub9ac\uc5d0 \uacf5\uc720\ud558\ub294 \uac8c\uc2dc\ubb3c\ubd80\ud130 \uc0ac\uc6a9\ub429\ub2c8\ub2e4.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "WhatsApp, CapCut\uc774\ub098 InShot \uac19\uc740 \ub3d9\uc601\uc0c1 \ud3b8\uc9d1 \uc571, \ub610\ub294 \uc18c\ub9ac\uc5c6\uc774 \uc800\uc7a5\ub41c \ub3d9\uc601\uc0c1\uc744 \uc7ac\uc0dd\ud560 \uc218 \uc788\ub294 \uac24\ub7ec\ub9ac\ub098 \ud50c\ub808\uc774\uc5b4 \uc571\uc5d0\uc11c \uc5f4 \uc218 \uc788\ub3c4\ub85d \ub3d9\uc601\uc0c1\uc744 \uc800\uc7a5\ud569\ub2c8\ub2e4. \ud654\uc9c8\uc774 \ub0ae\uc544\uc9c8 \uc218 \uc788\uc2b5\ub2c8\ub2e4");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -39256,10 +39256,10 @@ public final class L10nTranslations {
                     "Segue voc\u00ea");
             table.put("Font",
                     "Fonte");
+            table.put("Font saved for shared posts.",
+                    "Fonte salva para posts compartilhados.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Fonte salva. Reinicie o Instagram para v\u00ea-la.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Fonte salva. O pr\u00f3ximo post que voc\u00ea compartilhar no seu story vai us\u00e1-la.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "Para o WhatsApp, editores de v\u00eddeo como CapCut e InShot ou uma galeria ou player que reproduza os v\u00eddeos salvos sem som. Pode reduzir a qualidade.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -45510,10 +45510,10 @@ public final class L10nTranslations {
                     "\u041f\u043e\u0434\u043f\u0438\u0441\u0430\u043d(\u0430) \u043d\u0430 \u0432\u0430\u0441");
             table.put("Font",
                     "\u0428\u0440\u0438\u0444\u0442");
+            table.put("Font saved for shared posts.",
+                    "\u0428\u0440\u0438\u0444\u0442 \u0434\u043b\u044f \u0440\u0435\u043f\u043e\u0441\u0442\u043e\u0432 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0439 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d.");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u0428\u0440\u0438\u0444\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 Instagram.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u0428\u0440\u0438\u0444\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d. \u041e\u043d \u043f\u043e\u044f\u0432\u0438\u0442\u0441\u044f \u043d\u0430 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0439 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438, \u043a\u043e\u0442\u043e\u0440\u043e\u0439 \u0432\u044b \u043f\u043e\u0434\u0435\u043b\u0438\u0442\u0435\u0441\u044c \u0432 \u0438\u0441\u0442\u043e\u0440\u0438\u0438.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u0414\u043b\u044f WhatsApp, \u0432\u0438\u0434\u0435\u043e\u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440\u043e\u0432 \u0432\u0440\u043e\u0434\u0435 CapCut \u0438 InShot, \u0430 \u0442\u0430\u043a\u0436\u0435 \u0433\u0430\u043b\u0435\u0440\u0435\u0439 \u0438\u043b\u0438 \u043f\u043b\u0435\u0435\u0440\u043e\u0432, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u044f\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0432\u0438\u0434\u0435\u043e \u0431\u0435\u0437 \u0437\u0432\u0443\u043a\u0430. \u041c\u043e\u0436\u0435\u0442 \u0441\u043d\u0438\u0437\u0438\u0442\u044c \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -51760,10 +51760,10 @@ public final class L10nTranslations {
                     "\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21\u0e04\u0e38\u0e13");
             table.put("Font",
                     "\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23");
+            table.put("Font saved for shared posts.",
+                    "\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e41\u0e0a\u0e23\u0e4c\u0e41\u0e25\u0e49\u0e27");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e41\u0e25\u0e49\u0e27 \u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Instagram \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e41\u0e25\u0e49\u0e27 \u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e16\u0e31\u0e14\u0e44\u0e1b\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e41\u0e0a\u0e23\u0e4c\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e43\u0e0a\u0e49\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e19\u0e35\u0e49");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a WhatsApp, \u0e41\u0e2d\u0e1b\u0e15\u0e31\u0e14\u0e15\u0e48\u0e2d\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d \u0e40\u0e0a\u0e48\u0e19 CapCut \u0e41\u0e25\u0e30 InShot \u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e01\u0e25\u0e40\u0e25\u0e2d\u0e23\u0e35/\u0e42\u0e1b\u0e23\u0e41\u0e01\u0e23\u0e21\u0e40\u0e25\u0e48\u0e19\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d\u0e17\u0e35\u0e48\u0e40\u0e25\u0e48\u0e19\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e40\u0e2a\u0e35\u0e22\u0e07 \u0e2d\u0e32\u0e08\u0e17\u0e33\u0e43\u0e2b\u0e49\u0e04\u0e38\u0e13\u0e20\u0e32\u0e1e\u0e25\u0e14\u0e25\u0e07");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -58010,10 +58010,10 @@ public final class L10nTranslations {
                     "Seni takip ediyor");
             table.put("Font",
                     "Yaz\u0131 tipi");
+            table.put("Font saved for shared posts.",
+                    "Payla\u015f\u0131lan g\u00f6nderi yaz\u0131 tipi kaydedildi.");
             table.put("Font saved. Restart Instagram to see it.",
                     "Yaz\u0131 tipi kaydedildi. Instagram'\u0131 yeniden ba\u015flat.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "Yaz\u0131 tipi kaydedildi. Hikayende payla\u015faca\u011f\u0131n sonraki g\u00f6nderi onu kullan\u0131r.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "WhatsApp, CapCut ve InShot gibi video d\u00fczenleyiciler ya da kaydedilen videolar\u0131 sessiz oynatan bir galeri veya oynat\u0131c\u0131 i\u00e7in. Kaliteyi d\u00fc\u015f\u00fcrebilir.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -64278,10 +64278,10 @@ public final class L10nTranslations {
                     "\u0421\u0442\u0435\u0436\u0438\u0442\u044c \u0437\u0430 \u0432\u0430\u043c\u0438");
             table.put("Font",
                     "\u0428\u0440\u0438\u0444\u0442");
+            table.put("Font saved for shared posts.",
+                    "\u0428\u0440\u0438\u0444\u0442 \u0434\u043b\u044f \u043f\u043e\u0448\u0438\u0440\u0435\u043d\u0438\u0445 \u0434\u043e\u043f\u0438\u0441\u0456\u0432 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e.");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u0428\u0440\u0438\u0444\u0442 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0456\u0442\u044c Instagram.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u0428\u0440\u0438\u0444\u0442 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e. \u0412\u0456\u043d \u0437'\u044f\u0432\u0438\u0442\u044c\u0441\u044f \u043d\u0430 \u043d\u0430\u0441\u0442\u0443\u043f\u043d\u043e\u043c\u0443 \u0434\u043e\u043f\u0438\u0441\u0456, \u044f\u043a\u0438\u043c \u0432\u0438 \u043f\u043e\u0434\u0456\u043b\u0438\u0442\u0435\u0441\u044f \u0432 \u0456\u0441\u0442\u043e\u0440\u0456\u0457.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u0414\u043b\u044f WhatsApp, \u0432\u0456\u0434\u0435\u043e\u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440\u0456\u0432 \u043d\u0430 \u043a\u0448\u0442\u0430\u043b\u0442 CapCut \u0442\u0430 InShot \u0430\u0431\u043e \u0433\u0430\u043b\u0435\u0440\u0435\u0457 \u0447\u0438 \u043f\u043b\u0435\u0454\u0440\u0430, \u044f\u043a\u0456 \u0432\u0456\u0434\u0442\u0432\u043e\u0440\u044e\u044e\u0442\u044c \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0456 \u0444\u0430\u0439\u043b\u0438 \u0431\u0435\u0437 \u0437\u0432\u0443\u043a\u0443. \u041c\u043e\u0436\u0435 \u0437\u043d\u0438\u0437\u0438\u0442\u0438 \u044f\u043a\u0456\u0441\u0442\u044c.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -70534,10 +70534,10 @@ public final class L10nTranslations {
                     "Theo d\u00f5i b\u1ea1n");
             table.put("Font",
                     "Ph\u00f4ng ch\u1eef");
+            table.put("Font saved for shared posts.",
+                    "\u0110\u00e3 l\u01b0u ph\u00f4ng ch\u1eef cho b\u00e0i vi\u1ebft chia s\u1ebb.");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u0110\u00e3 l\u01b0u ph\u00f4ng ch\u1eef. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 xem.");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u0110\u00e3 l\u01b0u ph\u00f4ng ch\u1eef. B\u00e0i vi\u1ebft ti\u1ebfp theo b\u1ea1n chia s\u1ebb l\u00ean tin s\u1ebd d\u00f9ng ph\u00f4ng ch\u1eef n\u00e0y.");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "D\u00e0nh cho WhatsApp, \u1ee9ng d\u1ee5ng ch\u1ec9nh s\u1eeda video nh\u01b0 CapCut v\u00e0 InShot, ho\u1eb7c th\u01b0 vi\u1ec7n \u1ea3nh hay tr\u00ecnh ph\u00e1t ch\u1ea1y b\u1ea3n l\u01b0u kh\u00f4ng c\u00f3 ti\u1ebfng. C\u00f3 th\u1ec3 l\u00e0m gi\u1ea3m ch\u1ea5t l\u01b0\u1ee3ng.");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -76784,10 +76784,10 @@ public final class L10nTranslations {
                     "\u5df2\u5173\u6ce8\u4f60");
             table.put("Font",
                     "\u5b57\u4f53");
+            table.put("Font saved for shared posts.",
+                    "\u5df2\u4fdd\u5b58\u5206\u4eab\u5e16\u5b50\u7684\u5b57\u4f53\u3002");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u5df2\u4fdd\u5b58\u5b57\u4f53\u3002\u8bf7\u91cd\u65b0\u542f\u52a8 Instagram \u4ee5\u5e94\u7528\u3002");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u5df2\u4fdd\u5b58\u5b57\u4f53\u3002\u4f60\u4e0b\u4e00\u6b21\u5206\u4eab\u5230\u5feb\u62cd\u7684\u5e16\u5b50\u4f1a\u4f7f\u7528\u5b83\u3002");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u9002\u7528\u4e8e WhatsApp\u3001CapCut \u548c InShot \u7b49\u89c6\u9891\u7f16\u8f91\u5668\uff0c\u4ee5\u53ca\u64ad\u653e\u4fdd\u5b58\u89c6\u9891\u65f6\u6ca1\u6709\u58f0\u97f3\u7684\u76f8\u518c\u6216\u64ad\u653e\u5668\u3002\u53ef\u80fd\u4f1a\u964d\u4f4e\u753b\u8d28\u3002");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
@@ -83034,10 +83034,10 @@ public final class L10nTranslations {
                     "\u5df2\u8ffd\u8e64\u4f60");
             table.put("Font",
                     "\u5b57\u578b");
+            table.put("Font saved for shared posts.",
+                    "\u5df2\u5132\u5b58\u5206\u4eab\u8cbc\u6587\u7684\u5b57\u578b\u3002");
             table.put("Font saved. Restart Instagram to see it.",
                     "\u5df2\u5132\u5b58\u5b57\u578b\u3002\u8acb\u91cd\u65b0\u555f\u52d5 Instagram \u4ee5\u5957\u7528\u3002");
-            table.put("Font saved. The next post you share to your story uses it.",
-                    "\u5df2\u5132\u5b58\u5b57\u578b\u3002\u4f60\u4e0b\u4e00\u6b21\u5206\u4eab\u5230\u9650\u6642\u52d5\u614b\u7684\u8cbc\u6587\u6703\u4f7f\u7528\u5b83\u3002");
             table.put("For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.",
                     "\u9069\u7528\u65bc WhatsApp\u3001CapCut \u548c InShot \u7b49\u5f71\u7247\u7de8\u8f2f\u5668\uff0c\u4ee5\u53ca\u64ad\u653e\u5132\u5b58\u5f71\u7247\u6642\u6c92\u6709\u8072\u97f3\u7684\u76f8\u7c3f\u6216\u64ad\u653e\u5668\u3002\u53ef\u80fd\u6703\u964d\u4f4e\u756b\u8cea\u3002");
             table.put("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.",
