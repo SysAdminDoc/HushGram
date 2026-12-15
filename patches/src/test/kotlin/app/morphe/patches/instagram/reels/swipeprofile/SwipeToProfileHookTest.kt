@@ -212,6 +212,29 @@ class SwipeToProfileHookTest {
     }
 
     /**
+     * 459's armeabi-v7a and x86 builds ask a static of the container whether the panel is on
+     * (SwipeNavigationContainer.A02(LX/00tJ;)I on 386513438): its one boolean field is the panel's on flag,
+     * not the container's flag read earlier in the touch check.
+     */
+    @Test
+    fun aPanelFlagReadInAnOutlinedStaticIsTheOneItReads() {
+        val context = PatchContexts.of(panelClasses(outlinedOnCheck = true) + ExtensionDex.classDef(SWIPE_TARGETS))
+
+        val panel = context.findProfilePanel()
+        context.hookProfilePanel(panel)
+
+        assertEquals("$PANEL_TYPE->A00:Z", panel.panelOn.toString())
+        assertEquals("$SWIPE_CONTAINER->A0E:$PANEL_TYPE", panel.panel.toString())
+        assertPanelHooked("stand-in", context, panel, returns = 2)
+    }
+
+    /** An outlined panel check reading two boolean fields doesn't say which is the panel's. */
+    @Test
+    fun anOutlinedPanelCheckReadingTwoFlagsFailsThePatch() {
+        refuses("reads 2 boolean fields, expected one") { PatchContexts.of(panelClasses(outlinedOnCheck = true, outlinedFlags = 2)).findProfilePanel() }
+    }
+
+    /**
      * Which of the turn stub's parameters (the container, the panel, on or off) its call of the panel
      * switch hands over, in the call's order. The stub reads the panel's position into the panel's register.
      */
@@ -693,7 +716,9 @@ class SwipeToProfileHookTest {
          * tab is Reels (A0U, 454's shape) instead of asking its tab, and the host's getter A08 reads
          * the same tab stack first; A09 stays as a getter that doesn't. [floatFirst] gives the
          * switch 458's shape, A04(FZ)V, handed the position and then the gate's answer, unless
-         * [answerHandedFirst] hands the answer in the float's place.
+         * [answerHandedFirst] hands the answer in the float's place. [outlinedOnCheck] has the touch
+         * check ask a static of the container (A03) for the panel's on flag, as 459's armeabi-v7a and
+         * x86 builds do, the static reading [outlinedFlags] boolean fields.
          */
         fun panelClasses(
             gates: Int = 1,
@@ -710,6 +735,8 @@ class SwipeToProfileHookTest {
             tabQuestion: Boolean = false,
             floatFirst: Boolean = false,
             answerHandedFirst: Boolean = false,
+            outlinedOnCheck: Boolean = false,
+            outlinedFlags: Int = 1,
         ): List<ClassDef> {
             val public = AccessFlags.PUBLIC.value
             val publicFinal = public or AccessFlags.FINAL.value
@@ -726,6 +753,24 @@ class SwipeToProfileHookTest {
                 const/4 v1, 0x1
                 invoke-virtual { v2, v1 }, $VIEW_PAGER->setUserInputEnabled(Z)V
             """
+            val onCheck = if (outlinedOnCheck) {
+                "invoke-static { p0 }, $SWIPE_CONTAINER->A03($SWIPE_CONTAINER)I\nmove-result v1\nif-eqz v1, :done"
+            } else {
+                "iget-object v1, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE\nif-eqz v1, :done\niget-boolean v1, v1, $PANEL_TYPE->A00:Z\nif-eqz v1, :done"
+            }
+            val onAsked = if (!outlinedOnCheck) null else assembled(
+                SWIPE_CONTAINER, "A03", listOf(SWIPE_CONTAINER), "I", public or AccessFlags.STATIC.value, 2,
+                """
+                    ${if (outlinedFlags > 1) "iget-boolean v0, p0, $SWIPE_CONTAINER->A0R:Z" else ""}
+                    iget-object v0, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE
+                    if-eqz v0, :off
+                    iget-boolean v0, v0, $PANEL_TYPE->A00:Z
+                    return v0
+                    :off
+                    const/4 v0, 0x0
+                    return v0
+                """,
+            )
             val container = ImmutableClassDef(
                 SWIPE_CONTAINER, public, "Landroid/view/ViewGroup;", null, null, null,
                 listOf(
@@ -782,10 +827,7 @@ class SwipeToProfileHookTest {
                             move-result v0
                             if-nez v0, :done
                             sget-object v0, $TAB->A08:$TAB
-                            iget-object v1, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE
-                            if-eqz v1, :done
-                            iget-boolean v1, v1, $PANEL_TYPE->A00:Z
-                            if-eqz v1, :done
+                            $onCheck
                             const/high16 v3, -0x40800000
                         """ + handOver.repeat(gates) + inputOn.repeat(inputCalls) + """
                             :done
@@ -793,6 +835,7 @@ class SwipeToProfileHookTest {
                             return v0
                         """,
                     ),
+                    onAsked,
                 ),
             )
             val walk = ImmutableClassDef(

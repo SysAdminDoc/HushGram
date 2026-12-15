@@ -282,9 +282,8 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
         ?: refuse("expected $SWIPE_CONTAINER's onInterceptTouchEvent to hand the panel switch one session gate's answer, found ${gates.size}")
     val gateCall = code[gate].called()!!
 
-    val onRead = (0 until gate).lastOrNull { code[it].opcode == Opcode.IGET_BOOLEAN }
+    val panelOn = panelFlag(container, code, gate)
         ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent reads no panel's on flag before its gate")
-    val panelOn = code[onRead].field()!!
     val panelType = panelOn.definingClass
     val setters = container.methods.filter { method ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
@@ -422,6 +421,27 @@ private fun tabGetterBeside(host: ClassDef, isTab: MethodReference, tab: String)
     val getter = getters.singleOrNull()
         ?: refuse("expected one tab getter of ${host.type} reading $stack first, as $where does, found ${getters.size}")
     return ImmutableMethodReference(getter.definingClass, getter.name, getter.parameterTypes, getter.returnType)
+}
+
+/**
+ * The panel's on flag: the boolean field the touch check reads last before its gate at [gate]. Where
+ * Redex moved that read into a static of the container answering a boolean or an int, called before
+ * the gate with nothing read after it (459's armeabi-v7a and x86, `A02(LX/00tJ;)I` on 386513438), it's
+ * the one boolean field that static reads.
+ */
+private fun panelFlag(container: ClassDef, code: List<Instruction>, gate: Int): FieldReference? {
+    for (at in gate - 1 downTo 0) {
+        val instruction = code[at]
+        if (instruction.opcode == Opcode.IGET_BOOLEAN) return instruction.field()
+        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) continue
+        val called = instruction.called()?.takeIf { it.definingClass == SWIPE_CONTAINER && it.returnType in setOf("Z", "I") } ?: continue
+        val helper = container.methods.singleOrNull { it.matches(called) } ?: continue
+        val reads = helper.implementation?.instructions?.filter { it.opcode == Opcode.IGET_BOOLEAN }?.mapNotNull { it.field() }.orEmpty()
+            .distinctBy { it.toString() }
+        return reads.singleOrNull()
+            ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent asks ${called.name} for a panel's on flag before its gate, which reads ${reads.size} boolean fields, expected one")
+    }
+    return null
 }
 
 /**
