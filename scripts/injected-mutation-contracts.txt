@@ -2163,10 +2163,11 @@ except 386421780 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray
 # call to the reader and that call's null test.
 # 455 is back to the one static check (06iM.A07 on 386113969). 457 copies it into both askers again,
 # as 454 did (04ol.A0X and 05AG.Go6 on 386314341).
-except 386421780 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in instance (Ljava/util/Collection;)Ljava/util/List; holding invalid_ad_or_netego_reel_response_item LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
-except 386421780 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in instance (Lcom/instagram/common/session/UserSession;L*;[B)V holding invalid_ad_or_netego_reel_response_item LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
-# 458 is back to the one static check (05vA.A07 on 386421780), which both askers call.
-on 386421780 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelResponseItemIntf;)Z holding LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in instance (Ljava/util/Collection;)Ljava/util/List; holding invalid_ad_or_netego_reel_response_item LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in instance (Lcom/instagram/common/session/UserSession;L*;[B)V holding invalid_ad_or_netego_reel_response_item LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
+# 458 is back to the one static check (05vA.A07 on 386421780), which both askers call, and 459
+# keeps it (07a4.A07 on 386513489).
+on 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelResponseItemIntf;)Z holding LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
 #
 # Download any reel lets the Download row into each builder of the reel's more menu: the download
 # check's answer goes through offer() in the legacy builder and both redesigned ones, and the flag
