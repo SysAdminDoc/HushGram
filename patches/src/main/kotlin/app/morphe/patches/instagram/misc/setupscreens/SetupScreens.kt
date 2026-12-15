@@ -121,8 +121,9 @@ private fun refuseSetup(detail: String): Nothing = throw SetupDiscoveryFailure("
 
 /** Join the action's actual app-id argument to its public immutable field and a void presenter. */
 private fun BytecodePatchContext.findDirectSetupPresenter(): DirectSetupPresenter {
+    // A static up to 458; 459 made it an instance method of its own class (LX/0hzw;->AnR on 386513489).
     val actions = classesLoadingString(DIRECT_SCREEN_ACTION.first()).asSequence().flatMap { it.methods.asSequence() }.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 2 && method.returnType == "Ljava/lang/Object;" &&
+        method.parameterTypes.size == 2 && method.returnType == "Ljava/lang/Object;" &&
             DIRECT_SCREEN_ACTION.all { loadsString(method, it) }
     }.toList()
     val action = actions.singleOrNull() ?: refuseSetup("${actions.size} openScreenOptions actions, not one")

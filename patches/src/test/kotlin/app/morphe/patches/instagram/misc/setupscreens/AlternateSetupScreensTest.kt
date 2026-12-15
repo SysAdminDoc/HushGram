@@ -60,6 +60,16 @@ class AlternateSetupScreensTest {
             "${AlternateSetupFixture.OPENER}->open(Landroid/content/Context;${AlternateSetupFixture.CONFIG})V" to 6))
     }
 
+    /** 459's action is an instance method of its own class; the presenter it calls still asks. */
+    @Test
+    fun anInstanceActionStillLeadsToTheSharedPresenter() {
+        val classes = AlternateSetupFixture.classes("instance action")
+        val context = PatchContexts.of(classes)
+        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        AlternateSetupFixture.assertGuard(context.classDefBy(AlternateSetupFixture.PRESENTER).methods.single().code(), 14,
+            "${AlternateSetupFixture.MODEL}->appId:Ljava/lang/String;")
+    }
+
     @Test
     fun aCopiedModelCanCrossBranchesWhenEveryPathKeepsTheSameObject() {
         val classes = AlternateSetupFixture.classes("safe branch")
@@ -209,8 +219,11 @@ internal object AlternateSetupFixture {
         classes += clazz(PRESENTER, listOf(method(PRESENTER, "show", presenterParameters, returns,
             if (variant == "no presenter local") 6 else 19, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, presenterBody)))
         if (variant != "no action") {
+            // 459 made the action an instance method of its own class.
+            val actionFlags = if (variant == "instance action") AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+            else AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
             var actionMethod = method(ACTION, "open", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;", 30,
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, action)
+                actionFlags, action)
             if (variant == "constructor handler bypass") {
                 val code = actionMethod.code()
                 val constructorIndex = code.indexOfFirst { it.referenceText() == constructorReference }
