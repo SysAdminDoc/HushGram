@@ -4592,8 +4592,9 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelBlurBars;->pager(Ljava/lan
 # logs "Error getting app version code.", each read it once, picked by the text they load. Left out,
 # that check sees the raised code; twice, it isn't the hook the patch wrote. ChangeVersionCodeTest
 # checks every read on each declared build. 458 runs the start-up check in a Redex-merged invoke()
-# (08uU on 386421780).
-shared-call Lapp/hushgram/extension/instagram/misc/VersionCode;->read(Landroid/content/pm/PackageInfo;)I in instance ()Ljava/lang/Object; holding Android\sPackageManager\sreturned\sversion\scode:\s%d,\sapk\sversion\scode\sis:\s%d
+# (08uU on 386421780). 459 runs it in a static case taking the merged lambda and its case number, the
+# same on all three builds (08sH.A06 on 386513489, 07ww.A06 on 386513438, 08sF.A04 on 386513440).
+shared-call Lapp/hushgram/extension/instagram/misc/VersionCode;->read(Landroid/content/pm/PackageInfo;)I in static (LX/*;I)Ljava/lang/Object; holding Android\sPackageManager\sreturned\sversion\scode:\s%d,\sapk\sversion\scode\sis:\s%d
 shared-call Lapp/hushgram/extension/instagram/misc/VersionCode;->read(Landroid/content/pm/PackageInfo;)I in instance (Landroid/content/Context;L*;L*;)V holding Error\sgetting\sapp\sversion\scode.
 # Change the like animation hands the animation the double-tap heart is set up with to
 # LikeAnimation.pick first thing in LikeActionView's set-up for a post, and the check that set-up makes
