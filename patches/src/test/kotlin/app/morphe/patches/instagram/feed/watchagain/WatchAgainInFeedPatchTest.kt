@@ -48,8 +48,11 @@ class WatchAgainInFeedPatchTest {
     fun eachBuildHandsWatchMoreReelsToTheExtension() {
         var checked = 0
         for (bundle in bundles()) {
-            val classes = (FixtureDex.classesLoading(bundle, CONTINUE_WATCHING) + FixtureDex.classesLoading(bundle, KEEP_WATCHING_BUTTON))
+            val loading = (FixtureDex.classesLoading(bundle, CONTINUE_WATCHING) + FixtureDex.classesLoading(bundle, KEEP_WATCHING_BUTTON))
                 .distinctBy { it.type }
+            // 459 types the button as IgdsMediaButton, which is a ViewGroup only through its superclass.
+            val buttons = loading.flatMap { it.methods }.filter { it.parameterTypes.isEmpty() }.map { it.returnType }.toSet()
+            val classes = (loading + FixtureDex.classes(bundle, buttons).values).distinctBy { it.type }
             val context = PatchContexts.of(classes)
 
             val site = context.findWatchMoreReels(context.findWatchAgain().controller)

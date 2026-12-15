@@ -191,7 +191,7 @@ internal class WatchMoreReelsSite(val controller: String, val bind: String, val 
  */
 internal fun BytecodePatchContext.findWatchMoreReels(controller: String): WatchMoreReelsSite {
     val getters = classesLoadingString(KEEP_WATCHING_BUTTON).flatMap { owner ->
-        owner.methods.filter { it.parameterTypes.isEmpty() && it.returnType == VIEW_GROUP && loadsString(it, KEEP_WATCHING_BUTTON) }
+        owner.methods.filter { it.parameterTypes.isEmpty() && isViewGroup(it.returnType) && loadsString(it, KEEP_WATCHING_BUTTON) }
     }
     val getter = getters.singleOrNull() ?: refuse("expected one Watch more reels getter, found ${getters.size}")
     val owner = mutableClassDefBy(controller)
@@ -201,6 +201,23 @@ internal fun BytecodePatchContext.findWatchMoreReels(controller: String): WatchM
     val bind = binds.singleOrNull() ?: refuse("expected one method wiring Watch more reels, found ${binds.size}")
     return WatchMoreReelsSite(controller, methodText(bind), fieldText(holder), methodText(getter))
 }
+
+/**
+ * A ViewGroup, or an app class whose superclasses reach one: 459 types the button as its media button
+ * (IgdsMediaButton, a FrameLayout, from LX/05dM;->A01 on 386513489).
+ */
+private fun BytecodePatchContext.isViewGroup(type: String): Boolean {
+    var current: String? = type
+    repeat(16) {
+        val name = current ?: return false
+        if (name in FRAMEWORK_VIEW_GROUPS) return true
+        current = classDefByOrNull(name)?.superclass
+    }
+    return false
+}
+
+private val FRAMEWORK_VIEW_GROUPS = setOf(VIEW_GROUP, "Landroid/widget/FrameLayout;", "Landroid/widget/LinearLayout;",
+    "Landroid/widget/RelativeLayout;")
 
 /** Before each return of that method, the button goes to the extension, which hides it while the switch is on. */
 internal fun BytecodePatchContext.hideWatchMoreReels(site: WatchMoreReelsSite) {
