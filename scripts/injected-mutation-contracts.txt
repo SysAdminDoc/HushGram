@@ -3969,13 +3969,16 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(L
 # apart by the row fields they read (A0B on one row, A0O on the other, on every 457 build). The GIF
 # hook goes first in each, the reply hook once in each, right before the tap reads TAP_TO_REPLY. Left
 # out, a tap on a comment opens a reply with the switches on; twice or elsewhere, it isn't the hook
-# the patch wrote. CommentTapPatchesTest checks where both land on each 457 build.
+# the patch wrote. CommentTapPatchesTest checks where both land on each 457 build. On 459 the second
+# row reads no A0O (0QH3 on 386513489, 0R7n on 386513438, 0TK9 on 386513440): it's the one that reads
+# both of its MobileConfig flags through a static (Object, long) boolean helper, where the A0B row
+# asks MobileConfig itself, so its rules hold that call instead.
 start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
 once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
-start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
-once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z calling static LX/*;->*(Ljava/lang/Object;J)Z holding fb_comment_single_tap
+once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z calling static LX/*;->*(Ljava/lang/Object;J)Z holding fb_comment_single_tap
 once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
-once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z calling static LX/*;->*(Ljava/lang/Object;J)Z holding fb_comment_single_tap
 
 # Translate comments automatically (#920) hands the comment row to AutoTranslate first in the row's
 # render, the one instance method taking one object and answering one that asks whether to show See
