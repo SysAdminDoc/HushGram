@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import java.util.BitSet
 
 /** The package of the Instagram extension, as a smali descriptor prefix. */
@@ -90,6 +91,64 @@ internal fun Method.requireParameterIntact(what: String, parameterIndex: Int, re
     val register = parameterRegisterNumber(parameterIndex)
     val registers = if (parameterTypes[parameterIndex].width() == 2) setOf(register, register + 1) else setOf(register)
     requireEntryValueAt(what, "parameter $parameterIndex (v$register)", registers, readAt)
+}
+
+/**
+ * A register holding declared object parameter [parameterIndex]'s entry value at instruction [at] on
+ * every path there: the parameter's own register while nothing has written it, or else a plain copy
+ * of it (459's Redex copies a parameter to a local at the top and reuses the parameter's register)
+ * that nothing has written since. Throws naming [what] when no register is sure to hold it.
+ */
+internal fun Method.parameterHeldAt(what: String, parameterIndex: Int, at: Int): Int {
+    val register = parameterRegisterNumber(parameterIndex)
+    if (parameterTypes[parameterIndex].width() == 2) {
+        throw PatchException("$what: $definingClass->$name takes a wide parameter $parameterIndex, not an object")
+    }
+    val flow = ControlFlow.of(this)
+    val code = flow.instructions
+    val copies = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+    // Registers sure to hold the entry value before each instruction; null where no path reaches yet.
+    val before = arrayOfNulls<BitSet>(code.size)
+    before[0] = BitSet().apply { set(register) }
+    val pending = ArrayDeque<Int>().apply { add(0) }
+    fun merge(into: Int, state: BitSet) {
+        val old = before[into]
+        if (old == null) {
+            before[into] = state.clone() as BitSet
+            pending += into
+        } else {
+            val merged = old.clone() as BitSet
+            merged.and(state)
+            if (merged != old) {
+                before[into] = merged
+                pending += into
+            }
+        }
+    }
+    while (pending.isNotEmpty()) {
+        val index = pending.removeFirst()
+        val state = before[index]!!
+        val instruction = code[index]
+        val after = state.clone() as BitSet
+        val destination = (instruction as? OneRegisterInstruction)?.registerA
+        if (instruction.opcode in copies) {
+            val copy = instruction as TwoRegisterInstruction
+            if (state[copy.registerB]) after.set(copy.registerA) else after.clear(copy.registerA)
+        } else if (instruction.opcode.setsRegister() && destination != null && instruction.opcode != Opcode.CHECK_CAST) {
+            after.clear(destination)
+            if (instruction.opcode.setsWideRegister()) after.clear(destination + 1)
+        }
+        flow.normal[index].forEach { merge(it, after) }
+        // A throw from the instruction leaves its write undone, but the copy may not have happened either.
+        val thrown = state.clone() as BitSet
+        thrown.and(after)
+        flow.exceptional[index].forEach { merge(it, thrown) }
+    }
+    val held = before.getOrNull(at) ?: throw PatchException("$what: $definingClass->$name never reaches instruction $at")
+    if (held[register]) return register
+    return held.nextSetBit(0).takeIf { it >= 0 } ?: throw PatchException(
+        "$what: $definingClass->$name keeps parameter $parameterIndex (v$register) in no register sure to hold it at instruction $at",
+    )
 }
 
 /** [requireParameterIntact] for `this`, which an instance method keeps in the register past its locals. */

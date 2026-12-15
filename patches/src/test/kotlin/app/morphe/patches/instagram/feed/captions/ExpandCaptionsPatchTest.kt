@@ -76,6 +76,7 @@ class ExpandCaptionsPatchTest {
         assertEquals(SPANNABLE, found.returnType)
         assertEquals("the trim call", 9, found.call)
         assertEquals("the line count's register in the range", 28, found.lines)
+        assertEquals("the props still in parameter 1's own register", 31, found.props)
         assertEquals("$PROPS->surface:$SURFACE", found.surface)
     }
 
@@ -90,6 +91,7 @@ class ExpandCaptionsPatchTest {
         found.write(context)
 
         assertEquals("parameter 1 of a static method with 30 locals", 31, props)
+        assertEquals("read from parameter 1 itself while nothing wrote it", props, found.props)
         assertHooked("stand-in", context.builder(found).code(), stock, found, props)
         val measurer = context.mutableClassDefBy(MEASURER).methods.single().code()
         assertTrue("the measurer is left alone", measurer.none { it.method()?.toString() == CAPTION_MAX_LINES })
@@ -348,7 +350,24 @@ class ExpandCaptionsPatchTest {
     fun aJumpToTheCutFailsThePatch() = refused("jumps straight to the trim call", classes(variant = "jump"))
 
     @Test
-    fun aBuilderReusingThePropsRegisterFailsThePatch() = refused("writes over parameter 1", classes(variant = "spoiled"))
+    fun aBuilderReusingThePropsRegisterFailsThePatch() =
+        refused("keeps parameter 1 (v31) in no register sure to hold it", classes(variant = "spoiled"))
+
+    /**
+     * 459's builder (LX/01fH->A03 on 386513489) copies the props to a local first thing and later
+     * reuses parameter 1's register for something else: the hook reads the copy, v6 here.
+     */
+    @Test
+    fun aBuilderReusingThePropsRegisterAfterCopyingThemReadsTheCopy() {
+        val context = PatchContexts.of(classes(variant = "reused"))
+        val found = context.findCaptionTrim()
+        val stock = context.builder(found).code()
+
+        found.write(context)
+
+        assertEquals("the copy made at the start", 6, found.props)
+        assertHooked("reused", context.builder(found).code(), stock, found, 6)
+    }
 
     @Test
     fun propsWithoutASurfaceFailThePatch() = refused("found 0", classes(surfaces = 0))
@@ -414,7 +433,7 @@ class ExpandCaptionsPatchTest {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + FixtureDex.withStringPools(bundle, sliced))
         val found = context.findCaptionTrim()
         val stock = context.builder(found).code()
-        val propsRegister = context.builder(found).parameterRegisterNumber(1)
+        val propsRegister = found.props
         // #771: the caption builder and the open caption's builder each read the caption's
         // translation and then its text out of the post's comment, and each is the one method of its
         // shape in the slice holding itas-android, the way the contracts' rules pick them.
@@ -773,8 +792,9 @@ class ExpandCaptionsPatchTest {
         /**
          * Shaped like 456's LX/02pL->A03: static (Context, props, String), 30 locals, the props read
          * once at the start, and the cut a range call over v24..v29 with the count in v28. "twice"
-         * cuts again after, "jump" branches straight onto the cut, "spoiled" reuses the props'
-         * register first. Past the cut it reads the caption the way 457's LX/02oM->A03 does (#771):
+         * cuts again after, "jump" branches straight onto the cut, "reused" reuses the props'
+         * register before the cut (the copy in v6 still holds them, as on 459), "spoiled" writes over
+         * that copy too. Past the cut it reads the caption the way 457's LX/02oM->A03 does (#771):
          * the translation, tested once for being empty and then looked up again, falls through to the
          * merge, and the comment's text field, read at the method's end, jumps back onto it. Then it
          * hands the caption to [captionText]'s A01 unless [text] is "uncalled". [text] also shapes
@@ -784,7 +804,11 @@ class ExpandCaptionsPatchTest {
          */
         fun builder(owner: String, variant: String, text: String = "ok"): Method {
             val jump = if (variant == "jump") "if-eqz v6, :cut" else ""
-            val spoil = if (variant == "spoiled") "move-object/from16 v31, v0" else ""
+            val spoil = when (variant) {
+                "reused" -> "move-object/from16 v31, v0"
+                "spoiled" -> "move-object/from16 v31, v0\nmove-object v6, v0"
+                else -> ""
+            }
             val again = if (variant == "twice") "invoke-static/range {v24 .. v29}, $HELPER\nmove-result-object v7" else ""
             val named = if (text == "uncalled") "" else
                 "invoke-direct/range {v18 .. v23}, $owner->A01($CONTEXT$SPANNABLE$PROPS$SEARCH_CONTEXT$STRING)$SPANNABLE\nmove-result-object v7"

@@ -11,8 +11,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
-import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
-import app.morphe.patches.instagram.misc.extension.requireParameterIntact
+import app.morphe.patches.instagram.misc.extension.parameterHeldAt
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -42,7 +41,9 @@ private const val ENUM = "Ljava/lang/Enum;"
 /**
  * Where a feed post's caption is cut (#771): in [type]->[name], the call at [call] to Instagram's
  * trim helper, whose line count sits in register [lines]. The caption's props come in as declared
- * parameter 1, and [surface] is their field naming the surface the post shows on.
+ * parameter 1 and are still in register [props] at the call (459 copies them to a local first thing
+ * and reuses the parameter's register), and [surface] is their field naming the surface the post
+ * shows on.
  */
 internal class CaptionTrim(
     val type: String,
@@ -51,6 +52,7 @@ internal class CaptionTrim(
     val returnType: String,
     val call: Int,
     val lines: Int,
+    val props: Int,
     val surface: String,
 ) {
     /**
@@ -62,7 +64,6 @@ internal class CaptionTrim(
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
         val (holder, count) = method.freeLocalsAt(TRIM_PATCH, call, 2)
-        val props = method.parameterRegisterNumber(1)
         method.addInstructions(
             call,
             """
@@ -118,10 +119,10 @@ internal fun BytecodePatchContext.findCaptionTrim(): CaptionTrim {
         .fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && isSurfaceEnum(it.type) }
     val surface = surfaces.singleOrNull()
         ?: refuseTrim("expected $props to hold one surface, found ${surfaces.size}")
-    builder.requireParameterIntact(TRIM_PATCH, 1, listOf(call))
+    val held = builder.parameterHeldAt(TRIM_PATCH, 1, call)
     val field = "${surface.definingClass}->${surface.name}:${surface.type}"
     return CaptionTrim(builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString),
-        builder.returnType, call, lines, field)
+        builder.returnType, call, lines, held, field)
 }
 
 /** Whether [type] is an enum whose static initializer loads every one of [SURFACE_NAMES]. */
