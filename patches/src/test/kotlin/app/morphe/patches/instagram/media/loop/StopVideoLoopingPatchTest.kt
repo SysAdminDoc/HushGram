@@ -12,10 +12,11 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.media.background.RESUME
-import app.morphe.patches.instagram.media.resume.IS_SPONSORED
-import app.morphe.patches.instagram.media.resume.MEDIA_ID
 import app.morphe.patches.instagram.media.resume.PLAYBACK_COMPLETED
 import app.morphe.patches.instagram.media.resume.PRODUCT_TYPE_LABEL
+import app.morphe.patches.instagram.media.resume.SOURCE_DUMP
+import app.morphe.patches.instagram.media.resume.SOURCE_TYPE
+import app.morphe.patches.instagram.media.resume.VIDEO_ID
 import app.morphe.patches.instagram.media.taptoplay.CLIPS_VIEWER_CONFIG
 import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -309,10 +310,10 @@ class StopVideoLoopingPatchTest {
         }
         // classesLoading carries the pools Redex moved the string into.
         val cores = FixtureDex.classesLoading(bundle, SET_LOOPING)
-        // IgVideoSource's dump, the source, and the classes of the player's fields, for videoId.
-        val dumps = FixtureDex.classesHolding(bundle, IS_SPONSORED)
+        // IgVideoSource's log, the source, and the classes of the player's fields, for videoId.
+        val dumps = FixtureDex.classesHolding(bundle, SOURCE_TYPE)
         val sources = dumps.flatMap { it.methods }.filter { method ->
-            method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MEDIA_ID }
+            SOURCE_DUMP.all { label -> method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label } }
         }.mapNotNull { it.parameterTypes.firstOrNull()?.toString() }
         val extra = FixtureDex.classes(bundle, (sources + players.flatMap { it.fields }.map { it.type }).toSet()).values
         val classes = (players + engines + madeWithConfig + cores + dumps + extra + ExtensionDex.classDef(STOP_LOOPING))
@@ -497,9 +498,9 @@ class StopVideoLoopingPatchTest {
             classDef(source, emptyList(), listOf(ImmutableField(source, "mediaId", string, AccessFlags.PUBLIC.value, null, null, null))),
             classDef(dump, listOf(method(dump, "A00", listOf(source), "V", 2, static = true, body = """
                 iget-object v0, p0, $source->mediaId:$string
-                const-string v0, "$MEDIA_ID"
+                const-string v0, "$VIDEO_ID"
+                const-string v0, "$SOURCE_TYPE"
                 const-string v0, "$PRODUCT_TYPE_LABEL"
-                const-string v0, "$IS_SPONSORED"
                 return-void
             """))),
         )

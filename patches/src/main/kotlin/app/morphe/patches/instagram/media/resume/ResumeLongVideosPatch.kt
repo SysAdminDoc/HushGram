@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.media.taptoplay.ReelsLogger
 import app.morphe.patches.instagram.media.taptoplay.findReelsLogger
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -32,7 +33,9 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -57,13 +60,21 @@ internal val SEEK = listOf("clips_viewer", "resume")
 internal val STOP = listOf("clips_pip", "ig_text")
 
 /**
- * The labels of IgVideoSource's debug dump, each written just after the field it names is read:
- * the media ID, the product type and whether it's sponsored.
+ * The labels of the log IgVideoSource gets when its playback is marked, each written just after the
+ * field it names is read: the video's ID, where it plays from and its product type. 459 dropped the
+ * source's own debug dump (MEDIA_ID through IS_SPONSORED); this log, which takes the source alone
+ * (`LX/05kV;->Gw4` on 386513489), is the one method holding all three.
  */
-internal const val MEDIA_ID = "MEDIA_ID"
+internal const val VIDEO_ID = "VIDEO_ID"
+internal const val SOURCE_TYPE = "SOURCE_TYPE"
 internal const val PRODUCT_TYPE_LABEL = "PRODUCT_TYPE"
+internal val SOURCE_DUMP = listOf(VIDEO_ID, SOURCE_TYPE, PRODUCT_TYPE_LABEL)
+
+/**
+ * The hero player's prefetch log labels its request's sponsored flag with this, just after reading
+ * it, and the request takes that flag from the IgVideoSource it's built from (see [findSponsored]).
+ */
 internal const val IS_SPONSORED = "IS_SPONSORED"
-internal val SOURCE_DUMP = listOf(MEDIA_ID, PRODUCT_TYPE_LABEL, IS_SPONSORED)
 
 /** Instagram's product type, which Redex leaves under its own name. */
 internal const val PRODUCT_TYPE = "Lcom/instagram/model/mediatype/ProductType;"
@@ -196,11 +207,7 @@ internal fun BytecodePatchContext.resumeLongVideos() {
  */
 internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
     val internals = mutableListOf<Method>()
-    val dumps = mutableListOf<Method>()
     classesHolding(PLAY_INTERNAL).forEach { classDef -> classDef.methods.filterTo(internals) { PLAY_INTERNAL in it.strings() } }
-    classesHolding(*SOURCE_DUMP.toTypedArray()).forEach { classDef ->
-        classDef.methods.filterTo(dumps) { it.strings().containsAll(SOURCE_DUMP) }
-    }
     val playInternal = internals.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method holding \"$PLAY_INTERNAL\", found ${internals.size}")
     val player = classDefBy(playInternal.definingClass)
@@ -240,16 +247,11 @@ internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
         reader != position && reader.code().any { it.opcode == Opcode.LONG_TO_INT }
     })
 
-    val dump = dumps.singleOrNull()
-        ?: throw PatchException("$PATCH: expected one method holding $SOURCE_DUMP, found ${dumps.size}")
-    val source = dump.parameterTypes.firstOrNull()?.toString()
-        ?: throw PatchException("$PATCH: ${dump.definingClass}->${dump.name}, IgVideoSource's dump, takes nothing")
-    val sourceClass = classDefByOrNull(source)
-        ?: throw PatchException("$PATCH: IgVideoSource $source isn't in this build")
-    val labelled = dump.labelledReads(source)
-    val mediaId = labelled.field(MEDIA_ID, dump, STRING)
+    val (dump, sourceClass) = findSourceDump()
+    val labelled = dump.labelledReads(sourceClass.type)
+    val mediaId = labelled.field(VIDEO_ID, dump, STRING)
     val productType = labelled.field(PRODUCT_TYPE_LABEL, dump, PRODUCT_TYPE)
-    val sponsored = labelled.field(IS_SPONSORED, dump, "Z")
+    val sponsored = findSponsored(sourceClass)
 
     val (holder, sourceField) = player.sourcePath(sourceClass.type, mediaId)
 
@@ -328,18 +330,9 @@ internal class PlayerVideoId(val holder: FieldReference, val source: FieldRefere
  * media ID alone. Every class and field on the way is public, or this throws.
  */
 internal fun BytecodePatchContext.findPlayerVideoId(player: ClassDef): PlayerVideoId {
-    val dumps = mutableListOf<Method>()
-    classesHolding(*SOURCE_DUMP.toTypedArray()).forEach { classDef ->
-        classDef.methods.filterTo(dumps) { it.strings().containsAll(SOURCE_DUMP) }
-    }
-    val dump = dumps.singleOrNull()
-        ?: throw PatchException("$PATCH: expected one method holding $SOURCE_DUMP, found ${dumps.size}")
-    val source = dump.parameterTypes.firstOrNull()?.toString()
-        ?: throw PatchException("$PATCH: ${dump.definingClass}->${dump.name}, IgVideoSource's dump, takes nothing")
-    val sourceClass = classDefByOrNull(source)
-        ?: throw PatchException("$PATCH: IgVideoSource $source isn't in this build")
-    val mediaId = dump.labelledReads(source).field(MEDIA_ID, dump, STRING)
-    val (holder, sourceField) = player.sourcePath(source, mediaId)
+    val (dump, sourceClass) = findSourceDump()
+    val mediaId = dump.labelledReads(sourceClass.type).field(VIDEO_ID, dump, STRING)
+    val (holder, sourceField) = player.sourcePath(sourceClass.type, mediaId)
     val holderClass = classDefByOrNull(holder.type)
         ?: throw PatchException("$PATCH: ${holder.type}, what the player plays, isn't in this build")
     listOf(player, holderClass, sourceClass).forEach { reachable ->
@@ -403,24 +396,193 @@ private fun List<Instruction>.handsSignOut(at: Int): Boolean {
 }
 
 /**
- * The fields of [source] that [this], IgVideoSource's dump, reads between one label and the next,
- * by the label written after them.
+ * IgVideoSource's log ([SOURCE_DUMP]) and the source, its one parameter: one method holding every
+ * label, or this throws.
+ */
+private fun BytecodePatchContext.findSourceDump(): Pair<Method, ClassDef> {
+    val dumps = mutableListOf<Method>()
+    classesHolding(*SOURCE_DUMP.toTypedArray()).forEach { classDef ->
+        classDef.methods.filterTo(dumps) { it.strings().containsAll(SOURCE_DUMP) }
+    }
+    val dump = dumps.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one method holding $SOURCE_DUMP, found ${dumps.size}")
+    val source = dump.parameterTypes.singleOrNull()?.toString()
+        ?: throw PatchException("$PATCH: ${dump.definingClass}->${dump.name}, IgVideoSource's log, takes " +
+            "${dump.parameterTypes.size} parameters, not the source alone")
+    val sourceClass = classDefByOrNull(source)
+        ?: throw PatchException("$PATCH: IgVideoSource $source isn't in this build")
+    return dump to sourceClass
+}
+
+private val FIELD_READS = setOf(
+    Opcode.IGET, Opcode.IGET_WIDE, Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN, Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT,
+)
+
+/**
+ * The fields of [source] that [this], IgVideoSource's log, reads between one of its [SOURCE_DUMP]
+ * labels and the next, by the label written after them. Other strings it loads, like the empty
+ * string standing in for a missing product type, don't count as labels.
  */
 private fun Method.labelledReads(source: String): Map<String, List<FieldReference>> {
     val reads = mutableMapOf<String, List<FieldReference>>()
     var since = mutableListOf<FieldReference>()
     for (instruction in code()) {
         val reference = (instruction as? ReferenceInstruction)?.reference
-        if (reference is StringReference &&
+        if (reference is StringReference && reference.string in SOURCE_DUMP &&
             (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO)
         ) {
             reads.putIfAbsent(reference.string, since.distinctBy { it.toString() })
             since = mutableListOf()
-        } else if (reference is FieldReference && instruction.opcode.name.startsWith("iget") && reference.definingClass == source) {
+        } else if (reference is FieldReference && instruction.opcode in FIELD_READS && reference.definingClass == source) {
             since += reference
         }
     }
     return reads
+}
+
+/**
+ * IgVideoSource's sponsored flag. 459's source no longer logs it, but the hero player's request
+ * carries a copy: the prefetch log reads the request's flag just before labelling it
+ * [IS_SPONSORED] (`LX/06vk;->A0P` reads `LX/02n5;->A0c` on 386513489), one constructor of the
+ * request stores that flag from one of its parameters, and where the request is built from the
+ * source (`LX/06vk;->A03`), that parameter is handed one of the source's flags, read from it and
+ * moved along. Exactly one labelled flag, one such constructor parameter and one source flag, or
+ * this throws.
+ */
+private fun BytecodePatchContext.findSponsored(source: ClassDef): FieldReference {
+    val copies = classesHolding(IS_SPONSORED).flatMap { it.methods }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { code[it].loadsString(IS_SPONSORED) }.mapNotNull { code.flagReadBefore(it) }
+    }.distinctBy { it.toString() }
+    val copy = copies.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one flag read just before \"$IS_SPONSORED\", found ${copies.size}")
+
+    val request = classDefByOrNull(copy.definingClass)
+        ?: throw PatchException("$PATCH: ${copy.definingClass}, the request holding the sponsored copy, isn't in this build")
+    val stores = request.methods.filter { it.name == "<init>" }.mapNotNull { constructor ->
+        val code = constructor.code()
+        code.indices.filter { at ->
+            val store = code[at]
+            store.opcode == Opcode.IPUT_BOOLEAN && (store as ReferenceInstruction).reference.toString() == copy.toString() &&
+                (store as TwoRegisterInstruction).registerB == constructor.thisRegister()
+        }.mapNotNull { at -> constructor.parameterAt(code.movedFrom(at, (code[at] as TwoRegisterInstruction).registerA)) }
+            .distinct().singleOrNull()?.let { constructor to it }
+    }
+    val (constructor, parameter) = stores.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one constructor of ${request.type} storing $copy from a parameter, found ${stores.size}")
+
+    val parameters = constructor.parameterTypes.map(Any::toString)
+    val flags = classesCalling(request.type, "<init>", parameters, "V").flatMap { it.methods }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { at ->
+            val call = code[at].methodReference()
+            (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                call?.definingClass == request.type && call.name == "<init>" && call.parameterTypes.map(Any::toString) == parameters
+        }.mapNotNull { at ->
+            code.booleanReadFeeding(at, code[at].argumentRegister(parameters, parameter))
+                ?.takeIf { it.definingClass == source.type }
+        }
+    }.distinctBy { it.toString() }
+    return flags.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one ${source.type} flag handed to ${request.type}'s $copy, found ${flags.size}")
+}
+
+/** Whether [this] loads exactly [value]. */
+private fun Instruction.loadsString(value: String): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as StringReference).string == value
+
+/**
+ * The boolean field read just before the label at [label], past the Boolean.valueOf boxing it and
+ * its move-result, or null where something else comes first.
+ */
+private fun List<Instruction>.flagReadBefore(label: Int): FieldReference? {
+    var at = label - 1
+    while (at >= 0) {
+        val instruction = this[at]
+        val call = instruction.methodReference()
+        val boxes = (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            call?.definingClass == "Ljava/lang/Boolean;" && call.name == "valueOf"
+        if (!boxes && instruction.opcode != Opcode.MOVE_RESULT_OBJECT) break
+        at--
+    }
+    val read = getOrNull(at) ?: return null
+    return if (read.opcode == Opcode.IGET_BOOLEAN) (read as ReferenceInstruction).reference as FieldReference else null
+}
+
+/** The register `this` comes in, in an instance method: the first of its parameter registers. */
+private fun Method.thisRegister(): Int = localRegisterCount()
+
+/**
+ * Which of [this]'s parameters [register] is, counting wide ones as two registers, or null where it
+ * isn't one. `this` isn't a parameter.
+ */
+private fun Method.parameterAt(register: Int?): Int? {
+    if (register == null) return null
+    var next = thisRegister() + 1
+    parameterTypes.map(Any::toString).forEachIndexed { index, type ->
+        if (register == next) return index
+        next += if (type == "J" || type == "D") 2 else 1
+    }
+    return null
+}
+
+/**
+ * The register whose value [register] holds at [at], followed back through moves, where nothing
+ * else writes it before: a parameter's own register, or null where something other than a move wrote it.
+ */
+private fun List<Instruction>.movedFrom(at: Int, register: Int): Int? {
+    var wanted = register
+    for (index in at - 1 downTo 0) {
+        when (writes(this[index], wanted)) {
+            SourceWrite.NONE -> continue
+            SourceWrite.MOVE -> wanted = (this[index] as TwoRegisterInstruction).registerB
+            SourceWrite.OTHER -> return null
+        }
+    }
+    return wanted
+}
+
+/** The boolean field whose read reaches [register] at [at], followed back through moves, or null. */
+private fun List<Instruction>.booleanReadFeeding(at: Int, register: Int): FieldReference? {
+    var wanted = register
+    for (index in at - 1 downTo 0) {
+        val instruction = this[index]
+        when (writes(instruction, wanted)) {
+            SourceWrite.NONE -> continue
+            SourceWrite.MOVE -> wanted = (instruction as TwoRegisterInstruction).registerB
+            SourceWrite.OTHER -> return if (instruction.opcode == Opcode.IGET_BOOLEAN && (instruction as OneRegisterInstruction).registerA == wanted) {
+                (instruction as ReferenceInstruction).reference as FieldReference
+            } else {
+                null
+            }
+        }
+    }
+    return null
+}
+
+private enum class SourceWrite { NONE, MOVE, OTHER }
+
+private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/** Whether [instruction] writes [register]: not at all, as a plain move, or otherwise (a wide write over it included). */
+private fun writes(instruction: Instruction, register: Int): SourceWrite {
+    val written = (instruction as? OneRegisterInstruction)?.registerA ?: return SourceWrite.NONE
+    val opcode = instruction.opcode
+    if (!opcode.setsRegister()) return SourceWrite.NONE
+    if (opcode.setsWideRegister()) return if (written == register || written + 1 == register) SourceWrite.OTHER else SourceWrite.NONE
+    if (written != register) return SourceWrite.NONE
+    return if (opcode in MOVES) SourceWrite.MOVE else SourceWrite.OTHER
+}
+
+/** The register a call passes its parameter at [index] of [parameters] in, past the receiver. */
+private fun Instruction.argumentRegister(parameters: List<String>, index: Int): Int {
+    val offset = parameters.take(index).fold(1) { registers, type -> registers + if (type == "J" || type == "D") 2 else 1 }
+    return when (this) {
+        is RegisterRangeInstruction -> startRegister + offset
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG)[offset]
+        else -> throw PatchException("$PATCH: $opcode isn't a call")
+    }
 }
 
 private fun Map<String, List<FieldReference>>.field(label: String, dump: Method, type: String): FieldReference {
