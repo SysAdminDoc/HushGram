@@ -939,14 +939,17 @@ shared-call Lapp/hushgram/extension/instagram/misc/SetupPopups;->skip(Ljava/lang
 # through. The opener's routes share the hook, so the rule asks for one call here without forbidding
 # them. Some builds ask a string pool for the presenter's strings, so pool asks count (pooled).
 shared-call Lapp/hushgram/extension/instagram/misc/SetupPopups;->skip(Ljava/lang/String;)Z in static (Landroid/content/Context;L*;Lcom/instagram/bloks/hosting/IgBloksScreenConfig;L*;L*;I)V pooled holding FragmentActivity\sis\srequired\sto\sopen\sCDS\sbottom\ssheet foa_bottom_sheet_config cds_bloks
-# Skip the ad data reminder (#331) asks AdDataReminder.skip first thing in the three routes that bring
-# up Instagram's ad data review by themselves, and leaves on a yes. The Quick Promotion's callback
-# holds what it logs once the Bloks parsed (0ELu.A04 on 453). The evergreen launcher's launch holds
-# no string of its own, and its class is picked by its two eligibility queries (A02 on 453). The
-# trigger holds its query's name, and it answers null on a yes. Left out, the review keeps opening
-# by itself with the switch on.
-start-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V pooled holding consent_qp_controller_load_qp_bloks_parse_success
-once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V pooled holding consent_qp_controller_load_qp_bloks_parse_success
+# Skip the ad data reminder (#331) asks AdDataReminder.skip in the three routes that bring up
+# Instagram's ad data review by themselves, and leaves on a yes. The Quick Promotion's callback
+# builds the Bloks over the activity with a static taking a SparseArray and the activity; the ask
+# goes in front of that run of code, not first. Up to 458 the callback was a class of its own that
+# logged consent_qp_controller_load_qp_bloks_parse_success; 459 dropped the log and merged the
+# callback with another Bloks callback whose case logs bloks_request_succeeded (0Cdo.A05 on
+# 386513489, 0JKJ.A05 on 386513438, 0DHh.A06 on 386513440), which picks the merged method until a
+# later merge moves it. The evergreen launcher's launch holds no string of its own, and its class is
+# picked by its two eligibility queries (A02 on 453). The trigger holds its query's name, and it
+# answers null on a yes. Left out, the review keeps opening by itself with the switch on.
+once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroid/util/SparseArray;Landroidx/fragment/app/FragmentActivity;*)L*; pooled holding bloks_request_succeeded
 start-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V pooled class-holding ACVOrganicWinbackEligibilityCheckWrapperQuery ACVAdvertiserProfileClickEligibilityCheckQuery
 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V pooled class-holding ACVOrganicWinbackEligibilityCheckWrapperQuery ACVAdvertiserProfileClickEligibilityCheckQuery
 start-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;L*;)Ljava/lang/Object; pooled holding IGACVUCFLaunchForTriggerQuery
