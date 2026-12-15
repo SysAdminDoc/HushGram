@@ -886,8 +886,9 @@ once-call Lapp/hushgram/extension/instagram/misc/SettingsRows;->built(Ljava/lang
 # pick, whose one setOnLongClickListener call that is). The stand-in makes the call with a listener
 # that opens HushGram and asks Instagram's only when it can't. Left out, the logo's long press stays
 # Instagram's alone; left beside the call, Instagram's listener goes back on over HushGram's; on
-# other registers, another view gets it. LogoLongPressTest checks all seven 450 builds.
-sole-call Lapp/hushgram/extension/instagram/settings/SettingsEntry;->setLogoLongClickListener(Landroid/view/View;Landroid/view/View$OnLongClickListener;)V replacing Landroid/view/View;->setOnLongClickListener(Landroid/view/View$OnLongClickListener;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
+# other registers, another view gets it. LogoLongPressTest checks all seven 450 builds. On 459 that
+# method takes a boolean after the state (MainFeedActionBar.A0A on 386513489, A0C on the other two).
+sole-call Lapp/hushgram/extension/instagram/settings/SettingsEntry;->setLogoLongClickListener(Landroid/view/View;Landroid/view/View$OnLongClickListener;)V replacing Landroid/view/View;->setOnLongClickListener(Landroid/view/View$OnLongClickListener;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Z)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
 # Home's newer header (MergedFeedsActionBar) gives its Instagram logo no long press, so the settings
 # patch hands the logo view to SettingsEntry.watchLogo right after the header's constructor keeps
 # it, once. The header loads no strings and Redex renames the field between builds, so the rule
@@ -4211,9 +4212,10 @@ once-call Lapp/hushgram/extension/instagram/reels/HomeHeader;->buttons(Ljava/uti
 # button, the rows and the title view use (SearchHeaderButton.select and paging, HomeHeader.endRow,
 # startRow and title) are the extension's own methods, called only from the extension, so they're
 # no hook into Instagram and get no rule; HomeHeaderHookTest and SearchHeaderHookTest check them on
-# all seven.
-start-call Lapp/hushgram/extension/instagram/settings/GhostHeaderButton;->drew(Landroid/view/View;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
-once-call Lapp/hushgram/extension/instagram/settings/GhostHeaderButton;->drew(Landroid/view/View;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
+# all seven. On 459 the draw takes a boolean after the state (MainFeedActionBar.A0A on 386513489,
+# A0C on 386513438 and 386513440).
+start-call Lapp/hushgram/extension/instagram/settings/GhostHeaderButton;->drew(Landroid/view/View;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Z)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
+once-call Lapp/hushgram/extension/instagram/settings/GhostHeaderButton;->drew(Landroid/view/View;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Z)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
 # Its Logo and titles at the start switch (#602) hands HomeLogo.chevronRoom the room
 # ActionBarTitleViewSwitcher.onMeasure keeps for the logo's chevron, right before adding it to the
 # end padding it pads the logo's start with through setPaddingRelative. The class keeps its name and
