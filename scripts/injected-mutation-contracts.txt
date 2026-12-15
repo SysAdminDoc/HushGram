@@ -3336,9 +3336,12 @@ on 386314341 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->com
 # by unrelated renderers and cannot safely select this one.
 # 458 (386421780) has no getter of the field: the post holds it, its refresh (05uN.A07) writes it, and
 # the patch passes that write through RepostButton.eligible in place of asking RepostButton.hide.
-# HideRepostButtonHookTest checks the write on that build.
-except 386421780 start-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
-except 386421780 once-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
+# HideRepostButtonHookTest checks the write on that build. 459 (386513489, 386513438, 386513440)
+# holds the field the same way, with no instance ()Boolean method loading its name on any of the
+# three builds, so the getter rules skip those builds too and RepostButton.hide must go uncalled there.
+except 386421780,386513489,386513438,386513440 start-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
+on 386513489,386513438,386513440 no-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z outside Lapp/hushgram/extension/
 shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljava/lang/Boolean;)Ljava/lang/Boolean; in instance (LX/*;LX/*;LX/*;LX/*;LX/*;)LX/*; holding cta_extension_tap_on_ufi
 # 456 drops the clips buttons' marker and their other strings are shared, so their call rests on
 # the fixture tests.
