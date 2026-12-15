@@ -30,11 +30,11 @@ internal const val NOTE_CARD = "$EXTENSION_PACKAGE/misc/NoteBubble;->card(J)J"
 internal const val NOTE_CARD_TRACE = "com.instagram.direct.inbox.notes.tray.compose.bubble.NotesTrayBubbleCard ("
 
 /**
- * The key the card's Compose trace starts with on 457, which logs the key without its label
- * (`LX/04zO;->A01` on 386314341). The key moves with the card's source, so it holds for one version
- * only: 456's was 0xb2ebae6f.
+ * The key the card's Compose trace starts with on 459, which logs the key without its label, as 457 and
+ * 458 did (`LX/08av;->A01` in `LX/0OF4;->A0G` on 386513489). The key moves with the card's source, so it
+ * holds for one version only: 457's and 458's was 0x4191fbaa, 456's 0xb2ebae6f.
  */
-internal const val NOTE_CARD_TRACE_KEY = 0x4191fbaa
+internal const val NOTE_CARD_TRACE_KEY = 0x58ad4862
 
 /** A note's own theme, which the card takes as an argument. */
 internal const val NOTE_CUSTOM_THEME = "Lcom/instagram/direct/inbox/notes/models/domain/notecustomtheme/NoteCustomTheme;"
@@ -91,13 +91,19 @@ internal fun tracesNoteCard(method: Method): Boolean = method.implementation?.in
 internal class NoteCardFill(val at: Int, val fill: Int, val copies: List<Int>)
 
 private fun Instruction.writesWide(register: Int) =
-    (opcode in WIDE_MOVES || opcode == Opcode.MOVE_RESULT_WIDE) && (this as OneRegisterInstruction).registerA == register
+    (opcode in WIDE_MOVES || opcode == Opcode.MOVE_RESULT_WIDE || opcode == Opcode.IGET_WIDE) &&
+        (this as OneRegisterInstruction).registerA == register
 
 /**
  * Where the note card has its fill in one register on every path, or null. The fill is the one
- * register more than one color read is moved into: the color the card is handed, or else the
- * theme's. A note's own theme color lands there too. The hook goes after the last write to it that
- * comes before its first read, where the paths meet.
+ * register more than one color read lands in: the color the card is handed, or else the theme's.
+ * A note's own theme color lands there too. The hook goes after the last write to it that comes
+ * before its first read, where the paths meet.
+ *
+ * A read lands in the register the wide move right after it copies it to, or else in its own
+ * register. 459's 32-bit ARM build (386513438) reads the fill straight into v11 where the others
+ * move it into v50. A read over the register it took its object from, with no move after it, is a
+ * scratch read on its way somewhere else, and lands nowhere.
  *
  * From 458 Redex moves each color into a second register right beside the fill (p10 beside p12 in
  * `LX/0BX4;->A0C` on 386421780), where 457 copied the fill over later. The hook goes after those
@@ -105,13 +111,19 @@ private fun Instruction.writesWide(register: Int) =
  * returns null, since the copies wouldn't hold the fill where the paths meet.
  */
 internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
-    val moved = code.indices.filter { at ->
+    val landed = code.indices.mapNotNull { at ->
         val read = code[at]
-        val move = code.getOrNull(at + 1) ?: return@filter false
-        read.opcode == Opcode.IGET_WIDE && move.opcode in WIDE_MOVES &&
-            (move as TwoRegisterInstruction).registerB == (read as TwoRegisterInstruction).registerA
-    }.map { (code[it + 1] as OneRegisterInstruction).registerA }
-    val fill = moved.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.singleOrNull() ?: return null
+        if (read.opcode != Opcode.IGET_WIDE) return@mapNotNull null
+        val into = (read as TwoRegisterInstruction).registerA
+        val move = code.getOrNull(at + 1)
+        when {
+            move != null && move.opcode in WIDE_MOVES && (move as TwoRegisterInstruction).registerB == into ->
+                (move as OneRegisterInstruction).registerA
+            read.registerB !in into..into + 1 -> into
+            else -> null
+        }
+    }
+    val fill = landed.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.singleOrNull() ?: return null
     val read = code.indexOfFirst { it.opcode in WIDE_MOVES && (it as TwoRegisterInstruction).registerB == fill }
     if (read < 0) return null
     val write = (0 until read).lastOrNull { code[it].writesWide(fill) } ?: return null

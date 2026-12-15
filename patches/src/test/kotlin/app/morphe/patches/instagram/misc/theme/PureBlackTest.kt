@@ -1327,6 +1327,58 @@ class PureBlackTest {
         assertTrue(failure.message!!, "one register" in failure.message!!)
     }
 
+    /**
+     * 459's 32-bit ARM card reads each color straight into its fill below v16, with no move, and
+     * reads other colors over the register it took their object from on their way elsewhere. Those
+     * scratch reads land nowhere, so the fill is still the one register, and the hook goes where the
+     * paths meet after its last read.
+     */
+    @Test
+    fun aNoteCardReadingItsFillStraightInTakesTheHookWhereThePathsMeet() {
+        val mutable = MutableMethod(
+            ImmutableMethod(
+                NOTE_CARD_TYPE, "A08", listOf(ImmutableMethodParameter(NOTE_CUSTOM_THEME, null, null)), "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(34, emptyList(), null, null),
+            ),
+        )
+        mutable.addInstructionsWithLabels(0, """
+            const-string v0, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)"
+            move-object/from16 v1, p0
+            move-object v2, v5
+            iget-wide v2, v2, $FAKE_THEME->text:J
+            invoke-static/range { v2 .. v3 }, Lfixture/Surface;->text(J)V
+            if-eqz v1, :themed
+            iget-wide v8, v1, $NOTE_CUSTOM_THEME->fill:J
+            goto :filled
+            :themed
+            iget-wide v8, v5, $FAKE_THEME->notes:J
+            :filled
+            move-object v2, v5
+            iget-wide v2, v2, $FAKE_THEME->text:J
+            move-wide/from16 v20, v8
+            invoke-static/range { v20 .. v21 }, Lfixture/Surface;->draw(J)V
+            return-void
+        """.trimIndent())
+        val card = ImmutableClassDef(NOTE_CARD_TYPE, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(),
+            listOf(ImmutableMethod.of(mutable)))
+        val patch = PatchContexts.of(listOf(card))
+
+        patch.blackenNoteCards()
+
+        val code = patch.code(NOTE_CARD_TYPE)
+        val call = code[9] as Instruction3rc
+        assertEquals("the hook goes where the paths meet", NOTE_CARD, call.reference.toString())
+        assertEquals("on the fill", 8, call.startRegister)
+        assertEquals(2, call.registerCount)
+        assertEquals(Opcode.MOVE_RESULT_WIDE, code[10].opcode)
+        assertEquals(8, (code[10] as OneRegisterInstruction).registerA)
+        assertEquals("after the theme's read", Opcode.IGET_WIDE, code[8].opcode)
+        assertEquals("the handed color jumps onto the hook", 9, (code[7] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("the theme's path still has its read", 8, (code[5] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("the card reads what the hook answered", 8, (code[13] as TwoRegisterInstruction).registerB)
+    }
+
     @Test
     fun aBuildWithoutTheNoteCardFails() {
         val patch = PatchContexts.of(listOf(classDef("Lfixture/Other;", "return-void")))
