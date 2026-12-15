@@ -7,15 +7,22 @@ package app.morphe.patches.instagram.reels.origin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.requireParameterIntact
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
+import app.morphe.util.reachingWrites
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.instagram.misc.extension.modelMediaHelpers
@@ -93,32 +100,94 @@ internal fun BytecodePatchContext.hookFeedHeaderTap(tap: FeedHeaderTap) {
 /**
  * The label Instagram's systrace gives the feed header's profile open. A tap on a post's name or
  * picture that opens the author's profile goes through the methods carrying it (00QE.A06 and its
- * static twin 00QE.A04 on 456), each taking the post's Media.
+ * static twin 00QE.A04 on 456, each taking the post's Media; 06cR.A07 and 06cR.A01 on 459, taking
+ * none).
  */
 internal const val FEED_PROFILE_OPEN = "DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile"
 
-/** A feed header's profile open: the method, and the parameter register holding the post's media. */
-internal class FeedProfileOpen(val type: String, val name: String, val parameters: List<String>, val media: Int)
+/**
+ * A feed header's profile open: where the hook goes and the register holding the post's media there.
+ * With [before] null the hook goes first in the labelled method [type]->[name], and [media] is its
+ * Media parameter's `p` number. Otherwise it goes right before the [nth] call of [before], a labelled
+ * method taking no Media, in its caller [type]->[name], and [media] is the `v` register holding the
+ * post's media there.
+ */
+internal class FeedProfileOpen(
+    val type: String,
+    val name: String,
+    val parameters: List<String>,
+    val media: Int,
+    val before: String? = null,
+    val nth: Int = 0,
+)
 
 /**
  * Every method labelled [FEED_PROFILE_OPEN], each with the one Media parameter it hands on (#795).
  * The name tap on a feed post reaches them, not the header events [findFeedHeaderTaps] reads, on
- * the main feed of 456 at least. The extension has openingFromFeed.
+ * the main feed of 456 at least. A labelled method taking no Media, as both are on 459, is hooked
+ * where it's called instead ([mediaHandedTo]). The extension has openingFromFeed.
  */
 internal fun BytecodePatchContext.findFeedProfileOpens(): List<FeedProfileOpen> {
     val methods = classesLoadingString(FEED_PROFILE_OPEN).flatMap { it.methods }.filter { loadsString(it, FEED_PROFILE_OPEN) }
     if (methods.isEmpty()) refuseTap("no method loads $FEED_PROFILE_OPEN")
-    val opens = methods.map { method ->
+    val opens = methods.flatMap { method ->
         val where = "${method.definingClass}->${method.name}"
         val types = method.parameterTypes.map(Any::toString)
         val media = types.withIndex().filter { it.value == MEDIA }
+        if (media.isEmpty()) return@flatMap mediaHandedTo(method)
         val at = media.singleOrNull()?.index ?: refuseTap("$where takes ${media.size} of $MEDIA, not one")
         val first = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
         val register = first + types.take(at).sumOf { if (it == "J" || it == "D") 2 else 1 }
-        FeedProfileOpen(method.definingClass, method.name, types, register)
+        listOf(FeedProfileOpen(method.definingClass, method.name, types, register))
     }
     requireFeedOpening()
     return opens
+}
+
+/**
+ * The places right before each call of [open], a labelled profile open taking no Media, with the
+ * register its caller holds the post's media in there ([heldMedia]). On 459 (386513489) 06cR.A07
+ * takes a tree model its one caller, 06cR.F9f, makes from its Media parameter, and 06cR.A01 a part
+ * of the post's tree, handed it by 0Cdl.A0E, which keeps the post's Media in a field. Fails when
+ * nothing calls [open], or a caller holds no one Media where it calls it.
+ */
+private fun BytecodePatchContext.mediaHandedTo(open: Method): List<FeedProfileOpen> {
+    val where = "${open.definingClass}->${open.name}"
+    val target = open.descriptor()
+    val callers = classesCalling(open.definingClass, open.name, open.parameterTypes.map(Any::toString), open.returnType)
+        .flatMap { it.methods }.filter { method -> method.originCode().any { it.calledDescriptor() == target } }
+    if (callers.isEmpty()) refuseTap("$where takes no $MEDIA, and nothing calls it")
+    return callers.flatMap { caller ->
+        val code = caller.originCode()
+        code.indices.filter { code[it].calledDescriptor() == target }.mapIndexed { nth, at ->
+            val register = heldMedia(caller, code, at)
+                ?: refuseTap("${caller.definingClass}->${caller.name} calls $where holding no one $MEDIA")
+            FeedProfileOpen(caller.definingClass, caller.name, caller.parameterTypes.map(Any::toString), register, target, nth)
+        }
+    }
+}
+
+/**
+ * The register holding the post's media where [caller] makes the call at [at]: its one [MEDIA]
+ * parameter when nothing writes over it before there, else the one register that every write
+ * reaching there fills from a [MEDIA] field. Null when it holds neither, or several.
+ */
+private fun BytecodePatchContext.heldMedia(caller: Method, code: List<Instruction>, at: Int): Int? {
+    val media = MEDIA
+    val parameters = caller.parameterTypes.map(Any::toString).withIndex().filter { it.value == media }.map { it.index }
+    if (parameters.size == 1) {
+        val intact = try {
+            caller.requireParameterIntact(REEL_ORIGIN_PATCH, parameters.single(), listOf(at))
+            true
+        } catch (_: PatchException) {
+            false
+        }
+        if (intact) return caller.parameterRegisterNumber(parameters.single())
+    }
+    fun readsMedia(index: Int) = code[index].opcode == Opcode.IGET_OBJECT &&
+        ((code[index] as ReferenceInstruction).reference as FieldReference).type == media
+    val read = code.indices.filter(::readsMedia).map { (code[it] as TwoRegisterInstruction).registerA }.distinct()
+    return read.filter { register -> reachingWrites(caller, code, register, at).let { it.isNotEmpty() && it.all(::readsMedia) } }.singleOrNull()
 }
 
 /** [findFeedProfileOpens], or none after the patch log says why: the header taps and Reels still get theirs. */
@@ -130,15 +199,31 @@ internal fun BytecodePatchContext.findFeedProfileOpensOrWarn(): List<FeedProfile
 }
 
 /**
- * Hands the post's media to the extension as the profile open starts. The call reads only the
- * parameter, which nothing has written yet, and returns nothing, so nothing of Instagram's changes.
+ * Hands the post's media to the extension as the profile open starts: first in the labelled method,
+ * reading the parameter nothing has written yet, or right before its caller's call of it, taking
+ * the call's label so a jump onto the call goes through the hook too. The call reads only that
+ * register and returns nothing, so nothing of Instagram's changes.
  */
 internal fun BytecodePatchContext.hookFeedProfileOpen(open: FeedProfileOpen) {
     val method = mutableClassDefBy(open.type).methods.single {
         it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters
     }
-    method.addInstructions(0, "invoke-static/range { p${open.media} .. p${open.media} }, $FEED_OPENING")
+    val before = open.before
+    if (before == null) {
+        method.addInstructions(0, "invoke-static/range { p${open.media} .. p${open.media} }, $FEED_OPENING")
+        return
+    }
+    val code = method.originCode()
+    val at = code.indices.filter { code[it].calledDescriptor() == before }.getOrNull(open.nth)
+        ?: refuseTap("${open.type}->${open.name} no longer calls $before ${open.nth + 1} time(s)")
+    method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v${open.media} .. v${open.media} }, $FEED_OPENING")
 }
+
+private fun Method.originCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+
+private fun MethodReference.descriptor(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun Instruction.calledDescriptor(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor()
 
 /**
  * Where a header tap reads the post's Media it looks the author up by, as the read's index and its

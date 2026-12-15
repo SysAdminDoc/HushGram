@@ -4509,12 +4509,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(L
 # 386421780).
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling LX/*;->*(Landroid/app/Activity;LX/*;Lcom/instagram/common/session/UserSession;ZZ)V pooled holding media_username
 # A tap on the post's name reaches neither: it goes through Instagram's labelled feed header profile
-# open (00QE.A06 on 386214574, and its static twin 00QE.A04), so each of the two hands its Media
-# parameter to openingFromFeed first. Left out, a name tap on a feed reel holds nothing.
-start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (L*;LX/*;Ljava/lang/String;IZ)V pooled holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
-once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (L*;LX/*;Ljava/lang/String;IZ)V pooled holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
-start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in static (L*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;)V pooled holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
-once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in static (L*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;)V pooled holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+# open. Up to 458 both labelled methods took the post's Media (00QE.A06 and its static twin 00QE.A04
+# on 386214574) and handed it to openingFromFeed first. On 459 neither takes one (06cR.A07 a tree
+# model, 06cR.A01 a part of the post's tree on 386513489), so the hook goes right before each call
+# of them instead: in 06cR.F9f, the one caller of A07, from its Media parameter, and in 0Cdl.A0E, the
+# one caller of A01, from the Media it keeps in a field. Left out, a name tap on a feed reel holds
+# nothing; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (LX/*;LX/*;LX/*;I)V calling instance LX/*;->*(LX/*;LX/*;Ljava/lang/String;IZ)V pooled class-holding DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile
+once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;)V pooled holding itas-android
 # Blur the bars around Reels hands ReelBlurBars.pager the Reels pager (AndroidX's ViewPager2, whose pages
 # each hold the reel's TextureView) right after the viewer's pager setup stores it (04QD.HRh on 452),
 # the same method Stop Reels scrolling finds by the trace name of the pager's setup. Left out, the switch does nothing;

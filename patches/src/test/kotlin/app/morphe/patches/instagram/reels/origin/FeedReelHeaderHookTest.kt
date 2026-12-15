@@ -12,9 +12,12 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.reachingWrites
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -163,27 +166,185 @@ class FeedReelHeaderHookTest {
         }
     }
 
-    /** On each declared build both of Instagram's labelled profile opens take the post's Media and hand it over first. */
+    /**
+     * 459's labelled profile opens take no Media (06cR.A07 a tree model, 06cR.A01 a part of the
+     * post's tree on 386513489), so each of their callers hands the post's media over right before
+     * the call: 06cR's taps from their Media parameter, 0Cdl.A0E from the Media field it keeps.
+     */
     @Test
-    fun eachDeclaredBuildHooksBothProfileOpens() {
+    fun aProfileOpenTakingNoMediaIsHookedWhereItsCalled() {
+        val context = PatchContexts.of(handOffs() + extension())
+        val before = handOffs().flatMap { it.methods }.associate { "${it.definingClass}->${it.name}" to it.code() }
+
+        val found = context.findFeedProfileOpens()
+        val byCaller = found.associateBy { "${it.type}->${it.name}" }
+        assertEquals("both callers", setOf("$OPENS->FAU", "$ROW->A0E"), byCaller.keys)
+        assertEquals("two opens", 2, found.size)
+        val tapOpen = byCaller.getValue("$OPENS->FAU")
+        val rowOpen = byCaller.getValue("$ROW->A0E")
+        assertEquals("the tap's Media parameter, past its locals", 5, tapOpen.media)
+        assertEquals("what the tap calls", "$OPENS->A07(${FEED_ITEM}Ljava/lang/String;IZ)V", tapOpen.before)
+        assertEquals("the row's Media field, read into v0", 0, rowOpen.media)
+        assertEquals("what the row calls", "$OPENS->A01(${FEED_ITEM}Ljava/lang/String;)V", rowOpen.before)
+        for (open in found) context.hookFeedProfileOpen(open)
+
+        for (open in found) {
+            val method = context.mutableClassDefBy(open.type).methods.single { it.name == open.name }
+            assertCallsHooked(open.name, before.getValue("${open.type}->${open.name}"), method, listOf(open))
+        }
+        val tap = context.mutableClassDefBy(OPENS).methods.single { it.name == "FAU" }.implementation!!.instructions.toList()
+        val jump = tap.single { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
+        assertEquals("the tap's jump onto the call goes through the hook", tap.indexOfFirst { it.referenceText() == FEED_OPENING }, jump.target.location.index)
+        assertTrue("a labelled open was written", context.mutableClassDefBy(OPENS).methods.filter { it.name.startsWith("A0") }.all { m -> m.code().none { it.referenceText() == FEED_OPENING } })
+    }
+
+    /** A labelled open taking no Media that nothing calls, or a caller holding no one Media there, changes nothing, and the log says why. */
+    @Test
+    fun aProfileOpenTakingNoMediaThePatchCantFollowIsLeftAlone() {
+        val cases = listOf(
+            handOffs(called = false) to "takes no $MEDIA, and nothing calls it",
+            handOffs(tapReuses = true) to "$OPENS->FAU calls $OPENS->A07 holding no one $MEDIA",
+            handOffs(rowReadsTwo = true) to "$ROW->A0E calls $OPENS->A01 holding no one $MEDIA",
+        )
+        for ((classes, expected) in cases) {
+            val context = PatchContexts.of(classes + extension())
+            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedProfileOpens() }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            val warnings = PatchLogCapture.warnings { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
+            assertEquals("$expected: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in without the feed's name taps."))
+            val written = classes.map { it.type }.flatMap { context.mutableClassDefBy(it).methods }.filter { m -> m.code().any { it.referenceText() == FEED_OPENING } }
+            assertTrue("$expected: something was written", written.isEmpty())
+        }
+    }
+
+    /**
+     * On each declared build every labelled profile open hands the post's media over: one taking the
+     * post's Media first, and one taking none (all of 459's) right before each of its calls, from a
+     * register holding the caller's Media parameter or a Media it read from a field.
+     */
+    @Test
+    fun eachDeclaredBuildHooksEveryProfileOpen() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val media = FixtureDex.models(bundle).media
                 val holders = FixtureDex.classesLoading(bundle, FEED_PROFILE_OPEN)
-                val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(REEL_ORIGIN))
+                val byType = holders.associateBy { it.type }
+                val handOffs = holders.flatMap { it.methods }
+                    .filter { m -> FixtureDex.loads(m, FEED_PROFILE_OPEN, byType) && m.parameterTypes.none { it.toString() == media } }
+                    .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+                val callers = if (handOffs.isEmpty()) emptyList() else {
+                    FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() in handOffs } }) { m -> m.code().any { it.referenceText() in handOffs } }
+                }
+                val callerClasses = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() - byType.keys).values
+                val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders + callerClasses) + ExtensionDex.classDef(REEL_ORIGIN))
                 val found = context.findFeedProfileOpens()
-                assertEquals("${bundle.name}: profile opens", 2, found.size)
-                for (open in found) {
+                assertTrue("${bundle.name}: profile opens $found", found.size >= 2)
+                assertEquals("${bundle.name}: calls of a labelled open taking no Media", callers.sumOf { m -> m.code().count { it.referenceText() in handOffs } }, found.count { it.before != null })
+                for (open in found.filter { it.before == null }) {
                     val method = context.mutableClassDefBy(open.type).methods.single { it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters }
                     val before = method.code()
                     context.hookFeedProfileOpen(open)
-                    assertOpenHooked("${bundle.name}: ${open.type}->${open.name}", before, method, FixtureDex.models(bundle).media)
+                    assertOpenHooked("${bundle.name}: ${open.type}->${open.name}", before, method, media)
+                }
+                for ((key, group) in found.filter { it.before != null }.groupBy { Triple(it.type, it.name, it.parameters) }) {
+                    val label = "${bundle.name}: ${key.first}->${key.second}"
+                    val method = context.mutableClassDefBy(key.first).methods.single { it.name == key.second && it.parameterTypes.map(Any::toString) == key.third }
+                    val before = method.code()
+                    for (open in group) assertHoldsMedia(label, method, before, open, media)
+                    for (open in group) context.hookFeedProfileOpen(open)
+                    assertCallsHooked(label, before, method, group)
                 }
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /** Where [open] calls its labelled open, its register holds [media]: the method's own Media parameter, or a read of a Media field on every way there. */
+    private fun assertHoldsMedia(label: String, method: Method, code: List<Instruction>, open: FeedProfileOpen, media: String) {
+        val at = code.indices.filter { code[it].referenceText() == open.before }[open.nth]
+        val writes = reachingWrites(method, code, open.media, at)
+        if (writes.isEmpty()) {
+            val parameter = method.parameterTypes.indices.filter { method.parameterTypes[it].toString() == media }
+            assertEquals("$label: v${open.media} is its Media parameter", listOf(open.media), parameter.map { method.parameterRegisterNumber(it) })
+        } else {
+            for (write in writes) {
+                assertEquals("$label: v${open.media} at $write is read from a field", Opcode.IGET_OBJECT, code[write].opcode)
+                assertEquals("$label: v${open.media} at $write holds a Media", media, ((code[write] as ReferenceInstruction).reference as FieldReference).type)
+            }
+        }
+    }
+
+    /**
+     * Each of [opens]' calls of its labelled open has the hook right before it, handing over only the
+     * register holding the post's media, and Instagram's own code is kept around them.
+     */
+    private fun assertCallsHooked(label: String, before: List<Instruction>, method: Method, opens: List<FeedProfileOpen>) {
+        val after = method.code()
+        val hooks = after.indices.filter { after[it].referenceText() == FEED_OPENING }
+        assertEquals("$label: one hook a call", opens.size, hooks.size)
+        for (open in opens) {
+            val at = after.indices.filter { after[it].referenceText() == open.before }[open.nth]
+            val call = after[at - 1]
+            assertEquals("$label: the hook right before call ${open.nth}", FEED_OPENING, call.referenceText())
+            assertEquals("$label: the call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+            assertEquals("$label: what it's handed", open.media, (call as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: one register", 1, call.registerCount)
+        }
+        assertEquals("$label: Instagram's own code is kept", before.filter { it.opcode != Opcode.NOP }.map { it.kind() },
+            after.filterIndexed { index, it -> index !in hooks && it.opcode != Opcode.NOP }.map { it.kind() })
+    }
+
+    /**
+     * Stand-ins for 459's labelled profile opens taking no Media: a tap of [OPENS] calling the instance
+     * one with its Media parameter in hand, past a jump onto the call, and a feed row calling the
+     * static one with a Media it read from its field. [called] false drops both callers, [tapReuses]
+     * has the tap write over its Media parameter first, and [rowReadsTwo] has the row read two Media.
+     */
+    private fun handOffs(called: Boolean = true, tapReuses: Boolean = false, rowReadsTwo: Boolean = false): List<ClassDef> {
+        fun method(type: String, name: String, parameters: List<String>, static: Boolean, registers: Int, body: String): ImmutableMethod {
+            val flags = (if (static) AccessFlags.STATIC.value else AccessFlags.FINAL.value) or AccessFlags.PUBLIC.value
+            val method = MutableMethod(
+                ImmutableMethod(
+                    type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V", flags, null, null,
+                    ImmutableMethodImplementation(registers, emptyList(), null, null),
+                ),
+            )
+            method.addInstructionsWithLabels(0, body)
+            return ImmutableMethod.of(method)
+        }
+        val labelled = "const-string v0, \"$FEED_PROFILE_OPEN\"\nreturn-void"
+        val tap = listOf(
+            "const/4 v0, 0x0",
+            "const/4 v1, 0x1",
+            if (tapReuses) "const/4 p1, 0x0" else "move-object v2, p1",
+            "if-eqz v1, :call",
+            "const/4 v3, 0x0",
+            ":call",
+            "invoke-virtual { p0, p2, v0, p3, v1 }, $OPENS->A07(${FEED_ITEM}Ljava/lang/String;IZ)V",
+            "return-void",
+        ).joinToString("\n")
+        val row = listOfNotNull(
+            "iget-object v0, p0, $ROW->A00:$MEDIA",
+            if (rowReadsTwo) "iget-object v3, p0, $ROW->A01:$MEDIA" else null,
+            "iget-object v1, p0, $ROW->item:$FEED_ITEM",
+            "const-string v2, \"feed_timeline\"",
+            "invoke-static { v1, v2 }, $OPENS->A01(${FEED_ITEM}Ljava/lang/String;)V",
+            "return-void",
+        ).joinToString("\n")
+        val opens = listOfNotNull(
+            method(OPENS, "A07", listOf(FEED_ITEM, "Ljava/lang/String;", "I", "Z"), static = false, registers = 6, body = labelled),
+            method(OPENS, "A01", listOf(FEED_ITEM, "Ljava/lang/String;"), static = true, registers = 3, body = labelled),
+            if (called) method(OPENS, "FAU", listOf(MEDIA, FEED_ITEM, "I"), static = false, registers = 8, body = tap) else null,
+        )
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        return listOfNotNull(
+            ImmutableClassDef(OPENS, flags, "Ljava/lang/Object;", null, null, null, null, opens),
+            if (called) ImmutableClassDef(ROW, flags, "Ljava/lang/Object;", null, null, null, null, listOf(method(ROW, "A0E", emptyList(), static = false, registers = 5, body = row))) else null,
+        )
     }
 
     /**
@@ -333,6 +494,8 @@ class FeedReelHeaderHookTest {
         const val TAP = "Lfixture/HeaderTap;"
         const val OTHER = "Lfixture/OtherTap;"
         const val OPENS = "Lfixture/MediaHeaderDelegate;"
+        const val ROW = "Lfixture/FeedRow;"
+        const val FEED_ITEM = "Lfixture/FeedItem;"
         const val EVENT = "Lfixture/HeaderEvent;"
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         const val LOOKUP = "$AUTHOR_LOOKUPS->A0h($SESSION$MEDIA)$POST_AUTHOR"
