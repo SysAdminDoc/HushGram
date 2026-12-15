@@ -1607,7 +1607,11 @@ shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homePagePar
 # Instagram adds its "New posts for you" header after a page's first post, at index 1. A page the
 # filters emptied has no index 1, so that insert goes through FeedPageHeader. Left out, Home crashes.
 # 457 moved the title into the header's constructor, so the page's builder is picked by its rug pull log.
-once-call Lapp/hushgram/extension/instagram/feed/FeedPageHeader;->add(Ljava/util/List;ILjava/lang/Object;)V in static (L*;L*;L*;L*;Ljava/lang/Integer;ZZZZ)Z pooled holding IgDeliveryRugPullLogger origin_first_media_is_seen
+# 459's 32-bit builds (386513438, 386513440) move that log into a static helper of the builder's class
+# (03qM.A09 on 386513438), while the builder loads the title again on all three 459 builds (03qM.A0O
+# on 386513438, 02tC.A0O on 386513440), so there it's picked by the title and its schema name.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FeedPageHeader;->add(Ljava/util/List;ILjava/lang/Object;)V in static (L*;L*;L*;L*;Ljava/lang/Integer;ZZZZ)Z pooled holding IgDeliveryRugPullLogger origin_first_media_is_seen
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/FeedPageHeader;->add(Ljava/util/List;ILjava/lang/Object;)V in static (L*;L*;L*;L*;Ljava/lang/Integer;ZZZZ)Z pooled holding New\sposts\sfor\syou ig4a-instagram-schema
 # Hidden accounts learns whose Home it is from homeSession, first thing in the constructor of Home's
 # cache source (MainFeedCacheDataSource, a kept name): its one constructor taking a boolean and the
 # session, in the class holding the two strings below. 451 takes the session first, 450 took it
