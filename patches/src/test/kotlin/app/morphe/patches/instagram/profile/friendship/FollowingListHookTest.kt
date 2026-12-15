@@ -259,6 +259,32 @@ class FollowingListHookTest {
     @Test
     fun aBuilderWithoutTheBinderFailsTheOrder() = assertOrderRefused(standIns(orderBinderField = false), "to keep one public")
 
+    /**
+     * 459's arm64 386513489 keeps the builder's `this` past v15, where a plain call can't name it: the
+     * hook copies the accounts and `this` into the first two locals side by side that nothing reads
+     * from there on (v1 and v2 here, with v0 holding the accounts), and a range call takes them.
+     */
+    @Test
+    fun theOrderHookCopiesThisPastV15IntoTwoFreeLocals() {
+        val context = PatchContexts.of(standIns(orderLocals = 20))
+        val found = context.findFollowOrder(context.findFollowRow())
+        assertEquals("this", 20, found.self)
+        assertEquals("the free pair", 1, found.scratch)
+        context.orderFollowRows(found)
+
+        assertOrdered("this past v15", context, found)
+    }
+
+    /**
+     * With `this` past v15 and a local of every pair still read after the hook, there's nowhere to copy
+     * them to. v15 is left unused, for the copy of `this` the stand-in's own field read needs.
+     */
+    @Test
+    fun thisPastV15WithNoFreePairFailsTheOrder() = assertOrderRefused(
+        standIns(orderLocals = 16, orderListAgain = "invoke-static/range { v2 .. v14 }, Lfixture/Log;->locals(IIIIIIIIIIIII)V"),
+        "has no two locals side by side free",
+    )
+
     @Test
     fun theStubsReachTheListTheAccountAndTheNameLine() {
         val context = PatchContexts.of(standIns())
@@ -628,14 +654,30 @@ class FollowingListHookTest {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.implementation!!.instructions.toList()
         val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == ORDERED }
-        assertEquals("$what: right after the read", Opcode.IGET_OBJECT, code[hook - 1].opcode)
-        assertEquals("$what: of the accounts", found.users, (code[hook - 1] as OneRegisterInstruction).registerA)
+        val scratch = found.scratch
+        // Past v15, the accounts and `this` go into two free locals side by side first, and a range call takes those.
+        val first = if (scratch == null) hook else hook - 2
+        if (scratch == null) {
+            assertEquals("$what: the accounts and this", listOf(found.users, found.self), code[hook].namedRegisters())
+        } else {
+            for ((copy, from) in listOf(found.users, found.self).withIndex()) {
+                val move = code[first + copy] as TwoRegisterInstruction
+                assertEquals("$what: copy $copy", Opcode.MOVE_OBJECT_FROM16, move.opcode)
+                assertEquals("$what: copy $copy into", scratch + copy, move.registerA)
+                assertEquals("$what: copy $copy from", from, move.registerB)
+            }
+            val call = code[hook] as RegisterRangeInstruction
+            assertEquals("$what: a range call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+            assertEquals("$what: over both copies", scratch to 2, call.startRegister to call.registerCount)
+        }
+        assertEquals("$what: right after the read", Opcode.IGET_OBJECT, code[first - 1].opcode)
+        assertEquals("$what: of the accounts", found.users, (code[first - 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: answered into the same register", found.users, (code[hook + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: kept", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
         assertEquals("$what: typed back", Opcode.CHECK_CAST, code[hook + 2].opcode)
         assertEquals("$what: as a list", "Ljava/util/List;", ((code[hook + 2] as ReferenceInstruction).reference as TypeReference).type)
         assertEquals("$what: before the iterator", "iterator", ((code[hook + 3] as ReferenceInstruction).reference as MethodReference).name)
-        assertNoBranchLands(what, code, hook)
+        assertNoBranchLands(what, code, first)
     }
 
     private fun assertNoBranchLands(what: String, code: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, at: Int) {
@@ -963,7 +1005,7 @@ class FollowingListHookTest {
             // Shaped as on 450: the state holder's row builder walks the accounts it has loaded, adding a row
             // for each, and names its trace once they are on screen.
             val build = method(
-                ORDER_STATE, "build", listOf("Z", "Z"), "V", 8,
+                ORDER_STATE, "build", listOf("Z", "Z"), "V", orderLocals + 3,
                 """
                     const/4 v4, 0x0
                     ${if (orderJump) "if-nez v4, :iterate" else ""}

@@ -43,6 +43,12 @@ internal class FollowOrder(
     val self: Int,
     /** The builder's field of the row binder, which knows the kind of list, its owner and the account signed in. */
     val binder: FieldReference,
+    /**
+     * Where the builder keeps `this` or its accounts past v15, the lower of two locals side by side
+     * that nothing reads from the hook on, which the hook copies both into; null when a plain call
+     * names them.
+     */
+    val scratch: Int? = null,
 )
 
 /**
@@ -57,7 +63,8 @@ internal class FollowOrder(
  *
  * The builder's one public field of the row binder's class ([findFollowRow]) is the binder.
  * Fails when any of them isn't there, or there's more than one, since that's an update this patch
- * hasn't seen, and when `this` might be written over before the hook.
+ * hasn't seen, when `this` might be written over before the hook, and when the builder keeps `this`
+ * past v15 with no two locals side by side free at the hook to copy it and the accounts into.
  */
 internal fun BytecodePatchContext.findFollowOrder(row: FollowRow): FollowOrder {
     val builders = mutableListOf<Pair<ClassDef, Method>>()
@@ -93,7 +100,9 @@ internal fun BytecodePatchContext.findFollowOrder(row: FollowRow): FollowOrder {
     if (at in builder.jumpTargets()) refuse("$where has no place right after reading its accounts that only that read leads to")
 
     val self = builder.localRegisterCount()
-    if (maxOf(users, self) > 15) refuse("$where keeps its accounts or this past v15")
+    // 459 keeps `this` past v15 (v18 on 386513489's LX/0TvF;->A0L), where a plain call can't name it, so
+    // the hook copies the accounts and `this` into two locals side by side that nothing reads from there on.
+    val scratch = if (maxOf(users, self) <= 15) null else builder.freePairAt(at)
     builder.requireThisIntact(PATCH, listOf(at))
 
     val binders = builderClass.fields.filter {
@@ -106,7 +115,7 @@ internal fun BytecodePatchContext.findFollowOrder(row: FollowRow): FollowOrder {
 
     return FollowOrder(
         builderClass.type, builder.name, builder.parameterTypes.map(CharSequence::toString), at, users, self,
-        binder,
+        binder, scratch,
     )
 }
 
@@ -124,10 +133,18 @@ internal fun BytecodePatchContext.orderFollowRows(found: FollowOrder) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
     }
+    val call = when (val scratch = found.scratch) {
+        null -> "invoke-static { v${found.users}, v${found.self} }, $ORDERED"
+        else -> """
+            move-object/from16 v$scratch, v${found.users}
+            move-object/from16 v${scratch + 1}, v${found.self}
+            invoke-static/range { v$scratch .. v${scratch + 1} }, $ORDERED
+        """
+    }
     method.addInstructions(
         found.at,
         """
-            invoke-static { v${found.users}, v${found.self} }, $ORDERED
+            $call
             move-result-object v${found.users}
             check-cast v${found.users}, $LIST
         """,

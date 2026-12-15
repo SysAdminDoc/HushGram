@@ -573,7 +573,7 @@ internal fun BytecodePatchContext.labelProfileName(found: ProfileName) {
 private class HookSite(val at: Int, val slot: Int, val hook: String, val first: Int)
 
 /** The lower of two locals side by side that code put in front of instruction [index] may write. */
-private fun Method.freePairAt(index: Int): Int {
+internal fun Method.freePairAt(index: Int): Int {
     val live = liveAcrossInjection(index)
     val highest = minOf(localRegisterCount() - 1, 255)
     return (0 until highest).firstOrNull { it !in live && it + 1 !in live }
