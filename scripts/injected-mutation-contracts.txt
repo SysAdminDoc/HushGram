@@ -148,29 +148,29 @@ once-call Lapp/hushgram/extension/instagram/direct/InboxSuggestions;->searchSect
 # the static (UserSession, boolean) method answering a boolean from two rollout flags. It holds no
 # string, so the rules pick it by the flag the patch looks for. Left out, Instants stay with the
 # switch on; twice or elsewhere, it isn't the guard the patch wrote.
-start-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x81055d000018dc
-once-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x81055d000018dc
-# Split the notes row (#558) answers each of the four reads of the split row's test (0x811544000076ef
+start-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x810558000018c6
+once-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x810558000018c6
+# Split the notes row (#558) answers each of the four reads of the split row's test (0x81150d00007709
 # on 456, 0x8115d300007550 on 455, 0x8115f000007436 on 454): the onCreate that opens your messages, the notes row's constructor and the two places that
 # get its contents ready. Left out, that read keeps Instagram's answer and the row comes out half split.
 # 457 (386314341) reads it in the onCreate, the launch (0SvD.A01), a static (UserSession) test of its
 # own (08dr.A00) and the Instants fetcher (QuickSnapFetcher.A06); 456's constructor read is gone.
 # The launch's read keeps Instagram's answer (#998): a yes there opens the full-screen note pager,
 # where a note's song stops on the first swipe. It has no rule, so the once-call rules keep the hook out of it.
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (Landroid/os/Bundle;)V holding const:0x811544000076ef
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x811544000076ef
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (LX/*;)V holding const:0x811544000076ef
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (Landroid/os/Bundle;)V holding const:0x81150d00007709
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x81150d00007709
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (LX/*;)V holding const:0x81150d00007709
 # Its stories-off test (0x8115d3000e755d on 455, 0x8115f0000e7443 on 454) is read where the row's stacks
 # get registered and on the way into your messages (#717). On 458 the second read sits in a merged
 # invoke() (01OH on 386421780).
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Z)V holding const:0x811544000e76fc
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in instance ()Ljava/lang/Object; holding const:0x811544000e76fc
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Z)V holding const:0x81150d000e7716
+once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)Z in instance ()Ljava/lang/Object; holding const:0x81150d000e7716
 # Tab bar layout (#356) hands each of the three returns of Instagram's newer tab bar gate (00PP.A04
 # on 454's 386014758), the static (UserSession) method answering a boolean from an override and the navigation
 # config, to TabBarLayout.newTabBar(int) first. The config's string read has another shape, so the
 # shape and the flag pick the gate alone. Fewer calls leave a return with Instagram's own bar. 457's
 # gate (08qu.A06 on 386314341) returns once, so it calls it once.
-once-call Lapp/hushgram/extension/instagram/reels/TabBarLayout;->newTabBar(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x2081079d00102954
+once-call Lapp/hushgram/extension/instagram/reels/TabBarLayout;->newTabBar(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x2081079000102923
 # The same patch hands the classic bar's page count in the long press on Search (#383, 0BG3 case
 # 0x19 on 453) to TabBarLayout.quickSearchPages(int): the coroutine reads the tab host's pager, counts
 # its adapter, and with no pager takes the tab list's size, which no page ever reaches. On 454 the
@@ -1097,7 +1097,7 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->label(J)Ljava/la
 # session, the reel and a story item that holds the flag the patch looks for, the "timestamp" key
 # and the date pattern (452's 04D9.A01 was an instance method holding the header factory's trace
 # name instead), and it reads the flag once.
-once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->relativeHeader(I)Z in static (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;)L*; holding const:0x81136800016dc1 timestamp MMMM\sd
+once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->relativeHeader(I)Z in static (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;)L*; holding const:0x81133200016db1 timestamp MMMM\sd
 # See who a story mentions hands each story page and its story to StoryMentions.bind() right after
 # the viewer's item binder puts the story into the page, in both methods holding the binder's trace
 # name: the main viewer's static binder and the catch-up viewer's instance bridge, which asks a
@@ -1233,12 +1233,12 @@ once-call Lapp/hushgram/extension/instagram/direct/ActiveNow;->window(J)J in sta
 # a story item and answering a boolean, it's the one holding the loop flag the hook follows (A19
 # on 452, A1U on 454). Left out, a finished story moves on; twice or elsewhere, it isn't the answer the patch
 # wrote.
-once-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->loop(I)Z in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810f1700015501
+once-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->loop(I)Z in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810eed00015494
 # Loop this story (#610) has the same check tell asking() which story item it's about, first thing,
 # so loop() can say yes for one story looped from its menu. Left out, Loop this story loops nothing;
 # twice or elsewhere, it isn't the item the patch handed on.
-start-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->asking(Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810f1700015501
-once-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->asking(Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810f1700015501
+start-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->asking(Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810eed00015494
+once-call Lapp/hushgram/extension/instagram/stories/StoryLoop;->asking(Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;)Z holding const:0x810eed00015494
 # Smooth story opening passes the story viewer animator's spring stiffness and damping ratio
 # through stiffness() and damping() right before its constructor sets them (#409). The constructor
 # holds no string, so the rules name the class by the reveal it logs and pick the constructor by
@@ -1272,7 +1272,7 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryZoomPlay;->resumed()V i
 # (01Oo.A00 on 453's 385914285, 01PZ.A00 on 385914282, #350). Its sibling tests share the shape,
 # so the rule names the flag. Left out, a reel opened from a chat swipes on to suggested reels;
 # twice or elsewhere, it isn't the answer the patch wrote.
-once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chain(I)Z in instance (Lcom/instagram/common/session/UserSession;)Z holding const:0x811446000072c3
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chain(I)Z in instance (Lcom/instagram/common/session/UserSession;)Z holding const:0x811410000072c9
 # Stop after the chat's reels asks ChatReels.stop at the start of the Reels viewer's dual paging
 # request (0Dyx.A03 on 453's 385914285, 0Fit.A03 on 385914282, #390), the one method holding its
 # trace name, for the stock side of a chat's source. Left out, a chat's reels go on to suggested
@@ -1998,10 +1998,10 @@ once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->limitPicker(Lja
 # logger (07nc.A00 on 386014758), so the first switch (00OV.A00, 00v5.A00 on 386014757) is picked by
 # its "feed_type" and the remembered feed flag it reads as the picker's does.
 # 456 moves feed_type out of the switch, which still reads both feed flags (08bl.A00 on 386214574).
-start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V holding const:0x810d8100064cc4 const:0x810d81000e4ccb
-once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V holding const:0x810d8100064cc4 const:0x810d81000e4ccb
-start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V calling instance LX/*;->A00(LX/*;)V holding const:0x810d8100064cc4 Ljava/util/AbstractCollection;->clear()V
-once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V calling instance LX/*;->A00(LX/*;)V holding const:0x810d8100064cc4 Ljava/util/AbstractCollection;->clear()V
+start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V holding const:0x810d5e00064c4a const:0x810d81000e4ccb
+once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V holding const:0x810d5e00064c4a const:0x810d81000e4ccb
+start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V calling instance LX/*;->A00(LX/*;)V holding const:0x810d5e00064c4a Ljava/util/AbstractCollection;->clear()V
+once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V calling instance LX/*;->A00(LX/*;)V holding const:0x810d5e00064c4a Ljava/util/AbstractCollection;->clear()V
 # Its third switch asks keepLogo first thing in the title view's method that shows the picked feed's
 # name: the one (boolean, String) method of ActionBarTitleViewSwitcher, the class Instagram's layouts
 # name, that switches to its second child, holding "secondLabel" and "secondLabelChevron". A yes
@@ -2499,7 +2499,7 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLinkTabBar;->keepTabRoot(I
 # patch wrote. FavoritesFeedHookTest checks all of it on the fixture.
 once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->keepTabRoot(ILjava/lang/Object;)I in static (L*;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; pooled class-holding IgTabHostFragment.loadFragment
 once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->keepTabRoot(ILjava/lang/Object;)I in static (L*;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; pooled class-holding IgSwipeableTabHostFragment.loadFragment
-once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->switchReady(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;*)V class-holding const:0x810d8100064cc4 const:0x810d81000e4ccb
+once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->switchReady(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;*)V class-holding const:0x810d5e00064c4a const:0x810d81000e4ccb
 #
 # Tap to play: IgGrootPlayer's play asks allowDirectStart() first, its prepare tells rebound()
 # first, and the autoplay check hands its answer to autoplayAllowed() where it returns, once on
@@ -2989,7 +2989,7 @@ on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->b
 #
 # Open reel links on that reel (#606) asks the extension with the viewer's source and config right before the
 # config's check that skips the Reels viewer's kept-reels controller, in the one method building it,
-# which reads the sync flow's flag (0x81032f00080c20 on 459, 0x81033100080c2e before) a few
+# which reads the sync flow's flag (0x81032f00080c20 on 459, 0x81032f00080c20 before) a few
 # instructions before that check (07NO.A1K on 456's 386214574). Left out, a reel link opens on a reel Instagram kept; twice or elsewhere, it
 # isn't the hook the patch wrote. OpenReelLinksHookTest checks where it lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->skipsCachedReels(Ljava/lang/Object;Ljava/lang/Object;)I in instance (LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V holding const:0x81032f00080c20
@@ -3151,8 +3151,8 @@ once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/w
 # QuickSend.fetched. Each passes its answer on unchanged; left out, a report can't say what stopped a
 # hold, and twice or elsewhere, it isn't the call the patch wrote. QuickSendTraceHookTest checks where
 # each lands on every declared build.
-once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081039100000e64
-once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081039100000e64
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038f00000e56
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038f00000e56
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
 # Story ring size passes the stories row's item size through StoryRing.size right after each of the
 # three places a method settles it, in the row's dimensions and in two static helpers on 449. It gets
@@ -4849,12 +4849,12 @@ once-call Lapp/hushgram/extension/instagram/download/ProfilePictureHold;->flippe
 # opens the picture whenever the header doesn't have the story yet, with the switch on.
 # ProfileRingTapHookTest checks the read and its register on every fixture. The flag was
 # 0x81172b00007a9f on 456.1.
-once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->storyFirst(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->storyFirst(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81169000007cfb
 # The same tap then looks the account's story up in that store and asks it whether it has nothing
 # loaded (04ol.A0S, then 04ot.A1d, on 457's 386314341), and a yes shows the picture. For an account you
 # don't follow that's all the store holds, so the answer goes through ProfileRingTap.nothingLoaded,
 # right after the ask. Left out, those profiles' rings still open the picture with the switch on.
-once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoaded(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoaded(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81169000007cfb
 # Before the flag the tap tests the ring's state against LIVE (0007.A00, the Integer 0, on 457's
 # 386314341) and shows the picture on a match, so the state and LIVE go through ProfileRingTap.liveRing
 # right before that if-eq. When the look by account finds nothing (a live is held under its broadcast),
@@ -4862,8 +4862,8 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoa
 # 457, 04fb.A07 on 458's 386421780) takes its turn on the look's register, right before its null test.
 # On 458 the look writes its answer over the account's id, so the id is copied to a free register in
 # front of the look and the finder reads the copy. Left out, a live ring opens the picture.
-once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer; in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
-once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLive()Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer; in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81169000007cfb
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLive()Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81169000007cfb
 # A picture that turns between the photo and the avatar sends a tap on the avatar's side to the
 # avatar before the ring's tap runs (0CVO.A02 on 457's 386314341 compares ProfileCoinFlipView's side
 # with the photo's and calls 0Ooa.EEj only on a match, 0Ooa.EB3 otherwise). The side, the photo's
@@ -5182,25 +5182,25 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelSound;->letsSoundOn(I)I 
 # zoom with Instagram's answer. Builds differ in where those settings get built, a static method
 # on some and a lambda's invoke() on others (0PGO.A02 building 08C6 on 456's 386214574, 0TWg.invoke
 # building 08DO on 386214575), so the rule takes any parameters.
-once-call Lapp/hushgram/extension/instagram/reels/ReelZoom;->zoom(I)Z in (*)Ljava/lang/Object; sites 2 holding const:0x8105b100011a6b const:0x208105b100021a6c
+once-call Lapp/hushgram/extension/instagram/reels/ReelZoom;->zoom(I)Z in (*)Ljava/lang/Object; sites 2 holding const:0x8105aa00011a51 const:0x208105aa00021a52
 # Double tap to skip on Reels hands the double tap to skip flag to ReelSkip.skip(int) where the Reels use case
 # reads it for each reel, the one method reading that flag (DoubleTapToSkipUseCase_getUiState, 08LX.A0R on 456's
 # 386214574), and the skip's seconds it reads there, always as a double, to ReelSkip.secondsDouble (#554). Left out,
 # the reel keeps Instagram's answer. The gesture navigator reads the strip width and the seconds again, as floats on
 # some builds and as doubles on others, so its hooks differ by build and get no rule here: DoubleTapSkipReelsHookTest
 # checks on every fixture build that each read there is answered once.
-once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->skip(I)Z holding const:0x8111b5000164d5
-shared-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->secondsDouble(D)D holding const:0x8111b5000164d5 const:0x8411b500020451
+once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->skip(I)Z holding const:0x8111850001647c
+shared-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->secondsDouble(D)D holding const:0x8111850001647c const:0x84118500020455
 # The navigator answers which way a double tap skipped, BACKWARD or FORWARD, right after it seeks, in its double tap
 # case, the one method reading the strip width flag (0JfN.invoke on 456's 386214574; 455 also traced
 # ClipsGestureNavigator_doubleTapToSkipDirection there). Each of the two ways goes to ReelSkip.skipped just before the
 # navigator reads it, so the arrows flash on that side (#691). Left out, a skip shows nothing.
-once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->skipped(Ljava/lang/Object;)V sites 2 holding const:0x8411b500000450
+once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->skipped(Ljava/lang/Object;)V sites 2 holding const:0x84118500000454
 # Before it seeks, the same case compares the reel's length with the skip and gives a reel no longer than the skip
 # the like, wherever it was double tapped. That compare's answer goes to ReelSkip.longer right before the if-lez
 # reading it, so with the switch on a double tap on a strip skips a short reel to its start or end. Left out, a double
 # tap meant to skip a short reel likes it.
-once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->longer(I)I holding const:0x8411b500000450
+once-call Lapp/hushgram/extension/instagram/reels/ReelSkip;->longer(I)I holding const:0x84118500000454
 # Hide the 2x popup on Reels hands the "2x" label a reel's fast play part builds to FastPlayLabel.label
 # where the part's draw returns it (0Er0.A0p on 456's 386214574, tagging its swipe hint and returning
 # 0Er0.A00's answer) (#552). Left out, the label shows with the switch on; twice or elsewhere, it isn't
@@ -5392,7 +5392,7 @@ once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in insta
 # answer lands. Left out, notes stay on profile pictures with the switch on.
 shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in instance (Landroid/view/View;*Z)V holding self_profile external_profile
 shared-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in static (Lcom/instagram/profile/fragment/UserDetailFragment;Z)V calling instance Lcom/instagram/direct/inbox/notes/data/repository/NotesRepository;->*(Ljava/lang/String;)Ljava/util/List; holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
-once-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in (*)Ljava/lang/Object; holding const:0x81148900017467
+once-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->consumptionDisabled(I)Z in (*)Ljava/lang/Object; holding const:0x81145300017472
 # The same patch answers the header builder's one read of is_creation_disabled, the flag holding
 # back the prompt to post a Note on your own picture, through ProfileNotes.creationDisabled, right
 # after its move-result. It's called once there and nowhere else. Left out, your own profile keeps
