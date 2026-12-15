@@ -67,10 +67,13 @@ public class CommentTranslateTest {
 
     static final class Instagram implements AutoTranslate.Reads {
         int asked;
+        /** Hands the state over as its boxed number, the way 459 keeps it. */
+        boolean numbered;
 
         @Override public Object comment(Object row) { return row instanceof Row ? ((Row) row).comment : null; }
         @Override public Object state(Object comment) {
-            return ((Comment) comment).offered ? ((Comment) comment).state : null;
+            State state = ((Comment) comment).offered ? ((Comment) comment).state : null;
+            return numbered && state != null ? Integer.valueOf(state.ordinal()) : state;
         }
         @Override public String first(Object comment) { return "id-" + ((Comment) comment).text; }
         @Override public String second(Object comment) { return "post"; }
@@ -197,6 +200,21 @@ public class CommentTranslateTest {
         assertSame(stock, CommentTranslate.rows(stock, "failed before", context, menu));
         assertSame("a comment no row showed", stock, CommentTranslate.rows(stock, "never shown", context, menu));
         assertEquals(0, menu.created);
+    }
+
+    @Test public void aNumberedStateIsOfferedOnlyWhileItShowsAsWritten() {
+        instagram.numbered = true;
+        Row row = shown("hallo zusammen");
+        Row translated = new Row(new Comment("schon uebersetzt"));
+        translated.comment.state = State.SHOW_TRANSLATION;
+        AutoTranslate.shown(translated);
+        assertSame(stock, CommentTranslate.rows(stock, "schon uebersetzt", context, menu));
+        MenuRow translate = translateRow(CommentTranslate.rows(stock, "hallo zusammen", context, menu));
+        assertNotNull(translate);
+        translate.callback.invoke();
+        assertEquals(1, instagram.asked);
+        assertEquals(State.LOADING, row.comment.state);
+        assertSame("loading is no longer offered", stock, CommentTranslate.rows(stock, "hallo zusammen", context, menu));
     }
 
     @Test public void offPausedAndUnreadyMenusAreUntouched() {

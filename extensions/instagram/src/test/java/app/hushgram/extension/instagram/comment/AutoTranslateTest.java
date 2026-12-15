@@ -292,6 +292,39 @@ public class AutoTranslateTest {
         assertEquals("the same IDs on another row", Arrays.asList("a", "failed"), instagram.asked);
     }
 
+    /** A build that keeps the state as its boxed number asks and waits the same way, and never twice. */
+    @Test
+    public void numberedStatesAreAskedLikeNamedOnes() throws Exception {
+        Settings.AUTO_TRANSLATE_COMMENTS.save(true);
+        AutoTranslate.reads = new Instagram() {
+            @Override public Object state(Object comment) {
+                Object state = super.state(comment);
+                return state instanceof State ? Integer.valueOf(((State) state).ordinal()) : state;
+            }
+        };
+        Instagram numbered = (Instagram) AutoTranslate.reads;
+        Row a = row("a");
+        Row b = row("b");
+        Row tapped = row("tapped");
+        tapped.comment.state = State.SHOW_TRANSLATION;
+        AutoTranslate.shown(tapped);
+        AutoTranslate.shown(a);
+        AutoTranslate.shown(b);
+        settle();
+        assertEquals(Collections.singletonList("a"), numbered.asked);
+        later(3000);
+        assertEquals("a loading holds the line", Collections.singletonList("a"), numbered.asked);
+        answered(a, State.SHOW_TRANSLATION);
+        settle();
+        later(1000);
+        assertEquals(Arrays.asList("a", "b"), numbered.asked);
+        answered(b, State.SHOW_TRANSLATION);
+        answered(a, State.SHOW_ORIGINAL);
+        answered(tapped, State.SHOW_ORIGINAL);
+        later(5000);
+        assertEquals(Arrays.asList("a", "b"), numbered.asked);
+    }
+
     /** A comment Instagram doesn't offer to translate, or a row that isn't a comment's, is left as it is. */
     @Test
     public void onlyCommentsInstagramOffersToTranslate() throws Exception {
@@ -541,6 +574,21 @@ public class AutoTranslateTest {
         assertEquals("Loading", AutoTranslate.stateName("Loading"));
         assertEquals(AutoTranslate.ORIGINAL, AutoTranslate.stateName(AutoTranslate.ORIGINAL));
         assertEquals(AutoTranslate.RETRY, AutoTranslate.stateName(AutoTranslate.RETRY));
+    }
+
+    /** 459 keeps a comment's state as its boxed number, in the order the enum named them. */
+    @Test
+    public void aNumberedStateReadsAsItsName() {
+        assertEquals(AutoTranslate.ORIGINAL, AutoTranslate.nameOf(0));
+        assertEquals("LOADING", AutoTranslate.nameOf(1));
+        assertEquals(AutoTranslate.TRANSLATION, AutoTranslate.nameOf(2));
+        assertEquals(AutoTranslate.RETRY, AutoTranslate.nameOf(3));
+        assertNull(AutoTranslate.nameOf(4));
+        assertNull(AutoTranslate.nameOf(-1));
+        assertNull(AutoTranslate.nameOf(null));
+        assertNull(AutoTranslate.nameOf("SHOW_ORIGINAL"));
+        assertEquals(AutoTranslate.ORIGINAL, AutoTranslate.nameOf(State.SHOW_ORIGINAL));
+        assertEquals(AutoTranslate.TRANSLATION, AutoTranslate.nameOf(CaptionState.PartiallyTranslated));
     }
 
     /** The log names a comment or caption by a hash of its key, never by its text. */

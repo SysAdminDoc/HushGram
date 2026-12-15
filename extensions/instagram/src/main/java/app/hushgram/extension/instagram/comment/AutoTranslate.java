@@ -65,6 +65,11 @@ public final class AutoTranslate {
     static final String ORIGINAL = "SHOW_ORIGINAL";
     static final String TRANSLATION = "SHOW_TRANSLATION";
     static final String RETRY = "RETRY_TRANSLATION";
+    /**
+     * A comment's states in their order, which is the number a build keeping the state as a boxed
+     * number (459) gives each. The patch checks the build numbers them this way.
+     */
+    private static final String[] NUMBERED = {ORIGINAL, "LOADING", TRANSLATION, RETRY};
 
     /** The names of a feed caption's translation states that the line reads as a comment's. */
     static final String CAPTION_ORIGINAL = "Original";
@@ -225,11 +230,10 @@ public final class AutoTranslate {
             Reads host = reads;
             Object comment = host.comment(row);
             if (comment == null) return;
-            Object state = host.state(comment);
-            if (!(state instanceof Enum)) return;
+            String name = nameOf(host.state(comment));
+            if (name == null) return;
             String key = keyOf(host.first(comment), host.second(comment));
             if (key == null) return;
-            String name = stateName(((Enum<?>) state).name());
             String text = null;
             if (ORIGINAL.equals(name)) {
                 synchronized (LINE) {
@@ -258,6 +262,19 @@ public final class AutoTranslate {
         if (CAPTION_ORIGINAL.equals(name)) return ORIGINAL;
         if (CAPTION_TRANSLATED.equals(name) || CAPTION_PARTLY_TRANSLATED.equals(name)) return TRANSLATION;
         return name;
+    }
+
+    /**
+     * The name the line reads for a state the bridges hand over: an enum's by {@link #stateName},
+     * a boxed number's from its place in a comment's states. Null for null or anything else.
+     */
+    static String nameOf(Object state) {
+        if (state instanceof Enum) return stateName(((Enum<?>) state).name());
+        if (state instanceof Integer) {
+            int number = (Integer) state;
+            return number >= 0 && number < NUMBERED.length ? NUMBERED[number] : null;
+        }
+        return null;
     }
 
     /** A comment's key from the two IDs its tap hands over, or null without the first. */

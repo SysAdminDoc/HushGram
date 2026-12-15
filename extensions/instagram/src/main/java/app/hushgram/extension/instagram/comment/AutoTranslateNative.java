@@ -19,7 +19,8 @@ public final class AutoTranslateNative {
     /**
      * The comment's or caption's translation state, one of Instagram's SHOW_ORIGINAL, LOADING,
      * SHOW_TRANSLATION and RETRY_TRANSLATION (a feed caption's Original, Translated, Loading and
-     * PartiallyTranslated), or null when Instagram doesn't offer to translate it.
+     * PartiallyTranslated), or its boxed number 0 to 3 in that order where a build keeps the state as
+     * a number (459), or null when Instagram doesn't offer to translate it.
      */
     public static Object state(Object comment) { return null; }
 
