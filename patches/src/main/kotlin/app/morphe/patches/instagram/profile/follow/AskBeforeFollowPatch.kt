@@ -34,14 +34,19 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import app.morphe.patches.instagram.misc.extension.modelMedia
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 
 private const val FOLLOW_PATCH = "Ask before a follow"
 
 internal const val FOLLOW_CONFIRM = "$EXTENSION_PACKAGE/profile/FollowConfirm;"
 internal const val HOLD_FOLLOW = "$FOLLOW_CONFIRM->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-    "Ljava/lang/String;)Z"
+    "[Ljava/lang/Object;)Z"
+
+/** The public method the patch adds to the helper to run a private tap action again from the extension. */
+internal const val FOLLOW_AGAIN_BRIDGE = "hushgramFollowAgain"
 
 /** The extension's stubs the patch fills: the button's view, the status, the username and the follow again. */
 internal const val VIEW_OF_STUB = "viewOf"
@@ -71,11 +76,11 @@ internal const val SKIP_REVIEW = "$FOLLOW_REVIEW->skip(Ljava/lang/Object;)Z"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val ON_CLICK = "Landroid/content/DialogInterface\$OnClickListener;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
 private const val DOUBLE = "Ljava/lang/Double;"
 private const val STRING = "Ljava/lang/String;"
 private const val OBJECT = "Ljava/lang/Object;"
+private const val OBJECTS = "[Ljava/lang/Object;"
 private const val VIEW = "Landroid/view/View;"
 
 /**
@@ -116,6 +121,9 @@ private fun refuse(why: String): Nothing = throw PatchException("$FOLLOW_PATCH: 
 internal class FollowButtonTargets(
     val helper: ClassDef,
     val action: MutableMethod,
+    /** Where in the action's parameters the session and the account sit. */
+    val sessionAt: Int,
+    val userAt: Int,
     val status: Method,
     val button: Field,
     val buttonIsInterface: Boolean,
@@ -132,14 +140,17 @@ private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
 
 /**
  * Finds what the hook needs and checks it before anything changes. FollowButtonBase.getHelper()
- * names the helper every Follow button runs its tap through. The tap action is the helper's one
- * instance method taking (object, session, post, object, search context, object, user, Double,
- * String): each tap on a profile's Follow button and a Followers or Following row's Follow or
- * Follow back button comes here, before it reads the status, updates the button or sends anything.
- * The status read is the helper's one instance (session, user) method answering the enum whose setup
- * loads [NOT_FOLLOWING]. The button field is the helper's field whose type has getHelper() answering
- * the helper and getView(). The username comes from the user model's field tree: the tree's
- * (int) string getter the helper itself calls right after loading "username".hashCode().
+ * names the helper every Follow button runs its tap through. The status read is the helper's one
+ * instance (session, user) method answering the enum whose setup loads [NOT_FOLLOWING], which names
+ * the user model. The tap action is the helper's one instance void method taking the session second,
+ * one search context, the user, one Double and a String last, all objects: each tap on a profile's
+ * Follow button and a Followers or Following row's Follow or Follow back button comes here, before it
+ * reads the status, updates the button or sends anything. Up to 458 it was public and took the post
+ * third; 459 made it private, taking two more values in the post's place, behind a public wrapper
+ * that takes the post and no Double, and the helper's static tap calls it straight. The button
+ * field is the helper's field whose type has getHelper() answering the helper and getView(). The
+ * username comes from the user model's field tree: the tree's (int) string getter the helper itself
+ * calls right after loading "username".hashCode().
  */
 internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
     val base = classDefByOrNull(FOLLOW_BUTTON_BASE) ?: refuse("the app has no $FOLLOW_BUTTON_BASE")
@@ -149,31 +160,34 @@ internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
     val helper = classDefByOrNull(helperType) ?: refuse("getHelper() answers $helperType, which isn't in the app")
     if (!isPublic(helper.accessFlags)) refuse("the Follow button's helper $helperType isn't public")
 
+    val statuses = helper.methods.filter { method ->
+        val types = method.parameterTypes.map(Any::toString)
+        !isStatic(method.accessFlags) && types.size == 2 && types[0] == USER_SESSION && isFollowStatus(method.returnType)
+    }
+    val status = statuses.singleOrNull()
+        ?: refuse("expected one (session, user) status read in $helperType answering the follow status, found ${statuses.size}")
+    if (!isPublic(status.accessFlags)) refuse("$helperType->${status.name} isn't public")
+    val user = status.parameterTypes[1].toString()
+
     val actions = helper.methods.filter { method ->
         val types = method.parameterTypes.map(Any::toString)
-        !isStatic(method.accessFlags) && method.returnType == "V" && types.size == 9 &&
-            types[1] == USER_SESSION && types[2] == MEDIA && types[4] == SEARCH_CONTEXT &&
-            types[7] == DOUBLE && types[8] == STRING && types.all { it.startsWith("L") }
+        !isStatic(method.accessFlags) && method.returnType == "V" && types.size >= 5 && types[1] == USER_SESSION &&
+            types.count { it == USER_SESSION } == 1 && types.count { it == SEARCH_CONTEXT } == 1 &&
+            types.count { it == user } == 1 && types.count { it == DOUBLE } == 1 && types.last() == STRING &&
+            types.all { it.startsWith("L") }
     }
     val action = actions.singleOrNull()
-        ?: refuse("expected one tap action in $helperType taking a session, post, search context, user, Double and String, found ${actions.size}")
+        ?: refuse("expected one tap action in $helperType taking a session, search context, user, Double and String, found ${actions.size}")
     val where = "$helperType->${action.name}"
-    if (!isPublic(action.accessFlags)) refuse("$where isn't public")
     val parameters = action.parameterTypes.map(Any::toString)
     for (type in parameters) {
         val classDef = classDefByOrNull(type)
         if (classDef != null && !isPublic(classDef.accessFlags)) refuse("$where takes $type, which isn't public")
         if (classDef == null && !type.startsWith("Ljava/")) refuse("$where takes $type, which isn't in the app")
     }
-    val user = parameters[6]
-
-    val statuses = helper.methods.filter { method ->
-        !isStatic(method.accessFlags) && method.parameterTypes.map(Any::toString) == listOf(USER_SESSION, user) &&
-            isFollowStatus(method.returnType)
-    }
-    val status = statuses.singleOrNull()
-        ?: refuse("expected one (session, user) status read in $helperType answering the follow status, found ${statuses.size}")
-    if (!isPublic(status.accessFlags)) refuse("$helperType->${status.name} isn't public")
+    // Every parameter is an object, so parameter i sits in p(i + 1).
+    if (action.implementation!!.registerCount - 1 > 255) refuse("$where keeps its parameters above v255")
+    if (helper.methods.any { it.name == FOLLOW_AGAIN_BRIDGE }) refuse("$helperType already has $FOLLOW_AGAIN_BRIDGE")
 
     val buttons = helper.fields.filter { field ->
         if (isStatic(field.accessFlags)) return@filter false
@@ -203,16 +217,17 @@ internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
     val mutableAction = mutableClassDefBy(helperType).methods.single {
         it.name == action.name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == "V"
     }
-    if (mutableAction.localRegisterCount() < 1) refuse("$where has no local for the answer")
+    if (mutableAction.localRegisterCount() < 4) refuse("$where has fewer than four locals for the arguments and the answer")
     if (0 in mutableAction.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
 
     val extension = classDefByOrNull(FOLLOW_CONFIRM) ?: refuse("the extension has no $FOLLOW_CONFIRM")
     extension.publicStatic(HOLD_FOLLOW) ?: refuse("the extension has no public static $HOLD_FOLLOW")
     val stubs = mutableClassDefBy(FOLLOW_CONFIRM)
-    val objects = List(9) { OBJECT }
     return FollowButtonTargets(
         helper = helper,
         action = mutableAction,
+        sessionAt = parameters.indexOf(USER_SESSION),
+        userAt = parameters.indexOf(user),
         status = status,
         button = button,
         buttonIsInterface = AccessFlags.INTERFACE.isSet(buttonClass.accessFlags),
@@ -224,8 +239,8 @@ internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
             ?: refuse("$FOLLOW_CONFIRM has no static Object $STATUS_OF_STUB(Object, Object, Object)"),
         usernameOf = stubs.staticStub(USERNAME_OF_STUB, listOf(OBJECT, "I"), STRING, 2)
             ?: refuse("$FOLLOW_CONFIRM has no static String $USERNAME_OF_STUB(Object, int)"),
-        followAgain = stubs.staticStub(FOLLOW_AGAIN_STUB, objects + STRING, "V", 10)
-            ?: refuse("$FOLLOW_CONFIRM has no static void $FOLLOW_AGAIN_STUB taking what the tap action takes"),
+        followAgain = stubs.staticStub(FOLLOW_AGAIN_STUB, listOf(OBJECT, OBJECTS), "V", 0)
+            ?: refuse("$FOLLOW_CONFIRM has no static void $FOLLOW_AGAIN_STUB(Object, Object[])"),
     )
 }
 
@@ -261,15 +276,18 @@ internal fun usernameReads(method: Method): List<MethodReference> {
 
 /**
  * Fills the stubs (the button's view, the status read, the username and a second call to the tap
- * action), then asks the extension first in the tap action, with its own arguments. A yes returns
- * before Instagram reads the status, touches the button or sends anything. Each stub works in its
- * parameters' registers alone, since a compiled `return null` with unused parameters may have no other.
+ * action), then asks the extension first in the tap action, with the helper, its session and user,
+ * and all of its arguments in an array. A yes returns before Instagram reads the status, touches the
+ * button or sends anything. Each stub but the second call works in its parameters' registers alone,
+ * since a compiled `return null` with unused parameters may have no other; the second call's stub is
+ * written anew with a register per argument. A private action (459) is run again through a public
+ * bridge the patch adds to the helper, since the extension can't call it.
  */
-internal fun askBeforeFollow(found: FollowButtonTargets) {
+internal fun BytecodePatchContext.askBeforeFollow(found: FollowButtonTargets) {
     val helper = found.helper.type
     val action = found.action
     val parameters = action.parameterTypes.map(Any::toString)
-    val user = parameters[6]
+    val user = parameters[found.userAt]
     val getView = "${found.button.type}->getView()$VIEW"
     found.viewOf.addInstructions(
         0,
@@ -311,20 +329,69 @@ internal fun askBeforeFollow(found: FollowButtonTargets) {
             return-object p0
         """,
     )
-    val casts = (0 until 8).joinToString("\n") { "check-cast p${it + 1}, ${parameters[it]}" }
-    found.followAgain.addInstructions(
-        0,
+    val count = parameters.size
+    val shape = "(${parameters.joinToString("")})V"
+    val again = if (AccessFlags.PRIVATE.isSet(action.accessFlags)) {
+        val bridge = ImmutableMethod(
+            helper, FOLLOW_AGAIN_BRIDGE, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            ImmutableMethodImplementation(count + 1, emptyList(), null, null),
+        ).toMutable()
+        bridge.addInstructions(
+            0,
+            """
+                invoke-direct/range { p0 .. p$count }, $helper->${action.name}$shape
+                return-void
+            """,
+        )
+        mutableClassDefBy(helper).methods.add(bridge)
+        "$helper->$FOLLOW_AGAIN_BRIDGE$shape"
+    } else "$helper->${action.name}$shape"
+    // v0 the helper, v1..v[count] the arguments, p0 then the index.
+    val reads = parameters.indices.joinToString("\n") { at ->
         """
-            check-cast p0, $helper
-            $casts
-            invoke-virtual/range { p0 .. p9 }, $helper->${action.name}(${parameters.joinToString("")})V
-            return-void
-        """,
+            const/16 p0, $at
+            aget-object v${at + 1}, p1, p0
+            check-cast v${at + 1}, ${parameters[at]}
+        """
+    }
+    val stubs = mutableClassDefBy(FOLLOW_CONFIRM)
+    val stub = found.followAgain
+    stubs.methods.remove(stub)
+    stubs.methods.add(
+        ImmutableMethod(
+            stub.definingClass, stub.name, stub.parameters, stub.returnType, stub.accessFlags, stub.annotations,
+            stub.hiddenApiRestrictions, ImmutableMethodImplementation(count + 3, emptyList(), null, null),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    check-cast p0, $helper
+                    move-object/from16 v0, p0
+                    $reads
+                    invoke-virtual/range { v0 .. v$count }, $again
+                    return-void
+                """,
+            )
+        },
     )
+    // v3 the array, v0 its length and each index, then v0..v2 the helper, session and user.
+    val stores = parameters.indices.joinToString("\n") { at ->
+        """
+            const/16 v0, $at
+            aput-object p${at + 1}, v3, v0
+        """
+    }
     action.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { p0 .. p9 }, $HOLD_FOLLOW
+            const/16 v0, $count
+            new-array v3, v0, $OBJECTS
+            $stores
+            move-object/from16 v0, p0
+            move-object/from16 v1, p${found.sessionAt + 1}
+            move-object/from16 v2, p${found.userAt + 1}
+            invoke-static/range { v0 .. v3 }, $HOLD_FOLLOW
             move-result v0
             if-eqz v0, :instagram
             return-void
@@ -360,19 +427,20 @@ internal fun BytecodePatchContext.findFollowTap(button: FollowButtonTargets): Fo
     val helperType = button.helper.type
     val action = button.action
     val actionParameters = action.parameterTypes.map(Any::toString)
-    val user = actionParameters[6]
+    val user = actionParameters[button.userAt]
     fun Method.calls(owner: String, name: String, parameters: List<String>) = implementation?.instructions?.any { instruction ->
         val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         called != null && called.definingClass == owner && called.name == name && called.parameterTypes.map(Any::toString) == parameters
     } == true
 
+    // 459's static tap takes one more value after the user, the post's wrapper the action takes.
     val taps = button.helper.methods.filter { method ->
         val types = method.parameterTypes.map(Any::toString)
-        isStatic(method.accessFlags) && method.returnType == "V" && types.size == 4 && types[1] == USER_SESSION &&
+        isStatic(method.accessFlags) && method.returnType == "V" && types.size >= 4 && types[1] == USER_SESSION &&
             types[2] == helperType && types[3] == user && method.calls(helperType, action.name, actionParameters)
     }
     val tap = taps.singleOrNull()
-        ?: refuse("expected one static tap in $helperType taking (object, session, helper, user) that runs ${action.name}, found ${taps.size}")
+        ?: refuse("expected one static tap in $helperType taking (object, session, helper, user, ...) that runs ${action.name}, found ${taps.size}")
     val tapParameters = tap.parameterTypes.map(Any::toString)
     val listeners = classesCalling(helperType, tap.name).filter { owner ->
         VIEW_CLICK in owner.interfaces && owner.methods.any { method ->

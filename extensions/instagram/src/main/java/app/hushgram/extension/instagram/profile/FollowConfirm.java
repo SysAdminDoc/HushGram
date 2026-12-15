@@ -87,9 +87,8 @@ public final class FollowConfirm {
         return null;
     }
 
-    /** Filled in by the patch: hands the follow button's tap method what it was handed, again. */
-    static void followAgain(Object helper, Object first, Object session, Object media, Object second, Object search,
-            Object third, Object user, Object position, String module) {
+    /** Filled in by the patch: hands the follow button's tap method what it was handed, in order, again. */
+    static void followAgain(Object helper, Object[] arguments) {
     }
 
     /** Filled in by the patch: the follow helper the Follow button's tap listener holds, or null unpatched. */
@@ -129,13 +128,13 @@ public final class FollowConfirm {
     }
 
     /**
-     * Injected first thing in the follow button's tap method, with its own arguments. True holds the
-     * tap while the question is up, false lets Instagram go on as usual. Never throws.
+     * Injected first thing in the follow button's tap method, with the helper, the session and the
+     * account it was handed, and all of its arguments in order. True holds the tap while the question
+     * is up, false lets Instagram go on as usual. Never throws.
      */
-    public static boolean hold(Object helper, Object first, Object session, Object media, Object second, Object search,
-            Object third, Object user, Object position, String module) {
+    public static boolean hold(Object helper, Object session, Object user, Object[] arguments) {
         return hold(() -> screenOf(helper), () -> statusOf(helper, session, user), () -> usernameOf(user, USERNAME),
-                () -> followAgain(helper, first, session, media, second, search, third, user, position, module));
+                () -> followAgain(helper, arguments));
     }
 
     static boolean hold(Supplier<Context> screen, Supplier<Object> status, Supplier<String> username, Runnable again) {
