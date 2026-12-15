@@ -5787,9 +5787,13 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->speedReset(Ljav
 # static (object, object, flag) call: on the armeabi-v7a build (386314340) Redex merged a business
 # profile's callbacks into one switch method (LX/0C0F;->A0F) holding the same two calls without it.
 # On 458 the account it reads back is a Redex class, so both calls name it as one (0GEU.A0A on 386421780).
+# 459's armeabi-v7a build (386513438) inlines the user cache update (0Fu4.A0G), so there the rule
+# takes the two trace markers the method opens with on all three 459 builds in its place.
 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->feed(Ljava/lang/Object;)V in instance (*)V pooled holding MainFeedAdapter:init
-start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
-once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
+except 386513438 start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
+except 386513438 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
+on 386513438 start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V const:0x8f642e5f const:0xd1473526
+on 386513438 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V const:0x8f642e5f const:0xd1473526
 # Skip the message after you block someone (#888): the message Instagram shows once a block is sent
 # asks BlockedPosts.skipsMessage first thing, with its kind, in the one static (Context, listener,
 # List, int) method that loads its icon, builds its text from the accounts and the kind, and loads a
