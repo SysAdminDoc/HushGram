@@ -96,8 +96,10 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
         .one("comment's parsed model")
     val parsedInfo = parsedTextField(parsedRaw.methods.filter { it.matches(info) }.one("parsed $COMMENT_MEDIA_KEY getter"),
         parsedRaw.type, info.returnType)
+    // 459's 32-bit builds read the key in a helper of the parser's class (`LX/0014;->A09` on 386513438).
     val commentParser = methodsBesideString(COMMENT_MEDIA_KEY, classes).filter { method -> method.name == "unsafeParseFromJson" &&
-        method.returnType in setOf(OBJECT, parsedRaw.type) && COMMENT_MEDIA_KEY in method.strings() &&
+        method.returnType in setOf(OBJECT, parsedRaw.type) &&
+        (COMMENT_MEDIA_KEY in method.strings() || keyedHelperCalls(method, COMMENT_MEDIA_KEY, classes).isNotEmpty()) &&
         method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass == parsedRaw.type } == true }
     }.toList().one("comment parser")
     val infoModels = classes.values.filter { infoType.type in it.interfaces }

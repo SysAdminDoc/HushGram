@@ -327,7 +327,12 @@ class CommentPhotoHookTest {
     @Test fun everyDeclaredFixtureSuppliesTheCommentsOwnPhotoAndInstagramsSaveAction() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
-        for (version in versions) for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+        // The declared build, then the version's other builds: 459's 32-bit comment parsers read
+        // media_comment_info in a helper (LX/0014;->A09 on 386513438). Their GIF button isn't pinned.
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.map { it to version } } +
+            Fixtures.otherBuilds().map { it to null }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+        for ((bundle, version) in bundles) {
             val MEDIA = FixtureDex.models(bundle).media
             val USER = FixtureDex.models(bundle).user
             val classes = fixtureClasses(bundle)
@@ -362,7 +367,7 @@ class CommentPhotoHookTest {
                 assertTrue("${bundle.name}: a GIF's title getter is a plain getter", gifName.parameterTypes.isEmpty())
                 // #402: Reply with a comment's GIF, labelled with the quick reply bar's own GIF button.
                 val gifReply = plan.gifReply ?: error("${bundle.name}: the comment screen's Reply or GIF send wasn't found")
-                GIF_BUTTONS[version]?.let { assertEquals("${bundle.name}: GIF button's icon and label", it, gifReply.icon to gifReply.label) }
+                version?.let { GIF_BUTTONS[it] }?.let { assertEquals("${bundle.name}: GIF button's icon and label", it, gifReply.icon to gifReply.label) }
                 // #402: the comment box's gallery pick, on the same screen the GIF reply sends from.
                 val gifPick = plan.gifPick ?: error("${bundle.name}: the comment box's gallery pick wasn't found")
                 assertEquals(gifReply.select.definingClass, gifPick.pick.definingClass)
@@ -393,7 +398,7 @@ class CommentPhotoHookTest {
                 original.assertPreserved("${bundle.name} $families", stockRenderer, (hook - 3..hook + 1).toSet())
                 assertEquals("legacy surface must not be reported as patched", unchanged, CommentWorld.snapshot(patch, legacy))
             }
-            checked += version
+            version?.let { checked += it }
         }
         assertEquals("declared build has no fixture", versions, checked)
     }
