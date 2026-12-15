@@ -3800,7 +3800,8 @@ once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->row(Ljava/la
 # wrote. FollowingListHookTest checks on the 450 fixture where each lands. 454's parser takes a
 # fourth argument and looks the account up in UserCache itself (386014758's static LX/0P0J;->A00).
 once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->known(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding non_recip_followers
-once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->answered(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Z)LX/*; pooled holding friendship_statuses
+# 459's parser takes a Function2 third (LX/0PFT;->A00 on 386513489).
+once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->answered(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;Lcom/instagram/common/session/UserSession;L*;Z)LX/*; pooled holding friendship_statuses
 # Its third switch (#40) puts the accounts that don't follow you back first. The follow list's state
 # holder builds every row from the accounts loaded so far (0E7S.A0H on 450, the one (ZZ)V method
 # loading the trace name below), so each page and each change builds them all again. The hook is
