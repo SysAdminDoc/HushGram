@@ -218,6 +218,47 @@ class HideHomeFeedHookTest {
         assertTrue("the copy's filter is right before the return", code[landing - 3].calls(HOME_FEED_FILTER))
     }
 
+    /**
+     * Home's store as 459 has it: its bytes read gets the item from a parse of the store's own on
+     * both paths, and that parse holds the helper's read itself. Each answer the parse gives the bytes
+     * read gets the filter, the parse stays as it was, and the first path's jump lands past the
+     * second filter, so each path's item goes through it once.
+     */
+    @Test
+    fun aStoreReadingThroughItsOwnParseIsFilteredWhereItKeepsTheItem() {
+        val parse = ImmutableMethodReference(store, "A00", listOf(json), FeedItemStandIns.ITEM)
+        val read = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 2, 1, 0, 0, 0, 0, parse),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+        )
+        // Code units: a read is 3 + 1 and the goto 1, so the goto at unit 4 lands on the return at 9.
+        val twoPaths = type(
+            store,
+            method(
+                store, "A01", listOf("[B"), FeedItemStandIns.ITEM, 3,
+                *(read + ImmutableInstruction10t(Opcode.GOTO, 5) + read + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))
+                    .toTypedArray(),
+            ),
+            method(store, "A00", listOf(json), FeedItemStandIns.ITEM, 3, *(inlinedRead + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)).toTypedArray()),
+        )
+        val context = PatchContexts.of(classes().filter { it.type != store } + twoPaths)
+
+        assertEquals(3, context.filterHomeFeedItems())
+
+        val patched = context.mutableClassDefBy(store).methods.single { it.name == "A01" }
+        assertEquals("the store's two reads", 2, itemsKept(patched, helper.toString(), FeedItemStandIns.ITEM, setOf(parse.toString())).size)
+        assertFilteredAfterRead("store", patched, via = setOf(parse.toString()))
+        val code = patched.instructions()
+        val jump = code.indexOfFirst { it.opcode == Opcode.GOTO }
+        val addresses = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+        val landing = addresses.indexOf(addresses[jump] + (code[jump] as OffsetInstruction).codeOffset)
+        assertEquals("the jump lands on the return, past the second filter", Opcode.RETURN_OBJECT, code[landing].opcode)
+        assertEquals("the second filter is right before the return", Opcode.CHECK_CAST, code[landing - 1].opcode)
+        val own = context.mutableClassDefBy(store).methods.single { it.name == "A00" }.instructions()
+        assertEquals("the store's parse was touched", 5, own.size)
+        assertFalse(own.any { it.calls(HOME_FEED_FILTER) })
+    }
+
     /** Home's store with a copy of the helper's read whose answer it drops. */
     private fun withUnkeptCopy(): List<ClassDef> = classes().filter { it.type != store } + type(
         store,
@@ -297,29 +338,42 @@ class HideHomeFeedHookTest {
         val made = cache.flatMap { it.methods }.flatMap { it.instructions() }
             .filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
-        val classes = (fixture.classes + cache + FixtureDex.classes(fixture.bundle, callers.map { it.definingClass }.toSet() + made).values)
+        val stores = FixtureDex.classes(fixture.bundle, made).values
+        // From 459 on the store reads through a parse of its own holding the helper's read.
+        val parses = stores.flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == fixture.itemType &&
+                method.parameterTypes.map(Any::toString) == fixture.helper.parameterTypes.map(Any::toString) &&
+                method.instructions().any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "parseFromJsonParser" }
+        }
+        val via = parses.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+        val storeReads = stores.flatMap { it.methods }.filter { method ->
+            method.parameterTypes.map(Any::toString) == listOf("[B") && method.returnType == fixture.itemType &&
+                method.instructions().any { instruction -> instruction.calls(helperRef) || via.any { instruction.calls(it) } }
+        }
+        val classes = (fixture.classes + cache + stores + FixtureDex.classes(fixture.bundle, callers.map { it.definingClass }.toSet()).values)
             .distinctBy { it.type }
         // The string pools come along so a reader whose name Redex pooled can be told by it.
         val context = PatchContexts.of(FixtureDex.withStringPools(fixture.bundle, classes))
-        val home = callers.filter { it.holds("pull_to_refresh_window_ms") || (it.definingClass in made && it.parameterTypes.map(Any::toString) == listOf("[B")) }
+        val home = (callers.filter { it.holds("pull_to_refresh_window_ms") } + storeReads).distinct()
         assertEquals("$name: Home's response and store", 2, home.size)
-        val storeRead = home.single { it.parameterTypes.map(Any::toString) == listOf("[B") }
-        // The store reads its item on two paths: on 454 one calls the helper and one is Redex's copy of it.
-        assertEquals("$name: the store's two reads", 2, itemsKept(storeRead, helperRef, fixture.itemType).size)
-        val homeReads = home.sumOf { itemsKept(it, helperRef, fixture.itemType).size }
+        val storeRead = storeReads.single()
+        // The store reads its item on two paths: on 454 one calls the helper and one is Redex's copy
+        // of it, on 459 both call the store's own parse.
+        assertEquals("$name: the store's two reads", 2, itemsKept(storeRead, helperRef, fixture.itemType, via).size)
+        val homeReads = home.sumOf { itemsKept(it, helperRef, fixture.itemType, via).size }
 
         assertEquals(name, homeReads, context.filterHomeFeedItems())
         // Hide suggested posts' type switches filter the same reads, ahead of Hide the home feed's.
         assertEquals(name, homeReads, context.findHomeFeedReads("test").filterWith(HOME_TYPES_FILTER))
 
-        for (caller in callers) {
+        for (caller in (callers + storeReads + parses).distinct()) {
             val after = context.mutableClassDefBy(caller.definingClass).methods.single {
                 it.name == caller.name && it.parameterTypes.map(Any::toString) == caller.parameterTypes.map(Any::toString) &&
                     it.returnType == caller.returnType
             }
             if (caller in home) {
                 assertFilteredAfterRead(
-                    "$name ${caller.definingClass}", after, helperRef, fixture.itemType, listOf(HOME_TYPES_FILTER, HOME_FEED_FILTER),
+                    "$name ${caller.definingClass}", after, helperRef, fixture.itemType, listOf(HOME_TYPES_FILTER, HOME_FEED_FILTER), via,
                 )
             } else {
                 assertEquals("$name: ${caller.definingClass}->${caller.name} was touched", caller.instructions().size, after.instructions().size)
@@ -344,11 +398,12 @@ class HideHomeFeedHookTest {
     /**
      * Where [method] keeps an item it read, in order, as the index after it and the register: each
      * call to the helper [helperRef] and the move-result after it, and each parseFromJsonParser whose
-     * answer is kept and cast to [itemType], which is a copy of the helper's read Redex inlined.
+     * answer is kept and cast to [itemType], which is a copy of the helper's read Redex inlined. A
+     * call to one of the store's own parses [via] counts like a call to the helper.
      */
-    private fun itemsKept(method: Method, helperRef: String, itemType: String): List<Pair<Int, Int>> {
+    private fun itemsKept(method: Method, helperRef: String, itemType: String, via: Set<String> = emptySet()): List<Pair<Int, Int>> {
         val code = method.instructions()
-        val calls = code.indices.filter { code[it].calls(helperRef) }.map { at ->
+        val calls = code.indices.filter { at -> code[at].calls(helperRef) || via.any { code[at].calls(it) } }.map { at ->
             assertEquals("${method.definingClass}: the item kept", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
             at + 2 to (code[at + 1] as OneRegisterInstruction).registerA
         }
@@ -371,9 +426,10 @@ class HideHomeFeedHookTest {
         helperRef: String = helper.toString(),
         itemType: String = FeedItemStandIns.ITEM,
         filters: List<String> = listOf(HOME_FEED_FILTER),
+        via: Set<String> = emptySet(),
     ) {
         val code = method.instructions()
-        val reads = itemsKept(method, helperRef, itemType)
+        val reads = itemsKept(method, helperRef, itemType, via)
         assertTrue("$what reads no item", reads.isNotEmpty())
         for ((after, kept) in reads) {
             filters.forEachIndexed { n, filter ->

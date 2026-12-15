@@ -1540,7 +1540,9 @@ shared-call Lapp/hushgram/extension/instagram/feed/TabSwipe;->input(Landroid/vie
 # Home's store of the last run (the one method taking bytes in the class holding the two feed kind
 # names below), where it filters each of the read's two item reads, so twice there. On 454 one of
 # them calls the feed item helper and the other is Redex's inlined copy of the helper's parse (05el.A00
-# on 386014758, 05er.A00 on 386014757); the patch filters both. Never in the feed item helper, which
+# on 386014758, 05er.A00 on 386014757); the patch filters both. On 459 both call a parse of the
+# store's own (05ge.A01 calling 05ge.A00 on 386513489), filtered where the read keeps each answer,
+# never inside that parse. Never in the feed item helper, which
 # Explore's chain of posts and the shop and ad feeds read through too. Left out, Home keeps its posts
 # with the switch on.
 shared-call Lapp/hushgram/extension/instagram/feed/HomeFeed;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
