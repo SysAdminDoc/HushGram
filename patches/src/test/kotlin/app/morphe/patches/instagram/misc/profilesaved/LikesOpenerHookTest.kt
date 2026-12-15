@@ -177,11 +177,41 @@ class LikesOpenerHookTest {
         private fun hubMakers(bundle: File): Set<String> = hubs.get(bundle) {
             val classes = FixtureDex.classesLoading(bundle, appId)
             val byType = classes.associateBy { it.type }
-            classes.flatMap { it.methods }.filter { FixtureDex.loads(it, appId, byType) }.flatMap { method ->
+            val hubs = classes.flatMap { it.methods }.filter { FixtureDex.loads(it, appId, byType) }
+            val direct = hubs.flatMap { method ->
                 val code = method.visualCode()
                 code.indices.mapNotNull { at ->
                     val call = code[at].makerCall() ?: return@mapNotNull null
                     call.signature().takeIf { freshMap(code, at, registers(code[at])[1]) }
+                }
+            }
+            direct.toSet() + outlinedMakers(bundle, hubs.flatMap { it.visualCode() }.mapNotNull { it.idHelperCall() })
+        }
+
+        /** A static call taking one String and answering an object, the shape of a helper Redex pulled a maker call out into. */
+        private fun Instruction.idHelperCall(): MethodReference? = (visualReference() as? MethodReference)?.takeIf { call ->
+            (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                call.parameterTypes.map(Any::toString) == listOf(STRING) && call.returnType.startsWith("L")
+        }
+
+        /**
+         * The makers [calls] reach through a helper taking only the id, which hands the id on with a map
+         * it made empty itself. 459's armeabi-v7a hub asks LX/0592;->A0P(String), which makes a HashMap
+         * and calls the (String, Map) maker, where the other builds call the maker in the hub.
+         */
+        private fun outlinedMakers(bundle: File, calls: Collection<MethodReference>): Set<String> {
+            if (calls.isEmpty()) return emptySet()
+            val classes = FixtureDex.classes(bundle, calls.map { it.definingClass }.toSet())
+            return calls.mapNotNull { call ->
+                val helper = classes[call.definingClass]?.methods?.singleOrNull {
+                    it.name == call.name && it.parameterTypes.map(Any::toString) == listOf(STRING) && it.returnType == call.returnType
+                } ?: return@mapNotNull null
+                val code = helper.visualCode()
+                // A static method of one String parameter holds it in its last register.
+                val id = helper.implementation!!.registerCount - 1
+                code.indices.firstNotNullOfOrNull { at ->
+                    val handed = registers(code[at])
+                    code[at].makerCall()?.takeIf { handed[0] == id && freshMap(code, at, handed[1]) }?.signature()
                 }
             }.toSet()
         }
