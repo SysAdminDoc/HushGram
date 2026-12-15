@@ -133,7 +133,7 @@ class SeekShapeSitesTest {
         assertEquals("$label: right after it keeps its seek bar", CHAT_VIDEO_HOOK, hooked[kept + 1].called())
         assertEquals("$label: the seek bar it kept", listOf((viewer[kept] as TwoRegisterInstruction).registerA), hooked[kept + 1].registers())
         assertEquals("$label: and nothing else moves", viewer[kept + 1].opcode, hooked[kept + 2].opcode)
-        if (label.contains("386513489")) assertEquals("$label: the chat media viewer", "LX/0bVx;", chat.method.definingClass)
+        if (label.contains("386513489")) assertEquals("$label: the chat media viewer", "LX/0dKj;", chat.method.definingClass)
     }
 
     /**
