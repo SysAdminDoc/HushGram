@@ -163,7 +163,8 @@ class StartFeedVideosWithSoundHookTest {
 
     @Test
     fun aVideoStartThatDoesNotSetTheFlagOnceFails() {
-        for (shape in listOf(StartShape.NO_CALL, StartShape.TWO_STATES, StartShape.FLAG_FROM_A_CALL, StartShape.STATE_REWRITTEN)) {
+        for (shape in listOf(StartShape.NO_CALL, StartShape.TWO_STATES, StartShape.FLAG_FROM_A_CALL, StartShape.STATE_REWRITTEN,
+                StartShape.COPIED_FROM_A_CALL)) {
             val context = PatchContexts.of(classes(shape = shape))
             val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedSoundSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains("found 0") || failure.message!!.contains("found 2"))
@@ -189,6 +190,29 @@ class StartFeedVideosWithSoundHookTest {
         assertEquals("the branch lands on the hook", 1, code.take(ask - 1).count { it.jumpTarget() == ask - 1 })
         assertTrue("nothing outside the hook goes straight to the call", code.take(ask - 1).none { it.jumpTarget() == call })
         assertEquals("what's left of the method", original + hookLength, code.size)
+    }
+
+    /**
+     * 459's v7a build works the flag out in a high register and copies it down for the call (const/16 v21, then
+     * move/from16 v0, v21 in LX/04hT;->A0T on 386513438): the copy's source is read as the flag, and the hook goes
+     * between the copy and the call, on the register the call hands over.
+     */
+    @Test
+    fun aFlagCopiedDownForTheCallIsReadThroughTheCopy() {
+        val context = PatchContexts.of(classes(shape = StartShape.COPIED_DOWN))
+        val original = context.start().code().map { it.describe() }
+
+        context.apply { applyFeedSound(findFeedSoundSite()) }
+
+        val code = context.start().code()
+        val ask = code.indexOfFirst { it.referenceText() == FEED_START_WITH_SOUND }
+        val call = ask - 1 + hookLength
+        assertEquals("the flag call follows the hook", "$item->setSound(Z)V", code[call].referenceText())
+        assertEquals("the copy comes right before the hook", Opcode.MOVE, code[ask - 2].opcode)
+        val flag = (code[call] as FiveRegisterInstruction).registerD
+        assertEquals("the hook tests the register the call hands over", flag, (code[ask - 1] as OneRegisterInstruction).registerA)
+        assertEquals("and sets it", flag, (code[ask + 3] as OneRegisterInstruction).registerA)
+        assertEquals("the original instructions keep their order", original, code.take(ask - 1).map { it.describe() } + code.drop(call).map { it.describe() })
     }
 
     /** A branch onto the call from before the state is made can't be told which state it hands the flag to. */
@@ -284,7 +308,10 @@ class StartFeedVideosWithSoundHookTest {
             .toSet() + holder.type + toggles.map { it.type } + called.filter { it.startsWith("L") }
     }
 
-    private enum class StartShape { PLAIN, NO_CALL, TWO_STATES, FLAG_FROM_A_CALL, STATE_REWRITTEN, JUMP_TO_CALL, JUMP_AFTER_STATE, THIS_OVERWRITTEN }
+    private enum class StartShape {
+        PLAIN, NO_CALL, TWO_STATES, FLAG_FROM_A_CALL, STATE_REWRITTEN, JUMP_TO_CALL, JUMP_AFTER_STATE, THIS_OVERWRITTEN,
+        COPIED_DOWN, COPIED_FROM_A_CALL,
+    }
 
     /**
      * A small app: a controller holding the user session, whose video start makes a state object, hands it a flag that
@@ -299,6 +326,8 @@ class StartFeedVideosWithSoundHookTest {
     ): List<ClassDef> {
         val flagInit = when (shape) {
             StartShape.FLAG_FROM_A_CALL -> "invoke-virtual { p0 }, $controller->soundSetting()Z\nmove-result v0"
+            StartShape.COPIED_DOWN -> "const/16 v1, 0x0\nif-eqz p8, :off\nconst/16 v1, 0x1\n:off"
+            StartShape.COPIED_FROM_A_CALL -> "invoke-virtual { p0 }, $controller->soundSetting()Z\nmove-result v1"
             else -> "const/4 v0, 0x0\nif-eqz p8, :off\nconst/4 v0, 0x1\n:off"
         }
         val make = """
@@ -316,6 +345,7 @@ class StartFeedVideosWithSoundHookTest {
             StartShape.NO_CALL -> ""
             StartShape.TWO_STATES -> "invoke-virtual { v2, v0 }, $item->setSound(Z)V\nnew-instance v2, $item\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
             StartShape.JUMP_TO_CALL, StartShape.JUMP_AFTER_STATE -> ":call\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
+            StartShape.COPIED_DOWN, StartShape.COPIED_FROM_A_CALL -> "move v0, v1\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
             else -> "invoke-virtual { v2, v0 }, $item->setSound(Z)V"
         }
         val rewritten = if (shape == StartShape.STATE_REWRITTEN) "const/4 v2, 0x0" else ""

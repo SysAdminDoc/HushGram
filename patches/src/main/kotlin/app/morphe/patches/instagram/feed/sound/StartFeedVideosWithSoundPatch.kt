@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
@@ -225,16 +226,25 @@ private fun BytecodePatchContext.flagCall(method: Method): FlagCall? {
         val written = (code[k] as? OneRegisterInstruction)?.registerA ?: continue
         if (code[k].opcode.setsRegister() && written == register) return null
     }
-    // Every write that reaches the call is a plain 0 or 1, so the flag is a real boolean there.
-    val writes = writesReaching(method, at, flag)
-    if (writes.isEmpty() || writes.any { k ->
-            code[k].opcode != Opcode.CONST_4 || (code[k] as NarrowLiteralInstruction).narrowLiteral !in 0..1
+    // Every write that reaches the call is a plain 0 or 1, so the flag is a real boolean there. 459's v7a
+    // build keeps it high and copies it down for the call (const/16 v21, then move/from16 v0, v21 in
+    // 386513438's LX/04hT;->A0T), so a copy's own source is read the same way.
+    fun booleanAt(at: Int, register: Int, depth: Int): Boolean {
+        val writes = writesReaching(method, at, register)
+        return writes.isNotEmpty() && writes.all { k ->
+            when (code[k].opcode) {
+                in FLAG_CONSTANTS -> (code[k] as NarrowLiteralInstruction).narrowLiteral in 0..1
+                in FLAG_COPIES -> depth < 2 && booleanAt(k, (code[k] as TwoRegisterInstruction).registerB, depth + 1)
+                else -> false
+            }
         }
-    ) {
-        return null
     }
+    if (!booleanAt(at, flag, 0)) return null
     return FlagCall(at, flag)
 }
+
+private val FLAG_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16)
+private val FLAG_COPIES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
 /** Whether every way into instruction [at] from the method's start, exception edges included, passes instruction [through]. */
 private fun passesFirst(method: Method, at: Int, through: Int): Boolean {
