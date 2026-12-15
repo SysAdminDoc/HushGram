@@ -4124,13 +4124,20 @@ once-call Lapp/hushgram/extension/instagram/profile/PostsList;->resumed(Ljava/la
 # 456 drops both markers: the converter loads the live preview key (08Fw.A03 on 386214574) and the
 # friends tab's maker is its class's static taking one renamed object and building a reel item from
 # a media (08Fw.A04; its sibling A01 builds one too but takes the clips item dictionary).
-once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->netego(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; in static (L*;Lcom/instagram/common/session/UserSession;*)LX/*; pooled holding live_preview_
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->netego(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; in static (L*;Lcom/instagram/common/session/UserSession;*)LX/*; pooled holding live_preview_
+# 459 moves the live preview key out to the live item's own maker, a static of another class taking
+# the broadcast, the session and three strings (05MX.A02 on 386513489), which the converter calls
+# (05MQ.A03), so the converter is the one method of its shape calling that maker.
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->netego(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; in static (L*;Lcom/instagram/common/session/UserSession;*)LX/*; holding LX/*;->*(Lcom/instagram/api/schemas/BroadcastIntf;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)LX/*;
 # It also hands the item Instagram makes for the friends tab's page of people to follow (the page
 # the tab shows when it has no reels, #167) to ReelsSuggestions.friendsTab at both returns of the
 # one method loading the trace name below (04Fl.A03 on 451, beside the converter), and nowhere else.
 # Left out, that page shows with the switch on. HideReelsSuggestionsHookTest checks on the three 452
 # builds that the method has two returns and both pass through the hook.
-once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->friendsTab(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;)LX/*; calling instance LX/*;-><init>(LX/*;L*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/Long;Z)V sites 2 pooled class-holding live_preview_
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->friendsTab(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;)LX/*; calling instance LX/*;-><init>(LX/*;L*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/Long;Z)V sites 2 pooled class-holding live_preview_
+# On 459 the converter's class holds the call of the live item's maker in place of the key (05MQ.A04
+# beside 05MQ.A03 on 386513489), and the maker's class has seven statics of this shape of its own.
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelsSuggestions;->friendsTab(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;)LX/*; calling instance LX/*;-><init>(LX/*;L*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/Long;Z)V sites 2 class-holding LX/*;->*(Lcom/instagram/api/schemas/BroadcastIntf;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)LX/*;
 
 # Hide paid partnership Reels hands each page the Reels viewer's network callback takes to
 # PaidPartnershipReels.page, with the viewer's module name, where the page and its fallback meet
