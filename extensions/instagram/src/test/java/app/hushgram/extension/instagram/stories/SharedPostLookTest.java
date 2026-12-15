@@ -286,11 +286,11 @@ public class SharedPostLookTest {
         assertEquals(0x90, SharedPostLook.shadowAlphaAt(255, 300));
         assertEquals(0x30, SharedPostLook.shadowAlphaAt(255, 100));
         assertEquals(0, SharedPostLook.shadowAlphaAt(255, 0));
-        assertEquals(0x55, SharedPostLook.nameShadowAlpha(100));
+        assertEquals(0xC0, SharedPostLook.nameShadowAlpha(100));
         assertEquals("never past opaque", 255, SharedPostLook.nameShadowAlpha(300));
         assertEquals(0, SharedPostLook.nameShadowAlpha(-10));
-        assertEquals("the name's shadow blurs 4 dp", 12f, SharedPostLook.nameShadowBlur(3f), 0.001f);
-        assertEquals("and sits 0.5 dp low", 1.5f, SharedPostLook.nameShadowDrop(3f), 0.001f);
+        assertEquals("the name's shadow blurs 1.5 dp", 4.5f, SharedPostLook.nameShadowBlur(3f), 0.001f);
+        assertEquals("and sits 1 dp low", 3f, SharedPostLook.nameShadowDrop(3f), 0.001f);
     }
 
     /** With Your font on shared posts on, the name takes the first story font, still semibold (#968). */
