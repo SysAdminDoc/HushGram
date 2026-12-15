@@ -652,7 +652,19 @@ private fun receiptMessage(seen: ThreadSeenTargets, receipt: ClassDef, classes: 
     val details = receipt.fields.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && extends(field.type, message.definingClass, classes)
     }.one("details the receipt keeps its message in")
-    if (code.none { it.opcode == Opcode.IGET_OBJECT && it.field()?.toString() == details.toString() }) {
+    // 459's handler reads them through the receipt's own getter, which throws while they're unset as
+    // 458's inline read fell back to; the bridge still reads the field itself.
+    val getters = receipt.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == details.type &&
+            method.visualCode().any { it.opcode == Opcode.IGET_OBJECT && it.field()?.toString() == details.toString() }
+    }.map { it.name }.toSet()
+    if (code.none { instruction ->
+            instruction.opcode == Opcode.IGET_OBJECT && instruction.field()?.toString() == details.toString() ||
+                instruction.call()?.let {
+                    it.definingClass == receipt.type && it.name in getters && it.parameterTypes.isEmpty() && it.returnType == details.type
+                } == true
+        }
+    ) {
         refuse("receipt handler never reads the receipt's details")
     }
     if (seen.creator.visualCode().count { it.opcode == Opcode.IPUT_OBJECT && it.field()?.toString() == details.toString() } != 1) {

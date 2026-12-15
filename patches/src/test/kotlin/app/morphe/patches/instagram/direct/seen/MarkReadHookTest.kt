@@ -459,6 +459,16 @@ class MarkReadHookTest {
     @Test fun aHandlerThatNeverReadsTheReceiptsDetailsIsRefused() = changed(F.HANDLER, "send", "receipt handler never reads the receipt's details") {
         it[7] = ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, ImmutableFieldReference(F.MUTATION, "copy", F.SEEN_ITEM))
     }
+    /** 459's handler reads the details through the receipt's own getter; the bridge still reads the field. */
+    @Test fun aHandlerReadingTheDetailsThroughTheReceiptsGetterIsTaken() {
+        val context = PatchContexts.of(M.readingDetailsThroughGetter())
+        context.readWithoutSeenReceipt()
+        val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
+        assertBridge(bridges, "receiptMessage", listOf(Opcode.CHECK_CAST to F.MUTATION, Opcode.IGET_OBJECT to F.DETAILS.toString(),
+            Opcode.IGET_OBJECT to F.ITEM_ID.toString(), Opcode.RETURN_OBJECT to null))
+    }
+    @Test fun aHandlerCallingAGetterThatNeverReadsTheDetailsIsRefused() =
+        refuses(M.readingDetailsThroughGetter(getterReads = false), "receipt handler never reads the receipt's details")
     @Test fun aReceiptWithoutDetailsIsRefused() =
         refuses(M.classes().map { if (it.type == F.MUTATION) M.mutation(withDetails = false) else it },
             "expected one details the receipt keeps its message in, found 0")
@@ -1006,8 +1016,12 @@ internal object MarkReadFixture {
                 ImmutableMethodImplementation(3, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null)),
         ))
 
-    /** The receipt: its details, an id of its own, and the chat key it answers. */
-    fun mutation(withKey: Boolean = true, withDetails: Boolean = true): ClassDef = ImmutableClassDef(F.MUTATION, PUBLIC, F.BASE, null, null, null,
+    /**
+     * The receipt: its details, an id of its own, and the chat key it answers. With [getter], also
+     * 459's getter of its details, which reads them unless [getterReads] is false.
+     */
+    fun mutation(withKey: Boolean = true, withDetails: Boolean = true, getter: Boolean = false, getterReads: Boolean = true): ClassDef =
+        ImmutableClassDef(F.MUTATION, PUBLIC, F.BASE, null, null, null,
         listOfNotNull(
             ImmutableField(F.MUTATION, F.DETAILS.name, F.SEEN_ITEM, AccessFlags.PUBLIC.value, null, null, null).takeIf { withDetails },
             ImmutableField(F.MUTATION, "offlineId", STRING, AccessFlags.PUBLIC.value, null, null, null),
@@ -1015,7 +1029,18 @@ internal object MarkReadFixture {
         listOfNotNull(
             method(F.MUTATION, "key", emptyList(), THREAD_KEY, 2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))).takeIf { withKey },
+            method(F.MUTATION, F.DETAILS.name, emptyList(), F.SEEN_ITEM, 2, listOf(
+                if (getterReads) ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, F.DETAILS) else ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            )).takeIf { getter },
         ))
+
+    /** The classes with [mutation] as [getter] and [getterReads] say, and the handler reading its details through the getter. */
+    fun readingDetailsThroughGetter(getterReads: Boolean = true): List<ClassDef> =
+        edit(classes().map { if (it.type == F.MUTATION) mutation(getter = true, getterReads = getterReads) else it }, F.HANDLER, "send") {
+            it[7] = call(Opcode.INVOKE_VIRTUAL, listOf(1), F.MUTATION, F.DETAILS.name, emptyList(), F.SEEN_ITEM)
+            it.add(8, ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0))
+        }
 
     /** What every seen item keeps: the chat's thread id and the message's item id. */
     fun seenBase(): ClassDef = ImmutableClassDef(F.SEEN_BASE, PUBLIC or AccessFlags.ABSTRACT.value, OBJECT, null, null, null,
