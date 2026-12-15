@@ -255,10 +255,13 @@ internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelV
     val media = classDefByOrNull(MEDIA) ?: stopViewCount("$MEDIA isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(media.accessFlags)) stopViewCount("$MEDIA isn't public")
     fun publicGetter(field: String, returns: String): String {
+        // pandoGetter's refusal already starts with the switch's name.
         val found = try {
             pandoGetter(VIEW_COUNT_SWITCH, MEDIA, field, returns)
         } catch (unknown: PatchException) {
-            stopViewCount(unknown.message ?: "no getter on $MEDIA for $field")
+            val why = unknown.message ?: "no getter on $MEDIA for $field"
+            if (why.startsWith("$VIEW_COUNT_SWITCH: ")) throw unknown
+            stopViewCount(why)
         }
         if (!AccessFlags.PUBLIC.isSet(found.accessFlags)) stopViewCount("$MEDIA->${found.name}, its $field, isn't public")
         return found.name

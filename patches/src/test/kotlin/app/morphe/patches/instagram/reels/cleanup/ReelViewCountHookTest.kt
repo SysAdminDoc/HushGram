@@ -166,6 +166,7 @@ class ReelViewCountHookTest {
             "the count's int isn't kept" to classes(dropsCount = true),
             "the answer is read after the add" to classes(readsAfterAdd = true),
             "no Media on the model" to classes(noMedia = true),
+            "no ig_play_count getter on Media" to classes(noIgPlays = true),
         ).forEach { (case, classes) ->
             val context = PatchContexts.of(classes)
             val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
@@ -174,6 +175,7 @@ class ReelViewCountHookTest {
             assertNull(case, sites)
             assertEquals(case, 1, warnings.size)
             assertTrue("$case: $warnings", warnings.single().startsWith("Show view counts on reels: ") &&
+                !warnings.single().startsWith("Show view counts on reels: Show view counts on reels") &&
                 warnings.single().endsWith("Clean up Reels goes in without Show view counts on reels."))
         }
     }
@@ -410,6 +412,7 @@ class ReelViewCountHookTest {
         readsAfterAdd: Boolean = false,
         noMedia: Boolean = false,
         combined: Boolean = true,
+        noIgPlays: Boolean = false,
     ): List<ClassDef> {
         val check = if (unchecked) "invoke-static { v1 }, Ljava/util/Objects;->requireNonNull($OBJECT)$OBJECT\n" else ""
         val builder = method(UFI, "count", listOf(SCOPE, FUNCTION0, "J", "J"), BUILT, 14, """
@@ -485,8 +488,9 @@ class ReelViewCountHookTest {
         """, flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
         val media = ImmutableClassDef(
             MEDIA, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
-            listOf(
-                getter("plays", PLAY_COUNT_FIELD, "Ljava/lang/Integer;"), getter("igPlays", IG_PLAY_COUNT_FIELD, "Ljava/lang/Integer;"),
+            listOfNotNull(
+                getter("plays", PLAY_COUNT_FIELD, "Ljava/lang/Integer;"),
+                getter("igPlays", IG_PLAY_COUNT_FIELD, "Ljava/lang/Integer;").takeUnless { noIgPlays },
                 getter("views", VIEW_COUNT_FIELD, "Ljava/lang/Integer;"), getter("hidden", LIKES_HIDDEN_FIELD, "Ljava/lang/Boolean;"),
             ) + if (combined) listOf(getter("combined", COMBINED_VIEW_COUNT_FIELD, "Ljava/lang/Long;")) else emptyList(),
         )
