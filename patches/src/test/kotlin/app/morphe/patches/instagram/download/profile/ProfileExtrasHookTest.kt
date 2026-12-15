@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.download.profile
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -24,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -93,8 +95,36 @@ class ProfileExtrasHookTest {
         for (base in Fixtures.otherBuilds()) hooks(base, base.parentFile.name)
     }
 
-    private fun hooks(bundle: File, label: String) {
-        val USER = FixtureDex.models(bundle).user
+    /**
+     * 459's armeabi-v7a 386513438 binds the bar in a static of the profile screen handed the bar and the
+     * screen (A0e, called from A0r with the bar read off A0N): the tie is that static's bind, with the
+     * screen its second parameter. A caller handing it a bar from anywhere else fails the patch.
+     */
+    @Test
+    fun aBindInAStaticOfTheScreenIsTiedThroughWhatItsCallersHandIt() {
+        val bundle = Fixtures.otherBuilds().single { it.parentFile.name.endsWith("-386513438") }
+        val context = contextOf(bundle)
+        val site = context.findProfileExtras()
+        val outlined = site.ties.single { it.owner == USER_DETAIL && it.parameters.take(2) == listOf(PROFILE_ACTION_BAR, USER_DETAIL) }
+        val helper = context.method(outlined.owner, outlined.method, outlined.parameters)
+        assertTrue("the tie's method is static", AccessFlags.STATIC.isSet(helper.accessFlags))
+        assertEquals("the screen is its second parameter", helper.implementation!!.registerCount - outlined.parameters.size + 1, outlined.screen)
+
+        val refusing = contextOf(bundle)
+        val caller = refusing.mutableClassDefBy(USER_DETAIL).methods.first { method ->
+            method.code().any { it.referenceText()?.startsWith("$USER_DETAIL->${outlined.method}(") == true }
+        }
+        val steps = caller.code()
+        val call = steps.indexOfFirst { it.referenceText()?.startsWith("$USER_DETAIL->${outlined.method}(") == true }
+        val handed = steps[call].arguments().first()
+        val read = (call - 1 downTo 0).first { steps[it].opcode == Opcode.IGET_OBJECT && (steps[it] as TwoRegisterInstruction).registerA == handed }
+        caller.replaceInstruction(read, "const/16 v$handed, 0x0")
+        val refused = assertThrows(PatchException::class.java) { refusing.findProfileExtras() }
+        assertTrue(refused.message, refused.message!!.contains("doesn't hand $USER_DETAIL->${outlined.method} the bar read off"))
+    }
+
+    /** The bar, the profile screen and its model, every class calling the bar, and what the account read and About this account go through. */
+    private fun contextOf(bundle: File): BytecodePatchContext {
         val base = FixtureDex.classes(bundle, setOf(PROFILE_ACTION_BAR, USER_DETAIL, USER_DETAIL_MODEL)).values
         val callers = FixtureDex.methodsWhere(bundle, { true }) { method ->
             method.definingClass != PROFILE_ACTION_BAR &&
@@ -103,7 +133,12 @@ class ProfileExtrasHookTest {
         val callerClasses = FixtureDex.classes(bundle, callers).values
         val modelReads = accountReadClasses(bundle, base)
         val aboutClasses = FixtureDex.classesLoading(bundle, ABOUT_SCREEN) + FixtureDex.classes(bundle, setOf(USER_SESSION)).values
-        val context = PatchContexts.of((base + callerClasses + modelReads + aboutClasses).distinctBy { it.type } + ExtensionDex.classDef(PROFILE_EXTRAS))
+        return PatchContexts.of((base + callerClasses + modelReads + aboutClasses).distinctBy { it.type } + ExtensionDex.classDef(PROFILE_EXTRAS))
+    }
+
+    private fun hooks(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
+        val context = contextOf(bundle)
         val site = context.findProfileExtras()
         assertTrue("$label: a caller binds the bar", site.ties.isNotEmpty())
 
