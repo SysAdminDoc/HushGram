@@ -280,7 +280,8 @@ class StopHeartbeatFixtureTest {
 
     /**
      * #341: every build has one account authenticator. Through 457 its hasFeatures returned null without ever
-     * answering, which kept Android's account service bound to Instagram; 458 answers. The patch's fingerprint
+     * answering, which kept Android's account service bound to Instagram; 458 answers, and 459 reads the answer's
+     * key from a string pool. The patch's fingerprint
      * picks it, and patched, it returns the extension's answer when there is one and runs Instagram's own
      * code otherwise.
      */
@@ -295,8 +296,10 @@ class StopHeartbeatFixtureTest {
             val hasFeatures = context.uniqueMethod("Stop background wake-ups", "account feature check", AccountFeaturesFingerprint)
             assertEquals("$label: the authenticator's own hasFeatures", authenticators.single().type, hasFeatures.definingClass)
             val stock = hasFeatures.implementation!!.instructions.toList()
-            // Through 457 it returned null and never answered; 458 answers with a booleanResult of its own.
-            val answersItself = stock.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "booleanResult" }
+            // Through 457 it returned null and never answered; 458 answers with a booleanResult of its own, and
+            // 459.0.0.47.68's 386513489 asks the string pool LX/0000;->A00 for that key (0x11a7).
+            val pools = FixtureDex.withStringPools(build, authenticators).associateBy { it.type }
+            val answersItself = FixtureDex.loads(hasFeatures, "booleanResult", pools)
             assertTrue("$label: Instagram's hasFeatures returns null or answers itself: ${stock.kinds()}",
                 stock.kinds() == listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT) || answersItself)
             assertTrue("$label: no register free in hasFeatures", hasFeatures.implementation!!.registerCount - 4 >= 1)
