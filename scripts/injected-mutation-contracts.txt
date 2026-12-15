@@ -390,8 +390,9 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 once-call Lapp/hushgram/extension/instagram/stories/LiveSeen;->hold(Ljava/lang/String;)Z in static (LX/*;Lcom/instagram/video/live/mvvm/model/repository/core/IgLiveHeartbeatManager;LX/*;)Ljava/lang/Object; holding call\sto\s'resume'\sbefore\s'invoke'\swith\scoroutine
 # Its Mark as seen button (#412) is bound at the end of the live viewer header's constructor (0RbX on
 # 453), the one looking up both iglive_header_options and iglive_header_close. Left out, the switch
-# shows but no eye appears on a live.
-once-call Lapp/hushgram/extension/instagram/stories/LiveSeenButton;->bind(Landroid/view/View;)V in instance (Landroid/view/View;*)V holding const:0x7f0b1f7f const:0x7f0b1f77
+# shows but no eye appears on a live. The two ids are 0x7f0b1f83 and 0x7f0b1f7a on all three 459
+# builds (0RpK on 386513489, 0VMz on 386513438, 0RvL on 386513440).
+once-call Lapp/hushgram/extension/instagram/stories/LiveSeenButton;->bind(Landroid/view/View;)V in instance (Landroid/view/View;*)V holding const:0x7f0b1f83 const:0x7f0b1f7a
 # Keep in chat hands the view mode the parser of a photo or video message's media reads ("once",
 # "replayable" or "permanent") and the media that will hold it to KeepInChat.viewMode() right before
 # it stores it (06Oo's unsafeParseFromJson on 450, storing 04h5.A0A). The voice message parser (04q2
@@ -782,10 +783,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->scaled(Lj
 # 386214574), hands built() its reel first thing and asks quiet() once, right before its 30 ms buzz,
 # skipping the buzz on a yes (#480); left out, Don't vibrate in clear mode does nothing. Download any
 # reel puts its speaker in the same render's row once, through ReelMuteButton.clearMode, right after
-# the last button Instagram adds; left out, clear mode has no speaker.
-start-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f0810ad Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
-once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f0810ad Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
-once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->quiet()Z in instance (LX/*;)LX/*; holding const:0x7f0810ad Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
+# the last button Instagram adds; left out, clear mode has no speaker. On 459 the icon is 0x7f0810af
+# on all three builds (0Ky5.A0o on 386513489, 06R6.A0o on 386513438, 0KoJ.A0o on 386513440).
+start-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f0810af Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
+once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f0810af Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
+once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->quiet()Z in instance (LX/*;)LX/*; holding const:0x7f0810af Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
 once-call Lapp/hushgram/extension/instagram/download/ReelMuteButton;->clearMode(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f0810ad Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
 # A song's page hands itself and its view to AudioPageSong.shown before each of its onViewCreated's
 # two returns (#741), which puts Download beside the page's Save; left out, the page has no Download.
@@ -1683,8 +1685,10 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->followUpStub(Landroi
 # for Meta AI's summary card, each taking (LayoutInflater, ViewGroup) and loading its own layout
 # (layout_high_confidence_module, meta_ai_hcm_search_plugin_layout_v3), pass the row they inflate
 # through summaryCard(), once. Left out, the card shows above search results with the switch on.
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->summaryCard(Landroid/view/View;)Landroid/view/View; in instance (Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)L*; holding const:0x7f0e0b27
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->summaryCard(Landroid/view/View;)Landroid/view/View; in instance (Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)L*; holding const:0x7f0e1020
+# On 459 the two layouts are 0x7f0e0b22 and 0x7f0e1015 on all three builds (0IWD.A0j and 0SrZ.A0j
+# on 386513489, 0IVR.A0k and 0Sg5.A0k on 386513438, 0I9a.A0k and 0THA.A0k on 386513440).
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->summaryCard(Landroid/view/View;)Landroid/view/View; in instance (Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)L*; holding const:0x7f0e0b22
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->summaryCard(Landroid/view/View;)Landroid/view/View; in instance (Landroid/view/LayoutInflater;Landroid/view/ViewGroup;)L*; holding const:0x7f0e1015
 # About this reel (#42): the Reels viewer's More menu asks the summary factory in two places and
 # passes each answer through aboutThisReel() once, in its menu builder (the instance method) and in
 # its header items (the static one), both loading the name the menu logs itself under. 456 dropped
@@ -3583,10 +3587,12 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in (
 # update. Left out, the buttons keep Instagram's gray with the backgrounds in the accent color (#187).
 # SecondaryButtonsTest checks every build. On 457 (03sg on 386314341) the ColorStateList answer loads
 # the filled color itself too, so it gets the hook as well. On 458 (03mc.A0E on 386421780) it builds
-# the list from the int answer again and loads neither.
-shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in static (Landroid/content/Context;LX/*;)I holding const:0x7f06038e
-shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;LX/*;)I holding const:0x7f06038c
-except 386421780 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038c
+# the list from the int answer again and loads neither. 459 moves the pair back to 457's numbers,
+# 0x7f06038b and 0x7f06038d, and its ColorStateList answer loads the filled color itself again, as
+# 457's did (03ym.A0B, A03 and A0D on 386513489, 04eA.A0A, A03 and A0C on 386513438).
+shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in static (Landroid/content/Context;LX/*;)I holding const:0x7f06038d
+shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;LX/*;)I holding const:0x7f06038b
+except 386421780 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038b
 # Bloks screens (the profile's dashboard card among them) get each color from Instagram's server as a
 # hex color for a light screen under '$' and one for a dark screen under '#', and read it through one
 # static resolver (04W1.A00 on 386314286) that parses the one its theme asks for and logs "Error parsing
@@ -3602,8 +3608,9 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->bloksDark(I)I in 
 # AccentTheme.savedFilter between the load and that call. FixedTabBar.setTabs loads the same layout
 # but takes (List), so the shape leaves it out. The method loads no string, so the rule names the
 # layout's number, which moves every update. Left out, Filters in the accent color leaves Saved's
-# filters gray (#187). PillsTest checks every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->savedFilter(Landroid/graphics/drawable/Drawable;Landroid/view/View;I)Landroid/graphics/drawable/Drawable; in instance ()V holding const:0x7f0e05f9
+# filters gray (#187). PillsTest checks every build. On 459 the layout is 0x7f0e05f3 on all three
+# builds (0UEK.A02 on 386513489, 0P5q.A01 on 386513438, 0UNO.A03 on 386513440).
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->savedFilter(Landroid/graphics/drawable/Drawable;Landroid/view/View;I)Landroid/graphics/drawable/Drawable; in instance ()V holding const:0x7f0e05f3
 # The Search tab's top bar keeps the Saved bookmark it inflates in a field, in its one method loading
 # the bookmark stub's id (the one SavedHome.hideExploreSaved is asked in). Accent color hands the
 # bookmark to AccentTheme.searchSaved right after the store. Left out, the bookmark stays white with
@@ -3625,17 +3632,20 @@ shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->barIcons(I)I in
 # gray it reads to AccentTheme.defaultIcon right after the read. The bars load no string, so the
 # rules name the ids' numbers, which move every update, and the group keys. Left out, the search icon
 # atop your messages stays gray with Icons in the accent color on (#187). BarIconsTest checks every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0813ee const:0x8a8105f0
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0813ee const:0x21dd2ca5
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f8 const:0x8a8105f0
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f8 const:0x21dd2ca5
+# On 459 the two icons are 0x7f0813f0 and 0x7f0408f9 on all three builds, the group keys unchanged
+# (0YEQ.A07 and 0NFP.A07 on 386513489, 0ZEH.A07 and 0E8H.A0B on 386513438, 0TN7.A07 and 0D95.A0B on 386513440).
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0813f0 const:0x8a8105f0
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIconNext()V in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0813f0 const:0x21dd2ca5
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f9 const:0x8a8105f0
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchIcon(J)J in static (LX/*;LX/*;LX/*;FIZ)V holding const:0x7f0408f9 const:0x21dd2ca5
 single-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->defaultIcon(J)J in A1O|A1L|A19|A1F
 # Explore's chip list finds the outlined view of the icon chip before its chips (settings_background,
 # 0x7f0b3b38 on 457) in one method (0CUr.A0c on 386314286). Accent color hands the view to
 # AccentTheme.explorePill right after it's taken. The method loads no string, so the rule names the
 # id's number, which moves every update. Left out, the chip keeps its gray outline with Filters in the
-# accent color on (#187). PrismChipsTest checks every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->explorePill(Landroid/view/View;)V in instance (Landroid/view/ViewGroup;I)LX/*; holding const:0x7f0b3b80
+# accent color on (#187). PrismChipsTest checks every build. On 459 the id is 0x7f0b3b73 on all three
+# builds (0CPB.A0Y on 386513489, 0G4J.A0d on 386513438, 0FWI.A0d on 386513440).
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->explorePill(Landroid/view/View;)V in instance (Landroid/view/ViewGroup;I)LX/*; holding const:0x7f0b3b73
 # Many icons take Instagram's text and icon color, which the icon style never points (#187). Accent
 # color hands the tab icon view to AccentTheme.textIcons before each return of the method laying its
 # tint (it holds no strings, so the rule names the tint builder it calls, the tint it lays and the
