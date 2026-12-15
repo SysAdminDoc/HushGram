@@ -343,9 +343,9 @@ class ProfilePictureHoldHookTest {
         const val LEGACY_SHAPE = "(Landroid/content/Context;Landroid/view/View;LX/*;Lcom/instagram/common/session/UserSession;" +
             "LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/List;IZ)V"
         const val COMPOSE_SHAPE = "(Landroidx/fragment/app/Fragment;LX/*;LX/*;LX/*;LX/*;)V"
-        // 459 moved the first from 458's 0x81093e0006355a. 459 reads no index 0xa of the second's
-        // config (0x810ecb, 458's 0x810ef4000a5413), so the second is still 458's.
-        val COMPOSE_NUMBERS = listOf(0x81092b000634f1L, 0x810ef4000a5413L)
+        // 459 moved the first from 458's 0x81093e0006355a. 459's binder no longer reads 458's second
+        // (0x810ef4000a5413), so the rule takes the other flag it reads instead.
+        val COMPOSE_NUMBERS = listOf(0x81092b000634f1L, 0x8112ac016969eeL)
         const val LISTENER = "Lfixture/Listener;"
         const val CONTROLLER = "Lfixture/Controller;"
         const val FUNCTION0_TYPE = "Lkotlin/jvm/functions/Function0;"
