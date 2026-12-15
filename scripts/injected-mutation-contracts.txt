@@ -3228,9 +3228,10 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->seen(I)I in insta
 # ring's brush with the static below (0G9f.A06 and 0KEB.A02 on 457). In armeabi-v7a's second row
 # (0DZC.A02) a static taking the composer makes the read, so the hook takes its answer. Left out, a
 # seen story's ring next to a chat stays gray with the accent rings on. AccentRingsHookTest checks
-# every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeSeen(J)J in static (LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;LX/*;II)V pooled holding avatar_story_ring
-once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeSeen(J)J in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;LX/*;II)V pooled holding avatar_story_ring
+# every build. On 459 the parameter before the two ints is a Function2 on all three builds (0E6F.A06
+# and 0Rwh.A02 on 386513489, 0C8I.A0A and 0J9x.A02 on 386513438, 0R62.A0A and 0TUh.A02 on 386513440).
+once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeSeen(J)J in static (LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;II)V pooled holding avatar_story_ring
+once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeSeen(J)J in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;II)V pooled holding avatar_story_ring
 # And it hands the list of colors the chat list's story rings make their brush from to
 # AccentRings.composeBrush, first thing in that brush (#683): the static taking only a list that
 # pairs it with the default ring's stops at an angle (0G9f.A01 on 457), making a brush from the
