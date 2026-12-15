@@ -229,8 +229,9 @@ function Test-WalkNodeUncovered {
         }
         # A carousel post draws its tag hints layer as a childless contentless ViewGroup over the
         # photo, at the photo's bounds, while the PNG shows the photo (S22 release walk 2026-11-13).
+        # 459 adds a second one beside it, row_feed_photo_tags (S22 release walk 2026-12-15).
         if ($Candidate.GetAttribute('class') -ceq 'android.view.ViewGroup' -and
-            $Candidate.GetAttribute('resource-id') -ceq ($prefix + 'row_feed_photo_media_tag_hints')) {
+            $Candidate.GetAttribute('resource-id') -cin @(($prefix + 'row_feed_photo_media_tag_hints'), ($prefix + 'row_feed_photo_tags'))) {
             return $Candidate.ChildNodes.Count -eq 0 -and -not (Test-WalkInteractiveFlag $Candidate) -and
                 $Candidate.GetAttribute('enabled') -ceq 'true' -and $Candidate.GetAttribute('clickable') -ceq 'false' -and
                 $Candidate.GetAttribute('scrollable') -ceq 'false' -and $Candidate.GetAttribute('selected') -ceq 'false' -and
@@ -238,13 +239,22 @@ function Test-WalkNodeUncovered {
                 $Candidate.ParentNode.GetAttribute('resource-id') -ceq ($prefix + 'carousel_image_media_group')
         }
         # The same post lays an anonymous ViewGroup over its media frame that holds only empty
-        # ViewGroups and the 2/5 index pill.
+        # ViewGroups and the 2/5 index pill. On 459 that layer also holds a corner control, the
+        # tagged people button over a photo or the sound button over a video, whose item is
+        # carousel_video_media_group (S22 release walk 2026-12-15 capture-0001 and capture-0002).
+        # A part with any content counts only while it spans under half the layer each way.
         if ($Candidate.GetAttribute('class') -ceq 'android.view.ViewGroup' -and -not $Candidate.GetAttribute('resource-id') -and
-            $Candidate.ParentNode.SelectNodes("./node/node/node[@resource-id='${prefix}zoomable_view_container']/node[@resource-id='${prefix}carousel_image_media_group']").Count -eq 1) {
+            $Candidate.ParentNode.SelectNodes("./node/node/node[@resource-id='${prefix}zoomable_view_container']/node[@resource-id='${prefix}carousel_image_media_group' or @resource-id='${prefix}carousel_video_media_group']").Count -eq 1) {
+            $layer = Get-WalkNodeGeometry $Candidate
             return @($Candidate.SelectNodes('descendant-or-self::node') | Where-Object {
-                -not (($_.GetAttribute('class') -ceq 'android.view.ViewGroup' -and (Test-WalkInertNode $_)) -or
-                    ($_.GetAttribute('resource-id') -ceq ($prefix + 'carousel_index_indicator_text_view') -and
-                        $_.GetAttribute('class') -ceq 'android.widget.TextView' -and $_.ChildNodes.Count -eq 0))
+                $part = $_
+                $partBox = Get-WalkNodeGeometry $part
+                -not (($part.GetAttribute('class') -ceq 'android.view.ViewGroup' -and (Test-WalkInertNode $part)) -or
+                    ($part.GetAttribute('resource-id') -ceq ($prefix + 'carousel_index_indicator_text_view') -and
+                        $part.GetAttribute('class') -ceq 'android.widget.TextView' -and $part.ChildNodes.Count -eq 0) -or
+                    (-not [object]::ReferenceEquals($part, $Candidate) -and
+                        ($partBox.Right - $partBox.Left) * 2 -lt ($layer.Right - $layer.Left) -and
+                        ($partBox.Bottom - $partBox.Top) * 2 -lt ($layer.Bottom - $layer.Top)))
             }).Count -eq 0
         }
         # A long reel's scrubber sits in a tall contentless ViewGroup drawn after the reel's info
@@ -660,9 +670,12 @@ function Test-WalkDestinationContent {
                 $hasHeader = @(Get-WalkIdNode 'row_feed_profile_header' | Where-Object {
                     (Test-WalkNodeLabel $_) -or @(Get-WalkDescendant $_ | Where-Object { Test-WalkNodeLabel $_ }).Count -gt 0
                 }).Count -gt 0
-                # A carousel post draws its media as carousel_image (S22 release walk 2026-11-13).
+                # A carousel post draws its media as carousel_image (S22 release walk 2026-11-13). On 459 a
+                # carousel's video item is carousel_video_media_group, described "Video 2 of 6 by ...", with
+                # no video_container inside (S22 release walk 2026-12-15).
                 $hasContent = $hasHeader -and ($ids.Contains("${Package}:id/row_feed_photo_imageview") -or
-                    $ids.Contains("${Package}:id/video_container") -or $ids.Contains("${Package}:id/carousel_image"))
+                    $ids.Contains("${Package}:id/video_container") -or $ids.Contains("${Package}:id/carousel_image") -or
+                    @(Get-WalkIdNode 'carousel_video_media_group' | Where-Object { $_.GetAttribute('content-desc') -cmatch '^Video \d+ of \d+ by \S' }).Count -gt 0)
             }
             'explore' {
                 foreach ($grid in @(Get-WalkIdNode 'recycler_view')) {
