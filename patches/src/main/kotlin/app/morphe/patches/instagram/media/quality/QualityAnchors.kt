@@ -59,6 +59,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   to the kept id (A0N). The choice (AuG) is unchanged. So there the patch reads the anchors from
  *   the Hero method and writes the setter back onto the evaluator ([SYNTHESIZED_SETTER]), doing
  *   exactly what 457's did, for the extension's stub to call.
+ * - (Read from 459, 2026-12-15.) The setter is back. The evaluator (LX/08ko) has its own A04(String)V,
+ *   which the Hero method (LX/04Nk;->A1T) calls and which reads the tracks, looks the label up and
+ *   keeps the id, as 457's did. So on 459 the anchors come from that setter and nothing is written.
  */
 
 internal const val QUALITY_CHOICE = "$EXTENSION_PACKAGE/media/QualityChoice;"
@@ -76,7 +79,7 @@ internal const val FORMATS_STUB = "trackFormats"
 internal const val LABEL_STUB = "formatLabel"
 internal const val SETTER_STUB = "setCustomQuality"
 
-/** The custom-quality setter the patch writes onto an evaluator that has none of its own (458). */
+/** The custom-quality setter the patch writes onto an evaluator that has none of its own (458; 459 has one again). */
 internal const val SYNTHESIZED_SETTER = "${HELD_GETTER_PREFIX}setCustomQuality"
 
 internal const val SET_CUSTOM_QUALITY = "HeroServicePlayer.setCustomQualityInternal"
