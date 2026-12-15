@@ -70,7 +70,12 @@ once-call Lapp/hushgram/extension/instagram/direct/VisualSeen;->hold()Z in insta
 # The threads section filters its native Meta AI row once, where it reads the row's model from its own
 # field. On 456 that's the one instance method taking one object and answering a List that loads the
 # section's MobileConfig flag (LX/01PC;->A05 on 386214574; its only other loader is a lambda's apply).
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->inboxRow(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)Ljava/util/List; holding const:0x810e55000050d6
+# 459 renumbers the flag to 0x810e2f0000505c; its arm64 build (386513489) keeps the row builder
+# (07Cu.A05), and its armeabi-v7a and x86 builds inline it into the static (four objects) boolean
+# builder of the class logging the section marker below (029i.A04 on 386513438, 07DK.A05 on
+# 386513440), where the patch finds the read the same way.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->inboxRow(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)Ljava/util/List; holding const:0x810e2f0000505c
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->inboxRow(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;)Z class-holding No\ssection\sgenerator\sfound\sfor\ssection\stype\s
 # Hide the notes row hands the sections your messages may show to NotesRow right before the inbox
 # generator builds its set of enabled sections from them. On 452 that set is built in 07SN.A00, the
 # static per mode factory the diff update calls, which holds no string, so the rule picks it as the
