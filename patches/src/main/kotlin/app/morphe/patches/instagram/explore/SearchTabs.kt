@@ -12,12 +12,14 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -94,13 +96,9 @@ internal fun BytecodePatchContext.findSearchTabs(): SearchTabSites {
         val holder = read.registerB
         val field = (read as ReferenceInstruction).reference as FieldReference
         if (controller == tab || holder == tab) refuseTabs("$where reads its tab controller over the tab it read at $get")
-        val call = (at + 1 until minOf(code.size, at + 12)).firstOrNull { next ->
-            val target = code[next].tabCall() ?: return@firstOrNull false
-            val invoke = code[next] as? FiveRegisterInstruction ?: return@firstOrNull false
-            code[next].opcode == Opcode.INVOKE_VIRTUAL && target.returnType == "V" &&
-                target.parameterTypes.map(Any::toString) == listOf("I") && invoke.registerCount == 2 &&
-                invoke.registerC == controller && invoke.registerD == tab
-        } ?: refuseTabs("$where hands the tab it read at $get to no tab controller")
+        val call = (at + 1 until minOf(code.size, at + 12)).firstOrNull { next -> code[next].handsTab(controller, tab) }
+            ?: lateinitHandOff(method, code, at, controller, tab)
+            ?: refuseTabs("$where hands the tab it read at $get to no tab controller")
         val target = code[call].tabCall()!!
         if (field.type != target.definingClass) refuseTabs("$where reads its tab controller off ${field.type}, not ${target.definingClass}")
         if (tab > 15 || holder > 15) refuseTabs("$where keeps the tab or its holder in v$tab or v$holder, past v15")
@@ -135,6 +133,37 @@ internal fun BytecodePatchContext.findSearchTabs(): SearchTabSites {
         controller, select, pager,
     )
 }
+
+/** Whether [instruction] hands the tab in register [tab] to the controller in [controller]: an instance call taking an int and answering nothing. */
+private fun Instruction.handsTab(controller: Int, tab: Int): Boolean {
+    val target = tabCall() ?: return false
+    val invoke = this as? FiveRegisterInstruction ?: return false
+    return opcode == Opcode.INVOKE_VIRTUAL && target.returnType == "V" &&
+        target.parameterTypes.map(Any::toString) == listOf("I") && invoke.registerCount == 2 &&
+        invoke.registerC == controller && invoke.registerD == tab
+}
+
+/**
+ * 459 checks the controller it read at [at] is set before handing it the tab, as Kotlin does for a
+ * lateinit field (`LX/0I8u;->A03` on 386513489): the field's name loaded, an if-nez on the controller
+ * jumping to the hand-off, and a fall-through that throws. The hand-off's index, or null without
+ * that shape or when the name's load writes over the controller or the tab.
+ */
+private fun lateinitHandOff(method: Method, code: List<Instruction>, at: Int, controller: Int, tab: Int): Int? {
+    var check = at + 1
+    while (check < minOf(code.size, at + 3) && code[check].opcode in NAME_LOADS) {
+        if ((code[check] as OneRegisterInstruction).registerA in setOf(controller, tab)) return null
+        check++
+    }
+    if (check >= code.size || code[check].opcode != Opcode.IF_NEZ || (code[check] as OneRegisterInstruction).registerA != controller) return null
+    val throws = (check + 1 until minOf(code.size, check + 6)).firstOrNull { code[it].opcode == Opcode.THROW } ?: return null
+    if ((check + 1 until throws).any { code[it] is OffsetInstruction || code[it].opcode in TAB_ENDS }) return null
+    val handOff = ControlFlow.of(method.readOnly()).normal[check].singleOrNull { it != check + 1 } ?: return null
+    return handOff.takeIf { code[it].handsTab(controller, tab) }
+}
+
+private val NAME_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
+private val TAB_ENDS = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE)
 
 /**
  * The tab controller's read of its pager: the one method without parameters answering a ViewPager

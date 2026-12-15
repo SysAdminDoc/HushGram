@@ -110,6 +110,16 @@ class SearchTabsHookTest {
                     stockBranches.any { (_, to) -> to == site.index },
                 )
             }
+            // 459 checks the controller is set, as for a lateinit field, and jumps past a throw to the
+            // hand-off (LX/0I8u;->A03 on 386513489): that jump lands on the controller's call with the tab.
+            for (site in sites) {
+                val check = (site.index + 1 until site.index + 3).firstOrNull { stock[it].opcode == Opcode.IF_NEZ } ?: continue
+                val handOff = stockBranches.single { (from, _) -> from == check }.second
+                val controller = (stock[site.index] as OneRegisterInstruction).registerA
+                assertEquals("$name: the checked controller", controller, (stock[check] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the checked controller's hand-off", found.select.toString(), stock[handOff].reference().toString())
+                assertEquals("$name: with the tab", listOf(controller, site.tabRegister), (stock[handOff] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+            }
             fun moved(at: Int) = at + 2 * sites.count { it.index <= at }
 
             val hooked = context.mutableClassDefBy(found.type).methods.single { it.isSetUp(found) }
