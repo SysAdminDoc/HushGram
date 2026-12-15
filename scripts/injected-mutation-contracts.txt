@@ -4175,7 +4175,11 @@ once-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->hideBanner()
 # call to the hook in any other method, an icon hook included. Left out, Share profile or the arrow
 # stays; more often or elsewhere, it isn't the hook the patch wrote. HideThreadsButtonHookTest checks
 # on every fixture that it lands before each builder's return.
-once-call Lapp/hushgram/extension/instagram/profile/ShareProfileButton;->button(Landroid/view/View;Ljava/lang/Object;)V in static (L*;L*;L*;Ljava/lang/Integer;IZ)Landroid/view/View; calling instance Lcom/instagram/igds/components/button/IgdsButton;->setIconPadding(I)V holding generic
+# 459's 32-bit builds (386513438, 386513440) leave the icon padding out of the text buttons' builder
+# (0H6N.A01 on 386513438, 0DC6.A01 on 386513440); it still sets the button's text itself, so the
+# rule takes that call there.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/profile/ShareProfileButton;->button(Landroid/view/View;Ljava/lang/Object;)V in static (L*;L*;L*;Ljava/lang/Integer;IZ)Landroid/view/View; calling instance Lcom/instagram/igds/components/button/IgdsButton;->setIconPadding(I)V holding generic
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/profile/ShareProfileButton;->button(Landroid/view/View;Ljava/lang/Object;)V in static (L*;L*;L*;Ljava/lang/Integer;IZ)Landroid/view/View; calling instance Lcom/instagram/igds/components/button/IgdsButton;->setText(Ljava/lang/CharSequence;)V holding generic
 once-call Lapp/hushgram/extension/instagram/profile/ShareProfileButton;->button(Landroid/view/View;Ljava/lang/Object;)V in static (L*;L*;L*;Ljava/util/List;)Landroid/view/View; sites 2 class-holding generic
 # Its empty profile prompt switch works in each of a profile's two grid adapters' updates, the ones
 # logging ProfileGridItemTabAdapter.updateItemsWithEmptyState and
