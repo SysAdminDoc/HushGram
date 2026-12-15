@@ -348,7 +348,8 @@ class StoryFontsHookTest {
         assertEquals(label, mapOf(
             "stickerText in ($context0${session}LX/*;)LX/*;" to 4,
             "stickerText in ($context0${session}LX/*;$string)LX/*;" to 2,
-            "stickerText in ($context0$session$string${string}FI)LX/*;" to 6,
+            // 459's hashtag maker takes one more switch, which it hands its builder (LX/0uqP;->A01 on 386513489).
+            "stickerText in ($context0$session$string${string}FIZ)LX/*;" to 6,
             "stickerFace in <init>($context0${session}LX/*;[IIIII)V" to 1,
             "stickerFace in <init>(${context0}${user}Ljava/lang/Integer;$string${string}I)V".replace(redex, "LX/*;") to 2,
         ), hooked)
