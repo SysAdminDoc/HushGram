@@ -106,7 +106,7 @@ internal class MixTargets(val fetch: MixFetch, val reply: MixReply, val rewind: 
  * - The reply handler, a method loading [HOME_REPLY]: its one write of the state's cursor, and the
  *   state's boolean written right after it, whether there's more.
  * - The delivery, a method loading [HOME_NOTHING_NEW]: the request's String it reads, checks for
- *   null and writes back as the state's cursor.
+ *   null and writes back as the state's cursor, there or in a static helper of its class it calls.
  */
 internal fun BytecodePatchContext.findFollowingMix(): MixTargets {
     val fetch = findMixFetch()
@@ -141,8 +141,14 @@ private fun fetchIn(classDef: ClassDef, method: Method): MixFetch? {
     val flow = ControlFlow.of(method)
     val merges = code.indices.mapNotNull { at -> cursorMerge(method, code, flow, at) }
     val merge = merges.singleOrNull() ?: return null
+    // 459's static page method (LX/03hD;->A0D on 386513489) copies its fetcher parameter at entry
+    // and hands the builder a second copy made right before the call, so the two registers are
+    // compared by the value they hold.
+    val fetcher = origin(code, flow, merge.at, merge.fetcherRegister)
     val builds = (merge.at + 1 until code.size).mapNotNull { at ->
-        val builder = requestBuilder(classDef, code[at], merge.fetcherRegister) ?: return@mapNotNull null
+        val builder = requestBuilder(classDef, code[at]) ?: return@mapNotNull null
+        val runsOn = code[at].namedRegisters().firstOrNull() ?: return@mapNotNull null
+        if (runsOn != merge.fetcherRegister && (fetcher == null || origin(code, flow, at, runsOn) != fetcher)) return@mapNotNull null
         requestIn(builder)?.let { builder to it }
     }
     val (builder, build) = builds.singleOrNull() ?: return null
@@ -202,16 +208,15 @@ private fun cursorMerge(method: Method, code: List<Instruction>, flow: ControlFl
 }
 
 /**
- * The fetcher's own method [call] runs on [fetcher], when it could be the request builder: an
- * `invoke-direct` of a method of [classDef] other than a constructor, answering an object other
- * than a String.
+ * The fetcher's own method [call] runs, when it could be the request builder: an `invoke-direct`
+ * of a method of [classDef] other than a constructor, answering an object other than a String.
+ * The caller checks it runs on the fetcher.
  */
-private fun requestBuilder(classDef: ClassDef, call: Instruction, fetcher: Int): Method? {
+private fun requestBuilder(classDef: ClassDef, call: Instruction): Method? {
     if (call.opcode != Opcode.INVOKE_DIRECT && call.opcode != Opcode.INVOKE_DIRECT_RANGE) return null
     val called = (call as ReferenceInstruction).reference as? MethodReference ?: return null
     if (called.definingClass != classDef.type || called.name == "<init>") return null
     if (!called.returnType.startsWith("L") || called.returnType == STRING_TYPE) return null
-    if (call.namedRegisters().firstOrNull() != fetcher) return null
     return classDef.methods.firstOrNull {
         it.name == called.name && it.returnType == called.returnType &&
             it.parameterTypes.map(Any::toString) == called.parameterTypes.map(Any::toString)
@@ -271,12 +276,14 @@ private data class Origin(val at: Int?, val register: Int)
 
 /**
  * The one write whose value [register] holds when the instruction at [at] runs, followed back
- * through moves, or the register itself when it holds a parameter nothing writes. Null when more
- * than one write can reach, or a write on some paths and the parameter on others.
+ * through moves, or the register itself when it still holds its parameter there: nothing writes
+ * it on any way from the start, though later code may reuse it (459's static page method puts
+ * booleans in its fetcher's parameter register for the builder call, after copying it). Null when
+ * more than one write can reach, or a write on some paths and the parameter on others.
  */
 private fun origin(code: List<Instruction>, flow: ControlFlow, at: Int, register: Int, moves: Int = MOVE_REACH): Origin? {
     val reaching = writesReaching(code, flow, register, at) ?: return null
-    if (reaching == setOf(ENTRY)) return if (code.none { it.writes(register) }) Origin(null, register) else null
+    if (reaching == setOf(ENTRY)) return Origin(null, register)
     val write = reaching.singleOrNull()?.takeIf { it != ENTRY } ?: return null
     val instruction = code[write]
     if (instruction.opcode in MOVES && moves > 0) {
@@ -348,10 +355,14 @@ internal fun BytecodePatchContext.findMixReply(fetch: MixFetch): MixReply {
 }
 
 internal fun BytecodePatchContext.findMixRewind(fetch: MixFetch, reply: MixReply): MixRewind {
-    val methods = classesLoadingString(HOME_NOTHING_NEW).flatMap { classDef ->
-        classDef.methods.filter { loadsString(it, HOME_NOTHING_NEW) && it.key() != reply.method.key() }
+    val loading = classesLoadingString(HOME_NOTHING_NEW).flatMap { classDef ->
+        classDef.methods.filter { loadsString(it, HOME_NOTHING_NEW) && it.key() != reply.method.key() }.map { classDef to it }
     }
-    if (methods.isEmpty()) refuseMix("no method loads $HOME_NOTHING_NEW")
+    if (loading.isEmpty()) refuseMix("no method loads $HOME_NOTHING_NEW")
+    // 459's 32-bit builds outline the rewind into a static helper of the delivery's own class
+    // (LX/03qM;->A02 called from 03qM.A0S on 386513438, 02tC.A02 on 386513440).
+    val methods = (loading.map { it.second } + loading.flatMap { (classDef, method) -> outlinedHelpers(classDef, method) })
+        .distinctBy { it.key() }
     val found = methods.flatMap { method ->
         val code = method.code()
         if (code.isEmpty()) return@flatMap emptyList()
@@ -380,8 +391,19 @@ internal fun BytecodePatchContext.findMixRewind(fetch: MixFetch, reply: MixReply
             }
     }
     return found.singleOrNull() ?: refuseMix(
-        "${found.size} place(s) in ${methods.size} method(s) loading $HOME_NOTHING_NEW write the request's cursor back",
+        "${found.size} place(s) in ${methods.size} method(s) loading $HOME_NOTHING_NEW or their helpers write the request's cursor back",
     )
+}
+
+/** The static methods of [classDef] other than [method] that [method] calls, the way Redex outlines a piece of a long method. */
+private fun outlinedHelpers(classDef: ClassDef, method: Method): List<Method> = method.code().mapNotNull { instruction ->
+    if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+    val called = (instruction as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+    if (called.definingClass != classDef.type) return@mapNotNull null
+    classDef.methods.firstOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.name == called.name &&
+            it.returnType == called.returnType && it.parameterTypes.map(Any::toString) == called.parameterTypes.map(Any::toString)
+    }?.takeIf { it.key() != method.key() }
 }
 
 /**

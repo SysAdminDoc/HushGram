@@ -139,6 +139,22 @@ class FollowingMixHookTest {
             assertHooked(name, reply, MIX_MORE, Opcode.MOVE_RESULT, Opcode.IPUT_BOOLEAN, targets.reply.moreRegister)
             assertEquals("$name: the reply handler's own code", replyBefore.described(), reply.withoutHooks().described())
 
+            // 459's 32-bit builds outline the rewind into a static helper the delivery calls (LX/03qM;->A02 on 386513438).
+            val rewound = targets.rewind.method
+            val loads = { method: Method -> method.code().any { it.opcode == Opcode.CONST_STRING && it.referenceText() == HOME_NOTHING_NEW } }
+            if (bundle.name.contains("386513438") || bundle.name.contains("386513440")) {
+                assertFalse("$name: the rewind is outlined", loads(rewound))
+            }
+            if (!loads(rewound)) {
+                val helper = "${rewound.definingClass}->${rewound.name}(${rewound.parameterTypes.joinToString("")})${rewound.returnType}"
+                assertTrue("$name: the rewind's helper is static", AccessFlags.STATIC.isSet(rewound.accessFlags))
+                assertTrue(
+                    "$name: and called by its class's delivery",
+                    classes.getValue(rewound.definingClass).methods.any { method ->
+                        loads(method) && method.code().any { it.opcode == Opcode.INVOKE_STATIC && it.referenceText() == helper }
+                    },
+                )
+            }
             val rewind = context.mutated(targets.rewind.method).code()
             assertHooked(name, rewind, MIX_REWOUND, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, targets.rewind.register)
             assertEquals("$name: the delivery's own code", rewindBefore.described(), rewind.withoutHooks().described())
