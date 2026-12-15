@@ -112,7 +112,13 @@ class HideHeaderLinePatchTest {
             val stored = stock.filter { it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == site.line }
                 .map { (it.reference() as FieldReference).type }
             assertEquals("${bundle.name}: v${site.line} is the line", listOf(site.lineType), stored)
-            assertEquals("${bundle.name}: Sponsored and Paid partnership", 2, site.kept.size)
+            assertEquals("${bundle.name}: Sponsored and Paid partnership", 2, site.kept.toSet().size)
+            for (kept in site.kept) {
+                val shape = context.classDefBy(kept)
+                assertTrue("${bundle.name}: $kept is a ${site.lineType}", site.lineType in shape.interfaces)
+                // Each kept shape holds its own label's state and nothing else.
+                assertEquals("${bundle.name}: $kept's fields", 1, shape.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) })
+            }
             assertTrue("${bundle.name}: nothing branches onto the first instruction", branchesOnto(stock, 0).isEmpty())
 
             context.hideReelLine(site)
@@ -144,23 +150,33 @@ class HideHeaderLinePatchTest {
         assertEquals("every build of ${Fixtures.VERSION} is read", Fixtures.BUILDS, checked)
     }
 
-    /** The reel line's shapes and the row builder's classes, then every class the builder reads or makes. */
+    /**
+     * The row builder's classes and the line kinds' enum, every class the builder reads, makes or is
+     * answered with, and every class the line factory (a static method of those taking a kind) makes.
+     */
     private fun reelClasses(bundle: File): Collection<ClassDef> {
-        val found = FixtureDex.classesLoadingAny(bundle, setOf(REEL_LINE_BUILDER, CYCLIC_LINE, SPONSORED_LINE, PAID_LINE))
+        val found = FixtureDex.classesLoadingAny(bundle, setOf(REEL_LINE_BUILDER, SPONSORED_KIND, PAID_KIND))
             .associateByTo(LinkedHashMap()) { it.type }
         val first = PatchContexts.of(found.values)
-        val touched = first.classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
-            first.loadsString(method, REEL_LINE_BUILDER)
-        }.flatMap { method ->
-            method.code().mapNotNull { instruction ->
+        fun named(methods: List<Method>): Set<String> = methods.flatMap { method ->
+            method.code().flatMap { instruction ->
                 when (val reference = instruction.reference()) {
-                    is FieldReference -> reference.definingClass
-                    is MethodReference -> reference.definingClass
-                    else -> null
+                    is FieldReference -> listOf(reference.definingClass)
+                    is MethodReference -> listOf(reference.definingClass, reference.returnType)
+                    is TypeReference -> listOf(reference.type)
+                    else -> emptyList()
                 }
             }
-        }.toSet()
+        }.filter { it.startsWith("L") }.toSet()
+        val touched = named(first.classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
+            first.loadsString(method, REEL_LINE_BUILDER)
+        })
         for ((type, classDef) in FixtureDex.classes(bundle, touched - found.keys)) found[type] = classDef
+        val factories = found.values.filter { it.type in touched }.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameterTypes.any { found[it.toString()]?.superclass == "Ljava/lang/Enum;" }
+        }
+        for ((type, classDef) in FixtureDex.classes(bundle, named(factories) - found.keys)) found[type] = classDef
         return found.values
     }
 

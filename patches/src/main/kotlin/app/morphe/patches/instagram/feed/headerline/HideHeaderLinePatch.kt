@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -28,11 +29,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.morphe.patches.instagram.misc.extension.modelMedia
 
@@ -47,10 +50,13 @@ internal const val REEL_LINE = "$EXTENSION_PACKAGE/feed/HeaderLine;->reelLine(Lj
 /** The analytics name of the Follow button, which the Reels viewer's author row builder loads. */
 internal const val REEL_LINE_BUILDER = "clips_viewer_follow_button"
 
-/** How the toString of the reel line's sliding, Sponsored and Paid partnership shapes opens on 456. */
-internal const val CYCLIC_LINE = "Cyclic(cyclicSubtitleUiState="
-internal const val SPONSORED_LINE = "Sponsored(sponsoredSubtitleUiState="
-internal const val PAID_LINE = "PaidPartnership(paidPartnershipSubtitleUiState="
+/**
+ * The names the enum of reel line kinds gives its Sponsored and Paid partnership kinds. Up to 458
+ * the line's shapes were told by their toString ("Sponsored(sponsoredSubtitleUiState=" and the
+ * like), which 459 dropped; their kinds' names stayed.
+ */
+internal const val SPONSORED_KIND = "SPONSORED_LABEL"
+internal const val PAID_KIND = "PAID_PARTNERSHIP"
 
 private const val LIST = "Ljava/util/List;"
 private val BytecodePatchContext.MEDIA: String get() = modelMedia
@@ -206,24 +212,39 @@ internal class ReelLineSite(
 )
 
 /**
- * The Reels viewer's author row builder (the one method loading [REEL_LINE_BUILDER] that makes a
- * sliding line, the class whose toString opens with [CYCLIC_LINE]) works out the line under the
- * author: Instagram's empty line, one label, or a sliding line of turns. It then makes the row's
- * props with it, the one constructor it calls taking a line among more than two values. The site is
- * that constructor, first thing.
+ * The Reels viewer's author row builder (the one method loading [REEL_LINE_BUILDER] that asks the
+ * line factory for a line) works out the line under the author: Instagram's empty line, one label,
+ * or a sliding line of turns. It then makes the row's props with it, the one constructor it calls
+ * taking a line among more than two values. The site is that constructor, first thing.
+ *
+ * The line factory is the static method taking a line kind (of the enum naming [SPONSORED_KIND] and
+ * [PAID_KIND]) and answering a line, the interface every shape of the line implements. It switches
+ * on the kind's ordinal, and the shapes its Sponsored and Paid partnership cases make are the ones
+ * kept (LX/0AM7;->A00 making LX/0KZo and LX/0Ke8 on 386513489).
  */
 internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
-    val sliding = lineShape(CYCLIC_LINE)
-    val lineType = sliding.interfaces.singleOrNull() ?: refuse("the sliding reel line ${sliding.type} implements ${sliding.interfaces}")
-    val kept = listOf(SPONSORED_LINE, PAID_LINE).map { opening ->
-        lineShape(opening).also { if (lineType !in it.interfaces) refuse("${it.type}, \"$opening\", isn't a $lineType") }.type
-    }
-    val builder = classesLoadingString(REEL_LINE_BUILDER).flatMap { owner ->
-        owner.methods.filter { method ->
-            loadsString(method, REEL_LINE_BUILDER) &&
-                method.code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == sliding.type }
+    val kinds = classesLoadingString(SPONSORED_KIND).filter { owner ->
+        owner.superclass == "Ljava/lang/Enum;" && owner.methods.any { method ->
+            method.name == "<clinit>" && loadsString(method, SPONSORED_KIND) && loadsString(method, PAID_KIND)
         }
-    }.singleOrNull() ?: refuse("expected one reel author row builder loading $REEL_LINE_BUILDER and making a ${sliding.type}")
+    }.map { it.type }.toSet()
+    if (kinds.isEmpty()) refuse("expected an enum of reel line kinds naming $SPONSORED_KIND and $PAID_KIND")
+    val builds = classesLoadingString(REEL_LINE_BUILDER).flatMap { owner ->
+        owner.methods.filter { loadsString(it, REEL_LINE_BUILDER) }.mapNotNull { method ->
+            method.code().mapNotNull { instruction ->
+                (instruction.reference() as? MethodReference)?.takeIf { called ->
+                    (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                        called.parameterTypes.count { it.toString() in kinds } == 1 &&
+                        classDefByOrNull(called.returnType)?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
+                }
+            }.distinctBy { it.toString() }.singleOrNull()?.let { method to it }
+        }
+    }
+    val (builder, factory) = builds.singleOrNull()
+        ?: refuse("expected one reel author row builder loading $REEL_LINE_BUILDER and asking one line factory for a line, found ${builds.size}")
+    val lineType = factory.returnType
+    val kind = factory.parameterTypes.single { it.toString() in kinds }.toString()
+    val kept = listOf(SPONSORED_KIND, PAID_KIND).map { name -> lineMadeFor(factory, lineType, ordinalOf(kind, name), name) }
     val code = builder.code()
     val props = code.mapNotNull { instruction ->
         (instruction.reference() as? MethodReference)?.takeIf { called ->
@@ -253,10 +274,84 @@ internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
     return ReelLineSite(props.definingClass, "<init>(${types.joinToString("")})V", line, 0, lineType, none, kept)
 }
 
-/** The one class whose toString opens with [opening]: a reel line's shape. */
-private fun BytecodePatchContext.lineShape(opening: String) = classesLoadingString(opening).filter { owner ->
-    owner.methods.any { it.name == "toString" && loadsString(it, opening) }
-}.singleOrNull() ?: refuse("expected one reel line class whose toString loads \"$opening\"")
+/**
+ * The ordinal of [enumType]'s constant [name]: its static initializer loads the name once and hands
+ * it, with the ordinal, to the enum's constructor or a factory of its own taking (String, int), the
+ * ordinal a literal written last before that call.
+ */
+private fun BytecodePatchContext.ordinalOf(enumType: String, name: String): Int {
+    val clinit = classDefByOrNull(enumType)?.methods?.singleOrNull { it.name == "<clinit>" } ?: refuse("$enumType has no static initializer")
+    val code = clinit.code()
+    val named = code.indices.filter { (code[it].reference() as? StringReference)?.string == name }
+    val at = named.singleOrNull() ?: refuse("$enumType names $name ${named.size} times")
+    val nameRegister = (code[at] as OneRegisterInstruction).registerA
+    val call = (at + 1 until minOf(code.size, at + 1 + CONSTANT_REACH)).firstOrNull { index ->
+        (code[index].reference() as? MethodReference)?.let { called ->
+            called.definingClass == enumType && called.parameterTypes.take(2).map { it.toString() } == listOf("Ljava/lang/String;", "I")
+        } == true
+    } ?: refuse("$enumType doesn't make its constant $name right after naming it")
+    val passed = passedRegisters(code[call])
+    val first = if (code[call].opcode == Opcode.INVOKE_STATIC || code[call].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
+    if (passed.getOrNull(first) != nameRegister) refuse("$enumType makes its constant $name from another name")
+    val ordinalRegister = passed.getOrNull(first + 1) ?: refuse("$enumType makes its constant $name without an ordinal")
+    val write = (call - 1 downTo 0).firstOrNull { writes(code[it], ordinalRegister) }
+    return (write?.let { code[it] } as? NarrowLiteralInstruction)?.narrowLiteral
+        ?: refuse("$enumType's ordinal for $name isn't a literal")
+}
+
+/** How far after its name an enum constant's making may be. */
+private const val CONSTANT_REACH = 8
+
+/** The registers a call passes, in order. */
+private fun passedRegisters(call: Instruction): List<Int> = when (call) {
+    is Instruction35c -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+    is Instruction3rc -> (call.startRegister until call.startRegister + call.registerCount).toList()
+    else -> emptyList()
+}
+
+/**
+ * The shape of line [factory] makes for the kind of [ordinal] ([name]): the one class implementing
+ * [lineType] made in that case of the factory's switch on the kind's ordinal, up to the case's first
+ * return, goto or throw.
+ */
+private fun BytecodePatchContext.lineMadeFor(factory: MethodReference, lineType: String, ordinal: Int, name: String): String {
+    val where = "${factory.definingClass}->${factory.name}"
+    val method = classDefByOrNull(factory.definingClass)?.methods?.singleOrNull { method ->
+        method.name == factory.name && method.returnType == factory.returnType &&
+            method.parameterTypes.map { it.toString() } == factory.parameterTypes.map { it.toString() }
+    } ?: refuse("the line factory $where is gone")
+    val code = method.code()
+    val switches = code.indices.filter { at ->
+        (code[at].opcode == Opcode.PACKED_SWITCH || code[at].opcode == Opcode.SPARSE_SWITCH) && switchesOnOrdinal(code, at)
+    }
+    val switch = switches.singleOrNull() ?: refuse("expected $where to switch once on a line kind's ordinal, found ${switches.size}")
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    val payload = code.getOrNull(addresses.indexOf(addresses[switch] + (code[switch] as OffsetInstruction).codeOffset)) as? SwitchPayload
+        ?: refuse("$where's switch has no table")
+    val case = payload.switchElements.singleOrNull { it.key == ordinal } ?: refuse("$where's switch has no case for $name")
+    val from = addresses.indexOf(addresses[switch] + case.offset)
+    if (from < 0) refuse("$where's case for $name lands on no instruction")
+    val end = (from until code.size).firstOrNull { code[it].opcode in CASE_ENDS } ?: code.size
+    val made = code.subList(from, end).filter { it.opcode == Opcode.NEW_INSTANCE }
+        .map { (it.reference() as TypeReference).type }
+        .filter { classDefByOrNull(it)?.interfaces?.contains(lineType) == true }
+        .distinct()
+    return made.singleOrNull() ?: refuse("expected $where's case for $name to make one $lineType, found $made")
+}
+
+private val CASE_ENDS = setOf(
+    Opcode.RETURN_OBJECT, Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_WIDE,
+    Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.THROW,
+)
+
+/** Whether the switch at [at] is on an ordinal: the register it reads was last written by a move-result of ordinal(). */
+private fun switchesOnOrdinal(code: List<Instruction>, at: Int): Boolean {
+    val register = (code[at] as OneRegisterInstruction).registerA
+    val kept = (at - 1 downTo 1).firstOrNull { writes(code[it], register) } ?: return false
+    if (code[kept].opcode != Opcode.MOVE_RESULT) return false
+    val called = code[kept - 1].reference() as? MethodReference ?: return false
+    return called.name == "ordinal" && called.parameterTypes.isEmpty() && called.returnType == "I"
+}
 
 /**
  * First thing in the reel author row's props constructor: a Sponsored or Paid partnership line goes
