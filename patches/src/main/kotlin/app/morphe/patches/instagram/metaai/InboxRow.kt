@@ -52,7 +52,8 @@ internal class InboxRowSite(val type: String, val name: String, val parameters: 
  * into a local, checks null, and drops an ineligible model through the same null path. Later, a
  * second null branch skips only the sorted Hatch insertion. 456 moved that read out of the static
  * builder holding [INBOX_SECTION_MARKER] into the threads section's own row builder, which keeps the
- * model in a field (see [memberInboxRead]). Discover and validate all of this before changing any
+ * model in a field (see [memberInboxRead]); 459's 32-bit builds inline that row builder back into the
+ * static one (see [inlinedMemberInboxRead]). Discover and validate all of this before changing any
  * method, registration or model state.
  */
 internal fun BytecodePatchContext.findOptionalInboxRow(): InboxRowSite {
@@ -83,7 +84,9 @@ internal fun BytecodePatchContext.findOptionalInboxRow(): InboxRowSite {
     val builders = classesHolding(INBOX_SECTION_MARKER).filter { owner -> owner.methods.any { method ->
         method.rowCode().any { it.rowString() == INBOX_SECTION_MARKER }
     } }.flatMap { owner ->
-        owner.methods.mapNotNull { method -> (optionalInboxRead(method, model) ?: assignedInboxRead(method, model))?.let { site(method, it) } }
+        owner.methods.mapNotNull { method ->
+            (optionalInboxRead(method, model) ?: assignedInboxRead(method, model) ?: inlinedMemberInboxRead(method, model))?.let { site(method, it) }
+        }
     }
     val members = Fingerprint(filters = listOf(fieldAccess(type = model, opcode = Opcode.IGET_OBJECT))).matchAllOrNull().orEmpty()
         .map { it.originalMethod }.filter { !it.definingClass.startsWith(EXTENSION_ROOT) }.distinctBy { it.toString() }
@@ -196,11 +199,37 @@ private fun optionalInboxRead(method: Method, model: String): Int? {
  * of that local before the sorted insertion skips past it, so a model the hook drops goes the native
  * null path.
  */
-private fun memberInboxRead(method: Method, model: String): Int? {
+private fun BytecodePatchContext.memberInboxRead(method: Method, model: String): Int? {
     if (AccessFlags.STATIC.isSet(method.accessFlags)) return null
     val code = method.rowCode()
     val read = code.indices.singleOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].rowField()?.type == model } ?: return null
     if (code[read].rowField()?.definingClass != method.definingClass) return null
+    return clearedInboxRead(method, model, code, read)
+}
+
+/**
+ * 459's 32-bit builds inline that row builder into the static builder holding [INBOX_SECTION_MARKER]
+ * (`LX/029i;->A04` at 256 on 386513438, `LX/07DK;->A05` on 386513440), which casts its section argument to
+ * the threads section before reading the model from that section's field, and outline the sorted
+ * insertions into statics of the section handed the model (`LX/028d;->A03` and `A05` on 386513438).
+ */
+private fun BytecodePatchContext.inlinedMemberInboxRead(method: Method, model: String): Int? {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Z" ||
+        method.parameterTypes.size != 4 || method.parameterTypes.any { !it.startsWith("L") }) return null
+    val code = method.rowCode()
+    val read = code.indices.singleOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].rowField()?.type == model } ?: return null
+    val section = code[read].rowField()?.definingClass ?: return null
+    val receiver = (code[read] as TwoRegisterInstruction).registerB
+    if (code.none { it.opcode == Opcode.CHECK_CAST && it.rowReference() == section && (it as OneRegisterInstruction).registerA == receiver }) return null
+    return clearedInboxRead(method, model, code, read)
+}
+
+/**
+ * The read at [read] null-checks the model, tests its eligibility, and sends a missing or ineligible
+ * one to the single copy that clears the local with a null constant. Every insertion of the local
+ * (an add in place, or a call handing it to a helper that adds it) is skipped by a null check of it.
+ */
+private fun BytecodePatchContext.clearedInboxRead(method: Method, model: String, code: List<Instruction>, read: Int): Int? {
     if (code.indices.any { index -> code.rowTarget(index)?.let { it in read + 1..read + 3 } == true }) return null
     val register = (code[read] as OneRegisterInstruction).registerA
     val skip = code.rowTarget(read + 1) ?: return null
@@ -214,19 +243,41 @@ private fun memberInboxRead(method: Method, model: String): Int? {
         code[skip].opcode !in listOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) || clear.registerA != register) return null
     val sources = reachingWrites(method, code, clear.registerB, skip)
     if (sources.isEmpty() || sources.any { (code.getOrNull(it) as? NarrowLiteralInstruction)?.narrowLiteral != 0 || code[it].opcode.setsWideRegister() }) return null
-    val add = code.indices.singleOrNull { index ->
-        code[index].opcode == Opcode.INVOKE_VIRTUAL &&
-            code[index].rowMethod()?.toString() == "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z" &&
-            code[index].rowArguments().lastOrNull() == register
-    } ?: return null
-    // 386214574 guards it twice (374 and 392), each going past the insertion at 421. Its other test of
-    // the local (if-nez at 112) only decides whether any banner shows.
-    val guards = code.indices.filter { index ->
-        index !in read..read + 3 && index < add && code[index].opcode == Opcode.IF_EQZ &&
-            (code[index] as OneRegisterInstruction).registerA == register && code.rowTarget(index)?.let { it > add } == true
+    // 386513438 hands the model to two statics adding it (028d.A03 at 377 and A05 at 382), each skipped
+    // by the null check at 363; its arm64 sibling adds it in place at 418 and through 07Cu.A02 at 385.
+    val insertions = code.indices.filter { index ->
+        val arguments = code[index].rowArguments()
+        code[index].opcode == Opcode.INVOKE_VIRTUAL && code[index].rowMethod()?.toString() == COLLECTION_ADD && arguments.lastOrNull() == register ||
+            arguments.indexOf(register).let { at -> at >= 0 && code[index].rowMethod()?.let { addsArgument(it, at, arguments.size) } == true }
     }
-    return read.takeIf { guards.isNotEmpty() }
+    // 386214574 guards its one insertion twice (374 and 392), each going past it at 421. Its other test
+    // of the local (if-nez at 112) only decides whether any banner shows.
+    val guarded = insertions.all { insertion ->
+        code.indices.any { index ->
+            index !in read..read + 3 && index < insertion && code[index].opcode == Opcode.IF_EQZ &&
+                (code[index] as OneRegisterInstruction).registerA == register && code.rowTarget(index)?.let { it > insertion } == true
+        }
+    }
+    return read.takeIf { insertions.isNotEmpty() && guarded }
 }
+
+/**
+ * Whether [call]'s own code adds the argument handed over in place [at] of [count] argument registers
+ * to a collection. The registers a call hands over map in order onto the callee's last ones.
+ */
+private fun BytecodePatchContext.addsArgument(call: MethodReference, at: Int, count: Int): Boolean {
+    val callee = classDefByOrNull(call.definingClass)?.methods?.firstOrNull { method ->
+        method.name == call.name && method.returnType == call.returnType &&
+            method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+    } ?: return false
+    val parameter = (callee.implementation?.registerCount ?: return false) - count + at
+    return callee.rowCode().any { instruction ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.rowMethod()?.toString() == COLLECTION_ADD &&
+            instruction.rowArguments().lastOrNull() == parameter
+    }
+}
+
+private const val COLLECTION_ADD = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z"
 
 /** Whether [register] is cast to [model] here, or copied from a register that is. */
 private fun List<Instruction>.castsToModel(register: Int, model: String): Boolean {

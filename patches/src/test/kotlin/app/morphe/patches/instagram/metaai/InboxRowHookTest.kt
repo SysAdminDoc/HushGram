@@ -169,6 +169,12 @@ class InboxRowHookTest {
                 it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type in models
             } }) holders += ImmutableClassDef.of(owner)
         } }
+        // 459's 32-bit builds hand the model to statics of the threads section that insert it.
+        val helpers = holders.flatMap { it.methods }.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { call -> call.parameterTypes.any { it.toString() in models } }.mapTo(HashSet()) { it.definingClass }
+        FixtureDex.forEach(bundle) { dex -> for (owner in dex.classes) {
+            if (owner.type in helpers && holders.none { it.type == owner.type }) holders += ImmutableClassDef.of(owner)
+        } }
         val context = PatchContexts.of(holders)
         val site = context.findOptionalInboxRow()
         // Include native factories that register the model without retained source strings.
@@ -204,6 +210,25 @@ class InboxRowHookTest {
     @Test fun aSectionWhoseIneligibleRowSkipsTheNullRefusesBeforeMutation() = refuses(replace = sectionBuilder(model = ORDINARY), extra = threadsSection(ineligible = ":kept"))
     @Test fun aSectionClearingWithANonNullRefusesBeforeMutation() = refuses(replace = sectionBuilder(model = ORDINARY), extra = threadsSection(zero = 1))
     @Test fun aSectionInsertingWithoutANullCheckRefusesBeforeMutation() = refuses(replace = sectionBuilder(model = ORDINARY), extra = threadsSection(guarded = false))
+
+    /**
+     * 459's 32-bit builds (LX/029i;->A04 on 386513438) inline the threads section's row builder into the
+     * static builder holding the marker, and hand the model to a static of the section that inserts it.
+     */
+    @Test
+    fun aRowBuilderInlinedIntoTheSectionBuilderIsFoundAsInstagram459Has() {
+        val classes = listOf(renderer(), callback(), inlinedSectionBuilder(), sortedInsertion(), factory())
+        val context = PatchContexts.of(classes)
+        val site = context.findOptionalInboxRow()
+        assertEquals(listOf(SECTIONS, "build", "Z"), listOf(site.type, site.name, site.returnType))
+        context.holdOptionalInboxRow(site)
+        assertGuard(context.method(site), site)
+        assertNativeMethods(classes, context, site)
+    }
+
+    @Test fun anInlinedRowReadOffAnUncastSectionRefusesBeforeMutation() = refuses(replace = inlinedSectionBuilder(cast = false), extra = sortedInsertion())
+    @Test fun anInlinedRowHandedToAHelperThatNeverAddsItRefusesBeforeMutation() = refuses(replace = inlinedSectionBuilder(), extra = sortedInsertion(adds = false))
+    @Test fun anInlinedRowInsertedWithoutANullCheckRefusesBeforeMutation() = refuses(replace = inlinedSectionBuilder(guarded = false), extra = sortedInsertion())
 
     private fun refuses(extra: ClassDef? = null, replace: ClassDef? = null) {
         val classes = listOf(renderer(), callback(), sectionBuilder(), factory()).map { if (it.type == replace?.type) replace else it } + listOfNotNull(extra)
@@ -345,6 +370,59 @@ class InboxRowHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(10, emptyList(), null, null)))
                 .apply { addInstructionsWithLabels(0, body) }
             return clazz(type, listOf(ImmutableMethod.of(rows)))
+        }
+
+        /**
+         * Shaped like 459's 32-bit section builder (LX/029i;->A04 on 386513438): the threads section's row
+         * builder inlined, reading the model off its section argument cast to the section, and handing
+         * it to the section's sorted insertion (LX/028d;->A05) only when set.
+         */
+        fun inlinedSectionBuilder(cast: Boolean = true, guarded: Boolean = true): ClassDef {
+            val body = listOfNotNull(
+                "const/4 v3, 0x0",
+                "check-cast p0, $THREADS".takeIf { cast },
+                "invoke-interface { p1 }, Ljava/util/List;->isEmpty()Z",
+                "move-result v0",
+                "if-eqz v0, :none",
+                "iget-object v4, p0, $THREADS->hatch:$MODEL",
+                "if-eqz v4, :none",
+                "iget-boolean v0, v4, $MODEL->eligible:Z",
+                "if-eqz v0, :none",
+                "goto :kept",
+                ":none",
+                "move-object v4, v3",
+                ":kept",
+                "new-instance v5, Ljava/util/ArrayList;",
+                "invoke-direct { v5 }, Ljava/util/ArrayList;-><init>()V",
+                "if-eqz v4, :plain".takeIf { guarded },
+                "invoke-static { v4, p1 }, $THREADS->insert($MODEL Ljava/util/List;)Ljava/util/List;",
+                "move-result-object v2",
+                "invoke-virtual { v5, v2 }, Ljava/util/AbstractCollection;->addAll(Ljava/util/Collection;)Z",
+                ":plain",
+                "invoke-virtual { v5, p1 }, Ljava/util/AbstractCollection;->addAll(Ljava/util/Collection;)Z",
+                "const/4 v0, 0x1",
+                "return v0",
+            ).joinToString("\n")
+            val build = MutableMethod(ImmutableMethod(SECTIONS, "build", PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(10, emptyList(), null, null)))
+                .apply { addInstructionsWithLabels(0, body) }
+            return clazz(SECTIONS, listOf(ImmutableMethod.of(build), method(SECTIONS, "requireSection", emptyList(), "V", 1,
+                listOf(ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(INBOX_SECTION_MARKER)), ImmutableInstruction10x(Opcode.RETURN_VOID)))))
+        }
+
+        /** The threads section's static inserting the model into a copy of the rows, or only copying them unless [adds]. */
+        fun sortedInsertion(adds: Boolean = true): ClassDef {
+            val body = listOfNotNull(
+                "new-instance v0, Ljava/util/ArrayList;",
+                "invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V",
+                "invoke-virtual { v0, p1 }, Ljava/util/AbstractCollection;->addAll(Ljava/util/Collection;)Z",
+                "invoke-virtual { v0, p0 }, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z".takeIf { adds },
+                "return-object v0",
+            ).joinToString("\n")
+            val insert = MutableMethod(ImmutableMethod(THREADS, "insert", listOf(MODEL, "Ljava/util/List;").map { ImmutableMethodParameter(it, null, null) },
+                "Ljava/util/List;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(3, emptyList(), null, null)))
+                .apply { addInstructionsWithLabels(0, body) }
+            return clazz(THREADS, listOf(ImmutableMethod.of(insert)))
         }
 
         fun factory(): ClassDef = clazz("Lfixture/InboxFactory;", listOf(method("Lfixture/InboxFactory;", "register", emptyList(), "V", 2, listOf(
