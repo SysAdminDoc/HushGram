@@ -2903,8 +2903,10 @@ once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in 
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
 # On 458 (CommentListViewModel.FK4 on 386421780) the post takes the activity and one object, with no Boolean.
-except 386421780 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;Ljava/lang/Boolean;)V pooled class-holding comment_create
-except 386421780 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;Ljava/lang/Boolean;)V pooled class-holding comment_create
+# 459 keeps that (FDZ on 386513489, FJI on 386513438, FDn on 386513440), so the rules for the
+# other builds hold the same shape.
+except 386421780 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
+except 386421780 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
 on 386421780 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
 on 386421780 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;)V pooled class-holding comment_create
