@@ -28,6 +28,7 @@ import app.morphe.patches.instagram.misc.settings.MERGED_LOGO_BAR
 import app.morphe.patches.instagram.reels.cleanup.UFI_ID
 import app.morphe.patches.instagram.reels.cleanup.loadsLiteral
 import app.morphe.patches.instagram.reels.tab.MAIN_FEED_ACTION_BAR
+import app.morphe.patches.instagram.reels.tab.TOASTING_BADGE
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -1100,11 +1101,19 @@ class AccentThemeTest {
             val built = FixtureDex.classes(bundle, made)
             val context = PatchContexts.of(listOf(bar, extension()) + built.values)
             context.tintHeaderIcons()
-            val hooked = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.flatMap { method ->
+            val methods = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods
+            val hooked = methods.flatMap { method ->
                 val body = method.code()
                 body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICON }.map { method.name to (body to it) }
             }
-            assertEquals("$code: the heart and the plain buttons", listOf("A07", "A08"), hooked.map { it.first }.sorted())
+            // The two methods' names move with each build (A07 and A08 on 458, A08 and A0A on 459's arm64,
+            // A09 and A0C on its armeabi-v7a and x86): one takes the heart's ToastingBadge, the other binds the bar.
+            assertEquals("$code: the heart and the plain buttons, one icon each", 2, hooked.map { it.first }.toSet().size)
+            assertEquals("$code: one hook each", 2, hooked.size)
+            val badged = methods.filter { method ->
+                method.name in hooked.map { it.first } && method.parameterTypes.any { it.toString() == TOASTING_BADGE }
+            }
+            assertEquals("$code: one of them is the heart's, taking its badge", 1, badged.size)
             for ((name, site) in hooked) {
                 val (body, at) = site
                 val init = body[at - 1] as FiveRegisterInstruction
