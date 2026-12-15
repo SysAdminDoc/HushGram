@@ -484,10 +484,12 @@ once-call Lapp/hushgram/extension/instagram/ads/Ads;->commentAds(I)I in instance
 # the two still shows.
 once-call Lapp/hushgram/extension/instagram/ads/Ads;->commentCard(Ljava/lang/String;)Ljava/lang/String; in instance (L*;L*;L*;L*;Lcom/instagram/search/common/analytics/SearchContext;Lcom/instagram/search/common/analytics/SearchContext;*)V sites 2 holding LX/*;->A1G:Z LX/*;->A1g:Z
 # Remove build expired popup asks the extension first thing in the method that shows the "this
-# version has expired" lockout over the main activity. Two methods of its class hold
-# "lockout_active"; the lockout is the one taking the activity first.
-start-call Lapp/hushgram/extension/instagram/misc/BuildExpiry;->suppress()Z in (Landroidx/fragment/app/FragmentActivity;*)V holding lockout_active
-once-call Lapp/hushgram/extension/instagram/misc/BuildExpiry;->suppress()Z in (Landroidx/fragment/app/FragmentActivity;*)V holding lockout_active
+# version has expired" lockout over the main activity. The lockout is the method taking the
+# activity first among the classes loading "lockout_active": up to 458 it reads the flag itself,
+# from 459 the coroutine it starts does, while its own class still stores it. Pool asks count, in
+# case a build pools the flag.
+start-call Lapp/hushgram/extension/instagram/misc/BuildExpiry;->suppress()Z in (Landroidx/fragment/app/FragmentActivity;*)V pooled class-holding lockout_active
+once-call Lapp/hushgram/extension/instagram/misc/BuildExpiry;->suppress()Z in (Landroidx/fragment/app/FragmentActivity;*)V pooled class-holding lockout_active
 # No patch writes Instagram's MetaConfig overrides or reloads them. The holder's own typed
 # forwarding wrappers are allowed; extension callers aren't.
 no-call Lcom/facebook/mobileconfig/troubleshooting/MobileConfigOverridesWriterHolder;->importOverridesFromUser(Ljava/lang/String;)Ljava/lang/String; outside Lcom/facebook/mobileconfig/
