@@ -148,8 +148,13 @@ class BlockedPostsHookTest {
         assertEquals("$label: handed the account", (read as TwoRegisterInstruction).registerA, answered[first + 1].registers().single())
         assertTrue("$label: the answer's stock kept in order", kept(stockAnswered, answered))
         assertTrue("$label: the callback reads the account itself", stockAnswered.any { (it.reference() as? FieldReference)?.toString() == site.account })
+        // The store takes the session and the account, or, on 459's v7a build (`LX/02UY;->A0N` on 386513438),
+        // is got from the session first and takes the server's answer, cast first thing, with the account.
+        val user = FixtureDex.models(bundle).user
+        val answer = stockAnswered.firstOrNull { it.opcode == Opcode.CHECK_CAST }?.let { (it.reference() as TypeReference).type }
         assertTrue("$label: the answer is the block going through, which stores the account's new friendship", stockAnswered.any {
-            it.method()?.parameterTypes?.map(Any::toString) == listOf("Lcom/instagram/common/session/UserSession;", FixtureDex.models(bundle).user)
+            val takes = it.method()?.parameterTypes?.map(Any::toString) ?: return@any false
+            takes == listOf("Lcom/instagram/common/session/UserSession;", user) || (answer != null && user in takes && answer in takes)
         })
 
         // The id bridge reads an account's id exactly as the removal reads each owner's.
@@ -158,13 +163,25 @@ class BlockedPostsHookTest {
         assertTrue("$label: the removal compares ids", removalCode.any { it.method()?.toString() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" })
         assertTrue("$label: the removal reads the field", removalCode.any { (it.reference() as? FieldReference)?.toString() == site.id.field })
         assertTrue("$label: the removal loads the key", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.key })
+        val turn = site.id.reinterpret
+        if (turn != null) {
+            // 459 turns the owner's fields into the type holding the id first, and so does the bridge.
+            assertEquals("$label: the removal turns the fields once", 1, removalCode.count { it.method()?.toString() == turn })
+            assertTrue("$label: the removal loads the type", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.via })
+        }
         val bridge = context.code(BLOCKED_POSTS, BLOCKED_USER_ID)
-        assertEquals(label, listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.CONST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
-            Opcode.RETURN_OBJECT), bridge.map { it.opcode })
+        val turning = if (turn == null) emptyList() else listOf(Opcode.CONST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT)
+        assertEquals(label, listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT) + turning + listOf(Opcode.CONST, Opcode.INVOKE_INTERFACE,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), bridge.map { it.opcode })
         assertEquals("$label: works on the owner's model", site.id.owner, (bridge[0].reference() as TypeReference).type)
         assertEquals("$label: reads its field", site.id.field, (bridge[1].reference() as FieldReference).toString())
-        assertEquals("$label: asks for the key", site.id.key, (bridge[2] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$label: through the removal's read", site.id.read, bridge[3].method()?.toString())
+        if (turn != null) {
+            assertEquals("$label: names the type", site.id.via, (bridge[2] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$label: through the removal's turn", turn, bridge[3].method()?.toString())
+        }
+        val at = 2 + turning.size
+        assertEquals("$label: asks for the key", site.id.key, (bridge[at] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: through the removal's read", site.id.read, bridge[at + 1].method()?.toString())
 
         // The removal bridge calls the list's removal, the one Instagram's own code already calls.
         val remove = context.code(BLOCKED_POSTS, BLOCKED_REMOVE)
