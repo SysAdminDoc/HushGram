@@ -416,8 +416,10 @@ once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->viewMode(Ljava/l
 # photo you sent shows as an empty bubble; elsewhere or not four times, it isn't the hook. 458's
 # parser (02iF.unsafeParseFromJson on 386421780) hands is_sent_by_viewer and user_id to its shared
 # key reader 02kp.A00(reader, message, key), so it calls once after that call instead of after those
-# two stores: three times, the rule holding the reader's call in their place.
-once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)Ljava/lang/Object; sites 3 pooled holding visual_media message_item_dict raven_media LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V
+# two stores: three times, the rule holding the reader's call in their place. 459's parser
+# (02Pl.unsafeParseFromJson on 386513489) reads is_sent_by_viewer and user_id itself again, so it
+# calls after each of the four stores, as before 458.
+once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)Ljava/lang/Object; sites 4 pooled holding visual_media message_item_dict is_sent_by_viewer user_id raven_media
 # And it hands the view mode the media writer reads (06Oo.A00 on 450, the static (writer, media)
 # beside the media parser, which IGDAppModelSerialization's cache write reaches through the message
 # writer) to KeepInChat.storedViewMode() with its media, so the cache gets the mode the server sent
