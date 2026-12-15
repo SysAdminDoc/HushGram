@@ -5395,8 +5395,15 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown
 # the labels went with: the row text's buildAnnotatedString (0Qd2.A01 on 386214574), the row's
 # lambda with its swipe background inlined on every 456 build (0OKO.invoke), and the avatar's ring
 # (0R30.invoke).
-once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in static (*)Ljava/lang/Object; holding const:0x6b7b1e32
-once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 holding const:0xabc6d658 const:0xd1f974d9
+# 459's arm64 build (386513489) keeps 456's three places (0G89.A01, 0U5X.invoke, 0I59.invoke). Its
+# armeabi-v7a and x86 builds merge the row text's builder into a four-argument invoke (0D4X on
+# 386513438, 0Rl4 on 386513440), and outline the swipe background from its lambda into a static case
+# taking the lambda (0V6u.A00 on 386513438, 0UUS.A00 on 386513440), whose keys stay in the lambda, so
+# that rule takes them from its class, as 454's did. The avatar's ring is the same on all three.
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in static (*)Ljava/lang/Object; holding const:0x6b7b1e32
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 holding const:0xabc6d658 const:0xd1f974d9
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; holding const:0x6b7b1e32
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in static (LX/*;LX/*;LX/*;LX/*;LX/*;)V sites 2 class-holding const:0xabc6d658 const:0xd1f974d9
 once-call Lapp/hushgram/extension/instagram/misc/NewRowTint;->color(J)J in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; holding const:0x676a129d
 # Hide Notes on profile pictures answers the reads of Instagram's is_consumption_disabled flag for
 # profiles through ProfileNotes.consumptionDisabled, right after each read's move-result. One read
