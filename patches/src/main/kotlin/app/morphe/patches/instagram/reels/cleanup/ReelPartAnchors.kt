@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingObjects
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -102,8 +103,12 @@ internal const val PAUSE_SOUND = "clips_pause_state_audio_control_button_compone
 /** The reel CTA component names its views with this; its product button's builder is in the same class. */
 internal const val PAUSE_CTA = "ads_on_pause_cta_"
 
-/** The floating bubbles use case's toString. */
+/** The floating bubbles use case's toString, up to 458; 459's Redex dropped the toString. */
 internal const val BUBBLES_NAME = "FloatingBubblesUseCase(userSession="
+
+/** What the floating bubbles use case keeps, the session alone, and what its state is worked out from. */
+internal const val BUBBLES_SESSION = "Lcom/instagram/common/session/UserSession;"
+internal val BUBBLES_TAKES = listOf("Lcom/instagram/clips/intf/ClipsViewerConfig;", "Ljava/lang/Integer;", "Lkotlin/jvm/functions/Function0;")
 
 /** What the comment bar controller's onViewCreated logs, and the flag its show reads. */
 internal const val COMMENT_BAR_LAYOUT = "Failed to find inner layout for unified bottom bar margin adjustment"
@@ -236,7 +241,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
                             it.parameterTypes[1].toString() == "Ljava/lang/String;" && it.returnType.startsWith("L")
                     }
                 }
-            FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).flatMap { classDef ->
+            FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
                 classDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && noBubbleStates(it).size == 1 }
             }
             COMMENT_BAR_CREATED -> methodsLoading(COMMENT_BAR_LAYOUT).filter { it.name == "onViewCreated" }
@@ -248,6 +253,24 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             else -> throw PatchException("it has none")
         }
     }
+
+    /**
+     * The floating bubbles use case's state, once no class names the use case (459 dropped its
+     * toString): a final class keeping the session alone, whose instance method takes the viewer's
+     * config, an Integer and a Function0 among its parameters, answers an object, reads the config's
+     * source, and answers its no-bubbles state first (0AQz.A00 on 386513489, 458's 090m.A00 with
+     * its toString). The classes reading the config's source are the ones read.
+     */
+    private fun unnamedBubbles(): List<Method> =
+        context.classesReadingObjects(BUBBLES_TAKES.first(), CLIPS_VIEWER_SOURCE).filter { classDef ->
+            AccessFlags.FINAL.isSet(classDef.accessFlags) &&
+                classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type } == listOf(BUBBLES_SESSION)
+        }.flatMap { classDef ->
+            classDef.methods.filter { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+                    method.parameterTypes.map(Any::toString).containsAll(BUBBLES_TAKES) && noBubbleStates(method).size == 1
+            }
+        }
 
     /**
      * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
