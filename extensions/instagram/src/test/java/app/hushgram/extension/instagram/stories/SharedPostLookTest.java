@@ -168,15 +168,55 @@ public class SharedPostLookTest {
         assertEquals(600, italic.getTypeface().getWeight());
     }
 
-    /** The name is drawn at the iOS size, 80% of Instagram's as measured at the same screen width (#968), once. */
+    /**
+     * The name is drawn at the iOS size, 80% of Instagram's as measured at the same screen width
+     * (#968): the size Instagram gives it after the name is made, answered where the sticker is done.
+     */
     @Test public void theNameIsTheIosSizeOnce() {
         Paint name = new Paint(Paint.ANTI_ALIAS_FLAG);
         name.setTextSize(40f);
         name.setFakeBoldText(true);
         SharedPostLook.namePaint(name);
+        assertEquals("the face only, Instagram sets the size later", 40f, name.getTextSize(), 0.001f);
+        name.setTextSize(SharedPostLook.nameSize(name));
         assertEquals(32f, name.getTextSize(), 0.001f);
+        assertEquals("never shrunk twice", 32f, SharedPostLook.nameSize(name), 0.001f);
+        name.setTextSize(44f);
+        assertEquals("a size Instagram sets again gets the iOS share", 35.2f, SharedPostLook.nameSize(name), 0.001f);
+        assertTrue(line(), line().contains("name set to the iOS size 2"));
+    }
+
+    /**
+     * Instagram gives the name its size and, on some styles, a shadow of its own after the name is
+     * made (A0j and A0m on 459). Where the sticker is done, the look's size and shadow go back on.
+     */
+    @Test public void instagramsLaterSizeAndShadowDontStick() {
+        Paint name = new Paint(Paint.ANTI_ALIAS_FLAG);
+        name.setFakeBoldText(true);
         SharedPostLook.namePaint(name);
-        assertEquals("never shrunk twice", 32f, name.getTextSize(), 0.001f);
+        name.setTextSize(40f);
+        name.setShadowLayer(1f, 0f, 0f, Color.argb(77, 0, 0, 0));
+        int instagrams = alpha(drawnWith(name), CARD.bottom + 3);
+        name.setTextSize(SharedPostLook.nameSize(name));
+        SharedPostLook.nameBuilt(name);
+        assertEquals(32f, name.getTextSize(), 0.001f);
+        int look = alpha(drawnWith(name), CARD.bottom + 3);
+        assertTrue("the look's softer, lower shadow: " + instagrams + " then " + look, look > instagrams);
+        assertTrue(line(), line().contains("name shadow set after Instagram's 1"));
+    }
+
+    /** Off, the finish answers Instagram's size and leaves its shadow alone. */
+    @Test public void offTheFinishKeepsInstagramsName() {
+        Settings.IOS_SHARED_POST_LOOK.save(false);
+        Paint name = new Paint(Paint.ANTI_ALIAS_FLAG);
+        name.setTextSize(40f);
+        name.setShadowLayer(1f, 0f, 0f, Color.argb(77, 0, 0, 0));
+        int instagrams = alpha(drawnWith(name), CARD.bottom + 3);
+        assertEquals(40f, SharedPostLook.nameSize(name), 0f);
+        SharedPostLook.nameBuilt(name);
+        assertEquals(instagrams, alpha(drawnWith(name), CARD.bottom + 3));
+        assertEquals("nothing for a null paint", 0f, SharedPostLook.nameSize(null), 0f);
+        SharedPostLook.nameBuilt(null);
     }
 
     /**
@@ -419,8 +459,8 @@ public class SharedPostLookTest {
 
     /**
      * Instagram's shared post sticker as the patch leaves it: the radius goes through the hook as it's
-     * kept, the name's paint right after it's made fake bold, and the card's shadow right before the
-     * card is drawn with the post's picture.
+     * kept, the name's paint right after it's made fake bold and again where the constructor returns,
+     * and the card's shadow right before the card is drawn with the post's picture.
      */
     private static final class CardSticker extends Drawable {
         final Path card = new Path();
@@ -433,6 +473,9 @@ public class SharedPostLookTest {
             picture.setColor(Color.WHITE);
             name.setFakeBoldText(true);
             SharedPostLook.namePaint(name);
+            // Where the constructor returns: the size through the name's own setter, then its shadow.
+            name.setTextSize(SharedPostLook.nameSize(name));
+            SharedPostLook.nameBuilt(name);
         }
 
         @Override protected void onBoundsChange(Rect bounds) {
