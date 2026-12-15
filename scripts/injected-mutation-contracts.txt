@@ -1253,6 +1253,10 @@ once-call Lapp/hushgram/extension/instagram/direct/LastActive;->exact(J)Ljava/la
 # minutes; twice or elsewhere, it isn't the hook the patch wrote.
 # On 456 (386214574) the four checks are all in the presence text class (01Jn.A04, A03, A00 and
 # A01): the three rules below and the fourth, a static taking the presence and a long.
+# 459 has a fifth check in the same class: an instance text method taking the resources and a Map
+# (04Cq.A05 on 386513489, 04NE.A05 on 386513438, 04Cr.A05 on 386513440), the one of that shape
+# loading the limit, which also loads the ten minute and hour marks (0x927c0 and 0x36ee80).
+once-call Lapp/hushgram/extension/instagram/direct/ActiveNow;->window(J)J in instance (Landroid/content/res/Resources;Ljava/util/Map;)Ljava/lang/String; holding const:0x5f370 const:0x927c0 const:0x36ee80
 once-call Lapp/hushgram/extension/instagram/direct/ActiveNow;->window(J)J in instance (Landroid/content/res/Resources;Ljava/util/List;)Ljava/lang/String; holding const:0x5f370 const:0x2760 const:0x1e0
 once-call Lapp/hushgram/extension/instagram/direct/ActiveNow;->window(J)J in instance (Ljava/util/Collection;)L*; holding const:0x5f370
 once-call Lapp/hushgram/extension/instagram/direct/ActiveNow;->window(J)J in static (L*;I)I holding const:0x5f370
