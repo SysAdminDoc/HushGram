@@ -84,12 +84,15 @@ public final class SharedPostLook {
      * it tall on Android and 2.5% on iOS (#968).
      */
     static final float NAME_SCALE = 0.8f;
-    /** How far the shadow under the name blurs, in dp. Soft, so white text on a light story doesn't look embossed. */
-    static final float NAME_SHADOW_DP = 4f;
+    /**
+     * How far the shadow under the name blurs, in dp. Tight and a little low, as iOS draws it, so the
+     * name reads as lifted off a light story rather than wrapped in a glow (#968).
+     */
+    static final float NAME_SHADOW_DP = 1.5f;
     /** How far the shadow sits below the name, in dp. */
-    static final float NAME_SHADOW_DROP_DP = 0.5f;
-    /** How dark the name's shadow is, of 255. */
-    static final int NAME_SHADOW_ALPHA = 0x55;
+    static final float NAME_SHADOW_DROP_DP = 1f;
+    /** How dark the name's shadow is, of 255: close to iOS's darkest under the name at this blur. */
+    static final int NAME_SHADOW_ALPHA = 0xC0;
     /** Shadow strength for the look as measured, in percent; the slider goes from none to three times it. */
     static final int FULL_STRENGTH = 100;
     static final int MOST_STRENGTH = 300;
