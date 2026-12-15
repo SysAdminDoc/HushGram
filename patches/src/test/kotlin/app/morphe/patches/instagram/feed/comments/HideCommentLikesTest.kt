@@ -67,6 +67,14 @@ class HideCommentLikesTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /** The same on the other builds of each declared version, which Redex compiled on their own. */
+    @Test
+    fun eachOtherBuildTakesTheHeartOffTheRowToo() {
+        val builds = Fixtures.otherBuilds()
+        for (apk in builds) takesTheHeartOff(apk, apk.parentFile.name)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
+    }
+
     /** With nothing making a heart there is nothing to hook: the find stops, and the warning route answers null. */
     @Test
     fun withoutAMakerTheFindStops() {
@@ -178,11 +186,11 @@ class HideCommentLikesTest {
         val makers = classes.flatMap { classDef -> classDef.methods.filter { method -> method.code().any { it.madeBy(components) } }.map { classDef.type to it.name } }
         // 459 also makes a heart in a merged lambda's body (LX/0C58;->A0Z on 386513489, the arm of
         // LX/0H88;->invoke on 386513438): that body gets no plan, the column handing the lambda to
-        // the helper that adds its answer does.
+        // the helper that adds its answer, or adding the answer itself, does.
         val lambdaBodies = makers.filter { (type, _) ->
             classes.single { it.type == type }.methods.any { it.name == "invoke" && !AccessFlags.STATIC.isSet(it.accessFlags) }
         }.toSet()
-        val (direct, helped) = plans.partition { it.add.isAdd() }
+        val (direct, helped) = plans.partition { it.add.isAdd() && !it.readsLambda(classes) }
         assertEquals("$label: every method making a heart has a plan", makers.toSet() - lambdaBodies, direct.map { it.type to it.name }.toSet())
         assertEquals("$label: a lambda making a heart is added through a planned helper", lambdaBodies.isNotEmpty(), helped.isNotEmpty())
         val rows = plans.groupBy { Triple(it.type, it.name, it.parameters) }.map { (key, planned) ->
@@ -202,6 +210,19 @@ class HideCommentLikesTest {
                 assertTrue("$label: and handed to the helper", (read as TwoRegisterInstruction).registerA in stock[plan.addAt].arguments())
                 assertEquals("$label: the check goes on the call", plan.addAt, plan.hookAt)
                 assertEquals("$label: nothing jumps onto the call", 0, stock.jumpsInto(plan.addAt))
+                continue
+            }
+            if (plan.readsLambda(classes)) {
+                // The column invokes the lambda and adds its answer itself (LX/0dst;->A0o on 386513438):
+                // the check goes on the field read and a yes goes past the add.
+                assertEquals("$label: the read, the invoke, its answer and the null check before the add",
+                    listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ),
+                    (plan.hookAt until plan.addAt).map { stock[it].opcode })
+                assertEquals("$label: the lambda is invoked", "$FUNCTION1->invoke(Ljava/lang/Object;)Ljava/lang/Object;", stock[plan.hookAt + 1].referenceText())
+                assertEquals("$label: on what was read", (stock[plan.hookAt] as TwoRegisterInstruction).registerA, stock[plan.hookAt + 1].arguments()[0])
+                assertEquals("$label: its answer is added", (stock[plan.hookAt + 2] as OneRegisterInstruction).registerA, stock[plan.addAt].arguments()[1])
+                assertEquals("$label: a null answer skips the add", plan.addAt + 1, (stock[plan.hookAt + 3] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$label: nothing jumps onto the read", 0, stock.jumpsInto(plan.hookAt))
                 continue
             }
             val add = stock[plan.addAt].reference() as MethodReference
@@ -390,6 +411,15 @@ class HideCommentLikesTest {
     /** Whether a plan's add text is a collection add rather than 459's helper call. */
     private fun String.isAdd() = substringAfter("->").startsWith("add(")
 
+    /** Whether the check of a plan goes on a read of a Function1 field: 459's lambda route with the add written out. */
+    private fun CommentRowLikesPlan.readsLambda(classes: List<ClassDef>): Boolean {
+        val method = classes.single { it.type == type }.methods.single {
+            it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
+        }
+        val read = method.code()[hookAt]
+        return read.opcode == Opcode.IGET_OBJECT && (read.reference() as FieldReference).type == FUNCTION1
+    }
+
     private fun Instruction.madeBy(types: Collection<String>) =
         opcode == Opcode.NEW_INSTANCE && (reference() as TypeReference).type in types
 
@@ -417,6 +447,7 @@ class HideCommentLikesTest {
         const val HEART = "Lfixture/Heart;"
         const val ROW = "Lfixture/Row;"
         const val FENCE = "Lredex/\$StoreFenceHelper;->DUMMY_VOLATILE:I"
+        const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
         /** A method whose body is [smali], assembled the way the patches assemble what they add. */
         fun assembled(owner: String, name: String, parameters: List<String>, returns: String, flags: Int, registers: Int, smali: String): ImmutableMethod =

@@ -27,6 +27,8 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -181,7 +183,9 @@ private const val FUNCTION1_INVOKE = "$FUNCTION1->invoke(Ljava/lang/Object;)Ljav
  * right column makes that lambda with the heart's case and stores it in a Function1 field
  * (`LX/0YEt;->A02`), and the column reads the field and hands it to a static helper that invokes it
  * and adds a non-null answer to the column (`LX/0C33;->A1V`). The check goes in front of that
- * helper call, so a yes leaves the heart out. Null when [row] isn't such a body; refuses when the
+ * helper call, so a yes leaves the heart out. A column may also invoke the lambda and add its answer
+ * itself ([inlinedLambdaAdd], `LX/0dst;->A0o` on 386513438); then the check goes in front of the
+ * field read and a yes lands past the add. Null when [row] isn't such a body; refuses when the
  * lambda is made or read some other way, or the field holds anything else.
  */
 private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String): List<CommentRowLikesPlan>? {
@@ -260,10 +264,18 @@ private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String
             val read = reader.code()
             read.indices.filter { read[it].opcode == Opcode.IGET_OBJECT && "${read[it].reference()}" == "$field" }.map { at ->
                 val function = (read[at] as TwoRegisterInstruction).registerA
+                inlinedLambdaAdd(reader, at, function)?.let { addAt ->
+                    if (reader.jumpTargets().any { it in at..addAt }) refuse("${reader.text()} jumps into its heart lambda's add")
+                    val free = reader.freeLocalsAt("$LIKES_PATCH: like add in ${reader.text()}", at, 1, listOf(addAt + 1), 255, read[addAt].arguments() + function).single()
+                    return@map CommentRowLikesPlan(
+                        reader.definingClass, reader.name, reader.parameterTypes.map(Any::toString), reader.returnType,
+                        component, at, addAt, read[addAt].call()!!.text(), free,
+                    )
+                }
                 val call = (at + 1 until minOf(read.size, at + 4)).firstOrNull { index ->
                     read[index].opcode == Opcode.INVOKE_STATIC || read[index].opcode == Opcode.INVOKE_STATIC_RANGE
                 }?.takeIf { index -> (at + 1 until index).none { read[it].writes(function) } && function in read[index].arguments() }
-                    ?: refuse("${reader.text()} reads $field, the heart's lambda, without handing it to a helper")
+                    ?: refuse("${reader.text()} reads $field, the heart's lambda, without handing it to a helper or adding its answer itself")
                 val helper = read[call].call()!!
                 if (!addsWhatItAnswers(helper, read[call].arguments(), function)) {
                     refuse("${reader.text()} hands the heart's lambda to ${helper.text()}, not a plain add of its answer")
@@ -278,6 +290,36 @@ private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String
         }
     }
 }
+
+/**
+ * Where [reader] adds the answer of the heart's lambda it read at [at] into register [function] with
+ * no helper between: the read, `invoke-interface` of the lambda on one argument, `move-result-object`,
+ * `if-eqz` on the answer landing right after the add, and the add of the answer to a collection,
+ * whose own answer is dropped. The add's index, or null when the read is followed by anything else.
+ * Refuses when the skipped read or answer is still read after the add, which a yes would leave unset.
+ */
+private fun BytecodePatchContext.inlinedLambdaAdd(reader: Method, at: Int, function: Int): Int? {
+    val code = reader.code()
+    if (at + 5 >= code.size) return null
+    val (invoked, result, branch, add) = code.subList(at + 1, at + 5)
+    val answer = (result as? OneRegisterInstruction)?.registerA ?: return null
+    val added = add.call() ?: return null
+    val shape = invoked.opcode == Opcode.INVOKE_INTERFACE && invoked.call()?.text() == FUNCTION1_INVOKE &&
+        invoked.arguments().firstOrNull() == function && invoked.arguments().size == 2 &&
+        result.opcode == Opcode.MOVE_RESULT_OBJECT &&
+        branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == answer &&
+        add.opcode in ADDS && added.name == "add" && added.returnType == "Z" && added.parameters() == listOf("Ljava/lang/Object;") &&
+        add.arguments().getOrNull(1) == answer && code[at + 5].opcode !in ADD_RESULTS
+    if (!shape) return null
+    val flow = ControlFlow.of(reader)
+    if (flow.normal[at + 3].toSet() != setOf(at + 4, at + 5)) return null
+    val after = RegisterLiveness.of(reader).liveInto(at + 5)
+    val unset = setOf(function, answer).filter { it in after }.sorted()
+    if (unset.isNotEmpty()) refuse("${reader.text()} reads ${unset.joinToString { "v$it" }} after adding the heart lambda's answer, which skipping the add leaves unset")
+    return at + 4
+}
+
+private val ADD_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE)
 
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
