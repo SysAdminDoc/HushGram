@@ -8,13 +8,21 @@ import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.instagram.download.ACTIVE_TRIAL_GETTER
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.download.PANDO_TRIAL_DICT
+import app.morphe.patches.instagram.download.TRIAL_DICT
+import app.morphe.patches.instagram.download.TRIAL_KEY
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.reels.profiletabbar.OPEN_PROFILE_PAGE
 import app.morphe.patches.instagram.reels.profiletabbar.SHORT_DRAMA_PROFILE
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
@@ -114,6 +122,53 @@ class FindReelOriginHookTest {
         skipsTrials(ReelOriginFixture.withPhotos(ReelOriginFixture.media(AccessFlags.PUBLIC.value, typeGetters = 1, trialGetters = 2)),
             "for is_active_trial, found A4p, A4q")
 
+    /**
+     * 459's Media reads no `is_active_trial`: its holder keeps a `clips_trial` dict, whose status is
+     * an enum. So the patch writes Media a getter answering true for the status built with "active",
+     * false for another and null without a dict, and the trial bridge calls it; nothing else of Media
+     * changes, and the log says nothing of trial reels.
+     */
+    @Test fun aMediaKeepingATrialDictIsAskedItsStatus() {
+        val input = ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses()
+        val context = PatchContexts.of(input)
+        val before = snapshot(input.single { it.type == MEDIA }.methods)
+        val warnings = PatchLogCapture.warnings { context.hookReelOrigin() }
+
+        assertTrue(warnings.toString(), warnings.none { "trial" in it })
+        val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "activeTrial" }.code()
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), bridge.take(4).map { it.opcode })
+        assertEquals("the bridge calls the getter written on Media", "$MEDIA->$ACTIVE_TRIAL_GETTER()Ljava/lang/Boolean;", bridge[1].reference())
+        val media = context.mutableClassDefBy(MEDIA).methods
+        assertEquals("Media's own methods stay as they were", before, snapshot(media.filter { it.name != ACTIVE_TRIAL_GETTER }))
+        val getter = media.single { it.name == ACTIVE_TRIAL_GETTER }
+        assertTrue("public", AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags))
+        val code = getter.code()
+        assertEquals("reads the holder, then its dict", listOf("$MEDIA->A09:${ReelOriginFixture.HOLDER}", "${ReelOriginFixture.HOLDER}->A0Z:$TRIAL_DICT"),
+            code.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() })
+        assertEquals("asks the dict the getter its tree reads status by", "$TRIAL_DICT->DRt()${ReelOriginFixture.STATUS}",
+            code.single { it.opcode == Opcode.INVOKE_INTERFACE }.reference())
+        assertEquals("against the constant built with active", "${ReelOriginFixture.STATUS}->A03:${ReelOriginFixture.STATUS}",
+            code.first { it.opcode == Opcode.SGET_OBJECT }.reference())
+        val answers = code.filter { it.opcode == Opcode.SGET_OBJECT }.drop(1).map { it.reference() }
+        assertEquals("true when it's that one, else false", listOf("Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;", "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"), answers)
+        val other = code.single { it.opcode == Opcode.IF_NE } as BuilderOffsetInstruction
+        assertEquals("another status answers false", "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;", code[other.target.location.index].reference())
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
+        assertEquals("no holder or no dict answers null", listOf(code.size - 2, code.size - 2),
+            code.filter { it.opcode == Opcode.IF_EQZ }.map { (it as BuilderOffsetInstruction).target.location.index })
+    }
+
+    /** A dict whose status the patch can't tell leaves the trial stub as it was and writes Media nothing, after the log says why. */
+    @Test fun aTrialDictWithoutAStatusGetterLooksForTrialReelsToo() = skipsTrials(
+        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(statusKey = "graduation_strategy"),
+        "expected one getter on $PANDO_TRIAL_DICT for status, found none")
+    @Test fun aTrialStatusWithoutAnActiveOneLooksForTrialReelsToo() = skipsTrials(
+        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(active = "running"),
+        "expected one constant of ${ReelOriginFixture.STATUS} built with \"active\", found none")
+    @Test fun aTrialDictTheInterfaceDoesntDeclareLooksForTrialReelsToo() = skipsTrials(
+        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(declared = false),
+        "$TRIAL_DICT doesn't declare DRt, the getter for status")
+
     private fun skipsTrials(input: List<ClassDef>, reason: String) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
@@ -129,6 +184,7 @@ class FindReelOriginHookTest {
         val stubs = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
         assertEquals("the trial stub stays as it was", before.getValue(INSTAGRAM_MEDIA).filter { it.first.contains("->activeTrial(") },
             snapshot(stubs.filter { it.name == "activeTrial" }))
+        assertTrue("a trial getter was written on Media", context.mutableClassDefBy(MEDIA).methods.none { it.name == ACTIVE_TRIAL_GETTER })
         assertEquals("the media type bridge is still written", "$MEDIA->A6N()Ljava/lang/Integer;",
             stubs.single { it.name == "mediaType" }.code()[1].reference())
     }
@@ -551,6 +607,74 @@ internal object ReelOriginFixture {
         (0 until trialGetters).map { getter("A4${"pq"[it]}", "is_active_trial", BOOLEAN) } + getter("A4o", "is_paid_partnership", BOOLEAN))
 
     private const val BOOLEAN = "Ljava/lang/Boolean;"
+
+    /** 459's Media holder (09am on 386513489) and its trial's status enum (0CTR). */
+    const val HOLDER = "LX/09am;"
+    const val STATUS = "LX/0CTR;"
+
+    /**
+     * 459's Media: [media] with a media_type getter and no trial getter, holding its fields in
+     * [HOLDER], which its static refresh fills from the tree, the clips_trial dict among them.
+     */
+    fun trialMedia(): ClassDef {
+        val base = media(AccessFlags.PUBLIC.value, typeGetters = 1, trialGetters = 0)
+        val refresh = smali(MEDIA, "A05", listOf(MEDIA, "[I"), "V", 6, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, """
+            iget-object v3, p0, $MEDIA->A09:$HOLDER
+            iget-object v2, p0, $MEDIA->A0A:$LIVE_TREE
+            const v1, ${TRIAL_KEY.hashCode()}
+            const-class v0, $PANDO_TRIAL_DICT
+            invoke-virtual { v2, v1, v0 }, $LIVE_TREE->getOptionalTreeValueByHashCode(ILjava/lang/Class;)Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, $TRIAL_DICT
+            iput-object v1, v3, $HOLDER->A0Z:$TRIAL_DICT
+            return-void
+        """)
+        val fields = listOf(field(MEDIA, "A09", HOLDER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
+            field(MEDIA, "A0A", LIVE_TREE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value))
+        return clazz(MEDIA, OBJECT, base.methods.toList() + refresh, fields)
+    }
+
+    /**
+     * The holder's dict, [TRIAL_DICT], declaring its status getter DRt (unless not [declared]) beside
+     * a Boolean one, the tree-backed class reading DRt by [statusKey]'s hash, and the status enum
+     * building UNSET, ACTIVE by [active] and GRADUATED in that order, as 459's 0CTR does.
+     */
+    fun trialClasses(statusKey: String = "status", active: String = "active", declared: Boolean = true): List<ClassDef> {
+        val abstract = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
+        val dict = ImmutableClassDef(TRIAL_DICT, abstract or AccessFlags.INTERFACE.value, OBJECT, null, null, null, null,
+            listOfNotNull(
+                if (declared) ImmutableMethod(TRIAL_DICT, "DRt", emptyList(), STATUS, abstract, null, null, null) else null,
+                ImmutableMethod(TRIAL_DICT, "ETn", emptyList(), BOOLEAN, abstract, null, null, null),
+            ))
+        val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        val pando = ImmutableClassDef(PANDO_TRIAL_DICT, public, OBJECT, listOf(TRIAL_DICT), null, null, null, listOf(
+            smali(PANDO_TRIAL_DICT, "DRt", emptyList(), STATUS, 2, public, "const v0, ${statusKey.hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
+            smali(PANDO_TRIAL_DICT, "ETn", emptyList(), BOOLEAN, 2, public, "const v0, ${"is_revealed".hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
+        ))
+        val constants = listOf("A05" to "UNSET_OR_UNRECOGNIZED_ENUM_VALUE", "A03" to active, "A04" to "graduated")
+        val build = constants.withIndex().joinToString("\n") { (ordinal, constant) ->
+            """
+                const/4 v2, $ordinal
+                const-string v1, "${constant.second}"
+                const-string v0, "${constant.second.uppercase()}"
+                new-instance v4, $STATUS
+                invoke-direct { v4, v0, v2, v1 }, $STATUS-><init>(Ljava/lang/String;ILjava/lang/String;)V
+                sput-object v4, $STATUS->${constant.first}:$STATUS
+            """.trimIndent()
+        }
+        val status = clazz(STATUS, "Ljava/lang/Enum;", listOf(
+            smali(STATUS, "<clinit>", emptyList(), "V", 6, AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, "$build\nreturn-void"),
+        ), constants.map { field(STATUS, it.first, STATUS, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value) })
+        return listOf(dict, pando, clazz(HOLDER, OBJECT, emptyList(), listOf(field(HOLDER, "A0Z", TRIAL_DICT, AccessFlags.PUBLIC.value))), status)
+    }
+
+    /** A method of [type] whose code is [body], in smali. */
+    private fun smali(type: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method {
+        val method = MutableMethod(ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
+            ImmutableMethodImplementation(registers, emptyList(), null, null)))
+        method.addInstructionsWithLabels(0, body.trimIndent())
+        return ImmutableMethod.of(method)
+    }
 
     private fun getter(name: String, field: String, returns: String = "Ljava/lang/Integer;") = method(MEDIA, name, emptyList(), returns, 2, listOf(
         ImmutableInstruction31i(Opcode.CONST, 0, field.hashCode()), ImmutableInstruction11n(Opcode.CONST_4, 0, 0),

@@ -5,10 +5,15 @@
 package app.morphe.patches.instagram.download
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -17,10 +22,15 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import app.morphe.patches.instagram.misc.extension.isLiveTreeCreate
 import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.modelUser
@@ -406,11 +416,138 @@ internal fun BytecodePatchContext.exploreMediaBridges(patch: String): () -> Unit
 
 /**
  * The same for a post's `is_active_trial`, which Find the reel you came from reads to skip a trial
- * reel, one kept off its poster's profile (#225).
+ * reel, one kept off its poster's profile (#225). A build whose Media reads no such flag but keeps a
+ * [TRIAL_KEY] dict in its holder, as 459 does, gets a getter written on Media that answers it from
+ * the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
  */
 internal fun BytecodePatchContext.activeTrialBridge(patch: String): () -> Unit {
-    val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
-    return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
+    if (readsActiveTrial() || heldField(MEDIA, TRIAL_KEY) == null) {
+        val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
+        return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
+    }
+    val getter = activeTrialGetter(patch)
+    val write = bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(getter))))
+    return {
+        val media = mutableClassDefBy(MEDIA).methods
+        if (media.none { it.name == getter.name && it.parameterTypes.isEmpty() }) media.add(getter.toMutable())
+        write()
+    }
+}
+
+/** The key 459's Media keeps a reel's trial under, a [TRIAL_DICT] in place of the `is_active_trial` flag. */
+internal const val TRIAL_KEY = "clips_trial"
+
+/** A reel's trial and the tree-backed class reading it, which keep their names. */
+internal const val TRIAL_DICT = "Lcom/instagram/api/schemas/ClipsTrialDict;"
+internal const val PANDO_TRIAL_DICT = "Lcom/instagram/api/schemas/ImmutablePandoClipsTrialDict;"
+
+/** What the server calls a trial that's still running, the status [activeTrialGetter] answers true for. */
+internal const val TRIAL_ACTIVE = "active"
+
+/** What [activeTrialGetter] names the getter it writes on Media. */
+internal const val ACTIVE_TRIAL_GETTER = "${HELD_GETTER_PREFIX}is_active_trial"
+
+/** Whether Media reads `is_active_trial` itself, by a getter loading its hash or a field its holder keeps. */
+private fun BytecodePatchContext.readsActiveTrial(): Boolean {
+    val key = "is_active_trial".hashCode()
+    return classDefBy(MEDIA).methods.any { method -> method.implementation?.instructions?.any { it.loadsLiteral(key) } == true } ||
+        heldField(MEDIA, "is_active_trial") != null
+}
+
+/**
+ * A getter for Media answering `is_active_trial` from the [TRIAL_KEY] dict its holder keeps: null
+ * with no dict, true when the dict's status is the constant its enum builds with [TRIAL_ACTIVE], and
+ * false for any other (graduated, or one this build doesn't know). The status getter is the one
+ * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 459 (386513489)
+ * Media 06ym keeps the dict in 09am.A0Z, DRt() answers its status and 0CTR.A03 is the active one.
+ * Fails naming [patch] when the dict, its status getter or that constant can't be told.
+ */
+private fun BytecodePatchContext.activeTrialGetter(patch: String): Method {
+    val held = heldField(MEDIA, TRIAL_KEY) ?: throw PatchException("$patch: $MEDIA keeps no $TRIAL_KEY")
+    if (held.value.type != TRIAL_DICT) throw PatchException("$patch: $MEDIA keeps $TRIAL_KEY as ${held.value.type}, not $TRIAL_DICT")
+    val key = "status".hashCode()
+    val pando = classDefByOrNull(PANDO_TRIAL_DICT) ?: throw PatchException("$patch: no $PANDO_TRIAL_DICT")
+    val statuses = pando.methods.filter { method ->
+        method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
+    }
+    val status = statuses.singleOrNull() ?: throw PatchException(
+        "$patch: expected one getter on $PANDO_TRIAL_DICT for status, found " + if (statuses.isEmpty()) "none" else statuses.joinToString { it.name },
+    )
+    if (anInterface(patch, TRIAL_DICT).methods.none { it.name == status.name && it.parameterTypes.isEmpty() && it.returnType == status.returnType }) {
+        throw PatchException("$patch: $TRIAL_DICT doesn't declare ${status.name}, the getter for status")
+    }
+    val active = activeConstant(patch, status.returnType)
+    val getter = MutableMethod(
+        ImmutableMethod(MEDIA, ACTIVE_TRIAL_GETTER, emptyList(), "Ljava/lang/Boolean;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null, null, ImmutableMethodImplementation(3, emptyList(), null, null)),
+    )
+    getter.addInstructionsWithLabels(
+        0,
+        """
+            iget-object v0, p0, ${held.holder}
+            if-eqz v0, :none
+            iget-object v0, v0, ${held.value}
+            if-eqz v0, :none
+            invoke-interface { v0 }, $TRIAL_DICT->${status.name}()${status.returnType}
+            move-result-object v0
+            sget-object v1, $active
+            if-ne v0, v1, :other
+            sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+            return-object v0
+            :other
+            sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+    patchLog.fine("is_active_trial of $MEDIA read from ${held.holder.name}.${held.value.name}'s ${status.name}() against $active")
+    return ImmutableMethod.of(getter)
+}
+
+/**
+ * The constant of the enum [type] whose static initializer builds it with [TRIAL_ACTIVE] among its
+ * constructor's arguments and stores it in one of the enum's own fields. None or several fail.
+ */
+private fun BytecodePatchContext.activeConstant(patch: String, type: String): FieldReference {
+    val code = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList()
+        ?: throw PatchException("$patch: the trial status $type has no static initializer")
+    val strings = HashMap<Int, String>()
+    val built = HashSet<Int>()
+    val found = mutableListOf<FieldReference>()
+    for (step in code) {
+        val reference = (step as? ReferenceInstruction)?.reference
+        when {
+            step.opcode == Opcode.CONST_STRING || step.opcode == Opcode.CONST_STRING_JUMBO -> {
+                val register = (step as OneRegisterInstruction).registerA
+                built -= register
+                strings[register] = (reference as StringReference).string
+            }
+            reference is MethodReference && reference.definingClass == type && reference.name == "<init>" -> {
+                val registers = step.invokedRegisters()
+                if (registers.drop(1).any { strings[it] == TRIAL_ACTIVE }) built += registers.first()
+            }
+            step.opcode == Opcode.SPUT_OBJECT && reference is FieldReference && reference.definingClass == type && reference.type == type -> {
+                if ((step as OneRegisterInstruction).registerA in built) found += reference
+            }
+            step.opcode.setsRegister() && step is OneRegisterInstruction -> {
+                strings -= step.registerA
+                built -= step.registerA
+            }
+        }
+    }
+    return found.singleOrNull() ?: throw PatchException(
+        "$patch: expected one constant of $type built with \"$TRIAL_ACTIVE\", found " + if (found.isEmpty()) "none" else found.joinToString { it.name },
+    )
+}
+
+/** The registers an invoke hands its method, in order. */
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.invokedRegisters(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
 }
 
 /** A post's music, the track it comes from, and the part of the track the post plays. All keep their names. */
