@@ -192,7 +192,18 @@ class SponsoredPostsHookTest {
         assertTrue("$label: the parser fills ${field.name} among $filled", field.name in filled)
 
         // The parser reads both pivots from a page, and one enum the item keeps its kind in names them.
-        for (key in listOf("intent_aware_ad_pivot", "stand_alone_multi_ad_pivot")) assertTrue("$label: the parser reads $key", parser.holds(key))
+        // 459's 32-bit builds read the stand-alone pivot in a static of the parser's class it calls.
+        val parserClass = fixture.classes.single { it.type == parser.definingClass }
+        val reads = listOf(parser) + parser.instructions().mapNotNull { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+            parserClass.methods.singleOrNull {
+                AccessFlags.STATIC.isSet(it.accessFlags) && call.definingClass == parserClass.type && it.name == call.name &&
+                    it.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString) && it.returnType == call.returnType
+            }?.takeIf { instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE }
+        }
+        for (key in listOf("intent_aware_ad_pivot", "stand_alone_multi_ad_pivot")) {
+            assertTrue("$label: the parser reads $key", reads.any { it.holds(key) })
+        }
         val naming = context.classDefBy(fixture.itemType).fields
             .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
             .mapNotNull { field -> fixture.classes.singleOrNull { it.type == field.type && it.superclass == "Ljava/lang/Enum;" } }
