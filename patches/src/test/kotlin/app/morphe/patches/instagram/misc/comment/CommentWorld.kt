@@ -94,7 +94,7 @@ internal object CommentWorld {
                               getterFlow: String = "alias", styleTypeFlags: Int = public or AccessFlags.ABSTRACT.value,
                               parserFlow: String = "direct", wideState: Boolean = false,
                               photo: PhotoWorld? = null, keepsRaw: Boolean = true,
-                              copyFlags: Int = static): List<ClassDef> {
+                              copyFlags: Int = static, mergedTagKept: Int? = null): List<ClassDef> {
         fun t(name: String) = "Ltest/$salt$name;"
         val raw = t("Raw")
         val value = t("Value")
@@ -411,7 +411,18 @@ internal object CommentWorld {
                     iget-object v0, v0, $row->callback:$FUNCTION
                     invoke-interface { v0 }, $FUNCTION->invoke()$OBJECT
                     return-void
-                """), method(wrapper, "dismiss", emptyList(), "Z", 2, public, "const/4 v0, $dismiss\nreturn v0"))),
+                """), if (mergedTagKept == null) method(wrapper, "dismiss", emptyList(), "Z", 2, public, "const/4 v0, $dismiss\nreturn v0")
+                // Redex's merged callback (LX/0pxN;->BmI on 386513438): only one tag keeps the popup open.
+                else method(wrapper, "dismiss", emptyList(), "Z", 3, public, """
+                    iget v1, p0, $wrapper->tag:I
+                    const/4 v0, $mergedTagKept
+                    if-eq v1, v0, :keep
+                    const/4 v0, 0x1
+                    return v0
+                    :keep
+                    const/4 v0, 0x0
+                    return v0
+                """))),
             clazz(t("CopyText"), superclass = "Ltest/CopyBase;", methods = listOf(
                 method(t("CopyText"), "toString", emptyList(), STRING, 2, public, "const-string v0, \"CopyText\"\nreturn-object v0"),
                 method(t("CopyText"), "<init>", emptyList(), "V", 5, public, """

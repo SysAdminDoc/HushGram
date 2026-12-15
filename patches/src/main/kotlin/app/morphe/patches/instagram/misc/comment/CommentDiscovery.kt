@@ -258,8 +258,12 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
             method.code().any { it.call()?.toString() == "$FUNCTION->invoke()$OBJECT" } }
     }.one("stock comment row callback")
     val dismiss = wrapper.methods.filter { it.parameterTypes.isEmpty() && it.returnType == "Z" }.one("stock dismissal decision")
-    if (dismiss.code().map { it.opcode } != listOf(Opcode.CONST_4, Opcode.RETURN) ||
-        (dismiss.code()[0] as NarrowLiteralInstruction).narrowLiteral != 1) refuse("stock row callback no longer dismisses")
+    // 459's v7a build merges the wrapper with other callbacks (LX/0pxN; on 386513438), so its decision
+    // reads the merged class's tag, and the tag the stock rows are made with must dismiss.
+    val tags = listOfNotNull(renderer, rowConverter(renderer, classes)).flatMap { method -> method.code().withIndex()
+        .filter { (_, it) -> it.call()?.let { call -> call.definingClass == wrapper.type && call.name == "<init>" } == true }
+        .map { (at, it) -> (it as? FiveRegisterInstruction)?.registerE?.let { tag -> method.constantBefore(at, tag) } } }.distinct()
+    if (!dismissesFor(dismiss, wrapper.type, tags.singleOrNull())) refuse("stock row callback no longer dismisses")
     val listRegister = renderer.implementation!!.registerCount - 2
     val selectedRegister = renderer.implementation!!.registerCount - 4
     val code = renderer.code()
@@ -422,6 +426,34 @@ internal fun BytecodePatchContext.commentSelect(): Method =
  * with, or null when it calls none or more than one. 457's renderer moved that step out of its own
  * body (`LX/0hPd;->A01` on 386314341).
  */
+/**
+ * Whether the stock callback's ()Z decision answers yes: a plain `return true`, or Redex's merged form
+ * that compares its int tag field with one constant and returns a constant either way, read for [tag].
+ */
+internal fun dismissesFor(decision: Method, owner: String, tag: Int?): Boolean {
+    val code = decision.code()
+    fun literal(at: Int) = (code.getOrNull(at)?.takeIf { it.opcode == Opcode.CONST_4 } as? NarrowLiteralInstruction)?.narrowLiteral
+    fun returns(at: Int) = code.getOrNull(at + 1)?.let { it.opcode == Opcode.RETURN &&
+        (it as OneRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA } == true
+    if (code.size == 2) return literal(0) == 1 && returns(0)
+    if (tag == null || code.size != 7 || !returns(3) || !returns(5)) return false
+    val read = code[0] as? TwoRegisterInstruction ?: return false
+    val field = code[0].field() ?: return false
+    val compared = code[2] as? TwoRegisterInstruction ?: return false
+    val against = literal(1) ?: return false
+    if (code[0].opcode != Opcode.IGET || field.definingClass != owner || field.type != "I" ||
+        read.registerB != decision.implementation!!.registerCount - 1 || read.registerA == (code[1] as OneRegisterInstruction).registerA ||
+        setOf(compared.registerA, compared.registerB) != setOf(read.registerA, (code[1] as OneRegisterInstruction).registerA)) return false
+    // The branch skips the first constant and its return: 2 + 1 + 1 code units on.
+    if ((code[2] as OffsetInstruction).codeOffset != 4) return false
+    val taken = when (code[2].opcode) {
+        Opcode.IF_EQ -> tag == against
+        Opcode.IF_NE -> tag != against
+        else -> return false
+    }
+    return (if (taken) literal(5) else literal(3)) == 1
+}
+
 internal fun rowConverter(method: Method, classes: Map<String, ClassDef>): Method? = method.code().mapNotNull { it.call() }
     .filter { it.parameters() == listOf(CONTEXT_TYPE, LIST) && it.returnType == LIST }.distinctBy { it.toString() }.singleOrNull()
     ?.let { call -> classes[call.definingClass]?.methods?.singleOrNull { it.matches(call) && AccessFlags.STATIC.isSet(it.accessFlags) } }

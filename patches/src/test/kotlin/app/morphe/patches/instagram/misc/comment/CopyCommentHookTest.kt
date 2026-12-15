@@ -48,6 +48,15 @@ class CopyCommentHookTest {
         }
     }
 
+    /** 459's v7a build merges the stock callback with others; it dismisses for every tag but the one it compares. */
+    @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
+        val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
+        val patch = PatchContexts.of(native + extension())
+        val menu = patch.findCommentMenu()
+        patch.applyCommentMenu(menu)
+        assertWiring(patch, menu)
+    }
+
     @Test fun missingAmbiguousPrivateOrChangedBoundariesRefuseBeforeAnyMutation() {
         val valid = CommentWorld.nativeClasses("First")
         val select = valid.single { it.type.endsWith("Controller;") }
@@ -62,6 +71,8 @@ class CopyCommentHookTest {
             "private resource wrapper" to CommentWorld.nativeClasses("First", labelFlags = AccessFlags.PRIVATE.value),
             "private style base" to CommentWorld.nativeClasses("First", styleTypeFlags = AccessFlags.ABSTRACT.value),
             "non-dismissing callback" to CommentWorld.nativeClasses("First", dismiss = 0),
+            // The stock rows are made with tag 0, which this merged callback keeps open.
+            "merged callback keeping the stock tag open" to CommentWorld.nativeClasses("First", mergedTagKept = 0),
             "missing popup guards" to CommentWorld.nativeClasses("First", guards = false),
             // The selected comment's register is counted back from the list, so a wide value between them moves it.
             "wide renderer parameter" to CommentWorld.nativeClasses("First", wideState = true),
