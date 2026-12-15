@@ -23,7 +23,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
@@ -100,16 +102,23 @@ class SwipeLikedReelsHookTest {
     private fun opens(bundle: File, label: String) {
         val loading = (FixtureDex.classesLoading(bundle, PHOTO_THUMBNAIL) + FixtureDex.classesLoading(bundle, ACTIVITY_CENTER_EMPTY))
             .distinctBy { it.type }
-        val made = loading.flatMap { it.methods }.flatMap { method ->
-            method.implementation?.instructions?.toList().orEmpty().filter { it.opcode == Opcode.NEW_INSTANCE }
-                .map { ((it as ReferenceInstruction).reference as TypeReference).type }
-        }.filter { it.startsWith("L") }.toSet()
+        val instructions = loading.flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList().orEmpty() }
+        val calls = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        // 459's armeabi-v7a makes the Bloks open's builder in a static of its own (LX/0AxC;->A0F on 386513438).
+        val made = (instructions.filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type } +
+            calls.filter { it.parameterTypes.map(Any::toString) == listOf(VIEWER_SOURCE, session) }.map { it.returnType })
+            .filter { it.startsWith("L") }.toSet()
         val named = FixtureDex.classes(bundle, made + setOf(VIEWER_CONFIG, VIEWER_SOURCE, IMMUTABLE_LIST))
         val builders = named.values.filter { kept ->
             kept.methods.any { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(VIEWER_SOURCE, session) }
         }
+        val builderTypes = builders.map { it.type }.toSet()
         val held = FixtureDex.classes(bundle, builders.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet())
-        val slice = (loading + named.values + held.values).distinctBy { it.type }
+        // And the statics making a builder or building and opening one (LX/0252;->A13 on 386513440).
+        val outlined = FixtureDex.classes(bundle, calls.filter { call ->
+            call.returnType in builderTypes || call.parameterTypes.any { it.toString() in builderTypes }
+        }.map { it.definingClass }.toSet() - builderTypes)
+        val slice = (loading + named.values + held.values + outlined.values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, slice) + ImmutableClassDef.of(ExtensionDex.classDef(LIKED_REELS)))
 
         val bloks = context.findLikedReelsOpen()
@@ -124,21 +133,21 @@ class SwipeLikedReelsHookTest {
             activity.open.implementation!!.instructions.any { it.opcode == Opcode.IPUT_OBJECT && it.text() == activity.viewer.screen })
         if ("386513489" in label) {
             val builder = bloks.viewer.builder
-            assertEquals("LX/0OtG;->A00", "${bloks.open.definingClass}->${bloks.open.name}")
+            assertEquals("LX/0Plw;->AnR", "${bloks.open.definingClass}->${bloks.open.name}")
             assertEquals(listOf(0, 2, 9), listOf(bloks.builderRegister, bloks.activity, bloks.context))
             assertNull(bloks.contextField)
-            assertEquals("LX/0GDx;->A09", "${activity.open.definingClass}->${activity.open.name}")
+            assertEquals("LX/0H9n;->A09", "${activity.open.definingClass}->${activity.open.name}")
             assertEquals(listOf(6, 2, 0, 11), listOf(activity.builderRegister, activity.activity, activity.context, activity.self))
-            assertEquals("LX/0GDx;->A00:LX/045G;", activity.contextField)
+            assertEquals("LX/0H9n;->A00:LX/040M;", activity.contextField)
             assertEquals(
                 LikedViewer(
-                    builder = "LX/04YX;",
-                    session = "$builder->A3l:$session",
+                    builder = "LX/083i;",
+                    session = "$builder->A3n:$session",
                     mediaId = "$builder->A1n:Ljava/lang/String;",
                     mediaIds = "$builder->A0B:$IMMUTABLE_LIST",
-                    screen = "$builder->A0R:LX/0Has;",
-                    likes = "LX/0Has;->A06:LX/0Has;",
-                    listSource = "$VIEWER_SOURCE->A3D:$VIEWER_SOURCE",
+                    screen = "$builder->A0R:LX/0JYh;",
+                    likes = "LX/0JYh;->A06:LX/0JYh;",
+                    listSource = "$VIEWER_SOURCE->A3E:$VIEWER_SOURCE",
                 ),
                 bloks.viewer,
             )
@@ -160,10 +169,31 @@ class SwipeLikedReelsHookTest {
         val viewer = found.viewer
         val stock = found.open.implementation!!.instructions.toList()
         val built = stock[found.build].text()!!
-        assertTrue("$where: builds the builder: $built", built.startsWith("${viewer.builder}->") && built.endsWith(")$VIEWER_CONFIG"))
-        assertEquals("$where: from the builder's register", found.builderRegister, (stock[found.build] as FiveRegisterInstruction).registerC)
+        val opener = (stock[found.build] as ReferenceInstruction).reference as MethodReference
+        // 459's armeabi-v7a and x86 hand the builder to a static that builds it and opens the config (LX/0252;->A13 on 386513440).
+        val outlined = !built.startsWith("${viewer.builder}->")
+        val builderAt = if (outlined) opener.parameterTypes.indexOfFirst { it.toString() == viewer.builder } else 0
+        if (outlined) {
+            assertTrue("$where: hands the builder to a static opening it over an activity: $built",
+                stock[found.build].opcode == Opcode.INVOKE_STATIC && opener.parameterTypes.first().toString() == "Landroidx/fragment/app/FragmentActivity;" && builderAt > 0)
+            val body = context.classDefBy(opener.definingClass).methods.single {
+                it.name == opener.name && it.parameterTypes.map(Any::toString) == opener.parameterTypes.map(Any::toString)
+            }.implementation!!.instructions.toList()
+            val buildIn = body.indexOfFirst { it.text()?.let { text -> text.startsWith("${viewer.builder}->") && text.endsWith("()$VIEWER_CONFIG") } == true }
+            assertTrue("$where: which builds it: $opener", buildIn >= 0)
+            val launchIn = (buildIn + 2 until body.size).map { body[it] }.first { it.opcode !in constants }
+            assertTrue("$where: and opens the config over its activity", launchIn.text()!!.contains("(Landroidx/fragment/app/FragmentActivity;"))
+            assertEquals("$where: the activity the open takes", found.activity, stock[found.build].registers().first())
+        } else {
+            assertTrue("$where: builds the builder: $built", built.endsWith(")$VIEWER_CONFIG"))
+        }
+        assertEquals("$where: from the builder's register", found.builderRegister, stock[found.build].registers()[builderAt])
         val sources = context.classDefBy(VIEWER_SOURCE)
-        val made = stock.indexOfFirst { it.text() == "${viewer.builder}-><init>($VIEWER_SOURCE$session)V" }
+        // 459's armeabi-v7a makes it in a static of its own (LX/0AxC;->A0F on 386513438).
+        val made = stock.indexOfFirst {
+            it.text() == "${viewer.builder}-><init>($VIEWER_SOURCE$session)V" ||
+                it.opcode == Opcode.INVOKE_STATIC && it.text()?.endsWith("($VIEWER_SOURCE$session)${viewer.builder}") == true
+        }
         assertTrue("$where: makes the builder from a source and a session", made > 0)
         val sourceRead = stock.subList(0, made).last { it.opcode == Opcode.SGET_OBJECT && it.text()!!.startsWith("$VIEWER_SOURCE->") }.text()!!
         assertEquals("$where: opened as $source", source,
@@ -180,9 +210,11 @@ class SwipeLikedReelsHookTest {
         assertEquals("$where: the screen's Likes", LIKES_SCREEN, enumConstantName(context.classDefBy(screen),
             ImmutableFieldReference(screen, viewer.likes.substringAfter("->").substringBefore(':'), screen)))
 
-        val launch = (found.build + 2 until stock.size).map { stock[it] }.first { it.opcode !in constants }
-        assertTrue("$where: a launch over the activity", launch.text()!!.contains("(Landroidx/fragment/app/FragmentActivity;"))
-        assertEquals("$where: the activity the launch takes", found.activity, (launch as FiveRegisterInstruction).registerC)
+        if (!outlined) {
+            val launch = (found.build + 2 until stock.size).map { stock[it] }.first { it.opcode !in constants }
+            assertTrue("$where: a launch over the activity", launch.text()!!.contains("(Landroidx/fragment/app/FragmentActivity;"))
+            assertEquals("$where: the activity the launch takes", found.activity, launch.registers().first())
+        }
         val activityAt = (0 until found.build).last { (stock[it] as? OneRegisterInstruction)?.registerA == found.activity &&
             stock[it].opcode == Opcode.MOVE_RESULT_OBJECT }
         val read = stock[activityAt - 1]
@@ -237,7 +269,8 @@ class SwipeLikedReelsHookTest {
         assertEquals("$where: to the builder", found.viewer.builder, code[at + 2].text())
         assertEquals("$where: on the builder", found.builderRegister, (code[at + 2] as OneRegisterInstruction).registerA)
         assertEquals("$where: then built", stock[found.build].text(), code[at + 3].text())
-        assertEquals("$where: the answer is what's built", found.builderRegister, (code[at + 3] as FiveRegisterInstruction).registerC)
+        assertEquals("$where: the answer is what's built", stock[found.build].registers(), code[at + 3].registers())
+        assertTrue("$where: the builder's register", found.builderRegister in code[at + 3].registers())
         val targets = code.filterIsInstance<BuilderOffsetInstruction>().filter { it.opcode in branches }.map { it.target.location.index }
         assertTrue("$where: no jump skips into the hook", targets.none { it in found.build + 1..at + 3 })
         val added = (found.build until at + 3).toSet()
@@ -301,6 +334,12 @@ class SwipeLikedReelsHookTest {
     private fun Instruction.kind(): Opcode = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
     private fun Instruction.text(): String? = (this as? ReferenceInstruction)?.reference?.toString()
+
+    private fun Instruction.registers(): List<Int> = when (this) {
+        is RegisterRangeInstruction -> List(registerCount) { startRegister + it }
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        else -> emptyList()
+    }
 
     private fun Method.texts(): List<String> = implementation!!.instructions.mapNotNull { it.text() }
 

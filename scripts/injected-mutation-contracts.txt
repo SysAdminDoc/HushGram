@@ -5959,5 +5959,8 @@ once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang
 # "openActivityCenterMediaReel got empty items for mediaId=", which reads its Bloks context from its
 # own field again just before the call. Left out of either, a liked reel opened that way swipes into
 # reels Instagram picks; twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding clips photo_thumbnail video_thumbnail
+# 459's armeabi-v7a 386513438 and x86 386513440 build the Bloks open's builder and open it in a
+# static of their own (0465.A1E, 0252.A13), and armeabi-v7a makes it in another (0AxC.A0F), so that
+# rule goes by the call handing a builder its source and session, made in place or in that static.
+once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; calling LX/*;->*(Lcom/instagram/clips/intf/ClipsViewerSource;Lcom/instagram/common/session/UserSession;)* pooled holding clips photo_thumbnail video_thumbnail
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;)V calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding openActivityCenterMediaReel\sgot\sempty\sitems\sfor\smediaId=
