@@ -481,6 +481,35 @@ class ReelSeekBarHookTest {
         }
     }
 
+    /**
+     * 459's armeabi-v7a and x86 log the preview's end in a static of the player's class that takes the
+     * item and the class first (LX/0Als;->A0b, called from A22 on 386513438): the callback calling it is
+     * the one hooked, at its start, and the static is left alone.
+     */
+    @Test
+    fun aCallbackEndingThePreviewInAStaticOfItsClassGetsThePhotosHook() {
+        val endIn = listOf(ITEM_TYPE, PLAYER, "Ljava/lang/Long;", "I")
+        val context = PatchContexts.of(standIns().map { if (it.type == PLAYER) player(endIn = endIn) else it })
+        val sites = context.findReelSeekBarSites()
+        assertEquals("the callback", "A1M", sites.photo.player.name)
+
+        context.applyReelSeekBar(sites)
+
+        assertPhotoHooked("split callback", context, sites)
+        val end = context.mutableClassDefBy(PLAYER).methods.single { it.name == "A0b" }
+        assertTrue("the static got a hook", end.implementation!!.instructions.none { it.calls(PHOTO_PROGRESS) || it.calls(PHOTO_BAR_ON) })
+    }
+
+    /** A static that logs the preview's end without taking the item and the player's class first isn't the callback's. */
+    @Test
+    fun aCallbackEndingThePreviewInAnotherStaticFailsBeforeAnythingChanges() {
+        val classes = standIns().map { if (it.type == PLAYER) player(endIn = listOf("Ljava/lang/Long;", ITEM_TYPE, PLAYER, "I")) else it }
+        val context = PatchContexts.of(classes)
+        val refusal = assertThrows(PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+        assertTrue(refusal.message, refusal.message!!.contains("to load \"$PREVIEW_END\", found 0"))
+        assertNothingWritten("another static", context)
+    }
+
     /** The player's callback is the one instance method taking the reel item, the position and the length that loads [PREVIEW_END]. */
     @Test
     fun anotherPlayerCallbackFailsBeforeAnythingChanges() {
@@ -1030,19 +1059,33 @@ class ReelSeekBarHookTest {
             ),
         )
 
-        /** Shaped like 456's LX/07Ft->A1U: the reel item, the position, the length and two more, logging a preview's end. */
-        fun player(static: Boolean = false, parameters: List<String> = listOf(ITEM_TYPE, "I", "I", "I", "Z")): ClassDef = classOf(
-            PLAYER,
-            method(
+        /**
+         * Shaped like 456's LX/07Ft->A1U: the reel item, the position, the length and two more, logging a preview's end.
+         * [endIn] moves the log into a static of the class taking those parameters, as 459's armeabi-v7a
+         * LX/0Als;->A22 calls A0b(LX/07Ue;LX/0Als;Ljava/lang/Long;I)V on 386513438.
+         */
+        fun player(
+            static: Boolean = false,
+            parameters: List<String> = listOf(ITEM_TYPE, "I", "I", "I", "Z"),
+            endIn: List<String>? = null,
+        ): ClassDef {
+            val log = """
+                const-string v0, "$PREVIEW_END"
+                invoke-static {v0}, $CONFIGS->trace(Ljava/lang/String;)V
+                return-void
+            """
+            if (endIn == null) return classOf(PLAYER, method(PLAYER, "A1M", parameters, "V", 10, log, static = static))
+            val end = method(PLAYER, "A0b", endIn, "V", 1 + endIn.size, log)
+            val callback = method(
                 PLAYER, "A1M", parameters, "V", 10,
                 """
-                    const-string v0, "$PREVIEW_END"
-                    invoke-static {v0}, $CONFIGS->trace(Ljava/lang/String;)V
+                    invoke-static {p1, p0, p2, p3}, $PLAYER->A0b(${endIn.joinToString("")})V
                     return-void
                 """,
                 static = static,
-            ),
-        )
+            )
+            return classOf(PLAYER, callback, end)
+        }
 
         /**
          * Shaped like 456's Reels progress controller, LX/098b on 386214574: it reports its strip's error

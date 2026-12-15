@@ -329,7 +329,8 @@ internal class BindSite(
  * and calls a method that reads the minimum, and one static check taking a [VIEWER_CONFIG] and the
  * row's reel item calls the attached check. The progress controller is the one class reporting
  * [PROGRESS_CONTROLLER_ERROR], and the player's callback the one instance method taking the reel item,
- * the position and the length that loads [PREVIEW_END]. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
+ * the position and the length that loads [PREVIEW_END], itself or through a static of its class taking
+ * the item and the class first. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
  * Fails before anything changes when any of it isn't so.
  */
 internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
@@ -397,9 +398,17 @@ internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(CharSequence::toString) == listOf(itemType)
     }
-    val players = classesLoadingString(PREVIEW_END).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { it.methods }.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString).take(3) == listOf(itemType, "I", "I") &&
-            loadsString(method, PREVIEW_END)
+    // 459's armeabi-v7a 386513438 and x86 386513440 move the preview's end out of the callback into a static
+    // of its class taking the item first and the class second (LX/0Als;->A22 calling A0b on 386513438).
+    val players = classesLoadingString(PREVIEW_END).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
+        val previewEnds = classDef.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && loadsString(method, PREVIEW_END) &&
+                method.parameterTypes.map(CharSequence::toString).take(2) == listOf(itemType, classDef.type)
+        }.map { it.signature() }.toSet()
+        classDef.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString).take(3) == listOf(itemType, "I", "I") &&
+                (loadsString(method, PREVIEW_END) || method.calledSignatures().any { it in previewEnds })
+        }
     }
     val player = players.singleOrNull()
         ?: refuse("expected one instance method taking a $itemType, the position and the length to load \"$PREVIEW_END\", found ${players.size}")

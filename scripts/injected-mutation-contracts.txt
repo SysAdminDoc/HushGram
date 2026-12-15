@@ -4328,9 +4328,13 @@ first-call Lapp/hushgram/extension/instagram/reels/ReelItemReader;->id(Ljava/lan
 # yes to any reel shorter than the minimum, and a photo's length is 0, so it hid the photo's bar each
 # time the reel came on screen: photoTouchOnly goes at its return of the answer. Left out, the photo's
 # bar is never drawn, sized or kept in sight; twice or elsewhere, it isn't the hook the patch wrote.
+# 459's armeabi-v7a 386513438 and x86 386513440 log the preview's end in a static of the callback's
+# class taking the item and the class first (0Als.A0b, called from the callback 0Als.A22 on 386513438),
+# so there the callback is the one of its shape calling such a static in a class loading preview_end.
 once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoReel(ILjava/lang/Object;Ljava/lang/String;)Z in static (Lcom/instagram/clips/intf/ClipsViewerConfig;L*;L*;Ljava/lang/Integer;IZ)Z holding LX/*;->*(Lcom/instagram/common/session/UserSession;JZZ)Z
 once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoRow(Ljava/lang/Object;Ljava/lang/String;)V in static (Lcom/instagram/clips/intf/ClipsViewerConfig;L*;L*;Lcom/instagram/common/session/UserSession;Z)L*; holding const:0x81089b0010313b
-once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoProgress(Ljava/lang/String;II)V in instance (L*;IIIZ)V pooled holding preview_end
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoProgress(Ljava/lang/String;II)V in instance (L*;IIIZ)V pooled holding preview_end
+on 386513438,386513440 once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoProgress(Ljava/lang/String;II)V in instance (L*;IIIZ)V calling static LX/*;->*(L*;L*;Ljava/lang/Long;I)V pooled class-holding preview_end
 once-call Lapp/hushgram/extension/instagram/reels/ReelSeekBar;->photoTouchOnly(ILjava/lang/Object;Ljava/lang/String;)Z in static (LX/*;)Z class-holding ClipsScrubberExpandedTouchViewError
 # Hide the seek bar on reels (#680): the same controller's one instance (LX/*;)Z, 098b.A1B, decides
 # whether a reel keeps the strip along its bottom edge that the sideways drag lands on, by its length,
