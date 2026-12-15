@@ -25,6 +25,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.singleOrPatchException
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -60,7 +61,9 @@ val openLinksExternallyPatch = bytecodePatch(
 
     // Each hook goes in after the superclass call. At that point the activity is a valid Activity
     // for the extension, and the browser is not built yet. The extension returns false when the
-    // link must stay in the app. The injected branch then continues into the original code.
+    // link must stay in the app. The injected branch then continues into the original code. From
+    // 459 onNewIntent calls super only through a bridge, after the new link's checks, so its hook
+    // goes in first thing and calls the bridge itself on a link that went out.
     execute {
         requireStatusMethod("externalBrowser")
         openLinksExternally()
@@ -78,11 +81,108 @@ internal fun BytecodePatchContext.openLinksExternally() {
         .planRedirect(intentFromActivity = true)
     // onNewIntent: the new URL comes in as the parameter. getIntent() still returns the intent
     // that started the browser, which holds the previous link.
-    val onNewIntent = lifecycleMethod(browser.methods, IN_APP_BROWSER, "onNewIntent", "Landroid/content/Intent;")
-        .planRedirect(intentFromActivity = false)
+    val newIntent = lifecycleMethod(browser.methods, IN_APP_BROWSER, "onNewIntent", "Landroid/content/Intent;")
+    val onNewIntent: () -> Unit = if (newIntent.hasOwnSuperCall()) {
+        newIntent.planRedirect(intentFromActivity = false)::write
+    } else {
+        val bridge = newIntent.superBridge(browser.methods) ?: throw PatchException(
+            "$PATCH: $IN_APP_BROWSER->onNewIntent's call to super.onNewIntent: none, in it or through a bridge of the activity's own",
+        )
+        newIntent.planEntryRedirect(bridge)::write
+    }
 
     onCreate.write()
-    onNewIntent.write()
+    onNewIntent()
+}
+
+/** Whether this method calls the method it overrides itself, as [ownSuperCallIndex] looks for it. */
+internal fun MutableMethod.hasOwnSuperCall(): Boolean = instructions().any { it.callsOwnSuper(this) }
+
+private fun Instruction.callsOwnSuper(method: Method): Boolean {
+    val call = methodReferenceOrNull() ?: return false
+    return (opcode == Opcode.INVOKE_SUPER || opcode == Opcode.INVOKE_SUPER_RANGE) &&
+        call.name == method.name && call.returnType == method.returnType &&
+        call.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+}
+
+/**
+ * The static bridge of the activity's own that calls the method this one overrides, when this one
+ * doesn't itself: from 459, onNewIntent leaves super.onNewIntent and the loading of the new link to
+ * a lambda, which calls super through `A06(Intent, BrowserLiteInMainProcessIGActivity)` on
+ * 386513489. Its whole body is that invoke-super, handed the activity and the intent from its own
+ * parameters, and a return. Null when the activity has none; two stop the patch.
+ */
+internal fun MutableMethod.superBridge(methods: Iterable<Method>): Method? {
+    val own = parameterTypes.map(CharSequence::toString)
+    val bridges = methods.filter { bridge ->
+        val code = bridge.implementation?.instructions?.toList().orEmpty()
+        val types = bridge.parameterTypes.map(CharSequence::toString)
+        AccessFlags.STATIC.isSet(bridge.accessFlags) && bridge.returnType == "V" &&
+            types.sorted() == (own + definingClass).sorted() && types.count { it == definingClass } == 1 &&
+            code.size == 2 && code[1].opcode == Opcode.RETURN_VOID && code[0].callsOwnSuper(this) &&
+            code[0].namedRegisters() == bridgeOrder(bridge).map { bridge.parameterRegister(it) }
+    }
+    if (bridges.size > 1) throw PatchException("$PATCH: $definingClass has ${bridges.size} bridges calling super.$name")
+    return bridges.singleOrNull()
+}
+
+/** The bridge's parameters in the order its super call passes them: the activity, then the rest. */
+private fun MutableMethod.bridgeOrder(bridge: Method): List<Int> {
+    val types = bridge.parameterTypes.map(CharSequence::toString)
+    val activity = types.indexOf(definingClass)
+    return listOf(activity) + types.indices.filter { it != activity }
+}
+
+/** The register a static method with one-register parameters keeps its parameter [index] in. */
+private fun Method.parameterRegister(index: Int): Int = implementation!!.registerCount - parameterTypes.size + index
+
+/**
+ * The redirect first thing in this method, for a method whose super call sits in [bridge] (see
+ * [superBridge]), checked without writing anything. It asks about the new intent in the
+ * parameter's own register, read at entry before anything can write over it, and on a link that
+ * went out calls super through the bridge itself and returns, so nothing of the in-app browser's
+ * loading runs. Any other link goes on into the method as it was.
+ */
+internal fun MutableMethod.planEntryRedirect(bridge: Method): EntryRedirectPlan {
+    val registers = implementation!!.registerCount
+    val activity = registers - parameterTypes.size - 1
+    val intent = activity + 1
+    if (parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Intent;")) {
+        throw PatchException("$PATCH: $definingClass->$name takes ${parameterTypes.joinToString("")}, not one Intent")
+    }
+    if (intent > 15) throw PatchException("$PATCH: $definingClass->$name keeps a register the redirect names in v$intent, above v15")
+    if (activity < 1) throw PatchException("$PATCH: $definingClass->$name has no local for the redirect's answer")
+    val flow = ControlFlow.of(this)
+    if (flow.instructions.indices.any { 0 in flow.normal[it] }) {
+        throw PatchException("$PATCH: $definingClass->$name branches back onto its first instruction, where the redirect goes")
+    }
+    val types = bridge.parameterTypes.map(CharSequence::toString)
+    val passed = types.map { if (it == definingClass) activity else intent }
+    return EntryRedirectPlan(this, 0, activity, intent, "${bridge.definingClass}->${bridge.name}(${types.joinToString("")})V", passed)
+}
+
+/** A redirect [planEntryRedirect] checked, written by [write]. */
+internal class EntryRedirectPlan(
+    private val method: MutableMethod,
+    private val register: Int,
+    private val activity: Int,
+    private val intent: Int,
+    private val bridge: String,
+    private val passed: List<Int>,
+) {
+    fun write() {
+        method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { v$activity, v$intent }, $REDIRECT
+                move-result v$register
+                if-eqz v$register, :keepInApp
+                invoke-static { ${passed.joinToString { "v$it" }} }, $bridge
+                return-void
+            """.trimIndent(),
+            ExternalLabel("keepInApp", method.getInstruction(0)),
+        )
+    }
 }
 
 /** The browser activity's [name] method taking one [parameter], or a refusal naming it. */

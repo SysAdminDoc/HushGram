@@ -3062,9 +3062,13 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareOpening
 # once in its method and in no other method holding its strings. On 449 only the browser's
 # onCreate holds the labels of its start and end, and only its onNewIntent the label of the
 # fragment commit it makes for a new link. OpenLinksExternallyTest checks on the 449 fixture that
-# each lands after the super call.
+# each lands after the super call. From 459 onNewIntent leaves its super call and that fragment
+# commit to a lambda, calling super through a static bridge of the activity's own, so its redirect
+# goes first thing in onNewIntent, told by the two intent extras it reads, and calls the bridge
+# itself on a link that went out.
 shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/os/Bundle;)V holding BLA.onCreate_start BLA.onCreate_end
-shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding BLABD.onActivityNewIntent.fragmentCommit_start
+start-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding com.instagram.inappbrowser.SCOPED_NAVIGATION_ID com.instagram.inappbrowser.LAUNCH_TOKEN
+shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding com.instagram.inappbrowser.SCOPED_NAVIGATION_ID com.instagram.inappbrowser.LAUNCH_TOKEN
 #
 # Hide group buttons on the share sheet asks the extension first thing in the share sheet's build of
 # its New group button, which inflates the button's stub and keeps it, loads no string and is the
