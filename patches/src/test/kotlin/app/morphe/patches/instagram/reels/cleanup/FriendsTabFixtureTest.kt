@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -73,8 +74,14 @@ class FriendsTabFixtureTest {
         val site = context.findFriendsTab()
         assertEquals("$label: the strip comes first", TAB_LAYOUT, site.method.parameterTypes.first().toString())
         val before = site.method.code()
-        val icon = before[site.at - 2]
+        val icon = before[site.icon]
         assertEquals("$label: the icon", FRIENDS_TAB_ICON, (icon as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: the tab's int setter right after the icon", Opcode.INVOKE_VIRTUAL, before[site.icon + 1].opcode)
+        // 459 gives the tab its label and icon in one branch of several, which goes to the read they share.
+        if (site.at != site.icon + 2) {
+            assertTrue("$label: a goto after the setter", before[site.icon + 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+            assertEquals("$label: landing on the read", site.at, gotoTarget(before, site.icon + 2))
+        }
         val read = before[site.at] as TwoRegisterInstruction
         assertEquals("$label: the view read off the tab", site.tab, read.registerB)
         val field = (read as ReferenceInstruction).reference as FieldReference
@@ -104,7 +111,7 @@ class FriendsTabFixtureTest {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
         }
         val register = (icon as OneRegisterInstruction).registerA
-        building.replaceInstruction(site.at - 2, BuilderInstruction31i(Opcode.CONST, register, RENUMBERED_ICON))
+        building.replaceInstruction(site.icon, BuilderInstruction31i(Opcode.CONST, register, RENUMBERED_ICON))
         val moved = renumbered.findFriendsTab()
         assertEquals("$label: renumbered, the same method", site.method.name, moved.method.name)
         assertEquals("$label: renumbered, the same class", site.method.definingClass, moved.method.definingClass)
@@ -156,6 +163,12 @@ class FriendsTabFixtureTest {
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    /** The index of the instruction the goto at [at] lands on, by code addresses. */
+    private fun gotoTarget(code: List<Instruction>, at: Int): Int {
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        return addresses.indexOf(addresses[at] + (code[at] as OffsetInstruction).codeOffset)
+    }
 
     private companion object {
         const val TOP_BAR = "Lapp/hushgram/extension/instagram/reels/ReelsTopBar;"

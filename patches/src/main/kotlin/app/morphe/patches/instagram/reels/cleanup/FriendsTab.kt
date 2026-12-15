@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -44,16 +45,19 @@ private val VIEW_ANCESTORS = setOf(
 
 /**
  * Where Instagram builds the Friends tab (#300): in [method], the tab in [tab] gets its facepile
- * icon, and at [at] its view is read into [view]. The hook goes in right after that read.
+ * icon, loaded at [icon], and at [at] its view is read into [view]. The hook goes in right after
+ * that read.
  */
-internal class FriendsTabSite(val method: Method, val at: Int, val tab: Int, val view: Int)
+internal class FriendsTabSite(val method: Method, val at: Int, val tab: Int, val view: Int, val icon: Int)
 
 /**
  * Finds the one place the Friends tab is built, failing before anything changes when it isn't there
  * exactly once. Instagram builds the Reels and Friends tabs in a method handed the [TAB_LAYOUT]
  * first, and only the Friends tab gets [FRIENDS_TAB_ICON]: a `const` of it, the tab's own int method
  * called with it straight after, and then the tab's view read off the tab, a field whose class is
- * a view. Later in the method a [TAB_LAYOUT] method taking just the tab adds it to the strip.
+ * a view. On 459 the icon is one of the branches giving the tab its label, and a goto takes it to
+ * the view read the branches share. Later in the method a [TAB_LAYOUT] method taking just the tab
+ * adds it to the strip.
  * Another method that only swaps the icon of the tab already added (it looks the tab up by its
  * place) adds nothing and doesn't count.
  */
@@ -91,16 +95,20 @@ private fun BytecodePatchContext.friendsTabIn(
     keep: (List<Instruction>, FriendsTabSite) -> Boolean,
 ): FriendsTabSite? {
     val code = method.implementation?.instructions?.toList() ?: return null
-    val found = (0 until code.size - 2).mapNotNull { at -> siteAt(method, code, at, icon, keep) }
-    return found.singleOrNull()
+    val flow by lazy { ControlFlow.of(method) }
+    val found = (0 until code.size - 2).mapNotNull { at -> siteAt(method, code, at, icon, keep) { flow.normal[it].single() } }
+    // Two labels' branches meeting at the one read are the same tab and the same place for the hook.
+    return found.distinctBy { listOf(it.at, it.tab, it.view) }.singleOrNull()
 }
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /**
  * Whether the tab at [site] is handed, after its view is read, to a static method taking it and the
  * signed-in account, the way the Friends tab is to load its faces on every 454 build.
  */
 private fun loadsFaces(code: List<Instruction>, site: FriendsTabSite): Boolean {
-    val tabType = ((code[site.at - 1] as ReferenceInstruction).reference as MethodReference).definingClass
+    val tabType = ((code[site.at] as ReferenceInstruction).reference as FieldReference).definingClass
     return (site.at + 1 until code.size).any { later ->
         val call = code[later]
         val called = ((call as? ReferenceInstruction)?.reference as? MethodReference) ?: return@any false
@@ -116,6 +124,7 @@ private fun BytecodePatchContext.siteAt(
     at: Int,
     isIcon: (Int) -> Boolean,
     keep: (List<Instruction>, FriendsTabSite) -> Boolean,
+    gotoTarget: (Int) -> Int,
 ): FriendsTabSite? {
     val icon = code[at]
     if (icon.opcode != Opcode.CONST || !isIcon((icon as NarrowLiteralInstruction).narrowLiteral)) return null
@@ -130,13 +139,14 @@ private fun BytecodePatchContext.siteAt(
     val tabType = setter.definingClass
     val tab = set.registerC
 
-    val read = code[at + 2]
+    val readAt = if (code[at + 2].opcode in GOTOS) gotoTarget(at + 2) else at + 2
+    val read = code[readAt]
     if (read.opcode != Opcode.IGET_OBJECT) return null
     val field = (read as ReferenceInstruction).reference as FieldReference
     read as TwoRegisterInstruction
     if (read.registerB != tab || field.definingClass != tabType || !isView(field.type)) return null
 
-    val adds = (at + 3 until code.size).any { later ->
+    val adds = (readAt + 1 until code.size).any { later ->
         val add = code[later]
         val called = ((add as? ReferenceInstruction)?.reference as? MethodReference) ?: return@any false
         add.opcode == Opcode.INVOKE_VIRTUAL && called.definingClass == TAB_LAYOUT &&
@@ -144,7 +154,7 @@ private fun BytecodePatchContext.siteAt(
             called.returnType == "V" && (add as FiveRegisterInstruction).registerD == tab
     }
     if (!adds) return null
-    val site = FriendsTabSite(method, at + 2, tab, read.registerA)
+    val site = FriendsTabSite(method, readAt, tab, read.registerA, at)
     if (!keep(code, site)) return null
     // A jump to the setter or the read could arrive holding something else in those registers.
     val jumps = method.jumpTargets()
