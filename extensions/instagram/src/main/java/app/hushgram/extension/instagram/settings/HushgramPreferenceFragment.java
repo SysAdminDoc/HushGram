@@ -142,6 +142,7 @@ import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
 import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
 import app.hushgram.extension.instagram.stories.StoryPriority;
+import app.hushgram.extension.instagram.stories.SharedPostLook;
 import app.hushgram.extension.instagram.stories.StoryEmoji;
 import app.hushgram.extension.instagram.stories.StoryFonts;
 import app.hushgram.extension.instagram.stories.StoryRingColor;
@@ -369,6 +370,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_SETTINGS_LOGO = 0x4854;
     private static final int PICK_LIKE_PICTURE = 0x4855;
     private static final int PICK_CHAT_BACKGROUND = 0x4856;
+    private static final int PICK_SHARED_POST_FONT = 0x4857;
     /** Framework fragment callbacks run on the main thread. Never reuse a code across pages. */
     private static int documentSequence = PICK_FONT;
     private int documentRequest;
@@ -3411,7 +3413,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private void refreshFontRows() {
         boolean busy = Fonts.importActive() || documentRequest != 0;
         for (String key : new String[]{Settings.FONT.key, Settings.STORY_FONTS.key, Settings.STORY_EMOJI.key, STORY_FONTS_ROW,
-                Settings.EMOJI_FONT.key}) {
+                Settings.EMOJI_FONT.key, Settings.IOS_SHARED_POST_FONT.key}) {
             Preference row = findPreference(key);
             if (row == null) continue;
             Setting<?> setting = Setting.getSettingFromPath(key);
@@ -4375,12 +4377,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     private static boolean isFontRequest(int request) {
-        return request == PICK_FONT || request == PICK_STORY_FONT || request == PICK_STORY_EMOJI || request == PICK_EMOJI;
+        return request == PICK_FONT || request == PICK_STORY_FONT || request == PICK_STORY_EMOJI || request == PICK_EMOJI
+                || request == PICK_SHARED_POST_FONT;
     }
 
     private static Setting<?> fontSetting(int request) {
         return request == PICK_FONT ? Settings.FONT : request == PICK_STORY_FONT ? Settings.STORY_FONTS
-                : request == PICK_EMOJI ? Settings.EMOJI_FONT : Settings.STORY_EMOJI;
+                : request == PICK_EMOJI ? Settings.EMOJI_FONT : request == PICK_SHARED_POST_FONT ? Settings.IOS_SHARED_POST_FONT
+                : Settings.STORY_EMOJI;
     }
 
     /** UNREACHED: an emoji pack that couldn't be downloaded, or wasn't the exact file it names. */
@@ -4429,6 +4433,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         prepared = request == PICK_FONT ? Fonts.prepare(application, input)
                                 : request == PICK_STORY_FONT ? StoryFonts.prepare(application, input)
                                 : request == PICK_EMOJI ? EmojiFonts.prepare(application, input)
+                                : request == PICK_SHARED_POST_FONT ? SharedPostLook.prepare(application, input)
                                 : StoryEmoji.prepare(application, input);
                         if (request == PICK_STORY_FONT) shown = shownName(application, uri);
                     }
@@ -4464,6 +4469,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         boolean ready = request == PICK_FONT ? Fonts.prepareInstall(context, prepared)
                 : request == PICK_EMOJI ? EmojiFonts.prepareInstall(context, prepared)
+                : request == PICK_SHARED_POST_FONT ? SharedPostLook.prepareInstall(context, prepared)
                 : StoryEmoji.prepareInstall(context, prepared);
         return ready ? commitPickedFont(request, emoji, token, revision, prepared, null)
                 : new FontResult(request, FontVerdict.INVALID, null);
@@ -4489,7 +4495,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             AbstractPreferenceFragment.noteRunningValue(setting, before);
             boolean saved = request == PICK_FONT ? Settings.FONT.save(FontChoice.FILE)
                     : request == PICK_STORY_FONT ? Settings.STORY_FONTS.save(true)
-                    : request == PICK_EMOJI ? Settings.EMOJI_FONT.save(emoji) : Settings.STORY_EMOJI.save(true);
+                    : request == PICK_EMOJI ? Settings.EMOJI_FONT.save(emoji)
+                    : request == PICK_SHARED_POST_FONT ? Settings.IOS_SHARED_POST_FONT.save(true) : Settings.STORY_EMOJI.save(true);
             if (!saved) {
                 prepared.rollback();
                 return new FontResult(request, FontVerdict.SAVE_FAILED, null);
@@ -4500,6 +4507,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     boolean restored = request == PICK_FONT ? Settings.FONT.save((FontChoice) before)
                             : request == PICK_STORY_FONT ? Settings.STORY_FONTS.save((Boolean) before)
                             : request == PICK_EMOJI ? Settings.EMOJI_FONT.save((EmojiChoice) before)
+                            : request == PICK_SHARED_POST_FONT ? Settings.IOS_SHARED_POST_FONT.save((Boolean) before)
                             : Settings.STORY_EMOJI.save((Boolean) before);
                     if (!restored) Logger.printException(() -> "Font: couldn't restore the previous choice");
                 }
@@ -4519,7 +4527,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (result.verdict == FontVerdict.UNREACHED) {
             Utils.showToastLong(L10n.t("Couldn't download the emoji. Try again."));
         } else if (result.verdict == FontVerdict.INVALID) {
-            Utils.showToastLong(result.request == PICK_FONT
+            Utils.showToastLong(result.request == PICK_FONT || result.request == PICK_SHARED_POST_FONT
                     ? L10n.t("That file isn't a usable font. Yours didn't change.")
                     : result.request == PICK_STORY_FONT
                     ? L10n.t("That file isn't a usable font. Nothing was added.")
@@ -4530,6 +4538,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             Utils.showToastLong(L10n.t("Emoji saved. Restart Instagram to see them."));
         } else if (result.request == PICK_FONT) {
             Utils.showToastLong(L10n.t("Font saved. Restart Instagram to see it."));
+        } else if (result.request == PICK_SHARED_POST_FONT) {
+            Utils.showToastLong(L10n.t("Font saved. The next post you share to your story uses it."));
         } else if (result.request == PICK_STORY_FONT) {
             Utils.showToastLong(L10n.f("Added %1$s. Pick it in the story text editor.",
                     L10n.isolate(result.name)));
@@ -6266,6 +6276,23 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setOnPreferenceChangeListener((preference, value) -> {
             if (!Boolean.TRUE.equals(value)) return true;
             pickFont(PICK_STORY_EMOJI);
+            return false;
+        });
+        return row;
+    }
+
+    /**
+     * The switch for the name on a shared post drawn in a font file of its own (#968), apart from Your
+     * story fonts. Turning it on opens the file picker, and it shows on only once a picked file loads
+     * as a font. Off, the name is the look's semibold Instagram face.
+     */
+    SwitchPreference sharedPostFontRow(Context context) {
+        SwitchPreference row = toggle(context, Settings.IOS_SHARED_POST_FONT, L10n.t("Your font on shared posts"),
+                L10n.t("The name on a post you share to your story uses a font file you pick. Turning it on asks for "
+                        + "the file. Your phone draws it into the story, so viewers see that font too."));
+        row.setOnPreferenceChangeListener((preference, value) -> {
+            if (!Boolean.TRUE.equals(value)) return true;
+            pickFont(PICK_SHARED_POST_FONT);
             return false;
         });
         return row;
@@ -9864,7 +9891,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     protected void updatePreferenceAvailability(Preference preference, Setting<?> setting) {
         super.updatePreferenceAvailability(preference, setting);
         if ((setting == Settings.FONT || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI
-                || setting == Settings.EMOJI_FONT) && (Fonts.importActive() || documentRequest != 0)) {
+                || setting == Settings.EMOJI_FONT || setting == Settings.IOS_SHARED_POST_FONT)
+                && (Fonts.importActive() || documentRequest != 0)) {
             preference.setEnabled(false);
         }
         if (resumingFromOverview && setting == BaseSettings.PAUSED) preference.setEnabled(false);
