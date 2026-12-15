@@ -45,8 +45,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * iOS look for shared posts (#968): with the switch on, a feed post shared to a story gets a wider
- * card with tighter corners, a soft shadow under it and a semibold name. Off, paused or before the
- * settings are read, Instagram's own card comes through untouched.
+ * card with tighter corners, a soft shadow under it and a semibold name at the iOS size. Off, paused
+ * or before the settings are read, Instagram's own card comes through untouched.
  *
  * <p>{@link CardSticker} calls the hooks where the patch puts them in Instagram's sticker: the
  * radius as it's kept, the name right after it's made fake bold, and the shadow right before the
@@ -86,6 +86,9 @@ public class SharedPostLookTest {
         StoryFonts.resetForTests();
         File[] kept = StoryFonts.directory(RuntimeEnvironment.getApplication()).listFiles();
         if (kept != null) for (File file : kept) assertTrue(file.delete());
+        File[] picked = SharedPostLook.kept(RuntimeEnvironment.getApplication()).getParentFile().listFiles();
+        if (picked != null) for (File file : picked) if (file.isFile()) assertTrue(file.delete());
+        SharedPostLook.resetForTests();
         HookStatus.restore(saved);
     }
 
@@ -164,6 +167,40 @@ public class SharedPostLookTest {
         assertEquals(600, italic.getTypeface().getWeight());
     }
 
+    /** The name is drawn at the iOS size: 80% of Instagram's, measured at the same screen width (#968). */
+    @Test public void theNameIsTheIosSize() {
+        Paint name = new Paint(Paint.ANTI_ALIAS_FLAG);
+        name.setTextSize(40f);
+        name.setFakeBoldText(true);
+        SharedPostLook.namePaint(name);
+        assertEquals(32f, name.getTextSize(), 0.001f);
+        assertEquals("the sticker's name too", new Paint().getTextSize() * SharedPostLook.NAME_SCALE,
+                new CardSticker().name.getTextSize(), 0.001f);
+    }
+
+    /**
+     * Instagram can set a shadow of its own on the name's paint after the sticker is built, and the
+     * slider can move after that: each card drawn sets the look's shadow on the name again (#968).
+     */
+    @Test public void eachCardDrawnSetsTheNamesShadowAgain() {
+        CardSticker sticker = new CardSticker();
+        int look = alpha(drawnWith(sticker.name), CARD.bottom + 3);
+        assertTrue("the look's shadow: " + look, look > 0);
+        sticker.name.setShadowLayer(1f, 0f, 1f, Color.BLACK);
+        int instagrams = alpha(drawnWith(sticker.name), CARD.bottom + 3);
+        assertTrue("a shadow of Instagram's own: " + look + " then " + instagrams, instagrams != look);
+        draw(sticker);
+        assertEquals("the look's shadow again", look, alpha(drawnWith(sticker.name), CARD.bottom + 3));
+
+        Settings.IOS_SHARED_POST_SHADOW.save(300);
+        draw(sticker);
+        int darker = alpha(drawnWith(sticker.name), CARD.bottom + 3);
+        assertTrue("darker once the slider moves: " + look + " then " + darker, darker > look);
+        Settings.IOS_SHARED_POST_SHADOW.save(0);
+        draw(sticker);
+        assertEquals("none at 0%", 0, alpha(drawnWith(sticker.name), CARD.bottom + 3));
+    }
+
     /** The name casts a soft shadow under it too, darkest just below it and gone past its blur (#968). */
     @Test public void theNameCastsASoftShadow() {
         CardSticker sticker = new CardSticker();
@@ -201,32 +238,40 @@ public class SharedPostLookTest {
         assertEquals(0x55, SharedPostLook.nameShadowAlpha(100));
         assertEquals("never past opaque", 255, SharedPostLook.nameShadowAlpha(300));
         assertEquals(0, SharedPostLook.nameShadowAlpha(-10));
-        assertEquals("the name's shadow blurs 2.5 dp", 7.5f, SharedPostLook.nameShadowBlur(3f), 0.001f);
-        assertEquals("and sits 1 dp low", 3f, SharedPostLook.nameShadowDrop(3f), 0.001f);
+        assertEquals("the name's shadow blurs 4 dp", 12f, SharedPostLook.nameShadowBlur(3f), 0.001f);
+        assertEquals("and sits 0.5 dp low", 1.5f, SharedPostLook.nameShadowDrop(3f), 0.001f);
     }
 
-    /** With Your font on shared posts on, the name takes the first story font, still semibold (#968). */
-    @Test public void theNameTakesYourFirstStoryFont() {
+    /**
+     * With Your font on shared posts on, the name takes the font file picked for it, still semibold.
+     * Your story fonts are the story text's and the stickers', not the shared post's (#968).
+     */
+    @Test public void theNameTakesTheFontPickedForIt() {
         FontsForTests.loadEveryFile(Typeface.SERIF);
         assertNotNull(StoryFonts.add(RuntimeEnvironment.getApplication(), new ByteArrayInputStream(TRUE_TYPE), "Serif.ttf"));
         Paint serif = semibold(Typeface.SERIF);
         Paint sans = semibold(Typeface.DEFAULT);
         assertTrue("the two families measure apart", serif.measureText(NAME) != sans.measureText(NAME));
 
-        CardSticker off = new CardSticker();
-        assertEquals("Instagram's family while the switch is off", sans.measureText(NAME), off.name.measureText(NAME), 0.01f);
-
         Settings.IOS_SHARED_POST_FONT.save(true);
+        CardSticker storyFontOnly = new CardSticker();
+        assertEquals("a story font isn't the shared post's", sans.measureText(NAME), storyFontOnly.name.measureText(NAME), 0.01f);
+
+        assertTrue(SharedPostLook.store(RuntimeEnvironment.getApplication(), new ByteArrayInputStream(TRUE_TYPE)));
         CardSticker ours = new CardSticker();
-        assertEquals("your font", serif.measureText(NAME), ours.name.measureText(NAME), 0.01f);
+        assertEquals("the font picked for it", serif.measureText(NAME), ours.name.measureText(NAME), 0.01f);
         assertEquals(SharedPostLook.NAME_WEIGHT, ours.name.getTypeface().getWeight());
         assertFalse(ours.name.isFakeBoldText());
         String line = line();
-        assertTrue(line, line.contains("name set in your story font 1"));
+        assertTrue(line, line.contains("name set in your shared post font 1"));
+
+        Settings.IOS_SHARED_POST_FONT.save(false);
+        CardSticker off = new CardSticker();
+        assertEquals("Instagram's family while the switch is off", sans.measureText(NAME), off.name.measureText(NAME), 0.01f);
     }
 
-    /** The switch on with no story font kept leaves the semibold name as it was. */
-    @Test public void withNoStoryFontKeptTheNameStaysSemibold() {
+    /** The switch on with no font picked for it leaves the semibold name as it was. */
+    @Test public void withNoFontPickedTheNameStaysSemibold() {
         FontsForTests.loadEveryFile(Typeface.SERIF);
         Settings.IOS_SHARED_POST_FONT.save(true);
         CardSticker sticker = new CardSticker();
@@ -234,7 +279,7 @@ public class SharedPostLookTest {
         assertEquals(SharedPostLook.NAME_WEIGHT, sticker.name.getTypeface().getWeight());
         String line = line();
         assertTrue(line, line.contains("name set in semibold 1"));
-        assertFalse(line, line.contains("your story font"));
+        assertFalse(line, line.contains("your shared post font"));
     }
 
     /** Off, paused or before the settings are read, the sticker is Instagram's own. */
@@ -282,6 +327,7 @@ public class SharedPostLookTest {
         CardSticker sticker = new CardSticker();
         assertEquals(state + ": Instagram's corners", STOCK_RADIUS, sticker.radius, 0f);
         assertTrue(state + ": Instagram's fake bold name", sticker.name.isFakeBoldText());
+        assertEquals(state + ": Instagram's size", new Paint().getTextSize(), sticker.name.getTextSize(), 0f);
         Bitmap story = draw(sticker);
         assertEquals(state + ": the card", Color.WHITE, story.getPixel(MIDDLE, 175));
         assertEquals(state + ": no shadow", 0, alpha(story, CARD.bottom + 3));
@@ -305,10 +351,11 @@ public class SharedPostLookTest {
         return story;
     }
 
-    /** A paint set in [family] at the name's weight, the way the look sets it. */
+    /** A paint set in [family] at the name's weight and size, the way the look sets it. */
     private static Paint semibold(Typeface family) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(Typeface.create(family, SharedPostLook.NAME_WEIGHT, false));
+        paint.setTextSize(paint.getTextSize() * SharedPostLook.NAME_SCALE);
         return paint;
     }
 
