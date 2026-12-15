@@ -4789,7 +4789,10 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljav
 # hidden-likes label maker (0OMi.A00) holds itas-android instead of its old pair of constants.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;LX/*;Ljava/lang/String;Ljava/lang/String;ZZZ)Ljava/lang/CharSequence; sites 2 holding const:0xb26a368d sans-serif-medium
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)I holding getMediaUfiViewModelHash
-once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Z)LX/*; holding const:0xb26a368d itas-android
+# 459's tap row takes one object fewer ahead of the String (006E.A00 on 386513489, 01c4.A01 on
+# 386513438, 0093.A01 on 386513440).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Z)LX/*; holding const:0xb26a368d itas-android
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;Ljava/lang/String;Z)LX/*; holding const:0xb26a368d itas-android
 # The facepile's reader (04iK.A07 on 452) reads the flag with its key loaded once at the top of the method, and
 # asks the decider well after the read, so it notes its own post the same way, once, before it decides.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;LX/*;)Ljava/util/List; holding const:0xf02988d6 const:0x47c4bb72
@@ -4799,16 +4802,27 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljav
 # 457 (386314341) reads it in eleven: those nine, the like count's model (0Ak7.A00) and the profile
 # grid's binder (0B2y.A05), and the use case's UI state (01Uh.A02) takes a fifth object.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;LX/*;LX/*;LX/*;LX/*;)LX/*; holding MediaUfiUseCase#getUiState
-once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d LIKED_BY\sSocial\sContext\sis\smissing
+# 459 splits the like row's binder: a static (session, post) method reads the flag (06tL.A01 on
+# 386513489, 07or.A02 on 386513438, 06uH.A02 on 386513440) and hands it as a boolean to a static
+# helper holding the LIKED_BY error, which asks the decider (06tL.A07, 07or.A09, 06uH.A09) and loads
+# no key. No one method both reads the flag and asks there, so the binder has no row on 459; the
+# facepile's second reader calling it (06tL.A0A) reads the same post's flag and notes it first.
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d LIKED_BY\sSocial\sContext\sis\smissing
 # The reply approvals banner's row (0AOa.A02 on 386314341) is the one method loading the flag's key and
 # 0xc103b64e on every 457 build. 457's armeabi-v7a splits it: the strings stay in 0niy.A00, and 0tix.A01 reads the
 # flag through 0124.A0m, a static helper comparing it with Boolean.TRUE, so the patch boxes that boolean
 # for rowRead.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V holding const:0xb26a368d const:0xc103b64e
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;Lcom/instagram/common/session/UserSession;)LX/*; holding const:0xb26a368d itas-android
-once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d const:0xa48b9ef5 const:0x5f1aa46f
+# 459's like count model reads the flag itself, compares it with Boolean.TRUE and asks the decider (a
+# (session, object, String, boolean, boolean) check) with no other constant of its own (0Ao7.A02 on
+# 386513489, 0Eqv.A02 on 386513438, 0B7i.A02 on 386513440).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d const:0xa48b9ef5 const:0x5f1aa46f
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/String;ZZ)Z
 # 458's profile grid binder (0B0s.A06 on 386421780) no longer reads the flag, so it has no row there.
-except 386421780 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View$OnClickListener;Landroid/view/View$OnTouchListener;Landroid/view/View;*)V holding MediaGridItemViewBinder.bindMediaView const:0xb26a368d
+# Nor does 459's (0Asq.A06 on 386513489, 0Exw.A06 on 386513438, 0BF1.A06 on 386513440), which
+# still names MediaGridItemViewBinder.bindMediaView but neither loads the flag's key nor asks the decider.
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View$OnClickListener;Landroid/view/View$OnTouchListener;Landroid/view/View;*)V holding MediaGridItemViewBinder.bindMediaView const:0xb26a368d
 # Clear the media cache hands MediaCache.beforeVideoCache the folder first thing in the method that
 # names the video cache's three folders (08nf.A00 on 450), the one static (Integer, String) method
 # holding all three. Instagram's only builder of its video cache asks it for the folder before it
