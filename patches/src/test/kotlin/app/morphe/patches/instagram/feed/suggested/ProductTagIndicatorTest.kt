@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -115,6 +116,22 @@ class ProductTagIndicatorTest {
         found.write(context)
         assertHooked("jumped to", context, found)
     }
+
+    /** 459 reads something else between the static check's answer and its branch; the hook still goes right before the branch. */
+    @Test
+    fun aStaticCheckAnsweredAFewInstructionsUpIsHookedAtItsBranch() {
+        val context = PatchContexts.of(classes(shape = Shape.JUMPED_SPACED))
+        val found = context.findProductTagIndicators().single()
+
+        assertEquals(listOf(5 to 0, 8 to 2), found.branches.map { it.at to it.register })
+        found.write(context)
+        assertHooked("spaced", context, found)
+    }
+
+    /** Something written over the answer before the branch means the branch no longer tests the check. */
+    @Test
+    fun anAnswerWrittenOverBeforeItsBranchFailsThePatch() =
+        refused("other than on a check's yes", classes(shape = Shape.JUMPED_OVERWRITTEN))
 
     /** Only a check's yes may lead to the answer: a goto to it, or a branch on no call's answer, stops the patch. */
     @Test
@@ -224,8 +241,9 @@ class ProductTagIndicatorTest {
 
         if (label == "instagram-459.0.0.47.68-386513489.apks") {
             // Read off the dex by hand: only the newer feed model's picker is left, its answer at the
-            // end, jumped to on the static check's yes and on the tagged items check's.
-            assertEquals(label, listOf("LX/03p7;->A0F"), found.map { "${it.type}->${it.name}" })
+            // end, jumped to on the static check's yes (LX/06qY;->A00, a lazy value read between it
+            // and its branch) and on the tagged items check's.
+            assertEquals(label, listOf("LX/06mS;->A0G"), found.map { "${it.type}->${it.name}" })
             assertEquals(label, 2, found.single().branches.size)
         }
         for (site in found) {
@@ -252,8 +270,9 @@ class ProductTagIndicatorTest {
             val call = code[at] as FiveRegisterInstruction
             assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[at].opcode)
             assertEquals("$what: with the answer", listOf(1, register), listOf(call.registerCount, call.registerC))
-            assertEquals("$what: the check's answer before it", Opcode.MOVE_RESULT, code[at - 1].opcode)
-            assertEquals("$what: in the register", register, (code[at - 1] as OneRegisterInstruction).registerA)
+            val answerAt = (at - 1 downTo 0).first { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == register }
+            assertEquals("$what: the check's answer before it", Opcode.MOVE_RESULT, code[answerAt].opcode)
+            assertEquals("$what: a boolean call's", "Z", ((code[answerAt - 1].reference()) as MethodReference).returnType)
             assertEquals("$what: the extension's answer", Opcode.MOVE_RESULT, code[at + 1].opcode)
             assertEquals("$what: in the register", register, (code[at + 1] as OneRegisterInstruction).registerA)
             val branch = code[at + 2]
@@ -297,7 +316,7 @@ class ProductTagIndicatorTest {
          * on two checks' yes as 458 has it, by a goto in place of the second branch, or by a branch
          * on a register no call answered.
          */
-        enum class Shape { FALLS, JUMPED, JUMPED_BY_GOTO, JUMPED_UNCHECKED }
+        enum class Shape { FALLS, JUMPED, JUMPED_BY_GOTO, JUMPED_UNCHECKED, JUMPED_SPACED, JUMPED_OVERWRITTEN }
 
         /** Each name's constant, as 450's 385611438 names them. */
         val FIELDS = mapOf("NONE" to "A0D", "PEOPLE" to "A0G", PRODUCTS to "A0I", SHOPPING_ADS to "A0J")
@@ -354,10 +373,25 @@ class ProductTagIndicatorTest {
             val check = ImmutableInstruction35c(checkOpcode, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKER, "A00", listOf(CHECKED), "Z"))
             // 458's shape: 0 new-instance   2 invoke   5 move-result   6 if-nez +11   8 invoke-virtual   11 move-result
             //   12 if-nez +5   14 sget PEOPLE   16 return   17 sget PRODUCTS   19 return
+            // 459 puts other work between the static check's answer and its branch (LX/06mS;->A0G on
+            // 386513489 reads a lazy value there): "spaced" asks another check into v3 in between,
+            // "overwritten" puts a constant over the answer there.
+            val between = when (shape) {
+                Shape.JUMPED_SPACED -> listOf<Instruction>(
+                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKED, "A02", emptyList(), "Z")),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+                )
+                Shape.JUMPED_OVERWRITTEN -> listOf<Instruction>(
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+                )
+                else -> emptyList()
+            }
             val jumped = listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(CHECKED)),
                 check,
                 ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ) + between + listOf<Instruction>(
                 ImmutableInstruction21t(Opcode.IF_NEZ, 0, 11),
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKED, "A01", emptyList(), "Z")),
                 if (shape == Shape.JUMPED_UNCHECKED) ImmutableInstruction11n(Opcode.CONST_4, 2, 1) else ImmutableInstruction11x(Opcode.MOVE_RESULT, 2),
