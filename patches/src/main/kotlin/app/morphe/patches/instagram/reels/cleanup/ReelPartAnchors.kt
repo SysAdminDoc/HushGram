@@ -59,10 +59,10 @@ internal val RENDER_STRINGS = mapOf(
 internal val RENDER_LITERALS = mapOf(
     // 459 moved it from 458's 0x8112340000672d.
     "ClipsFollowButtonComponent_render" to 0x811201000066d2L,
-    // 458's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0801de and
-    // 0x7f1102f5 on 457).
+    // 459's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; the pill's the same
+    // on 458, the count 0x7f11031a there; 0x7f0801de and 0x7f1102f5 on 457).
     "ClipsMetaAiPillComponent_render" to 0x7f0802aeL,
-    "PollCTAComponent_render" to 0x7f11031aL,
+    "PollCTAComponent_render" to 0x7f110338L,
 )
 
 private const val SUBSCRIPTION = "SubscriptionCtaButtonComponent_render"
@@ -77,18 +77,20 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
 
 /**
  * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
- * 458's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08131f on 457).
+ * 459's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141b on 458, 0x7f08131f on 457).
  */
-internal const val AFFILIATE_ICON = 0x7f08141bL
+internal const val AFFILIATE_ICON = 0x7f08141dL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
 
 /**
- * The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. On 458 (aapt2)
- * they're drawable/instagram_chevron_right_outline_44, named only in the density split's table, and
- * drawable/clips_viewer_wearables_attribution_pill_semi_transparent_background (0x7f080e0c and 0x7f080559 on 457).
+ * The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. On 459 (aapt2)
+ * they're drawable/instagram_chevron_right_outline_44, named only in the density split's table (the armeabi-v7a
+ * and x86 builds leave its slot unnamed between outline_24 and outline_rtl_12), and
+ * drawable/clips_viewer_wearables_attribution_pill_semi_transparent_background (0x7f080f02 and 0x7f080630 on 458,
+ * 0x7f080e0c and 0x7f080559 on 457).
  */
-internal const val GLASSES_ICON = 0x7f080f02L
-internal const val SEMI_BACKGROUND = 0x7f080630L
+internal const val GLASSES_ICON = 0x7f080f04L
+internal const val SEMI_BACKGROUND = 0x7f08062cL
 
 /** The dwell CTA's text, which two renders load: the shopping CTA's keeps four fields, the other many more. */
 internal const val DWELL_CTA = "trans_key_dwell_cta"
