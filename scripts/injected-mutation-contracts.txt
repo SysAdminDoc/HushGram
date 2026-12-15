@@ -658,8 +658,8 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideDirectRe
 # 456 drops the UFI's markers: its class is the one whose render loads the UFI's id, the Save button's
 # builder is the one of the Save builders' shape making the button from a color filter and the
 # session, and the save count's the one loading the count's text name.
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveButton()Z in instance (L*;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveButton()Z in instance (L*;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b9f
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveButton()Z in instance (L*;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveButton()Z in instance (L*;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b92
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveCount()Z in instance (L*;JJ)L*; pooled holding save_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveCount()Z in instance (L*;JJ)L*; pooled holding save_count
 # Hide the Like button and Hide the Comment button on reels do the same in the clips UFI's builders of
@@ -669,13 +669,13 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSaveCount(
 # The comment count's is the one of that shape loading the count's text name.
 # On 456 the Like button's builder is the UFI's one taking three callbacks, and the like count's the
 # one taking a callback and two colors that loads the count's text name.
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeButton()Z in instance (L*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)L*; class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeButton()Z in instance (L*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)L*; class-holding const:0x7f0b3b9f
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeButton()Z in instance (L*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)L*; class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeButton()Z in instance (L*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)L*; class-holding const:0x7f0b3b92
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeCount()Z in instance (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function1;JJ)LX/*; pooled holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeCount()Z in instance (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function1;JJ)LX/*; pooled holding ufi_count
 # On 455 the button's constructor takes more between its ColorFilter and the session.
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b9f
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b92
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
 # Show view counts on reels (#936) adds a copy of the comment count's builder to the clips UFI. The copy
@@ -688,7 +688,7 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->description(Lj
 # Each place adding the view count hands it to built(Object) between building and adding it, so the
 # play and pause icon beside a reel (#990) can take it under itself. The comment count is added three
 # times, all in the column's render, the one (object) method loading the column's id.
-once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->built(Ljava/lang/Object;)V in instance (L*;)L*; sites 3 holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->built(Ljava/lang/Object;)V in instance (L*;)L*; sites 3 holding const:0x7f0b3b92
 # The count-only switches (#719) ask the same hooks, and two more: hideRepostCount() first thing in the
 # repost count's builder, the one of the Save builders' shape loading the count's text name (the save
 # count's loads its own), and shareCount(Object) once in the column's render, right before it adds the
@@ -704,7 +704,7 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideMoreButton
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideMoreButton()Z in instance (L*;Ljava/lang/Integer;JJ)L*; pooled holding clips_paged_card_ufi_more_button_component
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideMoreButton()Z in instance (L*;Ljava/lang/Integer;JJ)L*; pooled holding clips_paged_card_ufi_more_button_component
 # 456 holds the column's render by the UFI's id it loads right before the share count.
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->shareCount(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->shareCount(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; holding const:0x7f0b3b92
 # Hide the pause icon on reels asks first thing in the pause-and-mute component's builders of a paused
 # reel's big pause icon and its sound button (#686), each the one loading its component's name on 456.
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseIcon()Z in instance (*)L*; pooled holding clips_pause_state_paused_icon_component
@@ -2218,9 +2218,9 @@ once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->addTo(Ljava/
 # each of those is there once. ReelDownloadButtonHookTest checks on every 456 build that both land
 # right after the count's add, each in its place. 456 dropped the render's purge marker, so the rules
 # pick it as the one (object) method loading the column's id.
-once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 # The Not interested button beside a reel (#191) goes in front of each Download block in the same
 # render, so its on() is there twice too and its litho() and lithoAboveMore() once each. The Reels
 # viewer's binder delegate reports itself with the viewer's config once, where its constructor
@@ -2228,39 +2228,39 @@ once-call Lapp/hushgram/extension/instagram/download/ReelDownloadButton;->lithoA
 # read of SEE_FEWER and the constructor by the config and its last two parameters, a renamed object
 # and a flag. The one other class reading SEE_FEWER with a constructor taking the config (09Jy on
 # 386214575) takes a Function0 before its flag.
-once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->remember(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*LX/*;Z)V class-holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->SEE_FEWER:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 # The Interested button beside a reel (#1002) goes in front of each Not interested block, so the same
 # counts hold for its on(), litho() and lithoAboveMore(). Its run is a copy of Not interested the
 # patch adds to the delegate, which reads SEE_MORE where Not interested reads SEE_FEWER.
-once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 # The Block button beside a reel (#191) goes in front of each Interested block, or each Not
 # interested block without it, so the same counts hold for its on(), litho() and lithoAboveMore().
-once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 # The sound icon of Hide reels by sound (#191) goes in front of the first icon block at each place,
 # so the same counts hold for its on(), litho() and lithoAboveMore().
-once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 # The Lens icon of Copy text button on reels (#303) goes in front of the sound icon's block, the
 # same way, so the same counts hold for its on(), litho() and lithoAboveMore().
-once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
 # The play and pause icon beside a reel (#990) goes in front of the first icon block at each place the
 # same way, so the same counts hold for its on(), litho() and lithoAboveMore(). The render also hands
 # each list it makes a column of to arrange() right after reading it, so the view count can move under
 # the icon. It reads four such lists on 457.
-once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->arrange(Ljava/util/List;)V in instance (L*;)L*; sites 4 holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->arrange(Ljava/util/List;)V in instance (L*;)L*; sites 4 holding const:0x7f0b3b92
 #
 # Download any story: the story menu's builders hand their labels to labels() where they return,
 # and its handlers of a tapped label ask save() first. Several builders and handlers call each, so
@@ -3556,14 +3556,14 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->tabIcons(Ljava/la
 # A0N) builders once each, and the render three times for the two buttons it builds itself.
 # Left out, Reel buttons in the accent color leaves the buttons white (#187). AccentThemeTest checks
 # every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(I)I in instance (L*;)I class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V sites 3 class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;Lkotlin/jvm/functions/Function0;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;LX/*;JJZ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (Landroid/animation/Animator;LX/*;LX/*;JJZZ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b9f
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(I)I in instance (L*;)I class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V sites 3 class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;Lkotlin/jvm/functions/Function0;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;JJZ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;LX/*;JJZ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (Landroid/animation/Animator;LX/*;LX/*;JJZZ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b92
 # A reel's author name and its caption are each built as text by the methods loading its tag: the
 # name's render (0Izs.A0p on 386314341) and the caption's two builders (0Iqv.A02, and 0Txr.A00, which
 # takes one more object ahead of the text). Each passes the color its theme resolved as the first int
