@@ -318,12 +318,22 @@ private fun BytecodePatchContext.helperField(builder: Method, helper: ClassDef):
     val static = AccessFlags.STATIC.isSet(builder.accessFlags)
     val lambdaType = if (static) builder.parameterTypes.firstOrNull()?.toString() else builder.definingClass
     val code = builder.code()
+    // 459 copies the read to a high register first (iget-object v0; move-object/from16 v16, v0;
+    // check-cast v16), so one plain copy may sit between the read and the cast.
+    val copies = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
     val fields = code.indices.mapNotNull { index ->
-        val read = code.getOrNull(index - 1) ?: return@mapNotNull null
+        if (code[index].opcode != Opcode.CHECK_CAST || code[index].referenceText() != helper.type) return@mapNotNull null
+        var cast = (code[index] as OneRegisterInstruction).registerA
+        var readAt = index - 1
+        val copy = code.getOrNull(readAt)
+        if (copy != null && copy.opcode in copies && (copy as TwoRegisterInstruction).registerA == cast) {
+            cast = copy.registerB
+            readAt--
+        }
+        val read = code.getOrNull(readAt) ?: return@mapNotNull null
         val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return@mapNotNull null
         field.takeIf {
-            code[index].opcode == Opcode.CHECK_CAST && code[index].referenceText() == helper.type && read.opcode == Opcode.IGET_OBJECT &&
-                field.definingClass == lambdaType && (read as TwoRegisterInstruction).registerA == (code[index] as OneRegisterInstruction).registerA
+            read.opcode == Opcode.IGET_OBJECT && field.definingClass == lambdaType && (read as TwoRegisterInstruction).registerA == cast
         }
     }.distinctBy { it.toString() }
     val field = fields.singleOrNull() ?: throw PatchException(

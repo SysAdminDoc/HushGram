@@ -166,6 +166,35 @@ class DownloadReelHookTest {
     }
 
     /**
+     * 459's check takes a wrapper the builder makes in place from a part of the Media's tree
+     * (`LX/0CPD;->A0B(LX/0cmC;UserSession)` on 386513489): the filter for the player row is handed the
+     * Media the tree was asked of. When that register is written again before the check, nothing is
+     * handed over and the builder gets the plain filters.
+     */
+    @Test
+    fun aWrapperMadeInPlaceFromTheMediasTreeHandsOverTheMedia() {
+        val tree = "Lfixture/MediaTree;"
+        val treeCheck = "$util->A08($session$tree)Z"
+        for (spoiled in listOf(false, true)) {
+            val context = PatchContexts.of(classes(checkTakes = tree, checkCall = """
+                const/4 v6, 0x0
+                const v7, 0x1
+                invoke-virtual { v6, v7, v0 }, $MEDIA->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;
+                move-result-object v8
+                new-instance v9, $tree
+                invoke-direct { v9, v8 }, $tree-><init>(Lcom/facebook/graphql/modelutil/GraphQLData;)V
+                ${if (spoiled) "const/4 v6, 0x1" else "nop"}
+                invoke-virtual { v2, v2, v9 }, $treeCheck
+            """.trimIndent()))
+
+            context.offerDownloadOnEveryReel()
+
+            val redesign = context.method(controller, "A08").code()
+            if (spoiled) assertFiltered(redesign, treeCheck, OFFER) else assertFiltered(redesign, treeCheck, OFFER_ROW, media = 6)
+        }
+    }
+
+    /**
      * The reduced menu's list goes through addTo() with Download where it returns. The return is
      * replaced, so the jump that used to land on it runs the call too.
      */
@@ -529,8 +558,23 @@ class DownloadReelHookTest {
                     is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
                     else -> (call as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }
                 }
+                val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
+                // The last write of each argument before the check: a new-instance on 459.
+                val wrapperMade = if (MEDIA in types) -1 else arguments.drop(receiver).mapNotNull { argument ->
+                    (at - 3 downTo 0).firstOrNull { index ->
+                        code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == argument
+                    }
+                }.firstOrNull { code[it].opcode == Opcode.NEW_INSTANCE } ?: -1
                 val handed = if (MEDIA in types) {
-                    arguments[(if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1) + types.indexOf(MEDIA)]
+                    arguments[receiver + types.indexOf(MEDIA)]
+                } else if (wrapperMade >= 0) {
+                    // 459 makes the wrapper in place, its constructor handed what a Media method answered.
+                    val tree = (wrapperMade + 1 until at).map { code[it] }.first { it.opcode == Opcode.INVOKE_DIRECT }
+                        .let { (it as Instruction35c).registerD }
+                    val treeSet = (wrapperMade downTo 1).first { code[it].opcode == Opcode.MOVE_RESULT_OBJECT && (code[it] as OneRegisterInstruction).registerA == tree }
+                    val ask = code[treeSet - 1] as Instruction35c
+                    assertEquals("$where: the tree comes from the Media", MEDIA, (ask.reference as MethodReference).definingClass)
+                    ask.registerC
                 } else {
                     // 451's check takes the post's wrapper, which a static (Media) call makes before it: the filter gets that Media.
                     val made = (at - 3 downTo 1).first { index ->
@@ -644,8 +688,10 @@ class DownloadReelHookTest {
         leaveOutCandidates: Boolean = false,
         rowParameters: List<String> = rowTypes,
         handOff: String = toShorthand,
+        checkTakes: String = MEDIA,
         checkCall: String = "invoke-virtual { v2, v2, v2 }, $check",
     ): List<ClassDef> {
+        val checkText = "$util->A08($session$checkTakes)Z"
         val helperFields = listOfNotNull(
             field(helper, "media", MEDIA),
             field(helper, "activity", activity),
@@ -662,7 +708,7 @@ class DownloadReelHookTest {
                     const-string v0, "android_purge_26_q3_ClipsDownloadUtil_shouldShowProducerDownloadControls"
                     iget-object v1, p1, $helper->media:$MEDIA
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v1 }, $check
+                    invoke-virtual { v2, v2, v1 }, $checkText
                     move-result v1
                     if-eqz v1, :skip
                     sget-object v1, $DOWNLOAD
@@ -717,7 +763,7 @@ class DownloadReelHookTest {
                     iget-object v1, p0, $controller->helper:$helper
                     invoke-virtual { v1 }, $helper->A0S()V
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v2 }, $check
+                    invoke-virtual { v2, v2, v2 }, $checkText
                     move-result v3
                     if-eqz v3, :skip
                     invoke-static { v2 }, Lfixture/MobileConfig;->A1B(Ljava/lang/Object;)Z
@@ -755,19 +801,19 @@ class DownloadReelHookTest {
         )
         val feed = classDef(feedSheet, listOf(feedSheetMethod()))
         val eligible = classDef(util, listOf(
-            method(util, "A08", listOf(session, MEDIA), "Z", 4, static = false, body = """
+            method(util, "A08", listOf(session, checkTakes), "Z", 4, static = false, body = """
                 const/4 v0, 0x0
                 return v0
             """),
             // Another check of the class's, which the download flow never asks.
-            method(util, "A07", listOf(session, MEDIA), "Z", 4, static = false, body = """
+            method(util, "A07", listOf(session, checkTakes), "Z", 4, static = false, body = """
                 const/4 v0, 0x1
                 return v0
             """),
             // The download flow: it asks the check, then the server.
             method(util, "A00", emptyList(), "V", 3, static = false, body = """
                 const/4 v0, 0x0
-                invoke-virtual { p0, v0, v0 }, $check
+                invoke-virtual { p0, v0, v0 }, $checkText
                 move-result v1
                 const-string v0, "$ELIGIBILITY_PATH"
                 return-void
@@ -905,13 +951,15 @@ internal fun callsInto(method: Method, owner: String): List<String> =
         .filter { it.definingClass == owner }.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
 
 /**
- * Instagram's download check among [classes]: the method of the download flow's class, the flow
- * loading [ELIGIBILITY_PATH], that the flow asks, answering a boolean from the session.
+ * Instagram's download check among [classes]: the instance method of the download flow's class, the
+ * flow loading [ELIGIBILITY_PATH], that the flow asks, answering a boolean from the session. 459's
+ * flow also asks a static check of the post's tree and the session, which the instance check calls.
  */
 internal fun downloadCheckIn(classes: Collection<ClassDef>): Method {
     val flow = loaderIn(classes, ELIGIBILITY_PATH)
     val asked = callsInto(flow, flow.definingClass)
     val checks = classes.single { it.type == flow.definingClass }.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.returnType == "Z" && "Lcom/instagram/common/session/UserSession;" in method.parameterTypes.map(Any::toString) &&
             "${method.name}(${method.parameterTypes.joinToString("")})Z" in asked
     }
