@@ -111,8 +111,10 @@ internal class ReelViewCountSites(
 
 /**
  * Where a method of the clips UFI adds the comment count: instruction [at] calls the comment count's
- * builder with [arguments], the answer goes into v[result], and [add] hands it to the column, so the
- * view count goes in at [at] + 3, built from the same arguments and added the same way.
+ * builder with [arguments], the answer goes into v[result], and [add] hands it to the column at
+ * [at] + 2. The view count goes in at the add's place: a copy of the add for the comment count, then
+ * the view count built from the same arguments into v[result], for Instagram's add to hand on. A jump
+ * onto that add keeps landing on Instagram's, past the view count.
  */
 internal class ViewCountAdd(val method: Method, val at: Int, val call: String, val arguments: String, val result: Int, val add: String)
 
@@ -302,9 +304,11 @@ internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelV
 /**
  * Each place a method of the clips UFI [ufi] adds what [builder], the comment count's builder,
  * answers: its call, the answer moved into a register no argument is in, and right after it a
- * one-argument add of the column answering nothing. Nothing may jump between them or onto the
- * instruction after the add, and nothing may read the answer's register after the add, since the
- * view count is built into it there. Read as the methods are now. Fails when there's none.
+ * one-argument add of the column answering nothing. Nothing may jump onto the answer's move, and
+ * nothing may read the answer's register after the add, since the view count is built into it.
+ * Something may jump onto the add itself (459's arm64 build shares it with the comment button's add)
+ * or past it, since the view count goes in before the add and those jumps go on skipping it. Read as
+ * the methods are now. Fails when there's none.
  */
 internal fun viewCountAdds(ufi: ClassDef, builder: Method): List<ViewCountAdd> {
     val parameters = builder.parameterTypes.map { it.toString() }
@@ -339,7 +343,7 @@ internal fun viewCountAdds(ufi: ClassDef, builder: Method): List<ViewCountAdd> {
             val passed = call.namedRegisters()
             if (result in passed) stopViewCount("$where keeps the comment count built at $at in a register it handed the builder")
             if (at + 3 >= code.size) stopViewCount("$where ends right after adding the comment count")
-            (at + 1..at + 3).firstOrNull { it in targets }?.let { stopViewCount("something jumps to instruction $it of $where") }
+            if (at + 1 in targets) stopViewCount("something jumps to instruction ${at + 1} of $where")
             view.requireFreeAt("$VIEW_COUNT_SWITCH: the comment count's add at ${at + 2}", at + 3, listOf(result))
             val list = handed[0]
             val addArguments = if (add is RegisterRangeInstruction) "{ v$list .. v$result }" else "{ v$list, v$result }"
@@ -352,7 +356,8 @@ internal fun viewCountAdds(ufi: ClassDef, builder: Method): List<ViewCountAdd> {
 
 /**
  * Adds the view count's builder to the clips UFI, a copy of the comment count's from [sites], asks
- * for it right after each add of the comment count, and fills the extension's stubs. Every add is
+ * for it right after each add of the comment count (a copy of that add, with Instagram's own add then
+ * handing on the view count), and fills the extension's stubs. Every add is
  * found again as the methods read now, after the rest of Clean up Reels; when they aren't the ones
  * found before anything changed, the view count stays out with a warning.
  */
@@ -394,14 +399,15 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
             it.name == first.name && it.parameterTypes.map(Any::toString) == first.parameterTypes.map(Any::toString) &&
                 it.returnType == first.returnType
         }
+        // In front of the add: whatever jumps onto it keeps its label, so it lands past the view count.
         inMethod.sortedByDescending { it.at }.forEach { site ->
             method.addInstructions(
-                site.at + 3,
+                site.at + 2,
                 """
+                    ${site.add}
                     ${site.call} ${site.arguments}, $reference
                     move-result-object v${site.result}
                     invoke-static/range { v${site.result} .. v${site.result} }, $VIEW_COUNT_BUILT
-                    ${site.add}
                 """,
             )
         }

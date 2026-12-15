@@ -164,7 +164,6 @@ class ReelViewCountHookTest {
         mapOf(
             "the state isn't checked first" to classes(unchecked = true),
             "the count's int isn't kept" to classes(dropsCount = true),
-            "something jumps onto the comment count's add" to classes(jumpsOntoAdd = true),
             "the answer is read after the add" to classes(readsAfterAdd = true),
             "no Media on the model" to classes(noMedia = true),
         ).forEach { (case, classes) ->
@@ -177,6 +176,33 @@ class ReelViewCountHookTest {
             assertTrue("$case: $warnings", warnings.single().startsWith("Show view counts on reels: ") &&
                 warnings.single().endsWith("Clean up Reels goes in without Show view counts on reels."))
         }
+    }
+
+    /**
+     * 459's arm64 build adds the comment count through an add it shares with another path's comment
+     * button, which jumps onto it, and jumps past the add from elsewhere. The comment count goes in
+     * through a copy of the add with the view count after it, so the jump onto the add still lands on
+     * Instagram's add, handing on what that path built, and the jump past it still lands after it.
+     */
+    @Test
+    fun aJumpOntoTheAddSkipsTheViewCount() {
+        val context = PatchContexts.of(classes(sharedAdd = true))
+        val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
+        val sites = context.findReelViewCount(builder)
+        assertEquals(1, sites.adds)
+        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        assertEquals("[]", warnings.toString())
+
+        val render = context.mutableClassDefBy(UFI).methods.single { it.name == "render" }.implementation!!.instructions
+        val reference = "$UFI->$VIEW_COUNT_BUILDER($SCOPE${FUNCTION0}JJ)$BUILT"
+        val asked = render.indices.single { render[it].called() == reference }
+        assertEquals("the comment count is added first", ADD, render[asked - 1].called())
+        assertEquals(VIEW_COUNT_BUILT, render[asked + 2].called())
+        val add = asked + 3
+        assertEquals("Instagram's add hands on the view count", ADD, render[add].called())
+        val landings = render.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
+        assertEquals("the other path's goto lands on Instagram's add", add, landings.single { it in asked - 1..add })
+        assertTrue("the jump past the add lands right after it: $landings", add + 1 in landings)
     }
 
     /** Media without the combined count keeps the other three, and its stub answers null as built (#1006). */
@@ -288,6 +314,9 @@ class ReelViewCountHookTest {
         val asked = patched.methods.flatMap { method -> method.code().let { code -> code.indices.filter { code[it].called() == reference }.map { code to it } } }
         assertEquals(label, stockAdds.size, asked.size)
         asked.forEach { (code, at) ->
+            // Whatever jumped onto the add (459's arm64 shares it with the comment button) lands on Instagram's, past the view count.
+            val landings = code.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }.toSet()
+            assertTrue("$label: something lands on the view count at $at", (at - 1..at + 2).none { it in landings })
             assertEquals(label, stockReference, code[at - 3].called())
             assertEquals(label, kind(code[at - 3]), kind(code[at]))
             assertEquals("$label: the comment count's arguments", code[at - 3].namedRegisters(), code[at].namedRegisters())
@@ -355,8 +384,8 @@ class ReelViewCountHookTest {
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
-    /** The made-up render's call of the comment count's builder and its add, as a block. */
-    private fun addBlock() = """
+    /** The made-up render's call of the comment count's builder and its add, as a block, the add under [label] when there's one. */
+    private fun addBlock(label: String? = null) = """
         move-object v3, p0
         const/4 v4, 0x0
         const/4 v5, 0x0
@@ -364,19 +393,20 @@ class ReelViewCountHookTest {
         const-wide/16 v8, 0x0
         invoke-direct/range { v3 .. v9 }, $COUNT_BUILDER
         move-result-object v0
-        invoke-virtual { p1, v0 }, $ADD
-    """.trimIndent()
+    """.trimIndent() + (if (label != null) "\n:$label" else "") + "\ninvoke-virtual { p1, v0 }, $ADD"
 
     /**
      * A made-up clips UFI: the model it reads the comment count's state off, the count's class, the
      * reel item holding Media, Media's count getters, the extension, and a render adding the comment
-     * count [adds] times. The other flags make it not fit in one way each.
+     * count [adds] times. With [sharedAdd] the render adds it once, through an add another path jumps
+     * onto with something else to add, and jumps past that add too, as 459's arm64 build does. The other
+     * flags make it not fit in one way each.
      */
     private fun classes(
         adds: Int = 1,
         unchecked: Boolean = false,
         dropsCount: Boolean = false,
-        jumpsOntoAdd: Boolean = false,
+        sharedAdd: Boolean = false,
         readsAfterAdd: Boolean = false,
         noMedia: Boolean = false,
         combined: Boolean = true,
@@ -409,10 +439,14 @@ class ReelViewCountHookTest {
             const/4 v0, 0x0
             return-object v0
         """, flags = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value)
-        val jump = if (jumpsOntoAdd) "if-eqz p1, :after\n" else ""
         val after = if (readsAfterAdd) "invoke-virtual { p1, v0 }, $ADD\n" else "const/4 v1, 0x1\n"
-        val render = method(UFI, "render", listOf(COLUMN), "V", 12,
-            jump + (1..adds).joinToString("\n") { addBlock() } + "\n:after\n" + after + "return-void",
+        val body = if (sharedAdd) {
+            "if-eqz p1, :other\n" + addBlock("add") + "\n:after\n" + after + "return-void\n" +
+                ":other\nconst/4 v0, 0x0\nif-eqz v0, :after\ngoto :add"
+        } else {
+            (1..adds).joinToString("\n") { addBlock() } + "\n:after\n" + after + "return-void"
+        }
+        val render = method(UFI, "render", listOf(COLUMN), "V", 12, body,
             flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
         val ufi = ImmutableClassDef(
             UFI, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null,
