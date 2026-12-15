@@ -753,8 +753,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->lane(Lja
 # The handler's turn-off, its one instance (reel, reason) method, hands left() the handler, the reel and
 # the reason once, after the action it runs. It's the one such method calling a two-argument invoke on
 # one of Instagram's classes, in the class holding these four ints (0CLm.A01 on 386214574).
-# 458's class (0ELk, A01 on 386421780) keeps three of the four, so the rule holds those three.
-except 386314340 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->left(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;LX/*;)V calling instance LX/*;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding const:0x4b6e619a const:0x4f8387b8 const:0x14e06b
+# 458's class (0ELk, A01 on 386421780) keeps three of the four, so the rule holds those three. 459's
+# class keeps the same three (0Gli on 386513489, 028M on 386513438, 0Gz1 on 386513440), but its
+# turn-off runs the action through Kotlin's Function2 interface rather than on one of Instagram's
+# classes, so the rule holds that call.
+except 386314340 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->left(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;LX/*;)V calling instance Lkotlin/jvm/functions/Function2;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding const:0x4b6e619a const:0x4f8387b8 const:0x14e06b
 # 457's armeabi-v7a (386314340) has no turn-off method: its handler (0GFo) keeps the action in A04, and
 # the four places turning clear mode off read it and run it themselves. Each hands left() the handler,
 # the reel and the reason once, right after its run. These four rules are that build's alone, so they
