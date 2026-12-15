@@ -54,6 +54,7 @@ class KeepReelSpeedHookTest {
     private val nux = "Lfixture/FastPlayNux;"
     private val state = "Lfixture/HoldState;"
     private val pair = "Lfixture/Pair;"
+    private val pairFloats = "Lfixture/PairFloats;"
     private val log = "Lfixture/Log;->log(Ljava/lang/String;)V"
     private val setterRef = "$controller->A19(Lkotlin/jvm/functions/Function1;F)V"
     private val hooks = listOf(SPEED_SET, LOCKED_UP, LOCK_UP_ENDED, RESET_SPEED, HOLD_ENDED, ITEM, RESUMING)
@@ -227,6 +228,12 @@ class KeepReelSpeedHookTest {
         theHoldSlideGoesIn(Shape(slide = true, startOutlined = true))
     }
 
+    /** 459's armeabi-v7a hands the pair itself to a static answering its second's float, and the slide goes in the same. */
+    @Test
+    fun theHoldSlideGoesInWhereRedexOutlinedThePairsWholeRead() {
+        theHoldSlideGoesIn(Shape(slide = true, startPairOutlined = true))
+    }
+
     private fun theHoldSlideGoesIn(shape: Shape) {
         val context = PatchContexts.of(classes(shape))
 
@@ -261,6 +268,7 @@ class KeepReelSpeedHookTest {
             Shape() to "expected one compare of a held finger's distance toward the lock in $hold, found 0",
             Shape(slide = true, slideMoves = 2) to "expected one compare of a held finger's distance toward the lock in $hold, found 2",
             Shape(slide = true, startFromPair = false) to "takes its start from something other than a pair's float",
+            Shape(slide = true, startPairOutlined = true, pairStaticAdds = true) to "takes its start from something other than a pair's float",
             Shape(slide = true, slideStarts = 2) to "expected one write of a new $state->start in $hold, found 2",
             Shape(slide = true, slideExtension = false) to "the extension has no $HOLD_SLIDE_BEGAN",
         )
@@ -301,6 +309,10 @@ class KeepReelSpeedHookTest {
             Shape(reasonOverwritten = true) to "holds something other than the lock-end reason",
             Shape(resetCalls = 0) to "times, expected once",
             Shape(speedReadAfterReset = true) to "reads v0 again after its reset",
+            Shape(splitReset = true, resetCalls = 0) to "0 times, expected once each",
+            Shape(splitReset = true, resetCallers = 2) to "2 methods of its class call it, not one",
+            Shape(splitReset = true, setBeforeReset = true) to "sets the speed before it calls the reset",
+            Shape(splitReset = true, speedReadAfterReset = true) to "reads v0 again after its reset",
             Shape(adTested = false) to "doesn't test a flag just before",
             Shape(adFromAnotherClass = true) to "not the reel's",
             Shape(adFieldPublic = false) to "isn't a public instance field",
@@ -317,6 +329,33 @@ class KeepReelSpeedHookTest {
             val stubs = context.classDefBy(REEL_SPEED).methods.filter { it.name == SET_PLAYER_SPEED_STUB || it.name == AD_ITEM_STUB }
             assertTrue("$expected: a stub was filled", stubs.none { stub -> stub.code().any { it.opcode == Opcode.CHECK_CAST } })
         }
+    }
+
+    /**
+     * 459's armeabi-v7a and x86 builds split the reset (`LX/0EAv;->A02` and `A03` on 386513438): the
+     * reason still goes over after the "ended" event in the static loading the reasons, and the speed
+     * is asked for in front of the setter call in the one method calling it, after its call of the reset.
+     */
+    @Test
+    fun aSplitResetAsksForTheSpeedWhereItsCallerSetsIt() {
+        val context = PatchContexts.of(classes(Shape(splitReset = true)))
+
+        context.keepReelSpeed()
+
+        val reset = context.method(feature, "reset")
+        val endEvent = reset.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
+        assertCall("the lock-end reason", reset[endEvent + 1], LOCK_UP_ENDED, listOf(2))
+        assertTrue("the reset was asked for a speed", reset.none { it.referenceText() == RESET_SPEED })
+        val caller = context.method(feature, "resetAll")
+        val asked = caller.indexOfFirst { it.referenceText() == RESET_SPEED }
+        assertCall("the reset's speed", caller[asked], RESET_SPEED, listOf(0))
+        assertEquals(Opcode.MOVE_RESULT, caller[asked + 1].opcode)
+        assertEquals(0, (caller[asked + 1] as OneRegisterInstruction).registerA)
+        assertEquals("the setter call doesn't follow the answer", setterRef, caller[asked + 2].referenceText())
+        assertTrue("the reset isn't called first", caller.indexOfFirst { it.referenceText()?.startsWith("$feature->reset(") == true } in 0 until asked)
+        val skip = caller.indexOfFirst { it.opcode == Opcode.IF_NEZ }
+        assertEquals("the branch around the reset doesn't land past it", asked + 3, caller.target(skip))
+        assertEquals("the caller grew by the ask and its answer", 2, caller.count { it.referenceText() == RESET_SPEED || it.opcode == Opcode.MOVE_RESULT })
     }
 
     /**
@@ -383,7 +422,10 @@ class KeepReelSpeedHookTest {
                 else -> emptyList()
             }
         }.filter { it.startsWith("L") }
-        val extra = FixtureDex.classes(bundle, (touched + itemType).toSet()).values
+        // 459's armeabi-v7a reads the hold's start through another class's static answering the float (LX/0D4F;->A01).
+        val floats = holders.flatMap { it.methods }.flatMap { method -> method.code().mapNotNull { it.methodRef() } }
+            .filter { it.returnType == "F" && it.parameterTypes.size == 1 }.map { it.definingClass }
+        val extra = FixtureDex.classes(bundle, (touched + floats + itemType).toSet()).values
         val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(REEL_SPEED) + ExtensionDex.classDef(HOLD_SLIDE)).distinctBy { it.type })
 
         assertTrue("$label: Slide to change the hold speed didn't go in", context.keepReelSpeed())
@@ -419,7 +461,14 @@ class KeepReelSpeedHookTest {
 
         val resetBefore = loading(LOCK_UP_CANCELLED)
         val newReset = after(resetBefore)
-        assertEquals("$name: the reset grew", resetBefore.code().counted() + 3, newReset.counted())
+        val setsSpeed = { method: Method -> method.code().any { it.methodRef()?.text() == setter.text() } }
+        // 459's armeabi-v7a and x86 builds set the speed in the one method of the reset's class calling it.
+        val resetterBefore = if (setsSpeed(resetBefore)) resetBefore else
+            byType.getValue(resetBefore.definingClass).methods.single { method ->
+                setsSpeed(method) && method.code().any { it.methodRef()?.text() == resetBefore.text() }
+            }
+        val split = resetterBefore !== resetBefore
+        assertEquals("$name: the reset grew", resetBefore.code().counted() + if (split) 1 else 3, newReset.counted())
         val endEvent = newReset.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
         assertEquals("$name: the reason hook", LOCK_UP_ENDED, newReset[endEvent + 1].referenceText())
         val reasonRegister = newReset[endEvent + 1].registers().single()
@@ -428,9 +477,14 @@ class KeepReelSpeedHookTest {
             setOf(reasonRegister),
             newReset.filter { it.string() in LOCK_END_REASONS }.map { (it as OneRegisterInstruction).registerA }.toSet(),
         )
-        val asked = newReset.indexOfFirst { it.referenceText() == RESET_SPEED }
-        assertEquals("$name: the speed asked for is the one the setter gets", newReset[asked + 2].registers()[2], newReset[asked].registers().single())
-        assertEquals("$name: the setter follows", setter.text(), newReset[asked + 2].methodRef()?.text())
+        val newResetter = if (split) after(resetterBefore) else newReset
+        if (split) {
+            assertEquals("$name: the reset's caller grew", resetterBefore.code().counted() + 2, newResetter.counted())
+            assertTrue("$name: the reset was asked for a speed", newReset.none { it.referenceText() == RESET_SPEED })
+        }
+        val asked = newResetter.indexOfFirst { it.referenceText() == RESET_SPEED }
+        assertEquals("$name: the speed asked for is the one the setter gets", newResetter[asked + 2].registers()[2], newResetter[asked].registers().single())
+        assertEquals("$name: the setter follows", setter.text(), newResetter[asked + 2].methodRef()?.text())
 
         val ad = context.method(REEL_SPEED, AD_ITEM_STUB)
         assertEquals("$name: the ad flag is the reel's", itemType, (ad[1] as ReferenceInstruction).reference.let { (it as FieldReference).definingClass })
@@ -506,6 +560,10 @@ class KeepReelSpeedHookTest {
         val nuxShown: Boolean = true,
         val resetCalls: Int = 1,
         val speedReadAfterReset: Boolean = false,
+        /** 459's armeabi-v7a and x86: the reset split in two, the speed set back in the one method calling it. */
+        val splitReset: Boolean = false,
+        val resetCallers: Int = 1,
+        val setBeforeReset: Boolean = false,
         val adTested: Boolean = true,
         val adFromAnotherClass: Boolean = false,
         val adFieldPublic: Boolean = true,
@@ -516,6 +574,10 @@ class KeepReelSpeedHookTest {
         val startFromPair: Boolean = true,
         /** 457's x86_64: the pair's float through Redex's outlined static (Object)F, not a cast and floatValue(). */
         val startOutlined: Boolean = false,
+        /** 459's armeabi-v7a: a static handed the pair itself reads its second and answers the float. */
+        val startPairOutlined: Boolean = false,
+        /** That static does more with the float than answer it. */
+        val pairStaticAdds: Boolean = false,
         val slideStarts: Int = 1,
         val slideExtension: Boolean = true,
     )
@@ -613,7 +675,10 @@ class KeepReelSpeedHookTest {
 
         // Shaped like 457's: the start's height out of the pair kept when the hold began, and the lock's
         // direction picking which way round the distance is made, both landing on the compare.
-        val startFrom = if (shape.startFromPair) {
+        val startFrom = if (shape.startFromPair && shape.startPairOutlined) {
+            "iget-object v0, p0, $state->start:$pair\nif-eqz v0, :done\n" +
+                "invoke-static { v0 }, $pairFloats->second($pair)F\nmove-result v1"
+        } else if (shape.startFromPair) {
             "iget-object v0, p0, $state->start:$pair\nif-eqz v0, :done\niget-object v1, v0, $pair->second:Ljava/lang/Object;\n" +
                 (if (shape.startOutlined) "invoke-static { v1 }, Lfixture/Floats;->of(Ljava/lang/Object;)F\n"
                 else "check-cast v1, Ljava/lang/Number;\ninvoke-virtual { v1 }, Ljava/lang/Number;->floatValue()F\n") + "move-result v1"
@@ -654,7 +719,27 @@ class KeepReelSpeedHookTest {
 
         val reasonInto = { reason: String -> if (shape.reasonsInTwoRegisters && reason == "switch_tab") 1 else 2 }
         val resetCalls = "invoke-virtual { p1, v1, v0 }, $setterRef\n".repeat(shape.resetCalls)
-        val resetMethod = method(feature, "reset", listOf(item, controller, "Ljava/lang/Integer;", "Z"), "V", 7, """
+        val setBack = """
+            if-nez p3, :done
+            const/4 v1, 0x0
+            const/high16 v0, 0x3f800000
+            $resetCalls
+            ${if (shape.speedReadAfterReset) "invoke-static { v0 }, Lfixture/Log;->speed(F)V" else ""}
+        """
+        // 459's armeabi-v7a and x86 split the reset (LX/0EAv;->A02 and A03 on 386513438): the static
+        // loading the reasons logs the lock's end, and the one calling it sets the speed back after.
+        val resetParameters = listOf(item, controller, "Ljava/lang/Integer;") + if (shape.splitReset) emptyList() else listOf("Z")
+        val callReset = "invoke-static { p0, p1, p2 }, $feature->reset(${resetParameters.joinToString("")})V"
+        val resetCallers = if (!shape.splitReset) emptyList() else (0 until shape.resetCallers).map { copy ->
+            method(feature, if (copy == 0) "resetAll" else "resetAll$copy", listOf(item, controller, "Ljava/lang/Integer;", "Z"), "V", 6, """
+                ${if (shape.setBeforeReset) "" else callReset}
+                $setBack
+                :done
+                ${if (shape.setBeforeReset) callReset else ""}
+                return-void
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        }
+        val resetMethod = method(feature, "reset", resetParameters, "V", 7, """
             if-eqz p0, :unlocked
             invoke-virtual { p2 }, Ljava/lang/Integer;->intValue()I
             move-result v1
@@ -669,11 +754,7 @@ class KeepReelSpeedHookTest {
             invoke-static { v0 }, $log
             invoke-static { v2 }, $log
             :unlocked
-            if-nez p3, :done
-            const/4 v1, 0x0
-            const/high16 v0, 0x3f800000
-            $resetCalls
-            ${if (shape.speedReadAfterReset) "invoke-static { v0 }, Lfixture/Log;->speed(F)V" else ""}
+            ${if (shape.splitReset) "" else setBack}
             :done
             return-void
             :slid
@@ -715,12 +796,25 @@ class KeepReelSpeedHookTest {
             if (shape.viaHolder) engineClass else null,
             itemClass,
             classDef(hold, holdMethods + listOfNotNull(edgeMethod) + slideMethods),
-            classDef(feature, listOf(resetMethod)),
+            classDef(feature, listOf(resetMethod) + resetCallers),
             classDef(nux, listOf(nuxMethod)),
+            if (shape.startPairOutlined) pairFloatsClass(shape.pairStaticAdds) else null,
             ExtensionDex.classDef(REEL_SPEED),
             if (shape.slideExtension) ExtensionDex.classDef(HOLD_SLIDE) else null,
         )
     }
+
+    /** Shaped like 459's armeabi-v7a `LX/0D4F;->A01(LX/01OB;)F`: the pair's second, cast and unboxed. */
+    private fun pairFloatsClass(adds: Boolean): ClassDef = classDef(pairFloats, listOf(
+        method(pairFloats, "second", listOf(pair), "F", 2, """
+            iget-object v0, p0, $pair->second:Ljava/lang/Object;
+            check-cast v0, Ljava/lang/Number;
+            invoke-virtual { v0 }, Ljava/lang/Number;->floatValue()F
+            move-result v0
+            ${if (adds) "const/high16 v1, 0x3f800000\nadd-float/2addr v0, v1" else ""}
+            return v0
+        """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
+    ))
 
     private fun method(
         owner: String,

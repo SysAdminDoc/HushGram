@@ -2959,12 +2959,15 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/O
 # zero-mode log (07Ft.A0L). 457 made the resume static, the reel still first (0ASt.A0J), and reuses the reel's register before the play.
 # 457's x86_64 386314286 moves the lambda's cases into statics, the lock and the hold's end into one
 # beside the label count key's (0JhO.A00), so those two rules go by the strings that case logs.
+# 459's armeabi-v7a 386513438 and x86 386513440 split the reset: the static loading the reasons
+# (0EAv.A02) logs the lock's end, and the one static of its class calling it (0EAv.A03) sets the speed
+# back, so the speed's rule picks the reset's whole shape (0Bgr.A02 on arm64) in the class holding them.
 start-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->speedSet(F)V in instance (Lkotlin/jvm/functions/Function1;F)V class-holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->speedSet(F)V in instance (Lkotlin/jvm/functions/Function1;F)V class-holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->lockedUp()V in (*)Ljava/lang/Object; holding long_press locked ended
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->holdEnded()V in (*)Ljava/lang/Object; holding long_press locked ended
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->lockUpEnded(Ljava/lang/String;)V in static (*)V pooled holding cancel_lock_up swipe_down switch_tab scroll_away
-once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resetSpeed(F)F in static (*)V pooled holding cancel_lock_up swipe_down switch_tab scroll_away
+once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resetSpeed(F)F in static (L*;L*;L*;L*;Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;Z)V pooled class-holding cancel_lock_up swipe_down switch_tab scroll_away
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->item(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resuming(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 except 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->slid(F)F in (*)Ljava/lang/Object; holding long_press locked ended

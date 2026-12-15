@@ -217,15 +217,20 @@ internal fun BytecodePatchContext.findHoldSlideSites(): HoldSlideSites {
         code.getOrNull(written - 2)?.opcode == Opcode.CHECK_CAST
     val outlined = unboxed != null && (unbox?.opcode == Opcode.INVOKE_STATIC || unbox?.opcode == Opcode.INVOKE_STATIC_RANGE) &&
         unboxed.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && unboxed.returnType == "F"
+    // 459's armeabi-v7a 386513438 outlines the read of the pair's second along with its cast: a static
+    // handed the pair itself answers the float.
+    val wholeRead = if (unbox == null || unboxed == null || viaNumber || outlined) null else pairFloatField(unbox, unboxed)
     val secondAt = if (viaNumber) written - 3 else written - 2
-    val second = code.getOrNull(secondAt)
-    val secondField = (second as? ReferenceInstruction)?.reference as? FieldReference
-    val fromPair = secondAt >= 0 && code[written].opcode == Opcode.MOVE_RESULT && (viaNumber || outlined) && second != null &&
-        second.opcode == Opcode.IGET_OBJECT && secondField != null && secondField.type == "Ljava/lang/Object;" &&
-        unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
-    if (!fromPair || second == null || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
-    val pairRegister = (second as TwoRegisterInstruction).registerB
-    val pairAt = (secondAt - 1 downTo 0).firstOrNull { code[it].writes(pairRegister) }
+    val second = if (wholeRead != null) null else code.getOrNull(secondAt)
+    val secondField = wholeRead ?: (second as? ReferenceInstruction)?.reference as? FieldReference
+    val fromPair = code[written].opcode == Opcode.MOVE_RESULT && secondField != null && (
+        wholeRead != null || secondAt >= 0 && (viaNumber || outlined) && second != null &&
+            second.opcode == Opcode.IGET_OBJECT && secondField.type == "Ljava/lang/Object;" &&
+            unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
+        )
+    if (!fromPair || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
+    val pairRegister = if (wholeRead != null) unbox!!.registers().first() else (second as TwoRegisterInstruction).registerB
+    val pairAt = ((if (wholeRead != null) written - 2 else secondAt - 1) downTo 0).firstOrNull { code[it].writes(pairRegister) }
         ?: refuse("the hold's move never reads its pair")
     val pairField = (code[pairAt] as? ReferenceInstruction)?.reference as? FieldReference
     if (code[pairAt].opcode != Opcode.IGET_OBJECT || pairField == null || pairField.type != secondField.definingClass) {
@@ -292,6 +297,46 @@ private fun holdCompareAt(code: List<Instruction>, flow: ControlFlow, at: Int): 
     return distance to start
 }
 
+/**
+ * The pair's field [call] reads and answers as a float, when it calls a static of one parameter, a
+ * class, whose whole body reads that parameter's `Object` field and unboxes it: through a cast and
+ * Number.floatValue(), or through another static (Object)F. Null for any other call. 459's
+ * armeabi-v7a 386513438 reads the hold's start through `LX/0D4F;->A01(LX/01OB;)F`.
+ */
+private fun BytecodePatchContext.pairFloatField(call: Instruction, called: MethodReference): FieldReference? {
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val parameters = called.parameterTypes.map(Any::toString)
+    val pair = parameters.singleOrNull() ?: return null
+    if (called.returnType != "F" || !pair.startsWith("L") || pair == OBJECT) return null
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.returnType == "F" && it.parameterTypes.map(Any::toString) == parameters &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val body = helper.code().filter { it.opcode != Opcode.NOP }
+    val read = body.firstOrNull() as? TwoRegisterInstruction ?: return null
+    val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    if (body[0].opcode != Opcode.IGET_OBJECT || read.registerB != helper.parameterRegisterNumber(0) ||
+        field.definingClass != pair || field.type != OBJECT
+    ) {
+        return null
+    }
+    val value = read.registerA
+    val unboxing = body.getOrNull(1)?.methodReference()
+    val toFloat = when {
+        body.getOrNull(1)?.opcode == Opcode.CHECK_CAST && (body[1] as OneRegisterInstruction).registerA == value &&
+            body.getOrNull(2)?.methodReference()?.let { it.definingClass == "Ljava/lang/Number;" && it.name == "floatValue" } == true &&
+            body[2].registers().singleOrNull() == value -> 3
+        unboxing != null && body[1].opcode == Opcode.INVOKE_STATIC && unboxing.returnType == "F" &&
+            unboxing.parameterTypes.map(Any::toString) == listOf(OBJECT) && body[1].registers().singleOrNull() == value -> 2
+        else -> return null
+    }
+    val result = body.getOrNull(toFloat) as? OneRegisterInstruction ?: return null
+    val back = body.getOrNull(toFloat + 1) as? OneRegisterInstruction ?: return null
+    val whole = body.size == toFloat + 2 && body[toFloat].opcode == Opcode.MOVE_RESULT &&
+        body[toFloat + 1].opcode == Opcode.RETURN && back.registerA == result.registerA
+    return field.takeIf { whole }
+}
+
 /** Whether the field write at [at] writes null: the register it writes was set to zero right before. */
 private fun List<Instruction>.nullAt(at: Int): Boolean {
     val value = (this[at] as TwoRegisterInstruction).registerA
@@ -319,10 +364,14 @@ internal class ReelSpeedHooks(
     val hold: Method,
     val lockBegun: Int,
     val holdEnded: Int,
-    /** The reset, the index after its lock-end marker, the reason's register there, and its own setter call. */
+    /**
+     * The reset, the index after its lock-end marker and the reason's register there; the method making
+     * its setter call (the reset, or the one calling it), and that call.
+     */
     val reset: Method,
     val lockEnded: Int,
     val reason: Int,
+    val resetter: Method,
     val resetCall: Int,
     val resetSpeed: Int,
     /** The reel's ad flag. */
@@ -394,14 +443,14 @@ internal fun BytecodePatchContext.findReelSpeedHooks(): ReelSpeedHooks {
     val lockEnded = reset.singleString(HOLD_ENDED_EVENT) + 1
     reset.requireOnlyFrom("the \"$HOLD_ENDED_EVENT\" event", lockEnded)
     val reason = reset.reasonRegister(lockEnded)
-    val resetCode = reset.code()
+    val resetter = resetSetter(reset, setter)
+    val resetCode = resetter.code()
     val resetCalls = resetCode.indices.filter { resetCode[it].methodReference()?.let { call -> call.text() == setter.text() } == true }
-    val resetCall = resetCalls.singleOrNull()
-        ?: refuse("${reset.text()} calls ${setter.text()} ${resetCalls.size} times, expected once")
+    val resetCall = resetCalls.single()
     val resetSpeed = resetCode[resetCall].registers().getOrNull(2)
-        ?: refuse("${reset.text()}'s call to ${setter.text()} names no speed")
-    val readLater = reset.readsAfter(resetCall, resetSpeed)
-    if (readLater.isNotEmpty()) refuse("${reset.text()} reads v$resetSpeed again after its reset, at ${readLater.joinToString()}")
+        ?: refuse("${resetter.text()}'s call to ${setter.text()} names no speed")
+    val readLater = resetter.readsAfter(resetCall, resetSpeed)
+    if (readLater.isNotEmpty()) refuse("${resetter.text()} reads v$resetSpeed again after its reset, at ${readLater.joinToString()}")
 
     // The fast-play hint picks its ads count by the reel's ad flag, tested just before the ads key.
     val nux = single(FAST_PLAY_NUX_SHOWN)
@@ -416,8 +465,39 @@ internal fun BytecodePatchContext.findReelSpeedHooks(): ReelSpeedHooks {
 
     return ReelSpeedHooks(
         setter, setter.parameterRegister(1), playerSpeed, speedOnInterface, playerType, playerPath, resume, play, playerRegister,
-        hold, lockBegun, holdEnded, reset, lockEnded, reason, resetCall, resetSpeed, adFlag,
+        hold, lockBegun, holdEnded, reset, lockEnded, reason, resetter, resetCall, resetSpeed, adFlag,
     )
+}
+
+/**
+ * The method making the reset's one call of [setter]: the reset itself, or on 459's armeabi-v7a and
+ * x86 builds the one method of its class calling it, which Redex split the reset out of (`LX/0EAv;->A03`
+ * calling A02 on 386513438). That caller calls the reset before its own setter call, so the lock's end
+ * still reaches the extension before the speed is asked for.
+ */
+private fun BytecodePatchContext.resetSetter(reset: Method, setter: Method): Method {
+    fun Method.setterCalls(): List<Int> {
+        val code = code()
+        return code.indices.filter { code[it].methodReference()?.text() == setter.text() }
+    }
+    val own = reset.setterCalls()
+    if (own.isNotEmpty()) {
+        if (own.size != 1) refuse("${reset.text()} calls ${setter.text()} ${own.size} times, expected once")
+        return reset
+    }
+    val callers = classDefBy(reset.definingClass).methods.filter { method ->
+        method.code().any { it.methodReference()?.text() == reset.text() }
+    }
+    val caller = callers.singleOrNull()
+        ?: refuse("${reset.text()} calls ${setter.text()} 0 times, expected once, and ${callers.size} methods of its class call it, not one")
+    val code = caller.code()
+    val resets = code.indices.filter { code[it].methodReference()?.text() == reset.text() }
+    val sets = caller.setterCalls()
+    if (resets.size != 1 || sets.size != 1) {
+        refuse("${caller.text()}, which calls the reset ${reset.text()} ${resets.size} times, calls ${setter.text()} ${sets.size} times, expected once each")
+    }
+    if (resets.single() > sets.single()) refuse("${caller.text()} sets the speed before it calls the reset ${reset.text()}")
+    return caller
 }
 
 /** Throws unless the extension can reach the speed call along [path]: every class, field and the call public. */
@@ -461,10 +541,12 @@ internal fun BytecodePatchContext.applyReelSpeedHooks(found: ReelSpeedHooks) {
     }
 
     val reset = mutable(found.reset)
+    val resetter = if (found.resetter === found.reset) reset else mutable(found.resetter)
     val speed = found.resetSpeed
+    // In one method the later index goes first; in two, the order doesn't matter.
     val writes = listOf<Pair<Int, () -> Unit>>(
         found.resetCall to {
-            reset.addInstructionsAtControlFlowLabel(
+            resetter.addInstructionsAtControlFlowLabel(
                 found.resetCall,
                 """
                     invoke-static/range { v$speed .. v$speed }, $RESET_SPEED
