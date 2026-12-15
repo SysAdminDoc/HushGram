@@ -5164,8 +5164,9 @@ once-call Lapp/hushgram/extension/instagram/misc/SavedHome;->hideExploreSaved()I
 # (A04). The controller is the one class holding its community row key. Left out, the Suggested
 # people stay with the switch on; twice or elsewhere, it isn't the hook the patch wrote. 459 drops the
 # adapter's null check (0JNi.<init> on 386513489), so the rule holds the key the controller saves its
-# picks under, which only that class loads.
-once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->picker(Ljava/lang/Object;)V in instance (*)V pooled class-holding RecipientPickerController.SELECTED_RECIPIENTS_USER_IDS
+# picks under, which only that class loads, and the picker's own (Redex, session, Redex, Redex, four
+# strings, eight booleans) constructor shape, since 30 more void methods sit in that class.
+once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->picker(Ljava/lang/Object;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZZZZZ)V pooled class-holding RecipientPickerController.SELECTED_RECIPIENTS_USER_IDS
 start-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->suggested(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (Ljava/util/List;)V pooled class-holding _community_row_
 once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->suggested(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (Ljava/util/List;)V pooled class-holding _community_row_
 start-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->results(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List; in instance (Ljava/lang/String;Ljava/util/List;)V pooled class-holding _community_row_
