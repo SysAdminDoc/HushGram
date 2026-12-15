@@ -66,8 +66,8 @@ internal class FollowRow(
     val name: String,
     val parameters: List<String>,
     /**
-     * The instruction right after each call that fills a row in, where a hook goes. 458 fills a row
-     * with a checkbox and a plain one on two ways through the binder, so there's one for each.
+     * The instruction right after each call that fills a row in, where a hook goes. 458 and 459 fill
+     * a row with a checkbox and a plain one on two ways through the binder, so there's one for each.
      */
     val at: List<Int>,
     /** The row's view holder, which the binder takes from the row's tag, and its name line. */
@@ -89,8 +89,11 @@ internal class FollowRow(
  * - the view holder's class, the one class each `getTag()` of the row's view is cast to;
  * - the calls that fill a row in, every static call taking a [USER], the row state and the holder.
  *   Up to 457 there's one. 458's binder (`LX/0Ytu;` on 386421780) fills a row with a checkbox and a
- *   plain one on two ways through, each with a call of its own. A hook goes right after each, where
- *   no jump lands, and no way through the binder passes two of them;
+ *   plain one on two ways through, each with a call of its own. 459's checkbox row takes the user's
+ *   tree instead of the user, so a static call taking the row state and the holder also fills a row
+ *   in when it calls the method one of those hands the user on to ([handedOn]): `LX/0fzy;->A02`,
+ *   which the binder `LX/0Zwh;` calls straight and `A01` hands the user's tree, on 386513489. A hook
+ *   goes right after each, where no jump lands, and no way through the binder passes two of them;
  * - one cast of the third parameter to [USER], so the hook's account is a user.
  *
  * In each call it finds the name line ([nameLine]), the same one for all of them.
@@ -145,12 +148,19 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
     }.distinct()
     val holder = holders.singleOrNull() ?: refuse("expected $where to cast the row's tag to one view holder, found $holders")
 
-    val calls = code.indices.filter { at ->
+    fun staticTaking(at: Int, types: List<String>): MethodReference? {
         val called = code[at].methodReference()
-        (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && called != null &&
-            called.parameterTypes.map(CharSequence::toString).containsAll(listOf(USER, rowState, holder))
+        return called?.takeIf {
+            (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                it.parameterTypes.map(CharSequence::toString).containsAll(types)
+        }
     }
-    if (calls.isEmpty()) refuse("$where doesn't hand a $USER, its $rowState and its $holder to a static call")
+    val userFills = code.indices.filter { staticTaking(it, listOf(USER, rowState, holder)) != null }
+    if (userFills.isEmpty()) refuse("$where doesn't hand a $USER, its $rowState and its $holder to a static call")
+    val handed = userFills.flatMap { handedOn(code[it].methodReference()!!, holder) }.mapTo(HashSet()) { it.toString() }
+    val calls = code.indices.filter { at ->
+        at in userFills || staticTaking(at, listOf(rowState, holder))?.let { it.toString() in handed } == true
+    }
     val jumped = binder.jumpTargets()
     for (call in calls) {
         // A call answering something is followed by its move-result, which the hook mustn't split off.
@@ -228,28 +238,39 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
  * The holder's name line in [called], a static call filling a row in: the one TextView field of
  * [holder] it reads and straight away gives a user's name ([nameLines]). 458's plain row is filled
  * by a call that hands the row on to the checkbox row's, which writes the name line (`LX/0bmQ;->A01`
- * to `A02` on 386421780), so a filler writing none itself is followed into the static calls of its
- * own class it hands the holder and its [USER] parameter, or what a call on that user answered:
- * 459's filler hands on the tree it asks the user for (`LX/0fzy;->A01` to `A02` on 386513489).
+ * to `A02` on 386421780), so a filler writing none itself is followed into the calls it hands the
+ * row on to ([handedOn]).
  */
 private fun BytecodePatchContext.nameLine(called: MethodReference, holder: String): FieldReference {
     val where = "${called.definingClass}->${called.name}"
     val method = builtMethod(called) ?: refuse("$where, which fills a follow list's row in, isn't in this build")
-    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no body")
+    method.implementation ?: refuse("$where has no body")
     val fields = nameLines(method, holder).ifEmpty {
-        val users = method.parameterTypes.map(CharSequence::toString).withIndex().filter { it.value == USER }
-        val user = users.singleOrNull()?.let { method.parameterRegisterNumber(it.index) } ?: return@ifEmpty emptyList()
-        code.indices.filter { at ->
-            val handed = code[at].methodReference()
-            (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && handed != null &&
-                handed.definingClass == called.definingClass && handed.toString() != called.toString() &&
-                holder in handed.parameterTypes.map(CharSequence::toString) &&
-                code[at].namedRegisters().any { method.handsUser(code, at, it, user) }
-        }.map { code[it].methodReference()!! }.distinctBy { it.toString() }.mapNotNull { builtMethod(it) }
-            .flatMap { nameLines(it, holder) }.distinctBy { it.toString() }
+        handedOn(called, holder).mapNotNull { builtMethod(it) }.flatMap { nameLines(it, holder) }.distinctBy { it.toString() }
     }
     return fields.singleOrNull()
         ?: refuse("expected $where to give one $holder TextView a user's name, found ${fields.size}")
+}
+
+/**
+ * The static calls of its own class that [called], a filler taking a [USER], hands [holder] and
+ * that user, or what a call on that user answered: 458's plain row filler hands the user on to the
+ * checkbox row's (`LX/0bmQ;->A01` to `A02` on 386421780), and 459's hands on the tree it asks the
+ * user for (`LX/0fzy;->A01` to `A02` on 386513489). Empty when [called] isn't in this build or
+ * takes no single user.
+ */
+private fun BytecodePatchContext.handedOn(called: MethodReference, holder: String): List<MethodReference> {
+    val method = builtMethod(called) ?: return emptyList()
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    val users = method.parameterTypes.map(CharSequence::toString).withIndex().filter { it.value == USER }
+    val user = users.singleOrNull()?.let { method.parameterRegisterNumber(it.index) } ?: return emptyList()
+    return code.indices.filter { at ->
+        val handed = code[at].methodReference()
+        (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && handed != null &&
+            handed.definingClass == called.definingClass && handed.toString() != called.toString() &&
+            holder in handed.parameterTypes.map(CharSequence::toString) &&
+            code[at].namedRegisters().any { method.handsUser(code, at, it, user) }
+    }.map { code[it].methodReference()!! }.distinctBy { it.toString() }
 }
 
 /**
