@@ -1927,8 +1927,10 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/uti
 # answers them and answers what it keeps: the static taking a section, the view model and three
 # lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). 458 hands
 # it a set after the three lists (LX/0G0v;->A0I on 386421780). The grid and its cells are both read
-# off that answer. Left out, the For you tab shows every date.
-once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
+# off that answer. Left out, the For you tab shows every date. 459 adds a second boolean at the end
+# (LX/0I1V;->A0I on 386513489, A0J on the 32-bit builds).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Set;ZZ)Ljava/util/List; pooled holding top_serp search_longform_hero
 # Its sixth, Date button on search results (#898), hands the results screen's top bar to
 # SearchDateButton.configure first thing in the screen's bar set up, the one instance method taking
 # the bar that loads serpActionBarConfigurator for its unset error and turns the search box's icon
