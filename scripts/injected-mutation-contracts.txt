@@ -3518,8 +3518,14 @@ shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in st
 # and the TypedValue to AccentColor.value right before its return; mentions, hashtags and links in
 # captions and comments get their color from it (#8). Left out, those stay Instagram's blue.
 # AccentColorHookTest checks all of them on the three 452 builds, and each rule picks one method on each.
+# 459's armeabi-v7a build (386513438) keeps two copies of the bare read, the same code in two classes
+# Redex didn't merge (0AtC.A00 and 0C1b.A0B), and the patch hooks both. Neither copy loads a string
+# itself, so on that build each copy has a rule of its own that takes it by a string its class loads
+# and no other class with a (Context, int, int) int static loads (ai_terms, attribution_placement).
 shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in static (Landroid/content/Context;II)I holding LX/*;->*(Ljava/lang/Object;I)V Landroid/content/Context;->getColor(I)I LX/*;->*(Landroid/content/Context;II)I
-shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in static (Landroid/content/Context;II)I lacking static LX/*;->*(Ljava/lang/Object;*)V holding Landroid/content/Context;->getColor(I)I LX/*;->*(Landroid/content/Context;II)I
+except 386513438 shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in static (Landroid/content/Context;II)I lacking static LX/*;->*(Ljava/lang/Object;*)V holding Landroid/content/Context;->getColor(I)I LX/*;->*(Landroid/content/Context;II)I
+on 386513438 shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in static (Landroid/content/Context;II)I lacking static LX/*;->*(Ljava/lang/Object;*)V class-holding Landroid/content/Context;->getColor(I)I LX/*;->*(Landroid/content/Context;II)I ai_terms
+on 386513438 shared-call Lapp/hushgram/extension/instagram/misc/AccentColor;->color(I)I in static (Landroid/content/Context;II)I lacking static LX/*;->*(Ljava/lang/Object;*)V class-holding Landroid/content/Context;->getColor(I)I LX/*;->*(Landroid/content/Context;II)I attribution_placement
 once-call Lapp/hushgram/extension/instagram/misc/AccentColor;->value(ILandroid/util/TypedValue;)I in static (Landroid/content/Context;I)I holding Landroid/util/TypedValue;->data:I Landroid/content/res/Resources$Theme;->resolveAttribute(ILandroid/util/TypedValue;Z)Z LX/*;->*(Ljava/lang/Object;I)V
 # Accent color also lays the picked color's theme styles on at the return of Instagram's theme util
 # (02sA.A01 on 385811006, the static (Context)V holding the line below), which styles the theme
