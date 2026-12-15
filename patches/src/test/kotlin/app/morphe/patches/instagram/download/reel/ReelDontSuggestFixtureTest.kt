@@ -122,7 +122,15 @@ class ReelDontSuggestFixtureTest {
         assertEquals("$what: the listener is the one put", (put as TwoRegisterInstruction).registerA, found.listener)
         assertTrue("$what: the dict's getter of its answers", found.options.startsWith("$DEMOTION_DICT->") && found.options.endsWith("()Ljava/util/List;"))
         val show = stock[found.show] as FiveRegisterInstruction
-        assertEquals("$what: the show takes the sheet", put.registerB, show.registerD)
+        // A static show takes the Activity first; x86's (LX/0XNM;->A01 on 386513440) is the sheet
+        // builder's own, called on the builder with the Activity and then the sheet.
+        val shown = if (stock[found.show].opcode == Opcode.INVOKE_STATIC) show.registerD else show.registerE
+        assertEquals("$what: the show takes the sheet", put.registerB, shown)
+        if (stock[found.show].opcode == Opcode.INVOKE_VIRTUAL) {
+            assertEquals("$what: the builder's show takes the Activity and the sheet", listOf("Landroid/app/Activity;", "Landroidx/fragment/app/Fragment;"),
+                ((stock[found.show] as ReferenceInstruction).reference as MethodReference).parameterTypes.map(Any::toString))
+            assertTrue("$what: and its answer is dropped", stock[found.show + 1].opcode !in setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT))
+        }
         // The sheet is built by the method listing its answers, or by the one that method has open it.
         val builders = classes.flatMap { it.methods }.filter { m ->
             m.code().any { (it as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == FOLLOW_UP_MARKER } }

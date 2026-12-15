@@ -103,8 +103,8 @@ internal class DontSuggestSites(val sheet: FollowUpSheet, val handler: Method, v
  * Finds the sheet that follows a reel's Not interested: the one static method returning nothing
  * that loads [FOLLOW_UP_MARKER] and [AUTHOR_OPTION]. In it, the one object put in a field whose type
  * is an interface with a pick handler taking the sheet's dict and an answer, the sheet's dict
- * handed to the same sheet before that, and the first static call after it taking an Activity and
- * the sheet, which shows it. 458's builder lists the answers and leaves the sheet to the one method
+ * handed to the same sheet before that, and the first call after it taking an Activity and the
+ * sheet, which shows it ([showsSheet]). 458's builder lists the answers and leaves the sheet to the one method
  * it hands an Activity and the dict to ([sheetOpener], LX/0nPH;->A01 there), so the put, the dict and
  * the show are looked for in that one when the builder puts no pick handler itself. The hook goes
  * right after the put, which nothing jumps to, and needs the handler and the dict in registers a
@@ -145,13 +145,10 @@ internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
         refuse("$where writes over the dict in v$dict between handing it to its sheet and putting the pick handler")
     }
 
-    val show = (put + 1 until code.size).firstOrNull { at ->
-        val call = code[at] as? FiveRegisterInstruction ?: return@firstOrNull false
-        val called = (code[at] as ReferenceInstruction).reference as? MethodReference ?: return@firstOrNull false
-        code[at].opcode == Opcode.INVOKE_STATIC && called.returnType == "V" && call.registerCount == 3 &&
-            called.parameterTypes.map(Any::toString).take(2) == listOf(ACTIVITY, FRAGMENT) && call.registerD == sheet
-    } ?: refuse("$where never shows its sheet through a static call taking an Activity and the sheet")
+    val show = (put + 1 until code.size).firstOrNull { at -> showsSheet(code[at], sheet) }
+        ?: refuse("$where never shows its sheet through a call taking an Activity and the sheet")
     if (show + 1 >= code.size) refuse("$where ends at the call that shows its sheet")
+    if (code[show + 1].opcode in SHOW_RESULTS) refuse("$where keeps what showing its sheet answers")
 
     if (listener > 15 || dict > 15) refuse("$where keeps the pick handler or the dict above v15, in v$listener and v$dict")
     if (put + 1 in method.jumpTargets()) refuse("something in $where jumps to the instruction after its pick handler is put")
@@ -172,6 +169,26 @@ internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
     }
     return FollowUpSheet(method, put, show, listener, dict, scratch, handler, getter)
 }
+
+/**
+ * Whether [instruction] shows the sheet in register [sheet]: a static call answering nothing that
+ * takes an Activity, then the sheet, then one more, or, on 459's x86 build (`LX/0XNM;->A01` on
+ * 386513440), a sheet builder's own show taking just the Activity and the sheet
+ * (`LX/0RyX;->A03(Landroid/app/Activity;Landroidx/fragment/app/Fragment;)LX/0RyX;`).
+ */
+private fun showsSheet(instruction: Instruction, sheet: Int): Boolean {
+    val call = instruction as? FiveRegisterInstruction ?: return false
+    val called = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
+    val taken = called.parameterTypes.map(Any::toString)
+    return when (instruction.opcode) {
+        Opcode.INVOKE_STATIC -> called.returnType == "V" && call.registerCount == 3 && taken.take(2) == listOf(ACTIVITY, FRAGMENT) && call.registerD == sheet
+        Opcode.INVOKE_VIRTUAL -> call.registerCount == 3 && taken == listOf(ACTIVITY, FRAGMENT) && call.registerE == sheet
+        else -> false
+    }
+}
+
+/** What reads a call's answer: a show whose answer is kept can't be skipped on its own. */
+private val SHOW_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE)
 
 /** Each put in [code] of an object into a field whose type has a pick handler ([pickHandler]): its index and that handler. */
 private fun BytecodePatchContext.handlerPuts(code: List<Instruction>): List<Pair<Int, String>> = code.indices.mapNotNull { at ->
