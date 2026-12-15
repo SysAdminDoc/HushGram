@@ -2861,6 +2861,9 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryAnswerSeen;->viewerOpen
 # and holdComment below), which asks GhostActions.like first, so they get no rule of their own here.
 # A reel's double tap keeps the one read Turn off double tap to like hands to DoubleTapLike.likeAction
 # (its once-call below), which asks GhostActions.like after its own switch, so it gets none either.
+# On 459 the typed reply is a private instance (String, boolean, String) method (0JzC.A0H on
+# 386513489, 0ARZ.A0H on 386513438, 0KC1.A0H on 386513440), the one method of that shape asking
+# for the reply's name.
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/app/Activity;*L*;*)V pooled holding used_double_tap_hint_impressions
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/app/Activity;*L*;*)V pooled holding used_double_tap_hint_impressions
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance ()V pooled holding story_viewer_like_button story_unlike_button_tapped
@@ -2870,8 +2873,8 @@ once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in i
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/view/View;)V pooled holding story_viewer_like_button story_like_button_tapped
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in (Landroid/content/Context;Landroid/view/View;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;)V pooled holding reply_with_quick_reaction
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in (Landroid/content/Context;Landroid/view/View;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;)V pooled holding reply_with_quick_reaction
-start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in static (L*;)V pooled holding reply_with_text_message
-once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in static (L*;)V pooled holding reply_with_text_message
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in instance (Ljava/lang/String;ZLjava/lang/String;)V pooled holding reply_with_text_message
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in instance (Ljava/lang/String;ZLjava/lang/String;)V pooled holding reply_with_text_message
 # The same switch asks GhostActions.share first thing in each Copy link step (0O0e.A00, A01, A04
 # and A05 and 0O0j.A00 on 386314341, the methods taking a LoaderManager that load copy_link, for a
 # profile, a story, a link by id and a post) and in each static method of the class they hand
