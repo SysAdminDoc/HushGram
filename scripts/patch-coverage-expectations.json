@@ -3,8 +3,46 @@
   "fixtures": [
     {
       "package": "com.instagram.android",
-      "versionName": "458.0.0.58.163",
-      "versionCode": "386421780",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513489",
+      "families": [
+        {
+          "family": "sanitizeSharingLinks",
+          "patch": "Sanitize sharing links",
+          "targets": ["permalink parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
+          "optional": []
+        },
+        {
+          "family": "translatedStart",
+          "patch": "Start on x86 devices",
+          "targets": ["code protection call 1", "code protection call 2"],
+          "optional": []
+        }
+      ]
+    },
+    {
+      "package": "com.instagram.android",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513438",
+      "families": [
+        {
+          "family": "sanitizeSharingLinks",
+          "patch": "Sanitize sharing links",
+          "targets": ["permalink parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
+          "optional": []
+        },
+        {
+          "family": "translatedStart",
+          "patch": "Start on x86 devices",
+          "targets": ["code protection call 1", "code protection call 2"],
+          "optional": []
+        }
+      ]
+    },
+    {
+      "package": "com.instagram.android",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513440",
       "families": [
         {
           "family": "sanitizeSharingLinks",

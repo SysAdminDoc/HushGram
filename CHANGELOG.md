@@ -78,14 +78,21 @@ Every HushGram release, newest first.
 
 ### Improvements
 
-* HushGram now patches Instagram 459.0.0.47.68 instead of 458.0.0.58.163. Get APKMirror's arm64-v8a bundle, build 386513489. 32-bit phones take build 386513438 (armeabi-v7a) and x86 emulators build 386513440.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
 * `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
+
+## 0.0.26 (2026-12-15)
+
+### Improvements
+
+* HushGram now patches Instagram 459.0.0.47.68 instead of 458.0.0.58.163. Get APKMirror's arm64-v8a bundle, build 386513489. 32-bit phones take build 386513438 (armeabi-v7a) and x86 emulators build 386513440.
 * **Tooling:** Built with the Morphe patches plugin 2.3.1.
+* **Tooling:** The release check holds Instagram 459's code contracts and its reviewed patch coverage on all three builds. It also reads a string lookup that jumps to a shared call the way the patches do.
 * **Tooling:** The core patch tests now run first, and the area test runs follow even when a core test fails, so one failing area can't hide a core failure.
+* **Tooling:** The fixture tests pin Instagram 459's own names and counts, and the release walk reads 459's carousel posts on Home.
 
 ## 0.0.25 (2026-12-13)
 
