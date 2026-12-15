@@ -64,10 +64,11 @@ class StoryHoldSpeedHookTest {
     }
 
     /**
-     * On 458.0.0.58.163 the hold handler is 050Q.FoR, pausing the viewer for long_pressed only when the
-     * viewer's A1W finds its pager on the controller's page, and reading the story's kind (ReelItem.A1H)
-     * before its scrubber, and its finger-up is 050Q.Gay. The story's MediaType is ReelItem.A0J, a
-     * switch on A1H: a posted story (kind 1) answers its media's type, kinds 4 to 6 LIVE (#967).
+     * On 459.0.0.47.68 (386513489) the hold handler is 04V1.FiG, pausing the viewer for long_pressed,
+     * which it asks a string pool for, only when the viewer's A1T says so, and reading the story's kind
+     * (ReelItem.A1I) before its scrubber, and its finger-up is 04V1.GUw. The story's MediaType is
+     * ReelItem.A0I, a switch on A1I: a posted story (kind 1) answers its media's type, kinds 4 to 6
+     * LIVE (#967). 458 named them 050Q.FoR, A1W, A1H, Gay and A0J.
      */
     @Test
     fun theDeclaredBuildFindsTheHoldAndTheFingerUp() {
@@ -79,7 +80,7 @@ class StoryHoldSpeedHookTest {
                 if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the delegate, the hold, the finger-up, the kind, the media type and the check",
-                        listOf("LX/050Q;", "FoR", "Gay", "$STORY_ITEM->A1H", "$STORY_ITEM->A0J", "A1W"),
+                        listOf("LX/04V1;", "FiG", "GUw", "$STORY_ITEM->A1I", "$STORY_ITEM->A0I", "A1T"),
                         listOf(sites.pressClass, sites.press, sites.release, sites.typeField.short(),
                             "${sites.mediaType.definingClass}->${sites.mediaType.name}", sites.guard),
                     )
@@ -206,7 +207,8 @@ class StoryHoldSpeedHookTest {
             val skip = code[story + 6]
             assertTrue("$label: and skips the pause", skip.opcode == Opcode.IF_EQZ || skip.opcode == Opcode.IF_NEZ)
             assertEquals("$label: right past it", at + 1, (skip as BuilderOffsetInstruction).target.location.index)
-            assertTrue("$label: the pause is close behind", at - (story + 6) <= 4)
+            // Five on 459's 386513489, whose reason comes from a string pool's call.
+            assertTrue("$label: the pause is close behind", at - (story + 6) <= 5)
         }
         assertEquals("$label: a yes lands right after the pause", at + 1, (code[story + 3] as BuilderOffsetInstruction).target.location.index)
         // A no goes on through the check to the pause, so the answer's register may only be one that

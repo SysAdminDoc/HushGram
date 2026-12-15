@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.instagram.stories.time.STORY_ITEM
 import app.morphe.patches.instagram.stories.zoom.findViewerPlayback
@@ -47,7 +48,10 @@ internal const val HOLD_SPEED_TOUCHED = "$HOLD_SPEED->touched(F)V"
 /** The SettingsStatus method that says the hold hooks went in. */
 internal const val HOLD_SPEED_STATUS = "storyHoldSpeed"
 
-/** The reason the story viewer's hold handler pauses a story with. Redex keeps the text. */
+/**
+ * The reason the story viewer's hold handler pauses a story with. Redex keeps the text on most
+ * builds, and 459's 386513489 asks a static string pool for it (LX/0005;->A00, number 0x8d).
+ */
 internal const val HOLD_PAUSE_REASON = "long_pressed"
 
 private const val HOLD_PATCH = "Speed button on stories"
@@ -115,7 +119,8 @@ private const val GUARD_REACH = 5
  * `move-result` right before took from a `()Z` method of the viewer or a static one taking the viewer
  * alone. On 457 it's ReelViewerFragment.A1Y, which compares the viewer's pager page with its
  * controller's, and it answered no on every hold the S22 made, so the pause and the hooks in front
- * of it never ran; the finger going down had paused the story already. The index of the call and
+ * of it never ran; the finger going down had paused the story already. 459's 386513489 asks A1T, its
+ * branch five instructions before the pause since the reason comes from a string pool. The index of the call and
  * the register the viewer is in, or null when no branch jumps past the pause from there.
  */
 private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Triple<Int, Int, MethodReference>? {
@@ -137,12 +142,12 @@ private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Tripl
 
 /**
  * The hold handler's pause and its media type read: an invoke-virtual of one of the viewer's
- * (String)V methods, its reason loaded with [HOLD_PAUSE_REASON] right before, then within
- * [TYPE_READ_REACH] instructions the story's Integer read, compared with a static Integer by an
- * if-ne. The viewer's check in front of the pause ([holdGuard]) when there is one. Null when the
- * method has no such pair.
+ * (String)V methods, its reason [HOLD_PAUSE_REASON] written right before, by a const-string or, as
+ * on 459's 386513489, by the move-result of a string pool's call, then within [TYPE_READ_REACH]
+ * instructions the story's Integer read, compared with a static Integer by an if-ne. The viewer's
+ * check in front of the pause ([holdGuard]) when there is one. Null when the method has no such pair.
  */
-private fun holdSpots(method: Method): HoldSpots? {
+private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
     val code = method.holdCode()
     for (at in code.indices) {
         val call = code[at].holdCall() ?: continue
@@ -152,7 +157,8 @@ private fun holdSpots(method: Method): HoldSpots? {
         val invoke = code[at] as FiveRegisterInstruction
         val reason = invoke.registerD
         val load = (at - 1 downTo maxOf(0, at - 3)).firstOrNull { code[it].holdWrites(reason) } ?: continue
-        if (code[load].holdString() != HOLD_PAUSE_REASON) continue
+        val loaded = if (code[load].opcode == Opcode.MOVE_RESULT_OBJECT && load > 0) stringLoadedAt(code, load - 1) else code[load].holdString()
+        if (loaded != HOLD_PAUSE_REASON) continue
         val read = (at + 1 until minOf(code.size - 2, at + TYPE_READ_REACH)).firstOrNull { index ->
             val field = code[index].holdField()
             code[index].opcode == Opcode.IGET_OBJECT && field?.definingClass == STORY_ITEM && field.type == HOLD_INTEGER
