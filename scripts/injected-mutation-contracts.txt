@@ -3430,8 +3430,12 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentAiLabel;->shown(I)Z in i
 # a sheet's comments (0TQj.A0p on 457, the one Button-role render reading CommentListViewModel's
 # two-string explanation from its own field) hands what it read to CommentAboutButton.disclosure
 # right after the read, and its own null test skips the (i). Left out, the (i) stays; more often
-# or elsewhere, it isn't the check the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->disclosure(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; pooled holding android.widget.Button const:0x7f0811ad
+# or elsewhere, it isn't the check the patch wrote. 459 leaves the Button role to a shared helper on
+# 386513489 and 386513440 and moves the (i) icon to 0x7f0811af, so there the render is the one
+# loading that icon and the row's other icon, 0x7f081286 (0Xb6.A0o on 386513489, 0iyK.A0o on
+# 386513438, 0ZfR.A0o on 386513440).
+except 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->disclosure(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; pooled holding android.widget.Button const:0x7f0811ad
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->disclosure(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; holding const:0x7f0811af const:0x7f081286
 # The row with an (i) that a reel's comments can start with ("About comments on this reel", key
 # xar_info_row, #869), under the same switch: CommentListViewModel's static list builder (A07 on
 # 457) hands the list and the row to CommentAboutButton.aboutRow in place of its add of the row.
