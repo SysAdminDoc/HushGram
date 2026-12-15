@@ -2252,7 +2252,10 @@ on 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/ins
 # speed controls marker (09Ip.A0A), the bottom sheet the static naming its controller (09IW.A0B), the
 # option handler the instance taking the option alone (09Ip.A0i), the row adder the instance loading
 # not_interested (09Ip.A0e) and the reduced menu the one reading SHOP_SIMILAR (09IW.A06).
-shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offer(I)Z in static (LX/*;LX/*;Ljava/util/List;I)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handlePlaybackSpeedControlsClick
+# 459's own-reel menu case takes one more object ahead of the list (0BsQ.A09 on 386513489, 0EYo.A0A
+# on 386513438, 0CGN.A09 on 386513440).
+except 386513489,386513438,386513440 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offer(I)Z in static (LX/*;LX/*;Ljava/util/List;I)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handlePlaybackSpeedControlsClick
+on 386513489,386513438,386513440 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offer(I)Z in static (LX/*;LX/*;LX/*;Ljava/util/List;I)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handlePlaybackSpeedControlsClick
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offerRow(ILjava/lang/Object;)Z in static (Landroid/view/View;LX/*;LX/*;L*;LX/*;ZZZ)V holding ClipsOrganicMediaItemViewMoreOptionsController remix_original_prefetch
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offer(I)Z holding android_purge_26_q3_ClipsOrganicMediaItemViewMoreOptionsController_addNonAuthorSpecificRows
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->withholdRow(I)Z in static (Landroid/view/View;LX/*;LX/*;L*;LX/*;ZZZ)V holding ClipsOrganicMediaItemViewMoreOptionsController remix_original_prefetch
