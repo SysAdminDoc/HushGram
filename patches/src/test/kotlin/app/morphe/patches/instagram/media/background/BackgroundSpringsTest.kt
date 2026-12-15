@@ -119,7 +119,7 @@ class BackgroundSpringsTest {
         if ("386513489" in label) {
             assertEquals(
                 "$label: Instagram's names",
-                listOf("LX/08Dz;->A04", "LX/08Dz;->A04:LX/0Kcj;", "LX/03pG;->A02:$frameCallback"),
+                listOf("LX/08Pa;->A04", "LX/08Pa;->A04:LX/0FqM;", "LX/01tH;->A02:$frameCallback"),
                 listOf("${springs.activate.definingClass}->${springs.activate.name}", springs.looper.toString(), springs.frames.toString()),
             )
         }
