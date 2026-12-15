@@ -114,11 +114,12 @@ class FeedViewHistoryHookTest {
     }
 
     /**
-     * In each declared build both builders of the Home request are found, and each gets the call
-     * right after the record is read, the cast back to the record's type, and the null test next.
+     * In each declared build every builder of the Home request adding the record is found ([SITES]),
+     * and each gets the call right after the record is read, the cast back to the record's type, and
+     * the null test next.
      */
     @Test
-    fun eachDeclaredBuildHoldsBackBothSites() {
+    fun eachDeclaredBuildHoldsBackEverySite() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -131,7 +132,7 @@ class FeedViewHistoryHookTest {
     }
 
     @Test
-    fun eachOtherBuildHoldsBackBothSitesToo() {
+    fun eachOtherBuildHoldsBackEverySiteToo() {
         val others = Fixtures.otherBuilds()
         assertEquals("every other build is in the fixture folder", Fixtures.OTHER_BUILDS, others.size)
         for (base in others) builds(base, base.parentFile.name)
@@ -140,7 +141,7 @@ class FeedViewHistoryHookTest {
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.classesLoading(bundle, FEED_VIEW_INFO))
         val sites = context.feedViewInfoSites()
-        assertEquals("$label: the Home request's builders adding $FEED_VIEW_INFO", 2, sites.size)
+        assertEquals("$label: the Home request's builders adding $FEED_VIEW_INFO", SITES, sites.size)
         val stock = sites.associateWith { it.method.instructions() }
 
         context.holdBackFeedViewInfo()
@@ -277,6 +278,14 @@ class FeedViewHistoryHookTest {
         const val BUILDER = "Lfixture/RequestBuilder;"
         const val POOL = "Lfixture/Strings;"
         const val POOLED = 7
+
+        /**
+         * Where 459 adds feed_view_info, in each of its builds: one place, the Home request's builder
+         * (arm64 386513489 `03cb.A02`, armeabi-v7a 386513438 `03iu.A02`, x86 386513440 `03dh.A02`),
+         * and no string pool holds the name. 458 also added it in the Threads text-post feed's
+         * request (`0Kju.A00`, called by `0iLY.A02` for feed/text_post_app_timeline/), which 459 dropped.
+         */
+        const val SITES = 1
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val RECORD_FIELD = ImmutableFieldReference(REQUEST, "viewRecord", RECORD)
         val VALUE_FIELD = ImmutableFieldReference(RECORD, "encoded", STRING)
