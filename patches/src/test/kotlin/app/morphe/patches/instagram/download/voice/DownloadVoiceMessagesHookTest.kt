@@ -315,7 +315,7 @@ class DownloadVoiceMessagesHookTest {
                     it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
                 }
                 if (bundle.name == "instagram-459.0.0.47.68-386513489.apks") {
-                    // Where it lands on 458's declared build, read off the dex by hand.
+                    // Where it lands on 459's declared build, read off the dex by hand.
                     val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
                     assertEquals(
                         DECLARED_SITES,
@@ -397,21 +397,22 @@ class DownloadVoiceMessagesHookTest {
 
     private companion object {
         /**
-         * On 458.0.0.58.163's 386421780: the builder and the ask before the offer, the saver's entry and its
+         * On 459.0.0.47.68's 386513489: the builder and the ask before the offer, the saver's entry and its
          * first two reads, then the audio bridge's reads and the view mode bridge's. The builder is the
-         * merged lambda 09Ht's invoke, asking 0LmH.AQU about the message 06qK. The saver's entry
-         * is 0jpS.A03, whose request 0Eqp holds the message. The audio reads are 03nY's media (458
-         * renamed Media to 05uN), the media's own AH1 tree read with the type id and "itas-android" as
-         * the player 0T7d.Gp0 makes it, 06kH.A01 to its audio 06lE through the new object 0V6H, then
-         * 06lE.A09 and its B7u. The view mode stays in 03nY.A0D.
+         * merged lambda 08Sy's invoke, asking 0KyF.AOz about the message 02Pk. The saver's entry
+         * is 0HFm.A03, whose request 0Bzq holds the message. The audio reads are 03Uc's media 06ym,
+         * the media's own AH5 tree read with the type id and "itas-android" as Stella's player
+         * (StellaDirectMessagingService$binder$1.A00) makes it, 07TA.A01 to its audio 07bW through the
+         * new object 0Z8U, then 07bW.A09 and its B67. The view mode stays in 03Uc.A0D. (458's 386421780
+         * had 09Ht, 0LmH.AQU, 06qK, 0jpS.A03, 0Eqp, 03nY, 05uN.AH1, 06kH.A01, 0V6H, 06lE and 036M.B7u.)
          */
         val DECLARED_SITES = listOf(
-            "LX/09Ht;->invoke", "LX/0LmH;->AQU(Lcom/instagram/common/session/UserSession;LX/06qK;)Z",
-            "LX/0jpS;->A03", "LX/0Eqp;->A00:LX/06qK;", "LX/0jpS;->A00:Landroid/app/Activity;",
-            "LX/06qK;->A0L:LX/03nY;", "LX/03nY;->A02:LX/05uN;",
-            "LX/05uN;->AH1(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;", "LX/06kH;->A01(LX/0V6H;)LX/06lE;",
-            "LX/06lE;->A09:LX/036M;", "LX/036M;->B7u()Ljava/lang/String;",
-            "LX/06qK;->A0L:LX/03nY;", "LX/03nY;->A0D:Ljava/lang/String;",
+            "LX/08Sy;->invoke", "LX/0KyF;->AOz(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
+            "LX/0HFm;->A03", "LX/0Bzq;->A00:LX/02Pk;", "LX/0HFm;->A00:Landroid/app/Activity;",
+            "LX/02Pk;->A0L:LX/03Uc;", "LX/03Uc;->A02:LX/06ym;",
+            "LX/06ym;->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;", "LX/07TA;->A01(LX/0Z8U;)LX/07bW;",
+            "LX/07bW;->A09:LX/01oJ;", "LX/01oJ;->B67()Ljava/lang/String;",
+            "LX/02Pk;->A0L:LX/03Uc;", "LX/03Uc;->A0D:Ljava/lang/String;",
         )
 
         const val MENU = "Lfixture/ThreadFragment;"
