@@ -272,7 +272,8 @@ public class DexDiff {
      *       others, as the speed lock toast's show is in 455's 386113970.
      *   <li>Any of those five with "pooled" right before "holding" or "class-holding": a method
      *       also loads a string when it asks a static (int)String pool of shared strings for it, the
-     *       number put in the call's one register by the instruction just before the invoke-static.
+     *       number put in the call's one register by the instruction just before the invoke-static,
+     *       or just before a goto landing on it, where branches share one ask (from 457).
      *       The pool's first switch case loading a string for a number decides which string it is,
      *       as the patches' classesLoadingString reads them. For a rule whose patch finds its method
      *       that way, since Redex pools a string in some builds of one version and not in others
@@ -2004,11 +2005,8 @@ public class DexDiff {
             Map<Contract, List<Holder>> holders) {
         if (m.getImplementation() == null) return null;
         Set<String> held = null;
-        Instruction before = null;
+        if (asked != null) asked.addAll(poolAsks(m, pools));
         for (Instruction i : m.getImplementation().getInstructions()) {
-            String pooled = asked == null ? null : pooledString(before, i, pools);
-            before = i;
-            if (pooled != null) asked.add(pooled);
             if (kinds.literals) {
                 String literal = literalToken(i);
                 if (literal != null && wanted.contains(literal)) {
@@ -2065,6 +2063,39 @@ public class DexDiff {
         if (invoke.getRegisterCount() != 1 || invoke.getRegisterC() != ((OneRegisterInstruction) before).getRegisterA()) return null;
         Map<Integer, String> answers = pools.get(((ReferenceInstruction) call).getReference().toString());
         return answers == null ? null : answers.get(((NarrowLiteralInstruction) before).getNarrowLiteral());
+    }
+
+    /**
+     * The strings [m] asks one of [pools] for: each pool call's number put in by the instruction
+     * just before it, or by the one just before a goto landing on it, as the patches' poolAsks reads
+     * them, where branches share one ask (0B9P.A0Y on 459's 386513438 loads the unlike tap's number
+     * and jumps to the call it asks for the like tap's with).
+     */
+    private static Set<String> poolAsks(Method m, Map<String, Map<Integer, String>> pools) {
+        Set<String> asked = new HashSet<>();
+        List<Instruction> code = new ArrayList<>();
+        for (Instruction i : m.getImplementation().getInstructions()) code.add(i);
+        Map<Integer, Integer> at = new HashMap<>();
+        int[] address = new int[code.size()];
+        int units = 0;
+        for (int i = 0; i < code.size(); i++) {
+            address[i] = units;
+            at.put(units, i);
+            units += code.get(i).getCodeUnits();
+        }
+        for (int i = 1; i < code.size(); i++) {
+            Instruction step = code.get(i);
+            Opcode op = step.getOpcode();
+            Instruction call = step;
+            if (op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32) {
+                Integer target = at.get(address[i] + ((OffsetInstruction) step).getCodeOffset());
+                if (target == null) continue;
+                call = code.get(target);
+            }
+            String pooled = pooledString(code.get(i - 1), call, pools);
+            if (pooled != null) asked.add(pooled);
+        }
+        return asked;
     }
 
     /**
