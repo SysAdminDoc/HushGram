@@ -240,9 +240,12 @@ class DefaultPlaybackQualityTest {
         assertEquals("$name: the evaluator", evaluatorType, anchors.evaluator.type)
         assertTrue("$name: the evaluator isn't built with an $ABR_CONFIGURATION", takesAbrConfiguration(anchors.evaluator))
         assertEquals("$name: a track's id is found only where the setter has to be written", setter == null, anchors.trackId != null)
+        // 459 has the setter again: its Hero method (04Nk.A1T) calls the evaluator's A04(String)V,
+        // which reads the tracks, looks the label up and keeps the id, as 457's did. So no track id
+        // is read and no setter is written.
         if ("386513489" in name) {
-            assertEquals("$name: 458's anchors, read from its Hero method",
-                listOf("LX/06pr;", "LX/06pr;->A0O:[LX/07aH;", "LX/07aH;->A0Y:$string", "LX/06pr;->A0N:$string", SYNTHESIZED_SETTER),
+            assertEquals("$name: 459's anchors, read from the evaluator's own setter",
+                listOf("LX/08ko;", "LX/08ko;->A0P:[LX/02qJ;", "null", "LX/08ko;->A0O:$string", "A04"),
                 listOf(anchors.evaluator.type, anchors.formats.toString(), anchors.trackId.toString(), anchors.customTrack.toString(), anchors.setter))
         }
 
