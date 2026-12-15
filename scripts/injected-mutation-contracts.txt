@@ -3988,8 +3988,13 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->hidesSu
 # of rows (new and old among them). Left out,
 # the suggestion rows come back; twice or elsewhere, it isn't the hook the patch wrote.
 # NotificationSuggestionsHookTest checks on the three 452 builds where each call sits and what it reads.
+# 459's armeabi-v7a 386513438 and x86 386513440 parse copyright_stories' list in a static of the reply's
+# class answering whether it took that key (LX/03V9;->A00 on 386513438), so there the reply hands four
+# lists' rows over and that static the fifth's.
 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->notificationParsed(Ljava/lang/Object;Ljava/lang/String;)V in instance (L*;)Ljava/lang/Object; holding notif_name story_type
-once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->keepNotification(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; sites 5 holding new_stories old_stories
+except 386513438,386513440 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->keepNotification(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; sites 5 holding new_stories old_stories
+on 386513438,386513440 shared-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->keepNotification(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; sites 4 holding new_stories old_stories
+on 386513438,386513440 shared-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->keepNotification(Ljava/lang/Object;)Ljava/lang/Object; in static (L*;L*;Ljava/lang/String;)I holding copyright_stories
 # Hide Featured in notifications (#259) also asks ProfileSuggestions.skipsFeaturedRow with each row's
 # section tag where the list builder (LX/0BUR.A00 on 453) tests it against priority_stories, and goes
 # to the loop's next row on a yes. Left out, Featured rows the reply hook never sees (saved or paged

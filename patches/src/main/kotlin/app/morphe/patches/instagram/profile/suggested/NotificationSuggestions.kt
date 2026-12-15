@@ -15,6 +15,8 @@ import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -78,8 +80,20 @@ internal class NotificationRowSite(
     val nameField: String,
 )
 
-/** The reply parser's adds of a parsed row to its lists: its class, parameters, and each null check's index and register. */
-internal class NotificationListSite(val type: String, val parameters: List<String>, val checks: List<Pair<Int, Int>>, val rowParser: String)
+/**
+ * The reply parser's adds of a parsed row to its lists: its class, parameters, and each null check's
+ * index and register, then the same for each static of its class reading a list of rows for one key.
+ */
+internal class NotificationListSite(
+    val type: String,
+    val parameters: List<String>,
+    val checks: List<Pair<Int, Int>>,
+    val rowParser: String,
+    val keyReaders: List<NotificationKeyReader> = emptyList(),
+)
+
+/** A static of the reply parser's class that reads one key's list of rows: its name, parameters, and each null check's index and register. */
+internal class NotificationKeyReader(val name: String, val parameters: List<String>, val checks: List<Pair<Int, Int>>)
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -171,27 +185,52 @@ internal fun BytecodePatchContext.noteNotificationRows(site: NotificationRowSite
  * answering an object that loads [NEW_ROWS_KEY] and [OLD_ROWS_KEY]. Each list's loop reads the row
  * parser's instance, parses a row with it, moves the answer into a register and skips it when it's
  * null. Every read of the row parser's instance there has to be one of those, with nothing jumping to
- * the null check, or it's an update this patch hasn't seen.
+ * the null check, or it's an update this patch hasn't seen. 459's armeabi-v7a 386513438 and x86
+ * 386513440 read some keys in statics of the parser's class answering whether they took the key, and
+ * one of those parses a list of rows (`LX/03V9;->A00` reading copyright_stories on 386513438), so a
+ * read of the row parser elsewhere in the class has to be in such a static, shaped the same way.
  */
 internal fun BytecodePatchContext.findNotificationLists(rows: NotificationRowSite): NotificationListSite {
     val replies = classesLoadingString(OLD_ROWS_KEY).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.name == PARSE && method.returnType == OBJECT && method.parameterTypes.size == 1 &&
                 loadsString(method, NEW_ROWS_KEY) && loadsString(method, OLD_ROWS_KEY)
-        }
+        }.map { classDef to it }
     }
-    val reply = replies.singleOrNull()
+    val (replyClass, reply) = replies.singleOrNull()
         ?: refuse("expected one reply parser loading \"$NEW_ROWS_KEY\" and \"$OLD_ROWS_KEY\", found ${replies.size}")
     val where = "${reply.definingClass}->$PARSE"
-    val code = reply.implementation!!.instructions.toList()
-    val targets = reply.jumpTargets()
-    val reads = code.indices.filter {
-        code[it].opcode == Opcode.SGET_OBJECT && (code[it].reference() as FieldReference).let { field ->
-            field.definingClass == rows.type && field.type == rows.type
+    val parameters = reply.parameterTypes.map(CharSequence::toString)
+    val readers = replyClass.methods.filter {
+        !(it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == parameters) && it.rowParserReads(rows.type).isNotEmpty()
+    }
+    for (reader in readers) {
+        if (!AccessFlags.STATIC.isSet(reader.accessFlags) || reader.returnType != "I" || reader.parameterTypes.lastOrNull()?.toString() != "Ljava/lang/String;") {
+            refuse("${reader.definingClass}->${reader.name} reads the row parser outside $PARSE and isn't a static reading a key")
         }
     }
-    if (reads.size < 2) refuse("$where reads the row parser ${reads.size} times, expected one for each list")
-    val checks = reads.map { at ->
+    val reads = reply.rowParserReads(rows.type).size + readers.sumOf { it.rowParserReads(rows.type).size }
+    if (reads < 2) refuse("$where reads the row parser $reads times, expected one for each list")
+    val keyReaders = readers.map { NotificationKeyReader(it.name, it.parameterTypes.map(CharSequence::toString), it.rowChecks(rows.type)) }
+    return NotificationListSite(reply.definingClass, parameters, reply.rowChecks(rows.type), rows.type, keyReaders)
+}
+
+/** Where this method reads the row parser [rowParser]'s instance. */
+private fun Method.rowParserReads(rowParser: String): List<Int> {
+    val code = implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter {
+        code[it].opcode == Opcode.SGET_OBJECT && (code[it].reference() as FieldReference).let { field ->
+            field.definingClass == rowParser && field.type == rowParser
+        }
+    }
+}
+
+/** Each read of the row parser's instance as a parse with a null check of the row after it: the check's index and the row's register. */
+private fun Method.rowChecks(rowParser: String): List<Pair<Int, Int>> {
+    val where = "$definingClass->$name"
+    val code = implementation!!.instructions.toList()
+    val targets = jumpTargets()
+    return rowParserReads(rowParser).map { at ->
         val instance = (code[at] as OneRegisterInstruction).registerA
         val parse = code.getOrNull(at + 1)
         val call = parse?.reference() as? MethodReference
@@ -207,24 +246,48 @@ internal fun BytecodePatchContext.findNotificationLists(rows: NotificationRowSit
         if (at + 3 in targets) refuse("$where jumps to the null check at ${at + 3}")
         at + 3 to (moved as OneRegisterInstruction).registerA
     }
-    return NotificationListSite(reply.definingClass, reply.parameterTypes.map(CharSequence::toString), checks, rows.type)
 }
 
 /**
  * Hands each parsed row to [KEEP_NOTIFICATION] right before the list's null check, the answer back in
  * the row's register. A null from it takes the list's own way for a row that didn't parse, so the
  * row is never added and nothing is left for a gap. Later checks first, so the earlier indexes hold.
+ * The key readers' lists the same way, in those statics.
  */
 internal fun BytecodePatchContext.keepNotificationRows(site: NotificationListSite) {
-    val method = mutableClassDefBy(site.type).methods.single {
+    val methods = mutableClassDefBy(site.type).methods
+    val method = methods.single {
         it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
+    // Every method and its checks found first, so a key reader gone missing or changed fails before anything is written.
+    val readers = site.keyReaders.map { reader ->
+        val static = methods.singleOrNull {
+            it.name == reader.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == reader.parameters
+        } ?: refuse("${site.type}->${reader.name} changed before its list could be hooked")
+        static to static.checksNow(site.rowParser, reader.checks.size)
+    }
+    val hooks = listOf(method to method.checksNow(site.rowParser, site.checks.size)) + readers
+    for ((hooked, checks) in hooks) {
+        for ((at, register) in checks.sortedByDescending { it.first }) {
+            hooked.addInstructions(
+                at,
+                """
+                    invoke-static/range { v$register .. v$register }, $KEEP_NOTIFICATION
+                    move-result-object v$register
+                """,
+            )
+        }
+    }
+}
+
+/** Each null check of a row this method parses with [rowParser] as it stands now, failing unless there are [expected] of them. */
+private fun MutableMethod.checksNow(rowParser: String, expected: Int): List<Pair<Int, Int>> {
     // Other hooks may have inserted instructions in this parser since the lists were found.
-    val code = method.implementation!!.instructions.toList()
+    val code = implementation!!.instructions.toList()
     val checks = code.indices.mapNotNull { at ->
         val load = code.getOrNull(at) ?: return@mapNotNull null
         val field = (load as? ReferenceInstruction)?.reference as? FieldReference
-        if (load.opcode != Opcode.SGET_OBJECT || field?.definingClass != site.rowParser || field.type != site.rowParser) return@mapNotNull null
+        if (load.opcode != Opcode.SGET_OBJECT || field?.definingClass != rowParser || field.type != rowParser) return@mapNotNull null
         val instance = (load as OneRegisterInstruction).registerA
         val parse = code.getOrNull(at + 1) ?: return@mapNotNull null
         val call = parse.reference() as? MethodReference
@@ -236,16 +299,8 @@ internal fun BytecodePatchContext.keepNotificationRows(site: NotificationListSit
             (check as OneRegisterInstruction).registerA != (moved as OneRegisterInstruction).registerA) return@mapNotNull null
         at + 3 to (moved as OneRegisterInstruction).registerA
     }
-    if (checks.size != site.checks.size) refuse("${site.type}->$PARSE changed before its lists could be hooked: found ${checks.size} checks, expected ${site.checks.size}")
-    for ((at, register) in checks.sortedByDescending { it.first }) {
-        method.addInstructions(
-            at,
-            """
-                invoke-static/range { v$register .. v$register }, $KEEP_NOTIFICATION
-                move-result-object v$register
-            """,
-        )
-    }
+    if (checks.size != expected) refuse("$definingClass->$name changed before its lists could be hooked: found ${checks.size} checks, expected $expected")
+    return checks
 }
 
 /**
