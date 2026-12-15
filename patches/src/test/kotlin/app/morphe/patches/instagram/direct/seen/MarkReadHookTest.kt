@@ -653,8 +653,10 @@ class MarkReadHookTest {
             val code = method.visualCode()
             val flow = ControlFlow.of(method)
             val self = Any()
+            // 459's handler is static and takes its own class as a parameter (07JM.A01 on 386513489).
+            val handler = method.chatMenuController()?.let { method.parameterRegisterNumber(it) } ?: (method.parameterRegisterNumber(0) - 1)
             val registers = mutableMapOf<Int, Any?>(
-                method.parameterRegisterNumber(0) - 1 to self,
+                handler to self,
                 method.parameterRegisterNumber(chosen) to CHOSEN,
                 method.parameterRegisterNumber(thread) to CHAT,
                 method.parameterRegisterNumber(key) to KEY,

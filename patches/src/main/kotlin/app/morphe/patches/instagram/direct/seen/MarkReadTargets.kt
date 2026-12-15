@@ -99,6 +99,35 @@ internal object ChatMenuActionsFingerprint : Fingerprint(
     },
 )
 
+/**
+ * The chat menu's tap handler among [methods]: every method other than a constructor that answers
+ * nothing and is handed one row of the menu enum [menu]. Up to 458 it's an instance method of the
+ * menu's controller (02Rw.A03 on 386421780). 459's Redex made it static and hands the controller in
+ * as a parameter instead (07JM.A01 on 386513489, 02LJ.A01 on 386513438, 07JH.A01 on 386513440, each
+ * taking its own class ninth), so a static one counts only when it takes one of its own class, which
+ * then stands in for `this` ([chatMenuController]).
+ */
+internal fun <M : Method> chatMenuActionHandlers(methods: Iterable<M>, menu: String): List<M> = methods.filter { method ->
+    val parameters = method.parameterTypes.map(Any::toString)
+    method.name != "<init>" && method.returnType == "V" && parameters.count { it == menu } == 1 &&
+        (!AccessFlags.STATIC.isSet(method.accessFlags) || parameters.count { it == method.definingClass } == 1)
+}
+
+/**
+ * The declared parameter of the chat menu's tap handler holding its controller, or null when the
+ * handler is an instance method and the controller is `this` (`p0`).
+ */
+internal fun Method.chatMenuController(): Int? =
+    if (!AccessFlags.STATIC.isSet(accessFlags)) null else parameterTypes.map(Any::toString).indexOf(definingClass).takeIf { it >= 0 }
+
+/** The register an injection at the handler reads the controller from: `p0` or its parameter's. */
+internal fun Method.chatMenuControllerRegister(): String = chatMenuController()?.let { parameterRegister(it) } ?: "p0"
+
+/** Throws naming [what] unless the handler's controller is still in its register at each of [readAt]. */
+internal fun Method.requireChatMenuControllerIntact(what: String, readAt: Collection<Int>) {
+    chatMenuController()?.let { requireParameterIntact(what, it, readAt) } ?: requireThisIntact(what, readAt)
+}
+
 /** Instagram's own handler for marking one chat read. */
 internal object MarkReadRouteFingerprint : Fingerprint(
     filters = listOf(string(MARK_READ_HANDLER)),
@@ -214,9 +243,7 @@ internal fun BytecodePatchContext.findMarkRead(seen: ThreadSeenTargets): MarkRea
     builder.requireParameterIntact(THREAD_SEEN_PATCH, rows, listOf(offerAt))
     val offerRegister = builder.freeLocalsAt(THREAD_SEEN_PATCH, offerAt, 1).single()
 
-    val actionRef = methods.filter { method ->
-        !method.static() && method.name != "<init>" && method.returnType == "V" && method.parameters().count { it == menu.type } == 1
-    }.one("chat menu action handler")
+    val actionRef = chatMenuActionHandlers(methods, menu.type).one("chat menu action handler")
     val action = mutableMethod(actionRef)
     val parameters = action.parameters()
     val chosen = parameters.indexOf(menu.type)
@@ -236,7 +263,7 @@ internal fun BytecodePatchContext.findMarkRead(seen: ThreadSeenTargets): MarkRea
     val blocked = uniqueMethod(THREAD_SEEN_PATCH, "check for a chat action Instagram blocks", ThreadActionBlockedFingerprint)
     val tapAt = blockedBranch(action, blocked)
     for (read in listOf(chosen, thread, key)) action.requireParameterIntact(THREAD_SEEN_PATCH, read, listOf(tapAt))
-    action.requireThisIntact(THREAD_SEEN_PATCH, listOf(tapAt))
+    action.requireChatMenuControllerIntact(THREAD_SEEN_PATCH, listOf(tapAt))
     val tapRegisters = action.freeLocalsAt(THREAD_SEEN_PATCH, tapAt, 5)
 
     val together = uniqueMethod(THREAD_SEEN_PATCH, "Instagram's Mark as read for chats picked together", MarkReadTogetherFingerprint)
@@ -830,7 +857,7 @@ internal fun markReadByHand(found: MarkReadTargets) {
             if-nez v$answer, :blocked
             move-object/from16 v$row, ${action.parameterRegister(found.chosen)}
             sget-object v$markAsRead, ${found.markAsRead}
-            move-object/from16 v$session, p0
+            move-object/from16 v$session, ${action.chatMenuControllerRegister()}
             iget-object v$session, v$session, ${found.session}
             move-object/from16 v$chat, ${action.parameterRegister(found.thread)}
             move-object/from16 v$key, ${action.parameterRegister(found.key)}

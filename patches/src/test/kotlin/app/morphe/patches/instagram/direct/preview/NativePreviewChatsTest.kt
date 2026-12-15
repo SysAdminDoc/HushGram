@@ -17,7 +17,10 @@ import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.f
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.otherBuilds
 import app.morphe.patches.instagram.direct.seen.STORE_SEEN_MISSING
 import app.morphe.patches.instagram.direct.seen.THREAD_KEY
+import app.morphe.patches.instagram.direct.seen.chatMenuController
 import app.morphe.patches.instagram.direct.seen.readWithoutSeenReceipt
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.direct.seen.visualReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -26,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -89,6 +93,11 @@ class NativePreviewChatsTest {
         assertTrue("$name: no path jumps past the label hook onto the return", returned !in targets)
 
         val act = found.action.visualCode()
+        // 459 made the handler static, handing it its controller as a parameter, which the hook reads in place of this.
+        val controller = found.action.chatMenuController()
+        assertEquals("$name: the hook reads the account off the handler's controller",
+            controller?.let { found.action.parameterRegisterNumber(it) } ?: found.action.localRegisterCount(),
+            (act[0] as TwoRegisterInstruction).registerB)
         assertEquals(PREVIEW_OPEN, act[4].visualReference().toString())
         assertEquals(Opcode.IF_EQZ, act[6].opcode)
         assertEquals(Opcode.RETURN_VOID, act[7].opcode)

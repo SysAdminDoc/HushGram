@@ -23,6 +23,8 @@ import app.morphe.patches.instagram.direct.seen.MARK_AS_UNREAD
 import app.morphe.patches.instagram.direct.seen.AccountIdBridge
 import app.morphe.patches.instagram.direct.seen.STORE_SEEN_MISSING
 import app.morphe.patches.instagram.direct.seen.THREAD_KEY
+import app.morphe.patches.instagram.direct.seen.chatMenuActionHandlers
+import app.morphe.patches.instagram.direct.seen.chatMenuControllerRegister
 import app.morphe.patches.instagram.direct.seen.findAccountId
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -179,10 +181,8 @@ internal fun BytecodePatchContext.findPreview(): PreviewTargets {
         refuse("the chat menu label builder keeps its rows or labels past v15")
     }
 
-    // The tap handler: the one instance method handed one row of the menu enum.
-    val actionRef = methods.filter { method ->
-        !method.static() && method.name != "<init>" && method.returnType == "V" && method.parameters().count { it == menu } == 1
-    }.one("chat menu action handler")
+    // The tap handler: the one method handed one row of the menu enum, `this` or a parameter its controller.
+    val actionRef = chatMenuActionHandlers(methods, menu).one("chat menu action handler")
     val action = mutableMethod(actionRef)
     val parameters = action.parameters()
     if (parameters.count { it == THREAD_KEY } != 1) refuse("chat menu action handler doesn't take one chat key")
@@ -357,7 +357,7 @@ internal fun writePreview(found: PreviewTargets) {
     found.action.addInstructionsWithLabels(
         0,
         """
-            move-object/from16 v$answer, p0
+            move-object/from16 v$answer, ${found.action.chatMenuControllerRegister()}
             iget-object v$answer, v$answer, ${found.session}
             move-object/from16 v$chosen, ${found.action.parameterRegister(found.chosen)}
             move-object/from16 v$key, ${found.action.parameterRegister(found.key)}

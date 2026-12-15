@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.direct.preview.PREVIEW_OFFER
 import app.morphe.patches.instagram.direct.preview.chatMenuBuilder
 import app.morphe.patches.instagram.direct.seen.ChatMenuActionsFingerprint
 import app.morphe.patches.instagram.direct.seen.THREAD_KEY
+import app.morphe.patches.instagram.direct.seen.chatMenuActionHandlers
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.direct.seen.visualReference
 import app.morphe.patches.instagram.direct.seen.visualString
@@ -168,10 +169,8 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     if (0 in show.jumpTargets()) refuseMenu("a jump reaches the start of the chat menu")
     val showLocals = show.freeLocalsAt(LOCK_PATCH, 0, 2)
 
-    // The tap handler: the one instance method handed one row of the menu enum and the chat's key.
-    val actionRef = methods.filter { method ->
-        !method.isStatic() && method.name != "<init>" && method.returnType == "V" && method.parameters().count { it == menu } == 1
-    }.distinctBy { it.signature() }.one("chat menu action handler")
+    // The tap handler: the one method handed one row of the menu enum and the chat's key.
+    val actionRef = chatMenuActionHandlers(methods, menu).distinctBy { it.signature() }.one("chat menu action handler")
     val action = mutable(actionRef)
     val actionParameters = action.parameters()
     if (actionParameters.count { it == THREAD_KEY } != 1) refuseMenu("the chat menu action handler doesn't take one chat key")
