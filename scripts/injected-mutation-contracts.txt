@@ -1030,8 +1030,10 @@ once-call Lapp/hushgram/extension/instagram/media/HdrBoost;->optionOff(JJ)Z in i
 # maps in color goes through HdrPhotos.colorGainmap before its branch, in the one method holding
 # ImageFinalRenderer that calls setGainmap, and HdrPhotos.saved hears of each JPEG the photo save step
 # holding UltraHDR writes with Android's encoder. Left out, an Ultra HDR photo goes up as SDR unless the
-# server turns HDR on for the account; twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/media/HdrPhotos;->ultraHdr(I)I in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x81043e000311a6 const:0x8107c600012a16
+# server turns HDR on for the account; twice or elsewhere, it isn't the hook the patch wrote. 459
+# renumbers the two flags to 0x81043b00031199 and 0x8107b9000129e7, the same on all three builds
+# (0cjR.A00 on 386513489, 0aI7.A00 on 386513438, 0bRy.A00 on 386513440).
+once-call Lapp/hushgram/extension/instagram/media/HdrPhotos;->ultraHdr(I)I in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x81043b00031199 const:0x8107b9000129e7
 once-call Lapp/hushgram/extension/instagram/media/HdrPhotos;->colorGainmap(I)I in instance (L*;)V calling Landroid/graphics/Bitmap;->setGainmap(Landroid/graphics/Gainmap;)V pooled holding ImageFinalRenderer
 once-call Lapp/hushgram/extension/instagram/media/HdrPhotos;->saved(Landroid/graphics/Bitmap;Ljava/lang/String;I)V in instance ()Z pooled holding UltraHDR Landroid/graphics/Bitmap$CompressFormat;->JPEG:Landroid/graphics/Bitmap$CompressFormat;
 # Keep HDR on video uploads (#532) hands HdrVideos.hlg whether HLG is asked for right after the encoder
@@ -1265,8 +1267,9 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryZoomPlay;->dragging(I)I
 # on 386215122) is the one (UserSession, props, user, Function0, boolean, boolean) method checking
 # the ring's server switch (36334706064652326). Left out, a saved post shows no ring; twice or
 # elsewhere, it isn't the lookup the patch means. SavedStoryRingsHookTest checks the jump on each
-# 456.1 fixture.
-once-call Lapp/hushgram/extension/instagram/stories/SavedStoryRings;->shows(Ljava/lang/Object;)Z in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;ZZ)LX/*; holding const:0x8115d10000793d
+# 456.1 fixture. 459 renumbers the switch to 0x81159900007979, the same on all three builds (06dV.A00
+# on 386513489, 07aI.A00 on 386513438, 06eR.A00 on 386513440).
+once-call Lapp/hushgram/extension/instagram/stories/SavedStoryRings;->shows(Ljava/lang/Object;)Z in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;ZZ)LX/*; holding const:0x81159900007979
 once-call Lapp/hushgram/extension/instagram/stories/StoryZoomPlay;->paused(Ljava/lang/String;)V in static (Linstagram/features/stories/fragment/ReelViewerFragment;Ljava/lang/String;)V pooled holding pause_story
 once-call Lapp/hushgram/extension/instagram/stories/StoryZoomPlay;->resumed()V in instance (Ljava/lang/String;Z)V pooled holding resume_story_request_skipped
 # Swipe through a chat's reels answers the read of Instagram's own chat reels flag through chain(),
@@ -1787,9 +1790,10 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restyleByline(Ljava/
 # pill in by (03At.A0O on 386421780, taking the session and then the media), which looks for the restyle
 # tool among the tools the reel was made with and then reads server flag 0x810ab400063d2c. A yes
 # answers false, so the row picks as it would for a reel made without it. Left out, the pill stays;
-# twice or elsewhere, it isn't the guard the patch wrote.
-start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810ab400063d2c
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810ab400063d2c
+# twice or elsewhere, it isn't the guard the patch wrote. 459 renumbers the flag to 0x810a9e00063cc2,
+# the same on all three builds (0Eh2.A0M on 386513489, 0HVO.A0M on 386513438, 0Emj.A0M on 386513440).
+start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810a9e00063cc2
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810a9e00063cc2
 # Hide the Muse button on your profile asks MetaAi.museButton() just inside the Muse item's branch
 # of the static method ProfileActionBar fills its top bar with (09O4.A03 on 385611438), and a yes
 # goes back to the head of its walk of the items. Its only strings are ", " and an empty one,
@@ -2866,9 +2870,10 @@ once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in s
 # filter) and the one Home's top story row reads (03sa.A0b on 452.1, the synchronized (boolean,
 # boolean) list method logging an empty store). 454 renumbered the first one's flag to
 # 0x81133000016851 (04ny.A0Z on 386014758), 455 to 0x811318000168ab (04jb.A0Y on 386113969), and 456 to
-# 0x811290000168b0 (04mv.A0Y on 386214574). Left out, that list keeps the server's order; twice
-# or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;)Ljava/util/List; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/ArrayList; holding const:0x811290000168b0
+# 0x811290000168b0 (04mv.A0Y on 386214574), and 459 to 0x81125c0001686a on all three builds (04so.A0b
+# on 386513489, 05aJ.A0f on 386513438, 04ts.A0f on 386513440). Left out, that list keeps the server's
+# order; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;)Ljava/util/List; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/ArrayList; holding const:0x81125c0001686a
 once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (ZZ)Ljava/util/List; holding main\sfeed\stray\sreels\sis\sempty
 # The tray manager's response method (07hG.G7Y on 386014758) tells StoryTrayOrder why each tray came,
 # right before the store takes it in and hands Home the new tray, so only a fetch after a watch or the
@@ -2878,7 +2883,7 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava
 once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->responded(Ljava/lang/Object;)V in instance (LX/*;LX/*;LX/*;LX/*;J)V pooled holding ReelTrayManager.onReelTrayResponseReady\s-\suseCache:\s
 # Stories priority hands the same two lists to StoryPriority.order after that sort, once each (#451),
 # so the accounts a user listed go first while they have an unwatched story. Same two methods.
-once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;)Ljava/util/List; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/ArrayList; holding const:0x811290000168b0
+once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;)Ljava/util/List; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/ArrayList; holding const:0x81125c0001686a
 once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (ZZ)Ljava/util/List; holding main\sfeed\stray\sreels\sis\sempty
 #
 # Turn off double tap to like asks the extension first thing in the feed's double-tap like, the one
@@ -5414,8 +5419,10 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileNotes;->creationDisab
 # through it. The flag id is pinned 456 data (0x810b4300013f82 on 455, 0x810b5300013fb1 on 454,
 # 0x810b8800013fb1 through 453). Left out, video stories stay at 720 with the switch
 # on; twice or elsewhere, it isn't the guard the patch wrote. UploadStoriesAtFullQualityHookTest finds the check in all seven 450 builds.
-start-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->fullQuality(Ljava/lang/Object;)Z in instance ()Z holding const:0x810b0300013e4f LX/*;->*(LX/*;)Z
-once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->fullQuality(Ljava/lang/Object;)Z in instance ()Z holding const:0x810b0300013e4f LX/*;->*(LX/*;)Z
+# 459 renumbers the flag to 0x810aec00013de4, the same on all three builds (0fwk.A08 on 386513489,
+# 0cIA.A08 on 386513438, 0eZy.A08 on 386513440).
+start-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->fullQuality(Ljava/lang/Object;)Z in instance ()Z holding const:0x810aec00013de4 LX/*;->*(LX/*;)Z
+once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->fullQuality(Ljava/lang/Object;)Z in instance ()Z holding const:0x810aec00013de4 LX/*;->*(LX/*;)Z
 # Its Video bitrate choice (#37) hands each of the four returns of Instagram's bitrate setter (0me7.A08
 # on 453), the instance (transcode request) method of the check's class that writes 9000000 into the
 # transcode params when the check says yes, to StoryUploadQuality.bitrate with the bitrate written.
