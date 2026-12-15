@@ -1895,9 +1895,12 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->items(Lj
 # 458 merges two more bodies into the lambda behind a test of its kind, and two of the three cast the
 # units to a list after it, so there the units go through the filter right before each of those two
 # casts instead of first (0Vtj.invoke on 386421780).
-except 386421780 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
-except 386421780 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
+# 459 keeps that merged lambda with its two casts on all three builds, so it gets the same two sites
+# (0J2E.invoke on 386513489, 0M74.invoke on 386513438, 0c37.invoke on 386513440).
+except 386421780,386513489,386513438,386513440 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
+except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
 on 386421780 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 pooled holding ig_top_serp_upsell_unit
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 pooled holding ig_top_serp_upsell_unit
 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
 # The same switch asks SearchRecommendations.lastPage(Object) first thing in a results page's own
