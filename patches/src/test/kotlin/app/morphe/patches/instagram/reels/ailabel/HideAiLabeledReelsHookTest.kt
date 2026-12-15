@@ -182,7 +182,8 @@ class HideAiLabeledReelsHookTest {
         // where A0B calls it twice).
         assertTrue("$label: Instagram's tests for showing the AI label under a reel", shows.isNotEmpty())
         // On 458 that's the method reading Media's held label and asking its interface for the two
-        // (LX/0E0N;->A00 on 386421780), with a check answering the label's kind as an Integer.
+        // (LX/0E0N;->A00 on 386421780), with a check answering the label's kind as an Integer. On 459
+        // it's LX/0DlY;->A00 on 386513489, handing only the flag, the text and a switch to LX/07A8;->A01.
         val checks = shows.map { method ->
             for ((field, getterName) in listOf(READS_LABEL_FIELD to sites.reads, LABEL_TEXT_FIELD to sites.text)) {
                 val reads = if (held == null) method.loads(field.hashCode()) else method.code().any { instruction ->
@@ -196,9 +197,11 @@ class HideAiLabeledReelsHookTest {
             val body = FixtureDex.classes(bundle, setOf(check.definingClass)).values.single().methods.single {
                 it.name == check.name && it.parameterTypes.map(Any::toString) == check.parameterTypes.map(Any::toString)
             }
-            val registers = body.implementation!!.registerCount
-            val flag = registers - 4
-            val text = registers - 3
+            // Every parameter is one register wide, the first right after the locals.
+            val takes = check.parameterTypes.map(Any::toString)
+            val first = body.implementation!!.registerCount - takes.size
+            val flag = first + takes.indexOf(BOOLEAN)
+            val text = first + takes.indexOf(STRING)
             val code = body.code()
             assertTrue("$label: the check doesn't ask Boolean.TRUE.equals(flag)", code.any { instruction ->
                 instruction.method()?.let { it.definingClass == OBJECT && it.name == "equals" } == true &&
@@ -263,10 +266,14 @@ class HideAiLabeledReelsHookTest {
     /**
      * Instagram's check for a positive AI label: (session, the label's flag, its text, two switches) to a yes or no, or on
      * 458 ([kinds]) also to the label's kind as an Integer (LX/03Dk;->A01 on 386421780), which asks the same two first.
+     * 459 dropped the check's mobile config read, and Redex the session and the switch only that read used: (the flag,
+     * the text, one switch) to the kind (LX/07A8;->A01 on 386513489).
      */
-    private fun MethodReference.isShowCheck(kinds: Boolean = false) =
-        (returnType == "Z" || kinds && returnType == "Ljava/lang/Integer;") &&
-            parameterTypes.map(Any::toString) == listOf(SESSION, BOOLEAN, STRING, "Z", "Z")
+    private fun MethodReference.isShowCheck(kinds: Boolean = false): Boolean {
+        val takes = parameterTypes.map(Any::toString)
+        return (returnType == "Z" || kinds && returnType == "Ljava/lang/Integer;") &&
+            (takes == listOf(SESSION, BOOLEAN, STRING, "Z", "Z") || kinds && takes == listOf(BOOLEAN, STRING, "Z"))
+    }
 
     private fun Instruction.string() = (reference() as? StringReference)?.string
 
