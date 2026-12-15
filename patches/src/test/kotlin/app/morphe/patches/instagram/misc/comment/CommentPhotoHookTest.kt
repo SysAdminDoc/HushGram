@@ -697,15 +697,19 @@ class CommentPhotoHookTest {
         load(references(listOf(screen)))
         // #402: the comment box's gallery pick, the lambda that makes its comment_image_ still.
         add(FixtureDex.classesLoading(bundle, "comment_image_"))
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = pool.values.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }
+            .mapNotNull { it.parameters().singleOrNull() }.toSet()
+        scan { it.superclass in inputs }
         return pool.values.toList()
     }
 
     private companion object {
         /**
          * Instagram's GIF icon and its GIF label on the quick reply bar, read from the declared build's resources:
-         * instagram_gif_outline_24 (0x7f082660 in 456.1) and the label loaded beside it in the bar
-         * (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1).
+         * instagram_gif_outline_24 (0x7f082660 in 456.1, 0x7f0810df in 458, 0x7f0810e1 in 459) and the label
+         * loaded beside it in the bar (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1, 0x7f137575 in 458).
          */
-        val GIF_BUTTONS = mapOf("459.0.0.47.68" to (0x7f0810df to 0x7f137575))
+        val GIF_BUTTONS = mapOf("459.0.0.47.68" to (0x7f0810e1 to 0x7f1376a5))
     }
 }

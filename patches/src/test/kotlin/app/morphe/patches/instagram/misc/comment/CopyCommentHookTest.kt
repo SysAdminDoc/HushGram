@@ -267,7 +267,11 @@ class CopyCommentHookTest {
                 is TypeReference -> dependencies += reference.type
             }
         }
-        val loaded = (core + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = core.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }.mapNotNull { it.parameters().singleOrNull() }.toSet()
+        val bases = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { if (it.superclass in inputs) bases += ImmutableClassDef.of(it) } }
+        val loaded = (core + bases + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
         val classes = (loaded + FixtureDex.classes(bundle, CommentWorld.rowConversionTypes(loaded) - loaded.map { it.type }.toSet()).values)
             .distinctBy { it.type }
         val patch = PatchContexts.of(classes + extension())

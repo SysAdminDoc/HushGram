@@ -466,7 +466,7 @@ internal fun parserKeyedRead(parser: Method, key: String, classes: Map<String, C
     val inside = reach(start, null) - reach(0, start)
     fun onInput(at: Int) = code[at].arguments().any { (keyed.inputs.before[at]?.get(it) ?: UNKNOWN) and RECEIVER != 0 }
     val read = inside.filter { at -> code[at].call() != null && onInput(at) &&
-        code[at].call().toString() != api.current.toString() }.one("parser's $key value read")
+        code[at].call().toString() !in api.current }.one("parser's $key value read")
     val call = code[read].call()!!
     if (code[read].opcode in staticInvokes == (valueParser != null) ||
         code[read].arguments().none { keyed.inputs.before[read]?.get(it) == RECEIVER } ||
@@ -556,8 +556,9 @@ private fun keyGuards(parser: Method, key: String, classes: Map<String, ClassDef
     return KeyGuards(code, inputs, guarded)
 }
 
+/** [current] holds every current-token accessor: 459 keeps Jackson's currentToken and getCurrentToken apart. */
 internal data class JsonReads(val name: MethodReference, val advance: MethodReference,
-                              val value: MethodReference, val current: MethodReference)
+                              val value: MethodReference, val current: Set<String>)
 private val staticInvokes = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 /** Jackson's retained root-unwrapping errors distinguish a current name from a string value. */
@@ -638,13 +639,35 @@ internal fun BytecodePatchContext.jsonReads(input: String, classes: Map<String, 
             body[6].opcode == Opcode.RETURN_OBJECT && body[8].opcode == Opcode.RETURN_OBJECT
         }?.get(4)?.call()?.takeIf { it.definingClass == input && it.parameters().isEmpty() && it.returnType == STRING } }
         .distinctBy { it.toString() }.one("JSON value-string API")
-    val current = parser.methods.filter { it.publicInstance() && AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+    // currentToken (and, since 459, getCurrentToken): abstract token accessors other than nextToken.
+    // 459 also made nextValue abstract, so with several the base parser tells which answer the current token.
+    val accessors = parser.methods.filter { it.publicInstance() && AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
         it.parameters().isEmpty() && it.returnType == token.type && !it.matches(code[advanceAt].call()!!)
-    }.one("JSON current-token API")
+    }.toList()
+    val current = if (accessors.size == 1) setOf(accessors.single().toString()) else currentTokenAccessors(input, classes, accessors, token.type)
     for (api in listOf(code[nameAt].call()!!, code[advanceAt].call()!!)) {
         parser.methods.filter { it.matches(api) && it.publicInstance() }.one("anchored JSON API implementation")
     }
     return JsonReads(code[nameAt].call()!!, code[advanceAt].call()!!, value, current)
+}
+
+/** With several abstract token accessors, the current ones are those the base parser answers from one token field. */
+private fun currentTokenAccessors(input: String, classes: Map<String, ClassDef>, accessors: List<Method>, tokenType: String): Set<String> {
+    fun tokenField(method: Method): FieldReference? {
+        if (method.implementation == null || AccessFlags.STATIC.isSet(method.accessFlags)) return null
+        val body = method.code()
+        val read = body.getOrNull(0) as? TwoRegisterInstruction ?: return null
+        return body[0].field()?.takeIf { body.size == 2 && body[0].opcode == Opcode.IGET_OBJECT &&
+            it.type == tokenType && read.registerB == method.implementation!!.registerCount - 1 &&
+            body[1].opcode == Opcode.RETURN_OBJECT && (body[1] as OneRegisterInstruction).registerA == read.registerA }
+    }
+    val bases = classes.values.filter { it.superclass == input }.map { base -> accessors.filter { accessor ->
+        base.methods.any { it.name == accessor.name && it.parameters().isEmpty() && it.returnType == tokenType && tokenField(it) != null }
+    } to base.methods.filter { method -> accessors.any { it.name == method.name && method.parameters().isEmpty() } }
+        .mapNotNull { tokenField(it)?.toString() }.toSet() }.filter { it.first.isNotEmpty() }
+    val (currents, fields) = bases.one("JSON current-token API")
+    if (fields.size != 1) refuse("JSON current-token accessors read ${fields.size} token fields")
+    return currents.map { it.toString() }.toSet()
 }
 
 /** The label must be the enum constructor's name, and the stored singleton must be that allocation. */
@@ -697,7 +720,7 @@ private fun jsonReader(method: Method, api: JsonReads): Int {
                 api.name.toString() -> if (!isName) return UNKNOWN
                 api.value.toString() -> if (isName) return UNKNOWN
                 api.advance.toString() -> if (isName) advance += at else return UNKNOWN
-                api.current.toString() -> if (isName) return UNKNOWN
+                in api.current -> if (isName) return UNKNOWN
                 else -> return UNKNOWN
             }
         }
