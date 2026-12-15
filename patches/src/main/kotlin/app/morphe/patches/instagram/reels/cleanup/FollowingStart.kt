@@ -66,7 +66,9 @@ internal fun BytecodePatchContext.findFollowingStartWhereItFits(): FollowingStar
 /**
  * The check is the one static boolean taking the session that loads [FOLLOWING_PICKED]. The tab is
  * built by the one caller that branches on its answer straight into a read of a [CLIPS_VIEWER_SOURCE]
- * constant, the source the tab opens on when the answer is yes. Some builds ask the check through a
+ * constant, the source the tab opens on when the answer is yes, and answers what it built. On 459 the
+ * Reels tab's onResume branches the same way, only to compare that constant with itself, and answers
+ * nothing, so it doesn't count. Some builds ask the check through a
  * static boolean of their own taking the session (`LX/0AIA;->A01` on 386314286, which asks a server
  * flag first), and there the tab takes that one's answer. The lane switch is the static void method
  * loading both [LANE_SWITCH] and [FOLLOWING_PICKED], and its lane is the parameter whose class answers
@@ -80,7 +82,8 @@ internal fun BytecodePatchContext.findFollowingStart(): FollowingStartSites {
         ?: throw PatchException("$PATCH: expected one check of whether Following was the last lane picked, found ${checks.size}")
     val wrappers = callersOf(check).map { it.first }.filter { it.isSessionCheck() }.distinct()
     val starts = (listOf(check) + wrappers).flatMap { asked ->
-        callersOf(asked).mapNotNull { (method, at) -> followingAnswer(method.stockCode(), at)?.let { method to it } }
+        callersOf(asked).filter { (method, _) -> method.returnType.startsWith("L") }
+            .mapNotNull { (method, at) -> followingAnswer(method.stockCode(), at)?.let { method to it } }
     }.distinct()
     val (start, answerAt) = starts.singleOrNull()
         ?: throw PatchException("$PATCH: expected one Reels tab opening on Following's source when Following was picked, found ${starts.size}")

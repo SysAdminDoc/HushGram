@@ -93,6 +93,14 @@ class FollowingStartFixtureTest {
         assertEquals("$label: the same register", sites.answer, (test as OneRegisterInstruction).registerA)
         val source = (start[sites.answerAt + 2] as ReferenceInstruction).reference as FieldReference
         assertEquals("$label: the yes reads a viewer source", CLIPS_VIEWER_SOURCE, source.type)
+        assertTrue("$label: the tab answers what it builds", sites.start.returnType.startsWith("L"))
+        // Anything else testing the same check's answer the same way (459's onResume) answers no object.
+        val alike = classes.flatMap { it.methods }.filter { method ->
+            method != sites.start && method.code().let { code ->
+                code.indices.any { at -> code[at].calls(check) && code.getOrNull(at + 2)?.opcode == Opcode.IF_EQZ && readsSource(code.getOrNull(at + 3)) }
+            }
+        }
+        for (method in alike) assertTrue("$label: ${method.definingClass}->${method.name} answers no object", !method.returnType.startsWith("L"))
 
         // The lane is the one parameter of Instagram's lane enum, the one naming FOLLOWING.
         val types = sites.switch.parameterTypes.map(Any::toString)
@@ -131,7 +139,8 @@ class FollowingStartFixtureTest {
         assertEquals("$label: and nothing else", 1, first.registerCount)
         assertEquals("$label: the switch's code as it was", switch.map(::kind), switchAfter.drop(1).map(::kind))
 
-        // The same classes without the one building the tab: nowhere to answer, so it isn't found.
+        // The same classes without the one building the tab: nowhere to answer, so it isn't found. On
+        // 459 the Reels tab's onResume, which tests the answer the same way and answers nothing, stays.
         val without = PatchContexts.of(classes.filter { it.type != sites.start.definingClass })
         val failure = assertThrows(PatchException::class.java) { without.findFollowingStart() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found 0"))
@@ -182,6 +191,12 @@ class FollowingStartFixtureTest {
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    private fun Instruction.calls(method: MethodReference): Boolean =
+        ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == method.toString()
+
+    private fun readsSource(instruction: Instruction?): Boolean = instruction?.opcode == Opcode.SGET_OBJECT &&
+        ((instruction as ReferenceInstruction).reference as FieldReference).type == CLIPS_VIEWER_SOURCE
 
     private companion object {
         const val FOLLOWING_START = "Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;"
