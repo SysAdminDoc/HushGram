@@ -3391,6 +3391,10 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in (LX
 # second row (0aHz.A0p, holding itas-android and the group key 0xd312d3b0, which four sibling rows
 # holding itas-android and reading CENTER_CROP don't load). Left out, a heart stays on comments;
 # more often or elsewhere, it isn't the check the patch wrote.
+# 459 adds a fourth: the like count's column (0YEt.A0o on 386513489, 0dst.A0o on 386513438, 0a2G.A0o
+# on 386513440), the one loading the count's test tag and "commentCount", keeps the heart as a merged
+# lambda in a Function1 field and hands that on to be added, and the check goes in front of that.
+on 386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_textview_like_count commentCount
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (Ljava/lang/Integer;)LX/*; pooled class-holding row_comment_textview_reply_button
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_container
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding itas-android const:0xd312d3b0
