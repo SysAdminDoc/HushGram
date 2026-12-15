@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.comment.reference
 import app.morphe.patches.instagram.misc.comment.refuse
 import app.morphe.patches.instagram.misc.comment.writes
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -30,9 +31,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val LIKES_PATCH = "Hide comments"
@@ -58,7 +62,9 @@ private val ADDS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE)
 /**
  * The method that builds a comment row's right-hand column, and the one add in it that puts the
  * heart and like count into that column, with a register a check in front of the add may borrow.
- * Plain text and numbers only, like [CommentRowReplyPlan].
+ * The check goes in at [hookAt], the add itself or, where other code jumps onto the add too, the
+ * field store right before it. On 459's lambda route the "add" is the static helper call that adds
+ * the lambda's heart. Plain text and numbers only, like [CommentRowReplyPlan].
  */
 internal class CommentRowLikesPlan(
     val type: String,
@@ -66,17 +72,29 @@ internal class CommentRowLikesPlan(
     val parameters: List<String>,
     val returnType: String,
     val component: String,
+    val hookAt: Int,
     val addAt: Int,
     val add: String,
     val free: Int,
 )
 
+/** The stores a check in front of a shared add may skip along with it. */
+private val FIELD_STORES = setOf(
+    Opcode.IPUT, Opcode.IPUT_WIDE, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+    Opcode.SPUT, Opcode.SPUT_WIDE, Opcode.SPUT_OBJECT, Opcode.SPUT_BOOLEAN, Opcode.SPUT_BYTE, Opcode.SPUT_CHAR, Opcode.SPUT_SHORT,
+)
+
 /**
  * Where [method] adds a new [component] to a list, or null when it doesn't: one new-instance of it,
  * then straight code that fills its fields without writing its register again or branching, up to
- * a collection add that takes it as its one argument and whose answer nothing reads.
+ * a collection add that takes it as its one argument and whose answer nothing reads. Answers where
+ * a check goes and where the add is. That's the add itself unless other code jumps onto it: 459's
+ * Redex ends the heart's code and another component's in one shared add (`LX/0YJq;->A0o` on
+ * 386513489 makes LX/0XEJ, then `:goto_9` adds it, where LX/0WK0's code lands too), and there the
+ * check goes on the heart's own path, in front of the store right before the add, a field of the
+ * heart or Redex's store fence. Skipping that store with the add leaves nothing else changed.
  */
-private fun likesAddAt(method: Method, component: String): Int? {
+private fun likesAddAt(method: Method, component: String): Pair<Int, Int>? {
     val code = method.code()
     val made = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE && code[it].reference()?.toString() == component }
     val at = made.singleOrNull() ?: return null
@@ -84,25 +102,40 @@ private fun likesAddAt(method: Method, component: String): Int? {
     val targets = method.jumpTargets()
     for (index in at + 1 until code.size) {
         val instruction = code[index]
-        if (index in targets || instruction is OffsetInstruction || instruction.writes(register)) return null
-        val call = instruction.call() ?: continue
-        val arguments = instruction.arguments()
-        if (register !in arguments) continue
-        if (call.name == "<init>" && arguments.first() == register) continue
+        if (instruction is OffsetInstruction || instruction.writes(register)) return null
+        val call = instruction.call()
+        val arguments = if (call == null) emptyList() else instruction.arguments()
+        if (call == null || register !in arguments || call.name == "<init>" && arguments.first() == register) {
+            if (index in targets) return null
+            continue
+        }
         val add = instruction.opcode in ADDS && call.name == "add" && call.returnType == "Z" &&
             call.parameters() == listOf("Ljava/lang/Object;") && arguments.getOrNull(1) == register
         val unread = code.getOrNull(index + 1)?.opcode != Opcode.MOVE_RESULT
-        return index.takeIf { add && unread && index + 1 < code.size }
+        if (!add || !unread || index + 1 >= code.size) return null
+        if (index !in targets) return index to index
+        val store = index - 1
+        if (store <= at || code[store].opcode !in FIELD_STORES) return null
+        val field = code[store].reference() as? FieldReference ?: return null
+        val skippable = if (code[store].opcode in SPUTS) field.definingClass.startsWith(REDEX_FENCE) else
+            (code[store] as TwoRegisterInstruction).registerB == register
+        return if (skippable) store to index else null
     }
     return null
 }
+
+private val SPUTS = setOf(Opcode.SPUT, Opcode.SPUT_WIDE, Opcode.SPUT_OBJECT, Opcode.SPUT_BOOLEAN, Opcode.SPUT_BYTE, Opcode.SPUT_CHAR, Opcode.SPUT_SHORT)
+
+/** The class Redex's store fences write a static of after filling a new object. */
+private const val REDEX_FENCE = "Lredex/"
 
 /**
  * Finds every place a comment row puts a heart and like count into its column. 456 draws them with
  * two components, each a class with a method loading both [COMMENT_LIKE_TAG] and
  * [COMMENT_LIKE_COUNT_TAG]: one the row's own text column adds under its Reply line, and one the
  * row's container, and a second row, add on the right. Every method making one of them has to add
- * it the one way [likesAddAt] reads, so the switch takes every heart off or goes in for none. Every
+ * it the one way [likesAddAt] reads, or be a lambda body whose answer the column adds through a
+ * helper ([lambdaLikesPlans], 459), so the switch takes every heart off or goes in for none. Every
  * refusal happens here, before anything changes.
  */
 internal fun BytecodePatchContext.findCommentRowLikes(): List<CommentRowLikesPlan> = discovering(LIKES_PATCH) {
@@ -120,17 +153,184 @@ internal fun BytecodePatchContext.findCommentRowLikes(): List<CommentRowLikesPla
             method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.reference()?.toString() == component }
         }
         if (makers.isEmpty()) refuse("nothing makes $component, the heart loading \"$COMMENT_LIKE_TAG\": found 0")
-        makers.map { row ->
-            val addAt = likesAddAt(row, component)
-                ?: refuse("${row.text()} makes $component, the heart loading \"$COMMENT_LIKE_TAG\", without one plain add to its column")
+        makers.flatMap { row ->
+            val (hookAt, addAt) = likesAddAt(row, component) ?: return@flatMap (
+                lambdaLikesPlans(row, component)
+                    ?: refuse("${row.text()} makes $component, the heart loading \"$COMMENT_LIKE_TAG\", without one plain add to its column")
+                )
             val code = row.code()
-            val free = row.freeLocalsAt("$LIKES_PATCH: like add in ${row.text()}", addAt, 1, listOf(addAt + 1), 255, code[addAt].arguments()).single()
-            CommentRowLikesPlan(
-                row.definingClass, row.name, row.parameterTypes.map(Any::toString), row.returnType,
-                component, addAt, code[addAt].call()!!.text(), free,
+            val free = row.freeLocalsAt("$LIKES_PATCH: like add in ${row.text()}", hookAt, 1, listOf(addAt + 1), 255, code[addAt].arguments()).single()
+            listOf(
+                CommentRowLikesPlan(
+                    row.definingClass, row.name, row.parameterTypes.map(Any::toString), row.returnType,
+                    component, hookAt, addAt, code[addAt].call()!!.text(), free,
+                ),
             )
         }
+    }.distinctBy { listOf(it.type, it.name, it.parameters, it.hookAt) }
+}
+
+private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
+private const val FUNCTION1_INVOKE = "$FUNCTION1->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/**
+ * 459 makes a heart in a merged Kotlin lambda (Redex): one class whose `invoke` picks the body by an
+ * int it was made with. The body [row] either is a static method of that class an arm of the switch
+ * calls (`LX/0C58;->A0Z` on 386513489, case 0xf) or is the arm itself (`LX/0H88;->invoke` on
+ * 386513438, case 1), and returns the new [component] straight. The component holding the comment's
+ * right column makes that lambda with the heart's case and stores it in a Function1 field
+ * (`LX/0YEt;->A02`), and the column reads the field and hands it to a static helper that invokes it
+ * and adds a non-null answer to the column (`LX/0C33;->A1V`). The check goes in front of that
+ * helper call, so a yes leaves the heart out. Null when [row] isn't such a body; refuses when the
+ * lambda is made or read some other way, or the field holds anything else.
+ */
+private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String): List<CommentRowLikesPlan>? {
+    val lambda = row.definingClass
+    val invoke = classDefByOrNull(lambda)?.methods?.singleOrNull {
+        it.name == "invoke" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") &&
+            it.returnType == "Ljava/lang/Object;" && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val code = invoke.code()
+    val arms = switchArms(code) ?: return null
+    val keys = if (invoke.text() == row.text()) {
+        val made = code.indices.singleOrNull { code[it].opcode == Opcode.NEW_INSTANCE && code[it].reference()?.toString() == component } ?: return null
+        if (!returnsMadeStraight(code, made)) return null
+        val start = arms.values.filter { it <= made }.maxOrNull() ?: return null
+        if ((start until made).any { code[it] is OffsetInstruction || code[it].opcode in ENDS }) return null
+        arms.filterValues { it == start }.keys
+    } else {
+        if (!AccessFlags.STATIC.isSet(row.accessFlags)) return null
+        val body = row.code()
+        val made = body.indices.singleOrNull { body[it].opcode == Opcode.NEW_INSTANCE && body[it].reference()?.toString() == component } ?: return null
+        if (!returnsMadeStraight(body, made)) return null
+        arms.filterValues { start ->
+            val answer = (code.getOrNull(start + 1) as? OneRegisterInstruction)?.registerA
+            code[start].call()?.text() == row.text() && code[start].opcode == Opcode.INVOKE_STATIC &&
+                code.getOrNull(start + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                code.getOrNull(start + 2)?.opcode == Opcode.RETURN_OBJECT && (code[start + 2] as OneRegisterInstruction).registerA == answer
+        }.keys
     }
+    if (keys.isEmpty()) return null
+    val where = "${row.text()}, the body of the heart loading \"$COMMENT_LIKE_TAG\","
+    // Every lambda made with the heart's case goes straight into one Function1 field. The class
+    // serves many other lambdas across the app, so a making whose case can't be read is another's.
+    val stores = mutableSetOf<Pair<String, Int>>()
+    val fields = classesCreating(lambda).flatMap { it.methods }.flatMap { maker ->
+        val made = maker.code()
+        made.indices.filter { made[it].opcode == Opcode.NEW_INSTANCE && made[it].reference()?.toString() == lambda }.mapNotNull { at ->
+            val register = (made[at] as OneRegisterInstruction).registerA
+            val init = (at + 1 until minOf(made.size, at + 12)).firstOrNull { index ->
+                made[index].call()?.let { it.name == "<init>" && it.definingClass == lambda } == true && made[index].arguments().firstOrNull() == register
+            } ?: return@mapNotNull null
+            if (made[init].call()!!.parameters().lastOrNull() != "I") return@mapNotNull null
+            val case = made[init].arguments().last()
+            val key = (init - 1 downTo 0).firstOrNull { made[it].writes(case) }?.let { constantIn(made[it]) }
+            if (key == null || key !in keys) return@mapNotNull null
+            val handed = mutableListOf<Int>()
+            for (index in init + 1 until minOf(made.size, init + 12)) {
+                val step = made[index]
+                if (register in step.arguments() || step.opcode == Opcode.IPUT_OBJECT && (step as TwoRegisterInstruction).registerA == register ||
+                    step.opcode in OBJECT_MOVES && (step as TwoRegisterInstruction).registerB == register
+                ) {
+                    handed += index
+                }
+                if (step.writes(register)) break
+            }
+            val store = handed.singleOrNull()?.takeIf { made[it].opcode == Opcode.IPUT_OBJECT }
+                ?: refuse("$where is made in ${maker.text()} and not kept in one field")
+            val field = made[store].reference() as? FieldReference
+            if (field == null || field.type != FUNCTION1) refuse("$where is made in ${maker.text()} and not kept in one Function1 field")
+            stores += maker.text() to store
+            field
+        }
+    }.distinctBy { "$it" }
+    if (fields.isEmpty()) refuse("$where is made nowhere with its case: found 0")
+    return fields.flatMap { field ->
+        classesAccessing(field.definingClass, field.name, Opcode.IPUT_OBJECT).flatMap { it.methods }.forEach { writer ->
+            val written = writer.code()
+            written.indices.filter { written[it].opcode == Opcode.IPUT_OBJECT && "${written[it].reference()}" == "$field" }.forEach { at ->
+                if ((writer.text() to at) !in stores) refuse("${writer.text()} keeps something else in $field, the field of the heart loading \"$COMMENT_LIKE_TAG\"")
+            }
+        }
+        val readers = classesAccessing(field.definingClass, field.name, Opcode.IGET_OBJECT).flatMap { it.methods }.filter { reader ->
+            reader.code().any { it.opcode == Opcode.IGET_OBJECT && "${it.reference()}" == "$field" }
+        }
+        if (readers.isEmpty()) refuse("nothing reads $field, the heart's lambda field: found 0")
+        readers.flatMap { reader ->
+            val read = reader.code()
+            read.indices.filter { read[it].opcode == Opcode.IGET_OBJECT && "${read[it].reference()}" == "$field" }.map { at ->
+                val function = (read[at] as TwoRegisterInstruction).registerA
+                val call = (at + 1 until minOf(read.size, at + 4)).firstOrNull { index ->
+                    read[index].opcode == Opcode.INVOKE_STATIC || read[index].opcode == Opcode.INVOKE_STATIC_RANGE
+                }?.takeIf { index -> (at + 1 until index).none { read[it].writes(function) } && function in read[index].arguments() }
+                    ?: refuse("${reader.text()} reads $field, the heart's lambda, without handing it to a helper")
+                val helper = read[call].call()!!
+                if (!addsWhatItAnswers(helper, read[call].arguments(), function)) {
+                    refuse("${reader.text()} hands the heart's lambda to ${helper.text()}, not a plain add of its answer")
+                }
+                if (call in reader.jumpTargets()) refuse("${reader.text()} jumps onto its heart lambda's add")
+                val free = reader.freeLocalsAt("$LIKES_PATCH: like add in ${reader.text()}", call, 1, listOf(call + 1), 255, read[call].arguments()).single()
+                CommentRowLikesPlan(
+                    reader.definingClass, reader.name, reader.parameterTypes.map(Any::toString), reader.returnType,
+                    component, call, call, helper.text(), free,
+                )
+            }
+        }
+    }
+}
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/** The instructions an arm ends with before falling into the next. */
+private val ENDS = setOf(Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID, Opcode.RETURN_WIDE, Opcode.THROW)
+
+/** Whether the object made at [made] is constructed and then returned with nothing between. */
+private fun returnsMadeStraight(code: List<Instruction>, made: Int): Boolean {
+    val register = (code[made] as OneRegisterInstruction).registerA
+    val init = code.getOrNull(made + 1)?.takeIf { it.call()?.name == "<init>" && it.arguments().firstOrNull() == register } ?: return false
+    val back = code.getOrNull(made + 2)
+    return init.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) &&
+        back?.opcode == Opcode.RETURN_OBJECT && (back as OneRegisterInstruction).registerA == register
+}
+
+/** The one switch in [code]: each key and the index its arm starts at, or null without exactly one. */
+private fun switchArms(code: List<Instruction>): Map<Int, Int>? {
+    val switches = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+    val at = switches.singleOrNull() ?: return null
+    val offsets = IntArray(code.size + 1).also { for (index in code.indices) it[index + 1] = it[index] + code[index].codeUnits }
+    val byOffset = (0 until code.size).associateBy { offsets[it] }
+    val payload = byOffset[offsets[at] + (code[at] as OffsetInstruction).codeOffset]?.let { code[it] } as? SwitchPayload ?: return null
+    return payload.switchElements.mapNotNull { element -> byOffset[offsets[at] + element.offset]?.let { element.key to it } }.toMap()
+}
+
+/** The literal a narrow constant writes, or null. */
+private fun constantIn(instruction: Instruction): Int? =
+    if (instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)) (instruction as NarrowLiteralInstruction).narrowLiteral else null
+
+/**
+ * Whether [helper], handed [arguments] with the lambda in [function], only invokes that lambda on
+ * one argument and adds a non-null answer to a collection: `invoke-interface`, `move-result-object`,
+ * `if-eqz` on it past the add, the add, `return-void`.
+ */
+private fun BytecodePatchContext.addsWhatItAnswers(helper: MethodReference, arguments: List<Int>, function: Int): Boolean {
+    if (helper.returnType != "V") return false
+    val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull {
+        it.name == helper.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == helper.parameters()
+    } ?: return false
+    val implementation = method.implementation ?: return false
+    val code = method.code().filter { it.opcode != Opcode.NOP }
+    if (code.size != 5) return false
+    val parameter = implementation.registerCount - arguments.size + arguments.indexOf(function)
+    val (invoked, result, branch, add, done) = code
+    val answer = (result as? OneRegisterInstruction)?.registerA
+    val added = add.call()
+    return invoked.opcode == Opcode.INVOKE_INTERFACE && invoked.call()?.text() == FUNCTION1_INVOKE &&
+        invoked.arguments().firstOrNull() == parameter &&
+        result.opcode == Opcode.MOVE_RESULT_OBJECT &&
+        branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == answer &&
+        add.opcode in ADDS && added?.name == "add" && added.returnType == "Z" && added.parameters() == listOf("Ljava/lang/Object;") &&
+        add.arguments().getOrNull(1) == answer &&
+        done.opcode == Opcode.RETURN_VOID
 }
 
 /** [findCommentRowLikes], or null with a warning, so Hide comments goes in leaving the hearts on comments alone. */
@@ -149,9 +349,9 @@ internal fun BytecodePatchContext.hideCommentRowLikes(plans: List<CommentRowLike
     plans.sortedByDescending { it.addAt }.forEach { hideCommentRowLikes(it) }
 
 /**
- * Puts a [COMMENT_LIKES_HIDDEN] check in front of the add: on a yes the column goes on without the
- * heart and its count, and the row is built as before. Nothing jumps onto the add (the find makes
- * sure), so the check goes in on its own.
+ * Puts a [COMMENT_LIKES_HIDDEN] check in front of the add, or of the store right before a shared
+ * add: on a yes the column goes on without the heart and its count, and the row is built as before.
+ * Nothing jumps onto where the check goes (the find makes sure), so it goes in on its own.
  */
 internal fun BytecodePatchContext.hideCommentRowLikes(plan: CommentRowLikesPlan) = discovering(LIKES_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
@@ -159,7 +359,7 @@ internal fun BytecodePatchContext.hideCommentRowLikes(plan: CommentRowLikesPlan)
     }
     if (method.getInstruction(plan.addAt).call()?.text() != plan.add) refuse("${method.text()} changed before the like add could be hooked")
     method.addInstructionsWithLabels(
-        plan.addAt,
+        plan.hookAt,
         """
             invoke-static { }, $COMMENT_LIKES_HIDDEN
             move-result v${plan.free}
