@@ -184,7 +184,7 @@ public class SharedPostLookSettingsTest {
         assertTrue(Settings.IOS_SHARED_POST_FONT.savedValue());
         assertTrue(font.isChecked());
         assertArrayEquals(FONT, Files.readAllBytes(sharedPostFont().toPath()));
-        assertEquals("Font saved. The next post you share to your story uses it.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Font saved for shared posts.", ShadowToast.getTextOfLatestToast());
         File[] stories = storyFonts().listFiles((parent, name) -> !name.endsWith(".tmp"));
         assertTrue("Your story fonts are left alone", stories == null || stories.length == 0);
         assertTrue("turning it off needs nothing", font.getOnPreferenceChangeListener().onPreferenceChange(font, false));
