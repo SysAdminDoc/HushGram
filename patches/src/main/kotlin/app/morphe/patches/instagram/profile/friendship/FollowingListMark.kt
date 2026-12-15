@@ -173,7 +173,7 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
         refuse("$where doesn't cast the row's item to $USER before filling the row in")
     }
 
-    val subtitles = calls.map { nameLine(code[it].methodReference()!!, rowState, holder) }.distinctBy { it.toString() }
+    val subtitles = calls.map { nameLine(code[it].methodReference()!!, holder) }.distinctBy { it.toString() }
     val subtitle = subtitles.singleOrNull()
         ?: refuse("expected $where to fill the same name line in on every way through it, found $subtitles")
 
@@ -229,22 +229,46 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
  * [holder] it reads and straight away gives a user's name ([nameLines]). 458's plain row is filled
  * by a call that hands the row on to the checkbox row's, which writes the name line (`LX/0bmQ;->A01`
  * to `A02` on 386421780), so a filler writing none itself is followed into the static calls of its
- * own class it hands a [USER], the [rowState] and the holder.
+ * own class it hands the holder and its [USER] parameter, or what a call on that user answered:
+ * 459's filler hands on the tree it asks the user for (`LX/0fzy;->A01` to `A02` on 386513489).
  */
-private fun BytecodePatchContext.nameLine(called: MethodReference, rowState: String, holder: String): FieldReference {
+private fun BytecodePatchContext.nameLine(called: MethodReference, holder: String): FieldReference {
     val where = "${called.definingClass}->${called.name}"
     val method = builtMethod(called) ?: refuse("$where, which fills a follow list's row in, isn't in this build")
     val code = method.implementation?.instructions?.toList() ?: refuse("$where has no body")
     val fields = nameLines(method, holder).ifEmpty {
-        code.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }.mapNotNull { it.methodReference() }
-            .filter { handed ->
+        val users = method.parameterTypes.map(CharSequence::toString).withIndex().filter { it.value == USER }
+        val user = users.singleOrNull()?.let { method.parameterRegisterNumber(it.index) } ?: return@ifEmpty emptyList()
+        code.indices.filter { at ->
+            val handed = code[at].methodReference()
+            (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && handed != null &&
                 handed.definingClass == called.definingClass && handed.toString() != called.toString() &&
-                    handed.parameterTypes.map(CharSequence::toString).containsAll(listOf(USER, rowState, holder))
-            }.distinctBy { it.toString() }.mapNotNull { builtMethod(it) }.flatMap { nameLines(it, holder) }.distinctBy { it.toString() }
+                holder in handed.parameterTypes.map(CharSequence::toString) &&
+                code[at].namedRegisters().any { method.handsUser(code, at, it, user) }
+        }.map { code[it].methodReference()!! }.distinctBy { it.toString() }.mapNotNull { builtMethod(it) }
+            .flatMap { nameLines(it, holder) }.distinctBy { it.toString() }
     }
     return fields.singleOrNull()
         ?: refuse("expected $where to give one $holder TextView a user's name, found ${fields.size}")
 }
+
+/**
+ * Whether [register] holds, at [at], the user parameter in register [user], or what a call on that
+ * user answered (459's `LX/02gr;->AH5` tree on 386513489).
+ */
+private fun Method.handsUser(code: List<Instruction>, at: Int, register: Int, user: Int): Boolean {
+    if (holdsParameter(code, at, register, user)) return true
+    val writes = reachingWrites(this, code, register, at)
+    return writes.isNotEmpty() && writes.all { write ->
+        val asked = code.getOrNull(write - 1)
+        code[write].opcode == Opcode.MOVE_RESULT_OBJECT && asked != null && asked.opcode in INSTANCE_CALLS &&
+            asked.namedRegisters().firstOrNull()?.let { holdsParameter(code, write - 1, it, user) } == true
+    }
+}
+
+private val INSTANCE_CALLS = setOf(
+    Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE,
+)
 
 /**
  * The TextView fields of [holder] that [method] reads and straight away gives a user's name: a text

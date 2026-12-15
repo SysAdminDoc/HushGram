@@ -83,6 +83,41 @@ class FollowingListHookTest {
         assertHooked("stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
     }
 
+    /**
+     * A filler that writes no line itself is followed into the static of its class it hands the
+     * holder and the user, with the row state too as on 458 (`LX/0bmQ;->A01` to `A02`) or without it.
+     */
+    @Test
+    fun aFillerHandingTheRowOnIsFollowed() {
+        for (takes in listOf(listOf(USER, ROW_STATE, HOLDER), listOf(USER, HOLDER))) {
+            val context = PatchContexts.of(standIns(handsOn = takes))
+            val found = context.findFollowRow()
+            assertEquals("$takes", "$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
+            context.markFollowRow(found)
+            assertHooked("$takes", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
+        }
+    }
+
+    /**
+     * 459's filler hands on the tree it asks the user for, not the user (`LX/0fzy;->A01` to `A02`
+     * on 386513489), and the static it hands it to reads the name off the tree by its key's hash.
+     */
+    @Test
+    fun aFillerHandingOnTheUsersTreeIsFollowed() {
+        val context = PatchContexts.of(standIns(treeFrom = USER))
+        val found = context.findFollowRow()
+        assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
+        context.markFollowRow(found)
+        assertHooked("tree", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
+    }
+
+    /** A static handed the holder but not the user, or a tree asked of something else, isn't taken for the row's name line. */
+    @Test
+    fun aFillerHandingTheRowOnWithoutTheUserFailsThePatch() {
+        assertRefused(standIns(handsOn = listOf(ROW_STATE, HOLDER)), "TextView a user's name, found 0")
+        assertRefused(standIns(treeFrom = ROW_STATE), "TextView a user's name, found 0")
+    }
+
     /** #40: your own list asks about every row, and each answer is handed on. */
     @Test
     fun theAnswerHooksGoWhereInstagramAsksAndHears() {
@@ -421,9 +456,13 @@ class FollowingListHookTest {
         }
         val first = FixtureDex.classes(bundle, wanted)
         // The list's data holds the list kind, and the config's methods call Instagram's check of whose list it is.
+        // A row filler can ask another class's static for the name, as 459's LX/0fzy;->A02 asks LX/0222;->A0q.
+        val callees = binders.flatMap { it.methods }.flatMap { it.staticCalls() }.map { it.definingClass }.toSet()
+        val nameHelpers = first.values.filter { it.type in callees }.flatMap { it.methods }.flatMap { it.staticCalls() }
+            .filter { it.returnType == "Ljava/lang/String;" }.map { it.definingClass }
         val more = first.values.filter { classDef -> classDef.type == FOLLOW_LIST_DATA || classDef.fields.any { it.type == FOLLOW_LIST_DATA } }
             .flatMap { classDef -> classDef.fields.map { it.type } + classDef.methods.flatMap { it.referencedTypes() } }
-            .toSet() - wanted
+            .toSet() + nameHelpers - wanted
         val second = FixtureDex.classes(bundle, more)
         return (binders + first.values + second.values + ExtensionDex.classDef(FOLLOWING_LIST))
             .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
@@ -437,6 +476,10 @@ class FollowingListHookTest {
             else -> emptyList()
         }
     }.filter { it.startsWith("L") }.toSet()
+
+    private fun Method.staticCalls(): List<MethodReference> = implementation?.instructions?.toList().orEmpty()
+        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
 
     private fun Method.loads(value: String) = implementation?.instructions?.any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
@@ -608,6 +651,7 @@ class FollowingListHookTest {
         const val FILLER = "Lfixture/RowFiller;"
         const val HOLDER = "Lfixture/RowHolder;"
         const val ROW_STATE = "Lfixture/RowState;"
+        const val TREE = "Lfixture/UserTree;"
         const val CONFIG = "Lfixture/ListConfig;"
         const val KIND = "Lfixture/ListKind;"
         const val IDS = "Lfixture/Ids;"
@@ -654,8 +698,12 @@ class FollowingListHookTest {
             orderJump: Boolean = false,
             orderListAgain: String = "",
             orderBinderField: Boolean = true,
+            /** The builder's locals; from 16 on, `this` is past v15 as on 459's arm64 386513489. */
+            orderLocals: Int = 5,
             pagerParts: Boolean = true,
             listAsObject: Boolean = false,
+            handsOn: List<String>? = null,
+            treeFrom: String? = null,
         ): List<ClassDef> {
             val bind = method(
                 BINDER, "bindView", parameters, "V", 10,
@@ -682,20 +730,61 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
+            // The lines filled from the user in [user] and the holder in [holder].
+            fun lines(user: String, holder: String) = """
+                invoke-virtual { $user }, $USER->handle()$STRING
+                move-result-object v0
+                iget-object v1, $holder, $HOLDER->username:$TEXT_VIEW
+                invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
+                invoke-virtual { $user }, $USER->fullName()$STRING
+                move-result-object v0
+                iget-object v1, $holder, $HOLDER->name:$TEXT_VIEW
+                invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
+                return-void
+            """
+            val filled = listOf(USER, ROW_STATE, HOLDER)
             val fill = method(
-                FILLER, "fill", listOf(USER, ROW_STATE, HOLDER), "V", 5,
-                """
-                    invoke-virtual { p0 }, $USER->handle()$STRING
-                    move-result-object v0
-                    iget-object v1, p2, $HOLDER->username:$TEXT_VIEW
-                    invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
-                    invoke-virtual { p0 }, $USER->fullName()$STRING
-                    move-result-object v0
-                    iget-object v1, p2, $HOLDER->name:$TEXT_VIEW
-                    invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
-                    return-void
-                """,
+                FILLER, "fill", filled, "V", 5,
+                when {
+                    treeFrom != null -> """
+                        invoke-virtual { p${filled.indexOf(treeFrom)} }, $treeFrom->tree()$TREE
+                        move-result-object v0
+                        invoke-static { v0, p2 }, $FILLER->named($TREE$HOLDER)V
+                        return-void
+                    """
+                    handsOn != null -> """
+                        invoke-static { ${handsOn.joinToString { "p${filled.indexOf(it)}" }} }, $FILLER->named(${handsOn.joinToString("")})V
+                        return-void
+                    """
+                    else -> lines("p0", "p2")
+                },
             )
+            // As on 458 (LX/0bmQ;->A01 handing its row to A02 on 386421780): the filler hands the row
+            // on to another static of its class, which fills the lines in. Handed no user, it reads
+            // one from nowhere. With [treeFrom], as on 459 (LX/0fzy;->A01 to A02 on 386513489), it
+            // hands on a tree asked of the user (or of the row state), and the static reads the name
+            // off the tree by the Java hash of its key.
+            val named = when {
+                treeFrom != null -> method(
+                    FILLER, "named", listOf(TREE, HOLDER), "V", 4,
+                    """
+                        const v0, 0x${"extra_display_name".hashCode().toString(16)}
+                        invoke-interface { p0, v0 }, $TREE->name(I)$STRING
+                        move-result-object v0
+                        iget-object v1, p1, $HOLDER->name:$TEXT_VIEW
+                        invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
+                        return-void
+                    """,
+                )
+                handsOn != null -> {
+                    val user = if (USER in handsOn) "p${handsOn.indexOf(USER)}" else "v0"
+                    method(
+                        FILLER, "named", handsOn, "V", 2 + handsOn.size,
+                        (if (USER in handsOn) "" else "const/4 v0, 0x0\n") + lines(user, "p${handsOn.indexOf(HOLDER)}").trimIndent(),
+                    )
+                }
+                else -> null
+            }
             val handle = getter(USER, "handle", "username")
             val fullName = getter(USER, "fullName", nameKey)
             val own = method(
@@ -937,7 +1026,7 @@ class FollowingListHookTest {
                 classOf(STATUS_FIELDS, emptyList(), listOf(parseField)),
                 classOf(STATUS, listOf(field(STATUS, "followedBy", "Ljava/lang/Boolean;"), field(STATUS, "following", "Z")), emptyList()),
                 classOf(BINDER, listOf(field(BINDER, "config", CONFIG), field(BINDER, "session", USER_SESSION), field(BINDER, "position", "I")), listOf(bind)),
-                classOf(FILLER, emptyList(), listOf(fill)),
+                classOf(FILLER, emptyList(), listOfNotNull(fill, named)),
                 classOf(HOLDER, listOf(field(HOLDER, "username", TEXT_VIEW), field(HOLDER, "name", TEXT_VIEW)), emptyList(), public = holderPublic),
                 classOf(ROW_STATE, emptyList(), emptyList()),
                 classOf(CONFIG, listOf(field(CONFIG, "data", FOLLOW_LIST_DATA), field(CONFIG, "session", USER_SESSION)), listOf(own)),
