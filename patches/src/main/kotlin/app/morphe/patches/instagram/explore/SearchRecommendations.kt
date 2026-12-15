@@ -103,7 +103,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * argument to a list before it asks the check, and the static method with one list parameter. Up to
  * 457 the cast came before the lambda's first branch. 458 merges two more bodies into the class
  * behind a `$t` test (`LX/0Vtj;->invoke` on 386421780), two of the three taking the units, so
- * every such cast is a site and no path may reach the check around them all. Other
+ * every such cast is a site and no path may reach the check around them all. 459's 32-bit builds
+ * ask through helpers of the check's own class, called on its singleton (`LX/0J1a;->A03` and `A04`
+ * on 386513438), so calling one of those counts as asking. Other
  * askers (a timing logger on 454) take no list and are left alone. One more, the static reducer
  * that hands back the results state it's given, reads a fetched page's units from one list field
  * and asks the page whether more pages come after it, in a final `()Z` method of the page's class.
@@ -160,14 +162,17 @@ internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendat
         if (stub.implementation == null) refuse("$SEARCH_RECOMMENDATION_READER->$name has no code to fill")
     }
 
-    val askers = classesCalling(check.definingClass, check.name, listOf(unitType), "Z")
+    val asking = listOf<MethodReference>(check) + owner.methods.filter { method -> !method.sameAs(check) && method.asks(listOf(check)) }
+    val askers = asking.flatMap { asked ->
+        classesCalling(asked.definingClass, asked.name, asked.parameterTypes.map(CharSequence::toString), asked.returnType)
+    }.distinctBy { it.type }
         .filter { it.type != check.definingClass }
-        .flatMap { classDef -> classDef.methods.filter { it.asks(check) } }
+        .flatMap { classDef -> classDef.methods.filter { it.asks(asking) } }
     val lambdas = askers.filter { it.name == LAMBDA_INVOKE && it.shapeText() == LAMBDA_SHAPE }
     val lambda = lambdas.singleOrNull()
         ?: refuse("expected one lambda asking $where, found ${lambdas.size}")
     val lambdaCasts = lambda.listCastsOf(1)
-    if (lambdaCasts.isEmpty() || lambda.asksAround(check, lambdaCasts.map { it.first })) {
+    if (lambdaCasts.isEmpty() || lambda.asksAround(asking, lambdaCasts.map { it.first })) {
         refuse("${lambda.definingClass}->invoke doesn't cast its second argument to a list before it asks $where")
     }
     val builders = askers.filter {
@@ -306,12 +311,14 @@ internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecomme
     )
 }
 
-/** Whether the method's code calls [check] itself. */
-private fun Method.asks(check: MethodReference): Boolean =
+/** Whether the method's code calls one of [asking] (the check, or a helper asking it) itself. */
+private fun Method.asks(asking: List<MethodReference>): Boolean =
     implementation?.instructions?.any { instruction ->
-        (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            ((instruction as ReferenceInstruction).reference as? MethodReference)?.sameAs(check) == true
+        instruction.opcode in ASKING_CALLS &&
+            ((instruction as ReferenceInstruction).reference as? MethodReference)?.let { called -> asking.any { called.sameAs(it) } } == true
     } == true
+
+private val ASKING_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
 private fun MethodReference.sameAs(other: MethodReference): Boolean =
     definingClass == other.definingClass && name == other.name && returnType == other.returnType &&
@@ -340,8 +347,8 @@ private fun Method.listCastsOf(index: Int): List<Pair<Int, Int>> {
     }
 }
 
-/** Whether some path from the method's start reaches a call of [check] without passing one of [casts]. */
-private fun Method.asksAround(check: MethodReference, casts: List<Int>): Boolean {
+/** Whether some path from the method's start reaches a call of one of [asking] without passing one of [casts]. */
+private fun Method.asksAround(asking: List<MethodReference>, casts: List<Int>): Boolean {
     val flow = ControlFlow.of(this)
     val code = flow.instructions
     val seen = mutableSetOf<Int>()
@@ -349,8 +356,8 @@ private fun Method.asksAround(check: MethodReference, casts: List<Int>): Boolean
     while (pending.isNotEmpty()) {
         val at = pending.removeFirst()
         if (at in casts || !seen.add(at)) continue
-        val asked = code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE
-        if (asked && ((code[at] as ReferenceInstruction).reference as? MethodReference)?.sameAs(check) == true) return true
+        val asked = code[at].opcode in ASKING_CALLS
+        if (asked &&((code[at] as ReferenceInstruction).reference as? MethodReference)?.let { called -> asking.any { called.sameAs(it) } } == true) return true
         pending.addAll(flow.normal[at])
         pending.addAll(flow.exceptional[at])
     }
