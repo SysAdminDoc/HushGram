@@ -1846,7 +1846,9 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileBanners;->links(Ljava
 # that call). Search
 # results come through other requests and never pass it.
 # 456 folds the helper back in, so the parser loads both keys itself (0BZ3.unsafeParseFromJson on 386214574).
-once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->hide(Ljava/util/List;)Z in instance (LX/*;)Ljava/lang/Object; holding sectional_items session_paging_token
+# 459 asks a string pool for sectional_items again while it loads session_paging_token itself, on all
+# three builds (0C6X.unsafeParseFromJson on 386513489), so the rule takes pooled strings once more.
+once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->hide(Ljava/util/List;)Z in instance (LX/*;)Ljava/lang/Object; pooled holding sectional_items session_paging_token
 #
 # It also hides the load more row on the emptied grid. The Explore fragment's onCreate notes the
 # row state it hands its grid adapter, once, and LoadMoreButton's bind (the instance method taking
