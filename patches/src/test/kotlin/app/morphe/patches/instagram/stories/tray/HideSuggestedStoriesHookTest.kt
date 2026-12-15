@@ -492,9 +492,10 @@ class HideSuggestedStoriesHookTest {
     }
 
     /**
-     * On 458.0.0.58.163 the story viewer's next-page step is ReelViewerFragment.F13: it reads the next
-     * reel from its list (A2H's D7X) and, when that's missing or a suggested account's with no stories
-     * (06hU.A0b's A1K), closes with next_reel_suggested_user_forward. The ask lands where both checks
+     * On 459.0.0.47.68 (386513489) the story viewer's next-page step is ReelViewerFragment.EuF: it
+     * reads the next reel from its list (A2G's D2k) and, when that's missing or a suggested account's
+     * with no stories (03s4.A0b's A1P), closes with next_reel_suggested_user_forward. 458 named them
+     * F13, A2H, D7X and 06hU.A0b's A1K. The ask lands where both checks
      * jump, and an index back goes on through Instagram's own step to that reel (#991).
      */
     @Test
@@ -507,7 +508,7 @@ class HideSuggestedStoriesHookTest {
                 if (version == "459.0.0.47.68") {
                     assertEquals(
                         "${bundle.name}: the step, the list, its read, the reel's model and its check",
-                        listOf("$REEL_VIEWER->F13", "$REEL_VIEWER->A2H", "D7X", "A0b", "A1K"),
+                        listOf("$REEL_VIEWER->EuF", "$REEL_VIEWER->A2G", "D2k", "A0b", "A1P"),
                         listOf("${found.site.type}->${found.site.name}", "${found.list.definingClass}->${found.list.name}",
                             found.reelAt.name, found.model.name, found.empty.name),
                     )
