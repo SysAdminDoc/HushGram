@@ -466,6 +466,16 @@ class HideMetaAiHookTest {
         assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" })
     }
 
+    /** 459 takes each name from a static (Iterator)String; what it answers goes through the extension. */
+    @Test
+    fun homesButtonNamesReadThroughAnOutlinedNextAnswerThroughTheExtension() {
+        val context = PatchContexts.of(listOf(homeBar(HOME_BAR, outlined = true)))
+
+        context.dropHomeButton(context.findHomeButtonNames()!!)
+
+        assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" }, outlined = true)
+    }
+
     @Test
     fun twoHomeBarsFailThePatch() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR), homeBar("Lfixture/OtherHomeBar;")))
@@ -514,7 +524,8 @@ class HideMetaAiHookTest {
                 val method = context.mutableClassDefBy(names.type).methods.single {
                     it.name == names.name && it.parameterTypes.map(CharSequence::toString) == names.parameters
                 }
-                assertNamesPassedThrough("${bundle.name} ${names.type}->${names.name}", method)
+                val outlined = method.instructions()[names.moveResult].opcode == Opcode.MOVE_RESULT_OBJECT
+                assertNamesPassedThrough("${bundle.name} ${names.type}->${names.name}", method, outlined)
                 checked++
             }
         }
@@ -541,7 +552,10 @@ class HideMetaAiHookTest {
 
     /**
      * In each declared build every flag is read, every read is a boolean whose answer is kept, and
-     * after the patch each answer goes through the extension. On 449 that's seven reads.
+     * after the patch each answer goes through the extension. On 449 that's seven reads; 459's arm64
+     * build loads the four flags six times: the Search tab's once (0FrY.A00), the second twice
+     * (06UD.invoke and DirectSearchInboxFragment.onCreateView), the third once (009O.A07) and the
+     * Meta AI chats flag twice (05cH's constructor and Home's bar setup, 0Gen.A00).
      */
     @Test
     fun eachDeclaredBuildAnswersEveryReadOfEveryFlag() {
@@ -561,7 +575,7 @@ class HideMetaAiHookTest {
                 context.answerSearchFlagReads(reads)
 
                 assertEquals("${bundle.name}: flags read", SEARCH_FLAGS.toSet(), reads.map { it.flag }.toSet())
-                assertEquals("${bundle.name}: reads", 7, reads.size)
+                assertEquals("${bundle.name}: reads", 6, reads.size)
                 for (read in reads) {
                     val method = context.mutableClassDefBy(read.type).methods.single {
                         it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
@@ -746,13 +760,23 @@ class HideMetaAiHookTest {
         assertEquals("$what: the searched view", register, (code[lookup] as FiveRegisterInstruction).registerC)
     }
 
-    /** The name's cast is followed by the extension call on its register, the answer back in it, and the null test; one call in all. */
-    private fun assertNamesPassedThrough(what: String, method: Method) {
+    /**
+     * The name's cast (or 459's outlined read's result) is followed by the extension call on its
+     * register, the answer back in it, and the null test; one call in all.
+     */
+    private fun assertNamesPassedThrough(what: String, method: Method, outlined: Boolean = false) {
         val code = method.instructions()
         val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == HOME_BUTTON }
         assertEquals("$what: hooks", 1, hooks.size)
         val hook = hooks.single()
-        assertEquals("$what: the cast", Opcode.CHECK_CAST, code[hook - 1].opcode)
+        if (outlined) {
+            assertEquals("$what: the outlined read's result", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
+            val read = (code[hook - 2] as ReferenceInstruction).reference as MethodReference
+            assertEquals("$what: the outlined read", listOf("Ljava/util/Iterator;") to "Ljava/lang/String;",
+                read.parameterTypes.map(CharSequence::toString) to read.returnType)
+        } else {
+            assertEquals("$what: the cast", Opcode.CHECK_CAST, code[hook - 1].opcode)
+        }
         val register = (code[hook - 1] as OneRegisterInstruction).registerA
         assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
         assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
@@ -1126,16 +1150,30 @@ class HideMetaAiHookTest {
          * Shaped like 449's Home top bar setup: its strings, a name taken from the server's list
          * (next(), cast, a null test, then length()), the "meta_ai" case comparing that name, and a
          * later loop over names cast without a null test. [tested] is the register the null test
-         * reads and [compared] the one compared with "meta_ai"; the name is in v9.
+         * reads and [compared] the one compared with "meta_ai"; the name is in v9. [outlined] takes the
+         * name the way 459 does, from a static (Iterator)String holding the next() and the cast.
          */
-        fun homeBar(type: String, tested: Int = 9, compared: Int = 9): ClassDef {
+        fun homeBar(type: String, tested: Int = 9, compared: Int = 9, outlined: Boolean = false): ClassDef {
             val next = ImmutableMethodReference("Ljava/util/Iterator;", "next", emptyList(), "Ljava/lang/Object;")
             val string = ImmutableTypeReference("Ljava/lang/String;")
-            val code = listOf(
+            val name: List<Instruction> = if (outlined) {
+                listOf(
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0,
+                        ImmutableMethodReference("Lfixture/Iterators;", "A0g", listOf("Ljava/util/Iterator;"), "Ljava/lang/String;"),
+                    ),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
+                )
+            } else {
+                listOf(
+                    ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
+                    ImmutableInstruction21c(Opcode.CHECK_CAST, 9, string),
+                )
+            }
+            val code = listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("MainFeedActionBarDelegate:configureActionBar")),
-                ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
-                ImmutableInstruction21c(Opcode.CHECK_CAST, 9, string),
+            ) + name + listOf<Instruction>(
                 ImmutableInstruction21t(Opcode.IF_EQZ, tested, 22),
                 ImmutableInstruction35c(
                     Opcode.INVOKE_VIRTUAL, 1, 9, 0, 0, 0, 0, ImmutableMethodReference("Ljava/lang/String;", "length", emptyList(), "I"),
