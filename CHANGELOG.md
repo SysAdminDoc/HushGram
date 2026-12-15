@@ -78,6 +78,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* `iOS look for shared posts`: the name under the card is drawn at the iOS size and its shadow is softer and follows `Shadow strength` on every draw. `Your font on shared posts` now asks for a font file of its own, so `Your story fonts` no longer changes it. Asked for in #968.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
