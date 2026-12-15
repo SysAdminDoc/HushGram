@@ -60,11 +60,12 @@ class ShortcutChatOpenerHookTest {
         assertEquals("$name: the module is the link screen's own", DIRECT_URL_HANDLER, found.module.definingClass)
         val call = found.thread.call
         val target = found.thread.target
+        val factory = found.thread.factory
         if (call != null) {
             assertEquals("$name: the chat's id goes to the launcher", listOf(found.launcher.returnType, STRING),
                 call.parameterTypes.map(Any::toString))
         } else {
-            assertEquals("$name: the chat's target is made from its id", listOf(STRING), target!!.parameterTypes.map(Any::toString))
+            assertEquals("$name: the chat's target is made from its id", listOf(STRING), (factory ?: target)!!.parameterTypes.map(Any::toString))
             assertEquals("$name: and stored on the launcher", found.launcher.returnType, found.thread.field!!.definingClass)
         }
         assertTrue("$name: the start takes nothing", found.start.parameterTypes.isEmpty())
@@ -85,7 +86,7 @@ class ShortcutChatOpenerHookTest {
 
         val calls = code.indices.filter { code[it].visualReference() is MethodReference }
         assertEquals("$name: the entry point, the launcher, the chat's id, the start",
-            listOfNotNull(found.entry.decoder?.signature(), found.launcher.signature(), (call ?: target)!!.signature(), found.start.signature()),
+            listOfNotNull(found.entry.decoder?.signature(), found.launcher.signature(), (call ?: factory ?: target)!!.signature(), found.start.signature()),
             calls.map { (code[it].visualReference() as MethodReference).signature() })
         val (launch, thread, start) = calls.takeLast(3)
         // p0 is v2, p1 v3 and p2 v4: activity, module, session, entry point; then the launcher and the chat's id.
@@ -94,6 +95,16 @@ class ShortcutChatOpenerHookTest {
         if (call != null) {
             assertEquals(listOf(0, 4), registers(code[thread]))
             assertEquals(thread + 1, start)
+        } else if (factory != null) {
+            // The factory makes the target from the chat's id into v1, which the entry point no longer needs, stored on the launcher.
+            assertEquals(Opcode.INVOKE_STATIC, code[thread].opcode)
+            assertEquals(listOf(4), registers(code[thread]))
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, code[thread + 1].opcode)
+            assertEquals(1, (code[thread + 1] as OneRegisterInstruction).registerA)
+            assertEquals(Opcode.IPUT_OBJECT, code[thread + 2].opcode)
+            assertEquals(found.thread.field!!.signature(), (code[thread + 2].visualReference() as FieldReference).signature())
+            assertEquals(listOf(1, 0), (code[thread + 2] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+            assertEquals(thread + 3, start)
         } else {
             // The target is made in v1, which the entry point no longer needs, handed the chat's id and stored on the launcher.
             assertEquals(Opcode.NEW_INSTANCE, code[thread - 1].opcode)
@@ -141,7 +152,7 @@ class ShortcutChatOpenerHookTest {
 
         /**
          * The direct link screen, the classes of the calls shaped like the ones the patch reads off it
-         * (launchers, (I)String decoders, (launcher, String) setters, (String) constructors and starts
+         * (launchers, (I)String decoders, (launcher, String) setters, (String) constructors and factories, and starts
          * taking nothing) and of the fields it stores objects in, and the extension's shortcut chat.
          */
         internal fun openerClasses(bundle: File): Map<String, ClassDef> = cached.get(bundle) {
@@ -157,6 +168,7 @@ class ShortcutChatOpenerHookTest {
                         parameters == listOf("I") && call.returnType == STRING ||
                         parameters.size == 2 && parameters[1] == STRING && call.returnType == "V" ||
                         parameters == listOf(STRING) && call.name == "<init>" ||
+                        parameters == listOf(STRING) && call.returnType.startsWith("L") && !call.returnType.startsWith("Ljava/") ||
                         parameters.isEmpty() && call.returnType == "V"
                 }?.definingClass
             }.filter { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }.toSet()
