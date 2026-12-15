@@ -56,11 +56,10 @@ internal const val TIME_AS_LONG = "$POST_TIME->time($OBJECT${CONTEXT}J)$STRING"
 
 /**
  * The hook for a time Instagram writes from the resources rather than a context, on the static
- * call's own arguments: the resources, the unit, the formatter, the style, the time and a flag.
- * The flag is taken as an int, never a boolean: a register Instagram's code types as int fails
- * verification handed to a Z parameter, and the stub hands it on as Instagram's boolean.
+ * call's own arguments: the resources, the unit, the formatter, the style and the time. Up to 458
+ * a flag came last; 459 dropped it (`LX/03ea;->A08` on 386513489).
  */
-internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${INTEGER}DI)$STRING"
+internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${INTEGER}D)$STRING"
 
 /** The stubs the patch fills with Instagram's own call, one for each of the three shapes. */
 internal const val INSTAGRAM_TIME = "instagramTime"
@@ -81,9 +80,10 @@ internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
  * The Compose trace keys of the comment header (author, time and badges), CommentAuthorHeader in
  * CommentAuthorHeader.kt (`LX/036q;->A00` on 386214574). 456 dropped the trace name this patch knew
  * it by; the first key is the one 455 to 457 had. 458's header takes one more flag and its key
- * moved with that (`LX/0DZr;->A00` on 386421780), the second.
+ * moved with that (`LX/0DZr;->A00` on 386421780), the second. 459's header moved again
+ * (`LX/0Cqr;->A00` on 386513489), the third.
  */
-internal val COMMENT_HEADER_KEYS = listOf(0xf9c68cf7.toInt(), 0x7c18d253)
+internal val COMMENT_HEADER_KEYS = listOf(0xf9c68cf7.toInt(), 0x7c18d253, 0xda35d31c.toInt())
 
 /** The test tag of a comment row's time, in the row's render. */
 internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
@@ -170,7 +170,7 @@ internal class PostTimes(
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.
  * A formatter call here is one answering a String from a context and a time, as a double or a long,
- * or from the resources, a unit, the formatter, a style, the time as a double and a flag.
+ * or from the resources, a unit, the formatter, a style and the time as a double.
  * Each shape must reach one formatting of Instagram's, which its stub is filled with.
  */
 internal fun BytecodePatchContext.findPostTimes(): PostTimes {
@@ -190,8 +190,8 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
         val call = instruction.call() ?: return@mapIndexedNotNull null
         val shape = call.parameterTypes.map(CharSequence::toString)
         if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapIndexedNotNull null
-        if (call.definingClass != formatter || call.returnType != STRING || shape.size != 6) return@mapIndexedNotNull null
-        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[2] != formatter || shape.drop(3) != listOf(INTEGER, "D", "Z")) {
+        if (call.definingClass != formatter || call.returnType != STRING || shape.size != 5) return@mapIndexedNotNull null
+        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[2] != formatter || shape.drop(3) != listOf(INTEGER, "D")) {
             return@mapIndexedNotNull null
         }
         PostTimeSite(this, at, call)
@@ -262,7 +262,7 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
     } ?: refuse("$POST_TIME has no static $STRING $INSTAGRAM_TIME(${parameters.joinToString("")})")
     return PostTimes(
         formatter, feed, header, rowSites,
-        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, INTEGER, "D", "Z"),
+        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, INTEGER, "D"),
     )
 }
 
@@ -276,7 +276,7 @@ private val TimeShape.hook get() = when (this) {
 /**
  * Fills each stub with the formatting its shape's calls reached, then puts the matching hook in
  * place of every call, on the same registers: the formatter, the context and the time, or the
- * static call's resources, unit, formatter, style, time and flag.
+ * static call's resources, unit, formatter, style and time.
  */
 internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
     for ((shape, sites) in found.sites.groupBy { it.shape }) {
@@ -296,7 +296,7 @@ internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
                 """
                     check-cast p1, ${called.parameterTypes[1]}
                     check-cast p2, ${found.formatter}
-                    invoke-static/range { p0 .. p6 }, $called
+                    invoke-static/range { p0 .. p5 }, $called
                     move-result-object p0
                     return-object p0
                 """,

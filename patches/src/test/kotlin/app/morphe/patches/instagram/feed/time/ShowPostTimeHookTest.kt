@@ -69,7 +69,7 @@ class ShowPostTimeHookTest {
             TIME_FROM_RESOURCES.substringAfter("->"),
             "$INSTAGRAM_TIME($OBJECT${CONTEXT}D)$STRING",
             "$INSTAGRAM_TIME($OBJECT${CONTEXT}J)$STRING",
-            "$INSTAGRAM_TIME($RESOURCES$OBJECT$OBJECT${INTEGER}DZ)$STRING",
+            "$INSTAGRAM_TIME($RESOURCES$OBJECT$OBJECT${INTEGER}D)$STRING",
         )) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
@@ -103,11 +103,11 @@ class ShowPostTimeHookTest {
         unchanged(ROW_TIME, "elsewhere")
 
         val stubs = context.mutableClassDefBy(POST_TIME).methods.filter { it.name == INSTAGRAM_TIME }
-        fun stubCall(time: String, opcode: Opcode) = stubs.single { it.parameterTypes.last().toString() == time }.code()
+        fun stubCall(parameters: String, opcode: Opcode) = stubs.single { it.parameterTypes.joinToString("") == parameters }.code()
             .single { it.opcode == opcode }.text()
-        assertEquals("$FORMATTER->relative(${CONTEXT}D)$STRING", stubCall("D", Opcode.INVOKE_VIRTUAL))
-        assertEquals("$FORMATTER->short(${CONTEXT}J)$STRING", stubCall("J", Opcode.INVOKE_VIRTUAL))
-        assertEquals(FROM_RESOURCES.toString(), stubCall("Z", Opcode.INVOKE_STATIC_RANGE))
+        assertEquals("$FORMATTER->relative(${CONTEXT}D)$STRING", stubCall("$OBJECT${CONTEXT}D", Opcode.INVOKE_VIRTUAL))
+        assertEquals("$FORMATTER->short(${CONTEXT}J)$STRING", stubCall("$OBJECT${CONTEXT}J", Opcode.INVOKE_VIRTUAL))
+        assertEquals(FROM_RESOURCES.toString(), stubCall("$RESOURCES$OBJECT$OBJECT${INTEGER}D", Opcode.INVOKE_STATIC_RANGE))
     }
 
     /** Up to 451 the header asked the formatter itself, and that call is the one replaced. */
@@ -377,7 +377,7 @@ class ShowPostTimeHookTest {
         val RELATIVE = formatting("relative", "D")
         val RELATIVE_TOO = formatting("relativeToo", "D")
         val SHORT = formatting("short", "J")
-        val FROM_RESOURCES = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, FORMATTER, INTEGER, "D", "Z"), STRING)
+        val FROM_RESOURCES = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, FORMATTER, INTEGER, "D"), STRING)
         val COMPOSE = ImmutableMethodReference(HEADER, "compose", listOf(FUNCTION), "V")
         const val MAKER = "Lfixture/Maker;"
         val MAKE = ImmutableMethodReference(MAKER, "make", emptyList(), HEADER_TIME)
@@ -407,8 +407,8 @@ class ShowPostTimeHookTest {
             ))))
 
         /**
-         * A Compose lambda writing the comment's time the way 452's do: the boxed time unboxed and made
-         * a double, then the formatter's static resources overload on v0 to v6. this is v7, p1 v8.
+         * A Compose lambda writing the comment's time the way 459's do: the boxed time unboxed and made
+         * a double, then the formatter's static resources overload on v0 to v5. this is v7, p1 v8.
          */
         fun headerTime(owner: String): ClassDef {
             val resources = ImmutableFieldReference(owner, "resources", RESOURCES)
@@ -421,8 +421,7 @@ class ShowPostTimeHookTest {
                 call(UNBOX, 8),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_WIDE, 4),
                 ImmutableInstruction12x(Opcode.LONG_TO_DOUBLE, 4, 4),
-                ImmutableInstruction11n(Opcode.CONST_4, 6, 0),
-                ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 7, FROM_RESOURCES),
+                ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 6, FROM_RESOURCES),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             ))), listOf(resources, formatter).map { ImmutableField(owner, it.name, it.type, PUBLIC_FINAL, null, null, null) })
