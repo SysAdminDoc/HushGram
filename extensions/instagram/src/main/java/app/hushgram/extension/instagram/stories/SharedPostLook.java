@@ -34,7 +34,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram draws the shared post as one sticker drawable per style, and a tap on the sticker
  * cycles through them. The patch changes what each style is built and drawn with, never which
- * styles there are, so the cycle stays as it was. Four places:
+ * styles there are, so the cycle stays as it was. These places:
  * <ul>
  *   <li>{@link #cardWidth}: the share of the story's width a feed post's card takes, picked where the
  *   composer sizes the sticker. Reels and Instagram's other sizes keep theirs.</li>
@@ -42,10 +42,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   <li>{@link #cardShadow}: a soft shadow drawn under the card right before Instagram draws the
  *   card itself, in each style that draws it flat. The style with Instagram's own shadow is left
  *   alone.</li>
- *   <li>{@link #namePaint}: the name under or above the card in a semibold face at the iOS size, where
+ *   <li>{@link #namePaint}: the name under or above the card in a semibold face, where
  *   Instagram thickens its regular face, with a soft shadow under it. With "Your font on shared posts"
  *   on, the face is the font file picked for it at that weight, or the first of your story fonts until
  *   one is picked, as before it had a file of its own.</li>
+ *   <li>{@link #nameSize} and {@link #nameBuilt}: where the sticker's constructor returns. Instagram
+ *   gives the name its size and its own shadow after {@link #namePaint}, so the iOS size goes in
+ *   through the name's own setter there, which lays it out again, and the look's shadow goes back on.
+ *   A build where the patch can't place these keeps Instagram's size and shadow.</li>
  * </ul>
  *
  * <p>The Shadow strength slider scales both shadows' darkness, from none to three times the look.
@@ -96,6 +100,8 @@ public final class SharedPostLook {
     static final String SHADOWED = "card shadow drawn";
     static final String NAMED = "name set in semibold";
     static final String NAME_SHADOWED = "name shadow set";
+    static final String NAME_SIZED = "name set to the iOS size";
+    static final String NAME_FINISHED = "name shadow set after Instagram's";
     static final String NAME_FONT = "name set in your story font";
     static final String NAME_OWN_FONT = "name set in your shared post font";
 
@@ -104,6 +110,8 @@ public final class SharedPostLook {
     static final String CORNER_HOOK = "shared post corners";
     static final String SHADOW_HOOK = "shared post shadow";
     static final String NAME_HOOK = "shared post name";
+    static final String NAME_SIZE_HOOK = "shared post name size";
+    static final String NAME_BUILT_HOOK = "shared post name shadow";
 
     /** The folder in Instagram's own files where the font picked for shared posts is kept, and its name there. */
     static final String DIRECTORY = "hushgram-shared-post-font";
@@ -114,6 +122,9 @@ public final class SharedPostLook {
 
     /** The names' paints the look has set, each with the {@link #shadowKey} of the shadow it last set there. */
     private static final Map<Paint, Long> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The names' paints the look has sized, each with the size it answered, so none is shrunk twice. */
+    private static final Map<Paint, Float> SIZED = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The picked font as last loaded, and the kept file's size and time it was read at. */
     @Nullable
@@ -188,7 +199,8 @@ public final class SharedPostLook {
     /**
      * Injected right after the shared post's sticker makes its name's paint [paint] fake bold. Sets
      * a semibold face in its place, the font picked for shared posts at that weight with "Your font on
-     * shared posts" on, makes the name the iOS size and casts a soft shadow under it. Never throws.
+     * shared posts" on, and casts a soft shadow under it. Instagram sets the name's size and its own
+     * shadow after this, so {@link #nameSize} and {@link #nameBuilt} finish the name. Never throws.
      */
     public static void namePaint(Paint paint) {
         try {
@@ -208,7 +220,6 @@ public final class SharedPostLook {
             float density = density();
             int alpha = nameShadowAlpha(strength());
             Long before = NAMES.put(paint, shadowKey(alpha, density));
-            if (before == null) paint.setTextSize(paint.getTextSize() * NAME_SCALE);
             HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAMED);
             if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, own != null ? NAME_OWN_FONT : NAME_FONT);
             if (shadeName(paint, alpha, density, hadShadow(before))) {
@@ -216,6 +227,51 @@ public final class SharedPostLook {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected where the sticker's constructor returns, once Instagram has given the name [paint] its
+     * own size (#968). Answers the size the sticker then lays the name out at through the name's own
+     * setter: the iOS size, 80% of Instagram's, or Instagram's as it is while the look is off. A size
+     * the look already set is answered as it is, so a name is never shrunk twice. Never throws.
+     */
+    public static float nameSize(Paint paint) {
+        if (paint == null) return 0f;
+        float size = paint.getTextSize();
+        try {
+            HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
+            if (!on()) return size;
+            Float set = SIZED.get(paint);
+            if (set != null && set == size) return size;
+            float ios = size * NAME_SCALE;
+            SIZED.put(paint, ios);
+            HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SIZED);
+            return ios;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_SIZE_HOOK, failure);
+            return size;
+        }
+    }
+
+    /**
+     * Injected where the sticker's constructor returns, right after {@link #nameSize}. Instagram sets
+     * its own shadow on the name after {@link #namePaint} has run, so this sets the look's again at
+     * the slider's strength. At 0% it takes off only a shadow the look set, as {@link #namePaint} does.
+     * Never throws.
+     */
+    public static void nameBuilt(Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
+            if (paint == null || !on()) return;
+            float density = density();
+            int alpha = nameShadowAlpha(strength());
+            Long before = NAMES.put(paint, shadowKey(alpha, density));
+            if (shadeName(paint, alpha, density, hadShadow(before))) {
+                HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_FINISHED);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_BUILT_HOOK, failure);
         }
     }
 
@@ -350,6 +406,7 @@ public final class SharedPostLook {
     /** Takes back what this process read and set, for a test. */
     static void resetForTests() {
         NAMES.clear();
+        SIZED.clear();
         font = null;
         fontMark = null;
     }
