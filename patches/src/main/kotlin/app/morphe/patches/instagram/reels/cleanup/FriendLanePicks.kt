@@ -11,8 +11,8 @@ import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingObjects
 import app.morphe.patches.instagram.misc.extension.loadsString
-import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
@@ -29,8 +29,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -189,13 +190,6 @@ internal fun BytecodePatchContext.pickFriends(
 /** The extension class every Reels tab filter shares, holding the stubs that ask a viewer for its next page. */
 internal const val REELS_ADDS = "$EXTENSION_PACKAGE/reels/ReelsAdds;"
 
-/** What a Reels viewer's context prints first, the class [findReelsViewerPages] starts from. */
-internal const val VIEWER_CONTEXT_LABEL = "ClipsViewerContext(viewerSessionId="
-
-/** The labels the context's toString prints its data source and its load of the next page after. */
-internal const val VIEWER_ITEMS_LABEL = ", itemsProvider="
-internal const val VIEWER_LOAD_LABEL = ", loadNextPage="
-
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val MAP = "Ljava/util/Map;"
 
@@ -207,7 +201,6 @@ internal val REELS_VIEWER_PAGE_STUBS = mapOf(
     "viewerModule" to (listOf("Ljava/lang/Object;") to "Ljava/lang/String;"),
     "loadNextPage" to (listOf("Ljava/lang/Object;") to "Z"),
 )
-private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
@@ -228,12 +221,16 @@ internal class ReelsViewerPages(
 )
 
 /**
- * Finds [ReelsViewerPages]: the viewer context is the class whose toString prints [VIEWER_CONTEXT_LABEL],
- * and that toString names its data source and next page load, read as the fields it appends after
- * their labels. The data source has to be the Reels viewer's that [inserts] found, and the load a
- * Function0. The registry is the one class holding a context of its own, with one static Map, one
- * static Object and a static getter taking a UserSession. Everything the extension reads is public.
- * A failure names [patch].
+ * Finds [ReelsViewerPages] by shape alone (459 dropped the context's toString, whose labels named its
+ * fields on 458). The registry is the one class with one static Map, one static Object, a static
+ * getter taking a UserSession and answering the registry, and a lookup by viewer session (a String)
+ * answering the type of exactly one of its own fields: that type is the viewer context, and that
+ * field the viewer on screen. The context's data source is its one field typed as an interface the
+ * Reels viewer's data source [inserts] found implements (458's itemsProvider; the listener registry
+ * beside it is a class that data source extends). Its load is the one Function0 field a method reads
+ * and runs straight away, the way the scroll's trigger runs it (458's loadNextPage; getFetchOffset
+ * beside it is only handed to a static). Everything the extension reads is public. A failure names
+ * [patch].
  */
 internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
@@ -244,40 +241,51 @@ internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts
             refuse("the extension has no static $stub(${parameters.joinToString("")})$returns to fill")
         }
     }
-    val printers = classesLoadingString(VIEWER_CONTEXT_LABEL).flatMap { it.methods }.filter {
-        it.name == "toString" && it.parameterTypes.isEmpty() && loadsString(it, VIEWER_CONTEXT_LABEL)
-    }
-    val printer = printers.singleOrNull()
-        ?: refuse("expected one toString printing $VIEWER_CONTEXT_LABEL, found ${printers.size}")
-    val context = printer.definingClass
-    val items = appendedAfter(printer, VIEWER_ITEMS_LABEL, patch)
-    val load = appendedAfter(printer, VIEWER_LOAD_LABEL, patch)
-    if (load.type != FUNCTION0) refuse("$context's ${load.name} after $VIEWER_LOAD_LABEL is a ${load.type}, not a $FUNCTION0")
-    if (!isA(inserts.dataSource, items.type)) {
-        refuse("the Reels viewer's data source ${inserts.dataSource} isn't the $context's ${items.type}")
-    }
 
-    val holders = mutableListOf<ClassDef>()
+    val holders = mutableListOf<Pair<ClassDef, String>>()
     classDefForEach { classDef ->
-        if (classDef.type == context) return@classDefForEach
-        val own = classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == context }
         val maps = classDef.fields.count { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MAP }
         val locks = classDef.fields.count { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == OBJECT }
+        if (maps != 1 || locks != 1) return@classDefForEach
         val getter = classDef.methods.any {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(USER_SESSION) &&
                 it.returnType == classDef.type
         }
-        if (own == 1 && maps == 1 && locks == 1 && getter) holders += classDef
+        if (!getter) return@classDefForEach
+        val held = classDef.methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(STRING)
+        }.map { it.returnType }.distinct().filter { type ->
+            classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type } == 1
+        }
+        held.singleOrNull()?.let { holders += classDef to it }
     }
-    val registry = holders.singleOrNull()
-        ?: refuse("expected one registry holding a $context with a static map, lock and getter, found ${holders.map { it.type }}")
-    fun field(wanted: (Field) -> Boolean): FieldReference {
-        val field = registry.fields.single(wanted)
-        return ImmutableFieldReference(registry.type, field.name, field.type)
+    val (registry, context) = holders.singleOrNull() ?: refuse(
+        "expected one registry of Reels viewers with a static map, lock and getter and a lookup by viewer session, found " +
+            holders.map { it.first.type },
+    )
+    fun field(owner: ClassDef, wanted: (Field) -> Boolean): FieldReference {
+        val field = owner.fields.single(wanted)
+        return ImmutableFieldReference(owner.type, field.name, field.type)
     }
-    val registries = field { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MAP }
-    val lock = field { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == OBJECT }
-    val current = field { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == context }
+    val registries = field(registry) { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MAP }
+    val lock = field(registry) { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == OBJECT }
+    val current = field(registry) { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == context }
+
+    val viewer = classDefByOrNull(context) ?: refuse("$context isn't in this build")
+    val sources = viewer.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && isA(inserts.dataSource, field.type) &&
+            classDefByOrNull(field.type)?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
+    }
+    if (sources.size != 1) {
+        refuse("expected one field of $context holding the Reels viewer's data source ${inserts.dataSource} as an interface, found ${sources.size}")
+    }
+    val items = field(viewer) { it == sources.single() }
+    val runs = classesReadingObjects(context, FUNCTION0).flatMap { it.methods }.flatMap { method ->
+        method.implementation?.instructions?.toList().orEmpty().zipWithNext().mapNotNull { (read, run) -> runRead(context, read, run) }
+    }.distinct()
+    val loadName = runs.singleOrNull()
+        ?: refuse("expected one $FUNCTION0 of $context read and run straight away, the viewer's load of its next page, found $runs")
+    val load = field(viewer) { !AccessFlags.STATIC.isSet(it.accessFlags) && it.name == loadName && it.type == FUNCTION0 }
 
     for (type in listOf(context, registry.type, inserts.dataSource)) {
         if (!AccessFlags.PUBLIC.isSet((classDefByOrNull(type) ?: refuse("$type isn't in this build")).accessFlags)) {
@@ -326,46 +334,22 @@ private fun BytecodePatchContext.reelsViewerPagesFilled(): Boolean {
 }
 
 /**
- * The field [printer] appends right after the label [label]: the label is loaded once, appended on
- * its own, and the next append takes one register, which the printer read off itself from a field
- * of its own class. A failure names [patch].
+ * The name of the [FUNCTION0] field of [context] that [read] reads when [run], right after it, runs
+ * what it read (`invoke-interface` of its `invoke()` on that register alone), or null.
  */
-private fun BytecodePatchContext.appendedAfter(printer: Method, label: String, patch: String): FieldReference {
-    fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
-    val owner = printer.definingClass
-    val code = printer.implementation?.instructions?.toList().orEmpty()
-    val loads = code.indices.filter { stringLoadedAt(code, it) == label }
-    val at = loads.singleOrNull() ?: refuse("expected $owner's toString to print $label once, found ${loads.size}")
-    val (labelRegister, from) = when (code[at].opcode) {
-        Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> (code[at] as OneRegisterInstruction).registerA to at + 1
-        else -> {
-            val result = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
-                ?: refuse("$owner's toString doesn't keep $label where it can be read")
-            result.registerA to at + 2
-        }
+private fun runRead(context: String, read: Instruction, run: Instruction): String? {
+    if (read.opcode != Opcode.IGET_OBJECT) return null
+    val field = (read as ReferenceInstruction).reference as? FieldReference ?: return null
+    if (field.definingClass != context || field.type != FUNCTION0) return null
+    val called = (run as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (called.definingClass != FUNCTION0 || called.name != "invoke" || called.parameterTypes.isNotEmpty()) return null
+    val held = (read as TwoRegisterInstruction).registerA
+    val runsHeld = when (run.opcode) {
+        Opcode.INVOKE_INTERFACE -> (run as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == held }
+        Opcode.INVOKE_INTERFACE_RANGE -> (run as RegisterRangeInstruction).let { it.registerCount == 1 && it.startRegister == held }
+        else -> false
     }
-    val appends = (from..code.lastIndex).filter { index ->
-        val called = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
-        code[index].opcode == Opcode.INVOKE_VIRTUAL && called?.definingClass == STRING_BUILDER && called.name == "append"
-    }.take(2)
-    val labelAppend = appends.getOrNull(0)?.let { code[it] as FiveRegisterInstruction }
-    val valueAppend = appends.getOrNull(1)?.let { code[it] as FiveRegisterInstruction }
-    if (labelAppend == null || valueAppend == null || labelAppend.registerCount != 2 || labelAppend.registerD != labelRegister ||
-        valueAppend.registerCount != 2 || valueAppend.registerC != labelAppend.registerC
-    ) {
-        refuse("$owner's toString doesn't append one value after $label")
-    }
-    val value = valueAppend.registerD
-    val self = printer.localRegisterCount()
-    val write = (appends[1] - 1 downTo 0).firstOrNull { index ->
-        code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == value
-    } ?: refuse("$owner's toString appends a register after $label that nothing wrote")
-    val read = code[write]
-    val field = (read as? ReferenceInstruction)?.reference as? FieldReference
-    if (read.opcode != Opcode.IGET_OBJECT || (read as TwoRegisterInstruction).registerB != self || field?.definingClass != owner) {
-        refuse("$owner's toString doesn't print one of its own fields after $label")
-    }
-    return field
+    return field.name.takeIf { runsHeld }
 }
 
 /**
