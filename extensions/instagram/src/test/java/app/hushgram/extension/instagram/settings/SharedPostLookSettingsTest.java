@@ -6,9 +6,16 @@ package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.*;
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.net.Uri;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -20,9 +27,17 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
+import app.hushgram.extension.instagram.misc.FontsForTests;
+import app.hushgram.extension.instagram.stories.SharedPostLook;
+import app.hushgram.extension.instagram.stories.StoryFonts;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -37,6 +52,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @Config(sdk = {28, 37})
 @SuppressWarnings("deprecation")
 public class SharedPostLookSettingsTest {
+    private static final Uri DOCUMENT = Uri.parse("content://test-documents/shared-post-font.otf");
+    private static final byte[] FONT = {0, 1, 0, 0, 0, 12, 0, (byte) 128};
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
     private HushgramPreferenceFragment page;
@@ -46,6 +63,8 @@ public class SharedPostLookSettingsTest {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
+        resetFontFiles();
+        FontsForTests.reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -58,6 +77,8 @@ public class SharedPostLookSettingsTest {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
+        resetFontFiles();
+        FontsForTests.reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -124,8 +145,8 @@ public class SharedPostLookSettingsTest {
         SwitchPreference font = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_FONT.key);
         assertNotNull(font);
         assertEquals("Your font on shared posts", String.valueOf(font.getTitle()));
-        assertEquals("The name on a post you share to your story uses the first font in Your story fonts. "
-                + "Your phone draws it into the story, so viewers see that font too.", String.valueOf(font.getSummary()));
+        assertEquals("The name on a post you share to your story uses a font file you pick. Turning it on asks for "
+                + "the file. Your phone draws it into the story, so viewers see that font too.", String.valueOf(font.getSummary()));
         assertFalse(font.isChecked());
         assertFalse("waits for the look", font.isEnabled());
 
@@ -139,6 +160,50 @@ public class SharedPostLookSettingsTest {
         assertEquals("250%", String.valueOf(slider.getSummary()));
         font.setChecked(true);
         assertTrue(Settings.IOS_SHARED_POST_FONT.get());
+    }
+    /**
+     * Your font on shared posts asks for a font file of its own and shows on only once one loads (#968).
+     * Your story fonts keep their own list: the file isn't added to it.
+     */
+    @Test public void theFontSwitchAsksForAFileOfItsOwnFirst() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_FONTS, PatchFamily.SHARED_POST_LOOK));
+        Settings.IOS_SHARED_POST_LOOK.save(true);
+        SwitchPreference font = (SwitchPreference) page.findPreference(Settings.IOS_SHARED_POST_FONT.key);
+        assertNotNull(font);
+        assertFalse("turning it on waits for a file", font.getOnPreferenceChangeListener().onPreferenceChange(font, true));
+        assertFalse(Settings.IOS_SHARED_POST_FONT.get());
+        ShadowActivity.IntentForResult picked = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();
+        assertNotNull(picked);
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picked.intent.getAction());
+
+        FontsForTests.loadEveryFile(Typeface.SERIF);
+        Shadows.shadowOf(controller.get().getContentResolver()).registerInputStream(DOCUMENT, new ByteArrayInputStream(FONT));
+        Shadows.shadowOf(controller.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertTrue(Settings.IOS_SHARED_POST_FONT.savedValue());
+        assertTrue(font.isChecked());
+        assertArrayEquals(FONT, Files.readAllBytes(sharedPostFont().toPath()));
+        assertEquals("Font saved. The next post you share to your story uses it.", ShadowToast.getTextOfLatestToast());
+        File[] stories = storyFonts().listFiles((parent, name) -> !name.endsWith(".tmp"));
+        assertTrue("Your story fonts are left alone", stories == null || stories.length == 0);
+        assertTrue("turning it off needs nothing", font.getOnPreferenceChangeListener().onPreferenceChange(font, false));
+    }
+    /** A file that isn't a font leaves the switch off and says so. */
+    @Test public void aFileThatIsNotAFontLeavesTheFontSwitchOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_FONTS, PatchFamily.SHARED_POST_LOOK));
+        Settings.IOS_SHARED_POST_LOOK.save(true);
+        SwitchPreference font = (SwitchPreference) page.findPreference(Settings.IOS_SHARED_POST_FONT.key);
+        assertFalse(font.getOnPreferenceChangeListener().onPreferenceChange(font, true));
+        ShadowActivity.IntentForResult picked = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();
+        Shadows.shadowOf(controller.get().getContentResolver()).registerInputStream(DOCUMENT,
+                new ByteArrayInputStream(new byte[]{'n', 'o', 't', ' ', 'a', ' ', 'f', 'o', 'n', 't'}));
+        Shadows.shadowOf(controller.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertFalse(Settings.IOS_SHARED_POST_FONT.savedValue());
+        assertFalse(sharedPostFont().exists());
+        assertEquals("That file isn't a usable font. Yours didn't change.", ShadowToast.getTextOfLatestToast());
     }
     @Test public void flippingTheSwitchSavesIt() throws Exception {
         open(EnumSet.of(PatchFamily.SHARED_POST_LOOK));
@@ -160,5 +225,21 @@ public class SharedPostLookSettingsTest {
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_UPLOAD_QUALITY, PatchFamily.STORY_FONTS));
         assertNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_LOOK.key));
+    }
+    private static File sharedPostFont() {
+        return ReflectionHelpers.callStaticMethod(SharedPostLook.class, "kept",
+                ClassParameter.from(Context.class, RuntimeEnvironment.getApplication()));
+    }
+    private static File storyFonts() {
+        return ReflectionHelpers.callStaticMethod(StoryFonts.class, "directory",
+                ClassParameter.from(Context.class, RuntimeEnvironment.getApplication()));
+    }
+    private static void resetFontFiles() {
+        File[] picked = sharedPostFont().getParentFile().listFiles();
+        if (picked != null) for (File file : picked) if (file.isFile()) file.delete();
+        ReflectionHelpers.callStaticMethod(SharedPostLook.class, "resetForTests");
+        File[] stories = storyFonts().listFiles();
+        if (stories != null) for (File file : stories) if (file.isFile()) file.delete();
+        ReflectionHelpers.callStaticMethod(StoryFonts.class, "resetForTests");
     }
 }
