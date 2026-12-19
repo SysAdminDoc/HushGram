@@ -173,12 +173,18 @@ internal fun BytecodePatchContext.keepKeyboardDown(site: AutoShowSite) {
  * goes in front of that one block, so a tap in the box, Reply and the other ways to start typing,
  * which ask for the keyboard elsewhere, still bring it up. In the default selection with its switch
  * off.
+ *
+ * Line breaks in comments (#1189) rides on this patch with a switch of its own, also off to start: the
+ * comment box's keyboard shows Return instead of Send. It changes no Instagram code. The extension's
+ * CommentLineBreaks makes the box's field multi-line as it takes focus, started by the application-start
+ * hook the settings patch already writes, so this patch only has to switch its status on.
  */
 @Suppress("unused")
 val commentKeyboardPatch = bytecodePatch(
     name = "Open comments without the keyboard",
     description = "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. " +
-        "Starts off. Turn it on in HushGram settings > Comments.",
+        "Line breaks in comments swaps the keyboard's Send for Return, so a comment can run over more than one line. " +
+        "Both start off. Turn them on in HushGram settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

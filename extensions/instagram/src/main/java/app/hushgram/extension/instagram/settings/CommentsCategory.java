@@ -115,6 +115,8 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_KEYBOARD)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_KEYBOARD_DOWN, L10n.t("Open comments without the keyboard"),
                         L10n.t("Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.")));
+                comments.addPreference(toggle(context, Settings.COMMENT_LINE_BREAKS, L10n.t("Line breaks in comments"),
+                        L10n.t("The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.")));
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO_BACK)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_PHOTO_BACK, L10n.t("Back closes the comment photo"),

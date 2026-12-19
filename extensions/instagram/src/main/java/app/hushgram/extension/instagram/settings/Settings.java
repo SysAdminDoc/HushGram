@@ -4533,6 +4533,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_keyboard_down", FALSE);
 
     /**
+     * The comment box's keyboard shows Return instead of Send, so a comment can have line breaks
+     * ({@link app.hushgram.extension.instagram.feed.CommentLineBreaks}, #1189). Read each time the
+     * box takes focus, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting COMMENT_LINE_BREAKS =
+            new BooleanSetting("hushgram_comment_line_breaks", FALSE);
+
+    /**
      * Back on a photo opened from a comment closes the photo and leaves the comments sheet open
      * ({@link app.hushgram.extension.instagram.comment.CommentPhotoBack}), instead of closing the
      * sheet under the photo (#916). Read at each Back, so it needs no restart. On to start.

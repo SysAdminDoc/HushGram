@@ -37,6 +37,7 @@ public class CommentKeyboardSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.COMMENT_KEYBOARD_DOWN.resetToDefault();
+        Settings.COMMENT_LINE_BREAKS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -47,6 +48,7 @@ public class CommentKeyboardSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.COMMENT_KEYBOARD_DOWN.resetToDefault();
+        Settings.COMMENT_LINE_BREAKS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -61,6 +63,7 @@ public class CommentKeyboardSettingsTest {
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.COMMENT_EMOJI_ROW));
         assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_KEYBOARD_DOWN.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_LINE_BREAKS.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_EMOJI_ROW.key));
     }
     /** Without the other comment patches, Comments still opens for this switch alone. */
@@ -84,9 +87,27 @@ public class CommentKeyboardSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.COMMENT_KEYBOARD_DOWN.get());
         assertFalse("each sheet reads the switch as it opens, so no restart prompt", Settings.COMMENT_KEYBOARD_DOWN.rebootApp);
-        assertEquals(Collections.singletonList(Settings.COMMENT_KEYBOARD_DOWN), PatchFamily.COMMENT_KEYBOARD.switches);
+        assertEquals(java.util.Arrays.asList(Settings.COMMENT_KEYBOARD_DOWN, Settings.COMMENT_LINE_BREAKS),
+                PatchFamily.COMMENT_KEYBOARD.switches);
         assertEquals("Open comments without the keyboard", PatchFamily.COMMENT_KEYBOARD.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_KEYBOARD_DOWN.key));
+    }
+    /** #1189: Line breaks in comments sits right under the keyboard switch, off to start, no restart needed. */
+    @Test public void lineBreaksStartOffRightUnderTheKeyboardSwitch() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_EMOJI_ROW, PatchFamily.COMMENT_KEYBOARD));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_LINE_BREAKS.key);
+        assertNotNull(row);
+        assertEquals("Line breaks in comments", row.getTitle().toString());
+        assertEquals("The keyboard shows Return instead of Send while you write a comment, so you can start a new line. "
+                + "Post still sends it.", row.getSummary().toString());
+        PreferenceGroup comments = row.getParent();
+        assertEquals("Comments", comments.getTitle().toString());
+        assertEquals("right after the keyboard switch", Settings.COMMENT_KEYBOARD_DOWN.key,
+                comments.getPreference(indexOf(comments, row) - 1).getKey());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.COMMENT_LINE_BREAKS.get());
+        assertFalse("the box reads the switch each time it takes focus, so no restart prompt", Settings.COMMENT_LINE_BREAKS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_LINE_BREAKS.key));
     }
     private static int indexOf(PreferenceGroup group, SwitchPreference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;

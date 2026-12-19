@@ -5153,7 +5153,7 @@
     },
     {
       "name": "Open comments without the keyboard",
-      "description": "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. Line breaks in comments swaps the keyboard's Send for Return, so a comment can run over more than one line. Both start off. Turn them on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [

@@ -1054,7 +1054,12 @@ tasks.register("verifyAndroidBoundaries") {
                 "aThrowingSwitchBringsItUpAndIsReported"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.settings.CommentKeyboardSettingsTest" to listOf(
-                "missingPatchHasNoSwitch", "aloneItStillGetsComments", "switchStartsOffUnderCommentsAndHonorsPause"
+                "missingPatchHasNoSwitch", "aloneItStillGetsComments", "switchStartsOffUnderCommentsAndHonorsPause",
+                "lineBreaksStartOffRightUnderTheKeyboardSwitch"
+            ).flatMap { listOf("$it[28]", "$it[37]") },
+            "app.hushgram.extension.instagram.feed.CommentLineBreaksTest" to listOf(
+                "offToStartKeepsSend", "onTheCommentBoxShowsReturn", "otherFieldsStay", "offAgainGivesSendBack",
+                "pausedKeepsSend", "nothingThrowsIntoInstagram", "eachResumedActivityListensOnce"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.profile.ProfileTabsTest" to listOf(
                 "nothingPickedLeavesInstagramsListAlone", "eachPickedTabGoesByItsKey", "allThreePickedLeavesTheGrid",
