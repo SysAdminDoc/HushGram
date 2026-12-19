@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.commentkeyboard
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -16,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.parameterHeldAt
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
@@ -23,6 +25,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -41,6 +44,64 @@ internal const val KEEPS_KEYBOARD_DOWN = "$EXTENSION_PACKAGE/feed/CommentKeyboar
  * enum holding it (`LX/0GLz` on 452's 385810270) builds that constant in its static initializer.
  */
 internal const val KEYBOARD_AUTO_SHOW = "KEYBOARD_AUTO_SHOW"
+
+/**
+ * Line breaks in comments (#1189): handed the EditorInfo a text field fills for the keyboard, right
+ * before it goes back. The extension turns Send into Return there for the comment box alone.
+ */
+internal const val EDITOR_INFO_HOOK =
+    "$EXTENSION_PACKAGE/feed/CommentLineBreaks;->editorInfo(Landroid/view/inputmethod/EditorInfo;)V"
+
+private const val EDITOR_INFO = "Landroid/view/inputmethod/EditorInfo;"
+private const val INPUT_CONNECTION = "Landroid/view/inputmethod/InputConnection;"
+
+/**
+ * Every override of View.onCreateInputConnection in Instagram's code: Android calls it by that
+ * name, so it keeps it in every build. Instagram's comment field fills in the keyboard's Send there,
+ * after anything the extension set on the field itself, which is why the field alone wasn't enough.
+ */
+internal object CreateInputConnectionFingerprint : Fingerprint(
+    returnType = INPUT_CONNECTION,
+    parameters = listOf(EDITOR_INFO),
+    custom = { method, _ ->
+        method.name == "onCreateInputConnection" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            !AccessFlags.ABSTRACT.isSet(method.accessFlags) && method.implementation != null &&
+            !method.definingClass.startsWith("Lapp/hushgram/")
+    },
+)
+
+/**
+ * Hands the EditorInfo to [EDITOR_INFO_HOOK] before each return-object of every
+ * onCreateInputConnection override, on the return's own label so every way there passes through.
+ * The EditorInfo is read from whichever register still holds the parameter there; an override
+ * where none is sure to is left out with a warning, as is any build with none at all. The hook
+ * itself only acts on a field the extension marked as the comment box.
+ */
+internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
+    val methods = CreateInputConnectionFingerprint.matchAllOrNull().orEmpty().map { it.method }
+        .distinctBy { "${it.definingClass}->${it.name}" }
+    var hooked = 0
+    for (method in methods) {
+        val code = method.implementation!!.instructions.toList()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        val holders = try {
+            returns.associateWith { method.parameterHeldAt("Line breaks in comments", 0, it) }
+        } catch (refusal: Exception) {
+            patchLog.warning("${refusal.message}. Line breaks in comments leaves ${method.definingClass} alone.")
+            continue
+        }
+        for (at in returns.sortedDescending()) {
+            val register = holders.getValue(at)
+            method.addInstructionsAtControlFlowLabel(
+                at,
+                "invoke-static/range { v$register .. v$register }, $EDITOR_INFO_HOOK",
+            )
+        }
+        hooked++
+    }
+    if (hooked == 0) patchLog.warning("Line breaks in comments found no text field to hand the keyboard's settings on from.")
+    return hooked
+}
 
 /** How far past the name the constant may be stored. */
 private const val CONSTANT_REACH = 6
@@ -175,9 +236,10 @@ internal fun BytecodePatchContext.keepKeyboardDown(site: AutoShowSite) {
  * off.
  *
  * Line breaks in comments (#1189) rides on this patch with a switch of its own, also off to start: the
- * comment box's keyboard shows Return instead of Send. It changes no Instagram code. The extension's
- * CommentLineBreaks makes the box's field multi-line as it takes focus, started by the application-start
- * hook the settings patch already writes, so this patch only has to switch its status on.
+ * comment box's keyboard shows Return instead of Send. The extension's CommentLineBreaks makes the
+ * box's field multi-line as it takes focus. On 459 the field fills in Send for the keyboard again
+ * in its own onCreateInputConnection, so every override of it hands its EditorInfo to the extension
+ * before returning, and the extension puts Return back for the comment box alone.
  */
 @Suppress("unused")
 val commentKeyboardPatch = bytecodePatch(
@@ -193,6 +255,7 @@ val commentKeyboardPatch = bytecodePatch(
     execute {
         requireStatusMethod(COMMENT_KEYBOARD_STATUS)
         findAutoShowOrWarn()?.let { keepKeyboardDown(it) }
+        handEditorInfoToLineBreaks()
         enableStatus(COMMENT_KEYBOARD_STATUS)
     }
 }

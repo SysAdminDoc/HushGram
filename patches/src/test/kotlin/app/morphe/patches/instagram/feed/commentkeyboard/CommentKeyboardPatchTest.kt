@@ -54,6 +54,15 @@ class CommentKeyboardPatchTest {
         assertTrue("$KEEPS_KEYBOARD_DOWN is not in the extension: $declared", KEEPS_KEYBOARD_DOWN.substringAfter("->") in declared)
     }
 
+    /** The keyboard hook Line breaks in comments writes is in CommentLineBreaks too, public and static. */
+    @Test
+    fun theLineBreaksHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(EDITOR_INFO_HOOK.substringBefore("->")).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$EDITOR_INFO_HOOK is not in the extension: $declared", EDITOR_INFO_HOOK.substringAfter("->") in declared)
+    }
+
     /**
      * In each 452 build the hook asks first thing in the block that brings the keyboard up: every
      * branch that went to the block now lands on the call, its answer goes to a free register, a yes

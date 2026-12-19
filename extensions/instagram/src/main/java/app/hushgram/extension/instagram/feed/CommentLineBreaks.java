@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
@@ -44,7 +45,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * read the field again. Android's own TextView then puts a line break in where Return is pressed.
  * The field keeps the number of lines Instagram gave it, so the box grows as it did.
  *
- * <p>No Instagram code changes. An activity gets one focus listener while it's resumed, which looks
+ * <p>Instagram 459's comment field fills in Send again in its own onCreateInputConnection, after
+ * anything set on the field, so the patch hands each EditorInfo such an override fills in to
+ * {@link #editorInfo} before it goes to the keyboard, and the comment box's gets Return there too.
+ *
+ * <p>Besides that hook, no Instagram code changes. An activity gets one focus listener while it's resumed, which looks
  * at nothing but the view taking focus. Text fields elsewhere (search, messages, story replies)
  * aren't inside the box's row and stay as they were. With the switch off, a field changed before
  * gets Instagram's own input type and options back the next time it takes focus, so the switch
@@ -56,6 +61,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class CommentLineBreaks {
     static final String HOOK = "comment line breaks";
     static final String COUNT_FIELDS = "comment boxes given Return";
+    static final String COUNT_KEYBOARDS = "comment keyboards told to show Return";
 
     /** How many parents up from the field the box's row may be. */
     static final int ROW_REACH = 12;
@@ -67,6 +73,9 @@ public final class CommentLineBreaks {
 
     /** Fields changed, with the input type and options Instagram gave them. */
     private static final Map<TextView, int[]> changed = new WeakHashMap<>();
+
+    /** The comment box field last given Return, for the keyboard hook to recognize. */
+    private static volatile WeakReference<TextView> current = new WeakReference<>(null);
 
     private static volatile boolean registered;
 
@@ -135,6 +144,7 @@ public final class CommentLineBreaks {
             boolean on = wanted();
             if (on) {
                 if (!inCommentBox(activity, field)) return;
+                current = new WeakReference<>(field);
                 if (giveReturn(field)) {
                     HookStatus.counted(FamilyNames.COMMENT_KEYBOARD, COUNT_FIELDS);
                     Logger.printDebug(() -> "Comment line breaks: the comment box shows Return");
@@ -142,6 +152,36 @@ public final class CommentLineBreaks {
                 }
             } else if (giveBack(field)) {
                 restartInput(activity, field);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected before every onCreateInputConnection in Instagram returns, with the EditorInfo it
+     * filled in for the keyboard. Instagram's comment field asks for Send there whatever the field
+     * itself says, so for the comment box alone, while the switch is on, the info gets the
+     * multi-line type and the flag that shows Return instead. Every other field's info is left as
+     * it was. Never throws.
+     */
+    public static void editorInfo(@Nullable EditorInfo info) {
+        try {
+            if (info == null) return;
+            TextView field = current.get();
+            if (field == null || !field.hasFocus()) return;
+            // The field's own id, when Instagram's override passes it on as TextView's does.
+            if (info.fieldId != View.NO_ID && info.fieldId != 0 && field.getId() != View.NO_ID && info.fieldId != field.getId()) return;
+            synchronized (changed) {
+                if (!changed.containsKey(field)) return;
+            }
+            if (!wanted()) return;
+            if ((info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                info.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+            }
+            if ((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
+                info.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+                HookStatus.counted(FamilyNames.COMMENT_KEYBOARD, COUNT_KEYBOARDS);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
@@ -227,6 +267,7 @@ public final class CommentLineBreaks {
         synchronized (changed) {
             changed.clear();
         }
+        current = new WeakReference<>(null);
         registered = false;
     }
 }

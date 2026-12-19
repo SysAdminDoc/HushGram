@@ -163,6 +163,44 @@ public class CommentLineBreaksTest {
         assertFalse(showsReturn(search));
     }
 
+    /** Instagram filling in Send for the keyboard is turned to Return, for the focused comment box alone. */
+    @Test
+    public void theKeyboardInfoGetsReturnForTheCommentBox() {
+        Settings.COMMENT_LINE_BREAKS.save(true);
+        box.requestFocus();
+        CommentLineBreaks.focused(activity, box);
+        EditorInfo info = new EditorInfo();
+        info.inputType = STOCK_TYPE;
+        info.imeOptions = STOCK_OPTIONS;
+        info.fieldId = box.getId();
+        CommentLineBreaks.editorInfo(info);
+        assertTrue((info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0);
+        assertTrue((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0);
+        assertEquals(1, HookStatus.count(FamilyNames.COMMENT_KEYBOARD, CommentLineBreaks.COUNT_KEYBOARDS));
+    }
+
+    /** Another field's info, the switch off, or no info at all leave the keyboard as Instagram asked. */
+    @Test
+    public void otherKeyboardInfoStays() {
+        Settings.COMMENT_LINE_BREAKS.save(true);
+        box.requestFocus();
+        CommentLineBreaks.focused(activity, box);
+        search.setId(View.generateViewId());
+        box.setId(View.generateViewId());
+        EditorInfo other = new EditorInfo();
+        other.imeOptions = STOCK_OPTIONS;
+        other.fieldId = search.getId();
+        CommentLineBreaks.editorInfo(other);
+        assertEquals(STOCK_OPTIONS, other.imeOptions);
+        Settings.COMMENT_LINE_BREAKS.save(false);
+        EditorInfo off = new EditorInfo();
+        off.imeOptions = STOCK_OPTIONS;
+        off.fieldId = box.getId();
+        CommentLineBreaks.editorInfo(off);
+        assertEquals(STOCK_OPTIONS, off.imeOptions);
+        CommentLineBreaks.editorInfo(null);
+    }
+
     /** A resumed activity gets one focus listener, and a pause takes it off. */
     @Test
     public void eachResumedActivityListensOnce() {

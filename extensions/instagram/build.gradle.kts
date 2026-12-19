@@ -1059,7 +1059,8 @@ tasks.register("verifyAndroidBoundaries") {
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.feed.CommentLineBreaksTest" to listOf(
                 "offToStartKeepsSend", "onTheCommentBoxShowsReturn", "otherFieldsStay", "offAgainGivesSendBack",
-                "pausedKeepsSend", "nothingThrowsIntoInstagram", "eachResumedActivityListensOnce"
+                "pausedKeepsSend", "nothingThrowsIntoInstagram", "eachResumedActivityListensOnce",
+                "theKeyboardInfoGetsReturnForTheCommentBox", "otherKeyboardInfoStays"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.profile.ProfileTabsTest" to listOf(
                 "nothingPickedLeavesInstagramsListAlone", "eachPickedTabGoesByItsKey", "allThreePickedLeavesTheGrid",
