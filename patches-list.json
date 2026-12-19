@@ -4878,6 +4878,45 @@
       "options": []
     },
     {
+      "name": "Line breaks in comments",
+      "description": "The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it. Starts off. Turn it on in HushGram settings > Comments.",
+      "category": "Comments",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushGram settings"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "459.0.0.47.68"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "459.0.0.47.68",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386513489,
+                "ARMEABI_V7A": 386513438,
+                "X86": 386513440
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Lock your messages",
       "description": "Covers your inbox and chats, all of Instagram, or just the single chats you pick under Locked chats, until your fingerprint, face or screen lock says it's you. Message notifications only say that a message came. Chats you pick under Hidden chats leave your inbox and their notifications don't post. Starts off. Turn it on in HushGram settings > Messages.",
       "category": "Privacy",
@@ -5153,7 +5192,7 @@
     },
     {
       "name": "Open comments without the keyboard",
-      "description": "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. Line breaks in comments swaps the keyboard's Send for Return, so a comment can run over more than one line. Both start off. Turn them on in HushGram settings > Comments.",
+      "description": "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. Starts off. Turn it on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [

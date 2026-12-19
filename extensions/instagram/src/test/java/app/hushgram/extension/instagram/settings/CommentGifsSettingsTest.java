@@ -96,7 +96,7 @@ public class CommentGifsSettingsTest {
                 row.getSummary().toString());
         PreferenceGroup comments = row.getParent();
         assertEquals("Comments", comments.getTitle().toString());
-        assertEquals("right after the keyboard's line breaks switch", Settings.COMMENT_LINE_BREAKS.key,
+        assertEquals("right after the keyboard switch", Settings.COMMENT_KEYBOARD_DOWN.key,
                 comments.getPreference(indexOf(comments, row) - 1).getKey());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_COMMENT_GIFS.get());

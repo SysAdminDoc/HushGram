@@ -79,7 +79,7 @@ public class CommentPhotoBackSettingsTest {
                 + "instead of closing the comments under it.", row.getSummary().toString());
         PreferenceGroup comments = row.getParent();
         assertEquals("Comments", comments.getTitle().toString());
-        assertEquals("right after the keyboard's line breaks switch", Settings.COMMENT_LINE_BREAKS.key,
+        assertEquals("right after the keyboard switch", Settings.COMMENT_KEYBOARD_DOWN.key,
                 comments.getPreference(indexOf(comments, row) - 1).getKey());
         assertTrue(row.isChecked());
         assertTrue(Settings.COMMENT_PHOTO_BACK.get());

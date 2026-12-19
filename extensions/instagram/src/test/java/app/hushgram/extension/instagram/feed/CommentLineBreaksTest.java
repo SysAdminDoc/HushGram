@@ -121,7 +121,7 @@ public class CommentLineBreaksTest {
                 EditorInfo.IME_ACTION_SEND, box.getImeOptions() & EditorInfo.IME_MASK_ACTION);
         assertEquals("the box grows as far as Instagram let it", 5, box.getMaxLines());
         CommentLineBreaks.focused(activity, box);
-        assertEquals(1, HookStatus.count(FamilyNames.COMMENT_KEYBOARD, CommentLineBreaks.COUNT_FIELDS));
+        assertEquals(1, HookStatus.count(FamilyNames.COMMENT_LINE_BREAKS, CommentLineBreaks.COUNT_FIELDS));
     }
 
     /** A text field outside the comment row stays as Instagram made it. */
@@ -176,7 +176,7 @@ public class CommentLineBreaksTest {
         CommentLineBreaks.editorInfo(info);
         assertTrue((info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0);
         assertTrue((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0);
-        assertEquals(1, HookStatus.count(FamilyNames.COMMENT_KEYBOARD, CommentLineBreaks.COUNT_KEYBOARDS));
+        assertEquals(1, HookStatus.count(FamilyNames.COMMENT_LINE_BREAKS, CommentLineBreaks.COUNT_KEYBOARDS));
     }
 
     /** Another field's info, the switch off, or no info at all leave the keyboard as Instagram asked. */

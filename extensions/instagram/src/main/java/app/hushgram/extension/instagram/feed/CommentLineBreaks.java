@@ -32,10 +32,8 @@ import app.hushgram.extension.shared.ViewWatcher;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
- * Helper for the Line breaks in comments switch of the Open comments without the keyboard patch
- * (#1189): the comment box's keyboard shows Return instead of Send, so a comment can run over more
- * than one line. Post still sends it. The switch rides on that patch, which changes how the comment
- * keyboard behaves too, since every patch group Morphe Manager shows is full.
+ * Helper for the Line breaks in comments patch (#1189): the comment box's keyboard shows Return
+ * instead of Send, so a comment can run over more than one line. Post still sends it.
  *
  * <p>Instagram's comment field asks the keyboard for a Send key: its input type isn't multi-line
  * and its action is Send, so Return isn't offered. Older builds had a developer switch, Enter as
@@ -82,14 +80,14 @@ public final class CommentLineBreaks {
     private CommentLineBreaks() {
     }
 
-    /** Called as the application starts. Does nothing in a build without Open comments without the keyboard. */
+    /** Called as the application starts. Does nothing in a build without the patch. */
     public static void install(Context context) {
         try {
-            if (registered || !SettingsStatus.commentKeyboard() || !(context instanceof Application)) return;
+            if (registered || !SettingsStatus.commentLineBreaks() || !(context instanceof Application)) return;
             registered = true;
             ViewWatcher.onResumeAndPause((Application) context, CommentLineBreaks::watch, CommentLineBreaks::unwatch);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK + " start", failure);
+            HookStatus.threw(FamilyNames.COMMENT_LINE_BREAKS, HOOK + " start", failure);
         }
     }
 
@@ -115,11 +113,11 @@ public final class CommentLineBreaks {
             synchronized (listeners) {
                 listeners.put(activity, listener);
             }
-            HookStatus.invoked(FamilyNames.COMMENT_KEYBOARD);
+            HookStatus.invoked(FamilyNames.COMMENT_LINE_BREAKS);
             // A field that already has focus as the activity comes back is looked at now.
             focused(activity, activity.getCurrentFocus());
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
+            HookStatus.threw(FamilyNames.COMMENT_LINE_BREAKS, HOOK, failure);
         }
     }
 
@@ -132,7 +130,7 @@ public final class CommentLineBreaks {
             View decor = activity.getWindow() == null ? null : activity.getWindow().peekDecorView();
             if (listener != null && decor != null) decor.getViewTreeObserver().removeOnGlobalFocusChangeListener(listener);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
+            HookStatus.threw(FamilyNames.COMMENT_LINE_BREAKS, HOOK, failure);
         }
     }
 
@@ -146,7 +144,7 @@ public final class CommentLineBreaks {
                 if (!inCommentBox(activity, field)) return;
                 current = new WeakReference<>(field);
                 if (giveReturn(field)) {
-                    HookStatus.counted(FamilyNames.COMMENT_KEYBOARD, COUNT_FIELDS);
+                    HookStatus.counted(FamilyNames.COMMENT_LINE_BREAKS, COUNT_FIELDS);
                     Logger.printDebug(() -> "Comment line breaks: the comment box shows Return");
                     restartInput(activity, field);
                 }
@@ -154,7 +152,7 @@ public final class CommentLineBreaks {
                 restartInput(activity, field);
             }
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
+            HookStatus.threw(FamilyNames.COMMENT_LINE_BREAKS, HOOK, failure);
         }
     }
 
@@ -181,10 +179,10 @@ public final class CommentLineBreaks {
             }
             if ((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
                 info.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
-                HookStatus.counted(FamilyNames.COMMENT_KEYBOARD, COUNT_KEYBOARDS);
+                HookStatus.counted(FamilyNames.COMMENT_LINE_BREAKS, COUNT_KEYBOARDS);
             }
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.COMMENT_KEYBOARD, HOOK, failure);
+            HookStatus.threw(FamilyNames.COMMENT_LINE_BREAKS, HOOK, failure);
         }
     }
 
@@ -192,10 +190,10 @@ public final class CommentLineBreaks {
     static boolean inCommentBox(Activity activity, View field) {
         int row = ids.resolve(activity.getResources(), Utils.resourcePackage(activity), CommentBox.ROW, false);
         if (row == 0) {
-            HookStatus.missingViewId(FamilyNames.COMMENT_KEYBOARD, CommentBox.ROW);
+            HookStatus.missingViewId(FamilyNames.COMMENT_LINE_BREAKS, CommentBox.ROW);
             return false;
         }
-        HookStatus.recoveredViewId(FamilyNames.COMMENT_KEYBOARD, CommentBox.ROW);
+        HookStatus.recoveredViewId(FamilyNames.COMMENT_LINE_BREAKS, CommentBox.ROW);
         ViewParent parent = field.getParent();
         for (int i = 0; i < ROW_REACH && parent instanceof View; i++) {
             if (((View) parent).getId() == row) return true;
