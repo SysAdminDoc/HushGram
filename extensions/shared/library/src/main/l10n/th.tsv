@@ -858,6 +858,9 @@ Searching...	กำลังค้นหา...
 No more matches	ไม่มีผลการค้นหาเพิ่มเติม
 Open comments without the keyboard	เปิดความคิดเห็นโดยไม่แสดงแป้นพิมพ์
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	ความคิดเห็นจะเปิดขึ้นโดยแป้นพิมพ์ถูกซ่อนอยู่ การแตะในช่องแสดงความคิดเห็นหรือแตะที่ "ตอบกลับ" จะยังคงเปิดแป้นพิมพ์ขึ้นมา
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	ขึ้นบรรทัดใหม่ในความคิดเห็น
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	แป้นพิมพ์จะแสดงปุ่ม Enter แทนปุ่มส่งขณะที่คุณเขียนความคิดเห็น คุณจึงขึ้นบรรทัดใหม่ได้ ปุ่มโพสต์ยังคงส่งความคิดเห็น
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	กดกลับเพื่อปิดรูปภาพในความคิดเห็น
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	การกดปุ่มย้อนกลับบนรูปภาพที่เปิดจากความคิดเห็นจะปิดรูปภาพนั้นและคงความคิดเห็นไว้ แทนที่จะปิดความคิดเห็นที่อยู่ด้านล่าง
