@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -26,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.ViewAnimator;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.instagram.ui.widget.loadmore.LoadMoreButton;
 
@@ -217,6 +219,7 @@ public class ChatPagerTest {
     public void restore() {
         if (screen != null) ChatPager.closed(screen.fragment);
         MessagesLock.idsForTests = null;
+        GlassChat.idsForTests = null;
         ChatPager.iconsForTests = null;
         Settings.JUMP_IN_CHAT.resetToDefault();
         Settings.EXPORT_CHAT.resetToDefault();
@@ -1010,6 +1013,67 @@ public class ChatPagerTest {
         ChatPager.Loader loader = new ChatPager.Loader(windowed, 0, 3);
         run(loader);
         assertEquals("it read back to the first message", total - window, newest[0]);
+    }
+
+    /** A list of messages by the name the pager looks for, with an adapter only when it has one. */
+    public static final class MessageList extends RecyclerView {
+        private final int rows;
+
+        MessageList(int rows) {
+            super(RuntimeEnvironment.getApplication());
+            this.rows = rows;
+        }
+
+        public Rows getAdapter() {
+            return rows < 0 ? null : new Rows();
+        }
+
+        public final class Rows {
+            public int getItemCount() {
+                return rows;
+            }
+        }
+    }
+
+    private static <T extends View> T sized(ViewGroup parent, T view, int height) {
+        parent.addView(view);
+        view.layout(0, 0, 1000, height);
+        return view;
+    }
+
+    /**
+     * 459 can keep a second message list in a chat, with no adapter. As the bigger one it was the list
+     * the export read, so it sat at 0 messages and gave up (#1151).
+     */
+    @Test public void theListWithTheMessagesIsReadAndNotABiggerEmptyOne() {
+        FrameLayout chat = new FrameLayout(RuntimeEnvironment.getApplication());
+        MessageList messages = sized(chat, new MessageList(20), 1500);
+        sized(chat, new MessageList(-1), 2000);
+        sized(chat, new MessageList(0), 2100);
+        assertSame(messages, ChatPager.ListSource.find(chat));
+    }
+
+    /** Above the chat's own view only Instagram's message list on screen counts, never the inbox's list behind the chat. */
+    @Test public void aMessageListOutsideTheChatsViewIsFoundByItsId() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
+        int id = View.generateViewId();
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put(GlassChat.MESSAGE_LIST, id);
+        GlassChat.idsForTests = ids;
+        FrameLayout window = new FrameLayout(activity);
+        activity.setContentView(window);
+        FrameLayout chat = new FrameLayout(activity);
+        window.addView(chat);
+        MessageList empty = sized(chat, new MessageList(-1), 2000);
+        sized(window, new MessageList(300), 2300);
+        MessageList hidden = sized(window, new MessageList(40), 2200);
+        hidden.setId(id);
+        hidden.setVisibility(View.GONE);
+        assertSame("nothing but the inbox around it", empty, ChatPager.ListSource.find(chat));
+
+        MessageList messages = sized(window, new MessageList(20), 1500);
+        messages.setId(id);
+        assertSame(messages, ChatPager.ListSource.find(chat));
     }
 
     /** A list with Instagram's old-end row in it, the row inside a plain frame the way the adapter hands it over. */

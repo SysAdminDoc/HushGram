@@ -34,6 +34,7 @@ Every HushGram release, newest first.
 ### Bug Fixes
 
 * `Recent unfollowers` no longer lists people who still follow you. When Instagram's list comes up a few names short, someone has to be missing from two lists at least an hour apart before they count as gone. Reported in #1240.
+* `Export a chat as text`, `Jump to the first message or a date` and Select messages find a chat's messages when Instagram keeps an empty list beside them. They sat at 0 older messages before. Reported in #1151.
 * Photos and carousels with a song no longer show black in Reels with `Hide the cover before a reel plays` on. Reported in #1028.
 * A reel's sound no longer carries on under a photo in the reels window with `Photos and carousels in the reels window` on. Reported in #1006.
 * `Ambient light` now glows around photo reels with a song too. Reported in #1006.

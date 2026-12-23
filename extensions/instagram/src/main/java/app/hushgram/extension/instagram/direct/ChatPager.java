@@ -883,12 +883,41 @@ public final class ChatPager {
             this.reader = reader;
         }
 
-        /** The biggest RecyclerView under [root] that holds rows. */
+        /**
+         * The list the chat's messages are in: the biggest under [root] that has rows, else Instagram's
+         * message list with rows somewhere above it. A chat can keep a second message list with no adapter,
+         * and a jump or an export on that one looked for ten seconds and never saw a message (#1151). With
+         * no rows anywhere it's the biggest under [root], which is what a chat still loading looks like.
+         */
         static View find(View root) {
             List<View> found = new ArrayList<>();
             collect(root, found);
-            View best = null;
+            View best = biggest(found, true);
+            if (best != null) return best;
+            int id = GlassChat.id(root.getContext(), GlassChat.MESSAGE_LIST);
+            for (ViewParent at = root.getParent(); id != 0 && at instanceof View; at = at.getParent()) {
+                List<View> around = new ArrayList<>();
+                collect((View) at, around);
+                for (int i = around.size() - 1; i >= 0; i--) {
+                    if (around.get(i).getId() != id || !around.get(i).isShown()) around.remove(i);
+                }
+                best = biggest(around, true);
+                if (best != null) {
+                    log("the chat's messages are in a list outside its own view");
+                    return best;
+                }
+            }
             for (View candidate : found) {
+                log("a list with no rows: " + candidate.getClass().getName() + " id " + candidate.getId() + ", message list id "
+                        + id + ", " + candidate.getWidth() + "x" + candidate.getHeight() + ", shown " + candidate.isShown());
+            }
+            return biggest(found, false);
+        }
+
+        private static View biggest(List<View> lists, boolean withRows) {
+            View best = null;
+            for (View candidate : lists) {
+                if (withRows && new ListSource(candidate).count() == 0) continue;
                 if (best == null || candidate.getHeight() * candidate.getWidth() > best.getHeight() * best.getWidth()) {
                     best = candidate;
                 }
