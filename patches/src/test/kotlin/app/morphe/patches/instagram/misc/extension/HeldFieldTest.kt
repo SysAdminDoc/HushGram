@@ -11,7 +11,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -20,6 +22,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -48,17 +51,45 @@ class HeldFieldTest {
     /** A compared register written again before the ask no longer holds the hash, so the case isn't this field's. */
     @Test
     fun aComparedHashOverwrittenBeforeTheAskIsNotTheField() {
-        assertNull(heldFieldIn(classes(Layout.OVERWRITTEN).model(), FIELD))
+        assertNull(classes(Layout.OVERWRITTEN).held())
     }
 
     /** A compare whose register isn't the loaded hash says nothing about where the case is. */
     @Test
     fun aCompareOfAnotherRegisterIsNotTheField() {
-        assertNull(heldFieldIn(classes(Layout.OTHER_COMPARE).model(), FIELD))
+        assertNull(classes(Layout.OTHER_COMPARE).held())
     }
 
+    /**
+     * 460's armeabi-v7a refresh hands a value to the holder's own setter (08aH.A09 calls 009H.ABf on
+     * 386614098), which says the field. The write is the call, so a filter goes right before it.
+     */
+    @Test
+    fun aCaseWritingThroughTheHoldersSetterIsFoundAndFiltered() {
+        val classes = classes(Layout.THROUGH_SETTER)
+        assertHeld(classes)
+
+        val context = PatchContexts.of(classes)
+        assertTrue(context.filterHeldWrite(MODEL, FIELD, FILTER))
+        val part = context.mutableClassDefBy(MODEL).methods.single { it.name == "part" }.implementation!!.instructions.toList()
+        val calls = part.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.map { "${it.definingClass}->${it.name}" }
+        assertEquals(listOf("$LIVE_TREE->getOptionalBooleanValueByHashCode", FILTER.substringBefore("("), "$VALUES->set"), calls)
+        val filter = part.single { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "filter" } as RegisterRangeInstruction
+        assertEquals("the value the setter takes", 0, filter.startRegister)
+    }
+
+    /** A setter doing more than storing its one parameter doesn't say which field the case is for. */
+    @Test
+    fun aSetterDoingMoreIsNotTheField() {
+        val classes = classes(Layout.SETTER_DOES_MORE)
+        assertNull(classes.held())
+        assertTrue(!PatchContexts.of(classes).filterHeldWrite(MODEL, FIELD, FILTER))
+    }
+
+    private fun List<ClassDef>.held() = heldFieldIn(model(), FIELD) { type -> singleOrNull { it.type == type } }
+
     private fun assertHeld(classes: List<ClassDef>) {
-        val held = requireNotNull(heldFieldIn(classes.model(), FIELD)) { "the held field wasn't found" }
+        val held = requireNotNull(classes.held()) { "the held field wasn't found" }
         assertEquals("$MODEL->values:$VALUES", held.holder.text())
         assertEquals("$VALUES->ayf:$BOOLEAN", held.value.text())
         assertEquals("part", held.refresh.name)
@@ -74,13 +105,14 @@ class HeldFieldTest {
 
     private fun FieldReference.text() = "$definingClass->$name:$type"
 
-    private enum class Layout { FALLS_THROUGH, JUMPED_TO, LOADED_BEFORE_ASK, OVERWRITTEN, OTHER_COMPARE }
+    private enum class Layout { FALLS_THROUGH, JUMPED_TO, LOADED_BEFORE_ASK, OVERWRITTEN, OTHER_COMPARE, THROUGH_SETTER, SETTER_DOES_MORE }
 
     private companion object {
         const val MODEL = "Lcom/example/held/Model;"
         const val VALUES = "Lcom/example/held/Values;"
         const val BOOLEAN = "Ljava/lang/Boolean;"
         const val FIELD = "is_ayf_media"
+        const val FILTER = "Lcom/example/held/Filter;->filter($BOOLEAN)$BOOLEAN"
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -102,6 +134,8 @@ class HeldFieldTest {
                 Layout.OVERWRITTEN -> listOf(READS[1], hash, "if-ne p1, v0, :other", READS[0], "const/4 v0, 0x0") + ASK +
                     listOf(":other", "return-void")
                 Layout.OTHER_COMPARE -> listOf(hash, "if-ne p1, v3, :other") + READS + ASK + listOf(":other", "return-void")
+                Layout.THROUGH_SETTER, Layout.SETTER_DOES_MORE ->
+                    READS + hash + ASK.map { if (it.startsWith("iput-object")) "invoke-virtual {v2, v0}, $VALUES->set($BOOLEAN)V" else it }
             }
             val refresh = method("refresh", listOf(MODEL, "[I"), 1, listOf("const/4 v0, 0x0", "aget v0, p1, v0", "invoke-static {p0, v0}, $MODEL->part(${MODEL}I)V", "return-void"))
             val part = method("part", listOf(MODEL, "I"), 4, body)
@@ -110,9 +144,17 @@ class HeldFieldTest {
                 listOf(ImmutableField(MODEL, "values", VALUES, final, null, null, null), ImmutableField(MODEL, "tree", LIVE_TREE, final, null, null, null)),
                 listOf(refresh, part),
             )
+            val setter = MutableMethod(
+                ImmutableMethod(
+                    VALUES, "set", listOf(ImmutableMethodParameter(BOOLEAN, null, null)), "V", final, null, null,
+                    ImmutableMethodImplementation(2, emptyList(), null, null),
+                ),
+            )
+            val counted = listOf("invoke-virtual {p0}, Ljava/lang/Object;->notifyAll()V").takeIf { layout == Layout.SETTER_DOES_MORE }.orEmpty()
+            setter.addInstructions(0, (counted + listOf("iput-object p1, p0, $VALUES->ayf:$BOOLEAN", "return-void")).joinToString("\n"))
             val values = ImmutableClassDef(
                 VALUES, final, "Ljava/lang/Object;", emptyList(), null, null,
-                listOf(ImmutableField(VALUES, "ayf", BOOLEAN, AccessFlags.PUBLIC.value, null, null, null)), emptyList(),
+                listOf(ImmutableField(VALUES, "ayf", BOOLEAN, AccessFlags.PUBLIC.value, null, null, null)), listOf(ImmutableMethod.of(setter)),
             )
             return listOf(model, values)
         }

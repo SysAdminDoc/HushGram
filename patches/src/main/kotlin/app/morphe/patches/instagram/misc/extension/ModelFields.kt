@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -34,7 +35,7 @@ private val INSTANCE_WRITES = setOf(
  * Where a model keeps one field from 458 on: [holder] is the model's own field holding the object
  * the values sit in, [value] that object's field for this one, [keyIndex] the step of [refresh]
  * that loads the field's hash (or, where the hash was loaded for a compare first, the case's first
- * step after it) and [writeIndex] the one that writes it.
+ * step after it) and [writeIndex] the one that writes it, a store or a call of the holder's own setter.
  */
 internal class HeldField(val holder: FieldReference, val value: FieldReference, val refresh: Method, val keyIndex: Int, val writeIndex: Int) {
     /** The types the case names between its hash and its write: the tree class it asks for, the casts. */
@@ -62,14 +63,19 @@ private fun Instruction.asksTree(): Boolean = methodRef()?.let { it.definingClas
  * LiveTreeJNI for the hash and writing the answer into one of the holder's fields, and Instagram
  * reads the holder's field straight. This finds the case that asks for the field's hash, the
  * holder field the case reads off the model just before it, and the case's write into the holder.
+ * 460's armeabi-v7a refresh hands the value to the holder's setter for that field instead of storing
+ * it (08aH.A09 calls 009H.ABf for a post's ad details on 386614098), so the setter names the field.
  * Two cases for one hash, or one whose write isn't found, answer null.
  */
 internal fun BytecodePatchContext.heldField(type: String, field: String): HeldField? =
-    classDefByOrNull(type)?.let { heldFieldIn(it, field) }
+    classDefByOrNull(type)?.let { heldFieldIn(it, field, ::classDefByOrNull) }
 
-/** [heldField] read off the model's class itself, for code that has the class but no patch context. */
-internal fun heldFieldIn(model: ClassDef, field: String): HeldField? =
-    refreshMethods(model.type, model.methods).flatMap { heldCases(model.type, field, it) }.singleOrNull()
+/**
+ * [heldField] read off the model's class itself, for code that has the class but no patch context.
+ * [classOf] answers the holder's class, whose setters say which field they store.
+ */
+internal fun heldFieldIn(model: ClassDef, field: String, classOf: (String) -> ClassDef?): HeldField? =
+    refreshMethods(model.type, model.methods).flatMap { heldCases(model.type, field, it, classOf) }.singleOrNull()
 
 private fun Method.isRefresh(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.map(CharSequence::toString) == listOf(type, "[I")
@@ -109,7 +115,7 @@ private fun <M : Method> refreshMethods(type: String, methods: Iterable<M>): Lis
  * register, past an if-ne leaving the case (08hd.A0F's is_ayf_media on 386513438) or where an if-eq
  * jumps to it (its 0xa4184cb4 case), reading the holder in between: [comparedCase] finds those.
  */
-private fun heldCases(type: String, field: String, refresh: Method): List<HeldField> {
+private fun heldCases(type: String, field: String, refresh: Method, classOf: (String) -> ClassDef?): List<HeldField> {
     val key = field.hashCode()
     val code = refresh.implementation?.instructions?.toList() ?: return emptyList()
     val addresses = code.runningFold(0) { address, step -> address + step.codeUnits }
@@ -125,11 +131,41 @@ private fun heldCases(type: String, field: String, refresh: Method): List<HeldFi
         val holder = holderSteps.map { code[it] }.lastOrNull { step ->
             step.opcode == Opcode.IGET_OBJECT && step.fieldRef()?.let { it.definingClass == type && it.type != LIVE_TREE } == true
         }?.fieldRef() ?: return@mapNotNull null
-        val write = (ask + 1..code.lastIndex).takeWhile { !code[it].asksTree() }
-            .firstOrNull { index -> code[index].opcode in INSTANCE_WRITES && code[index].fieldRef()?.definingClass == holder.type }
+        val (write, value) = (ask + 1..code.lastIndex).asSequence().takeWhile { !code[it].asksTree() }
+            .firstNotNullOfOrNull { index -> code[index].fieldStoredIn(holder.type, classOf)?.let { index to it } }
             ?: return@mapNotNull null
-        HeldField(holder, code[write].fieldRef()!!, refresh, compared ?: at, write)
+        HeldField(holder, value, refresh, compared ?: at, write)
     }.distinctBy { it.writeIndex }
+}
+
+/** The field of [holder] this step stores into, itself or through one of [holder]'s own setters, or null when it does neither. */
+private fun Instruction.fieldStoredIn(holder: String, classOf: (String) -> ClassDef?): FieldReference? {
+    if (opcode in INSTANCE_WRITES) return fieldRef()?.takeIf { it.definingClass == holder }
+    if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
+    val call = methodRef()?.takeIf { it.definingClass == holder && it.returnType == "V" && it.parameterTypes.size == 1 } ?: return null
+    return classOf(holder)?.methods?.singleOrNull { method ->
+        method.name == call.name && method.returnType == "V" &&
+            method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+    }?.fieldItSets()
+}
+
+/** The field this setter stores its one parameter into, or null when it does anything else besides. */
+private fun Method.fieldItSets(): FieldReference? {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return null
+    val body = implementation ?: return null
+    val code = body.instructions.toList()
+    if (code.size != 2 || code[0].opcode !in INSTANCE_WRITES || code[1].opcode != Opcode.RETURN_VOID) return null
+    val parameter = body.registerCount - if (parameterTypes.single().toString() in setOf("J", "D")) 2 else 1
+    val store = code[0] as TwoRegisterInstruction
+    if (store.registerA != parameter || store.registerB != parameter - 1) return null
+    return code[0].fieldRef()?.takeIf { it.definingClass == definingClass }
+}
+
+/** The register of the object this write puts in the holder, whichever way it writes, or null when it's a primitive. */
+private fun Instruction.objectWritten(): Int? {
+    val call = methodRef() ?: return if (opcode == Opcode.IPUT_OBJECT) (this as TwoRegisterInstruction).registerA else null
+    if (call.parameterTypes.single().first() !in "L[") return null
+    return if (this is RegisterRangeInstruction) startRegister + 1 else (this as FiveRegisterInstruction).registerD
 }
 
 /**
@@ -161,10 +197,9 @@ private fun Instruction.writesRegister(register: Int): Boolean {
  */
 internal fun BytecodePatchContext.filterHeldWrite(type: String, field: String, call: String): Boolean {
     val refresh = refreshMethods(type, mutableClassDefBy(type).methods)
-    val cases = refresh.flatMap { method -> heldCases(type, field, method).map { method to it } }
+    val cases = refresh.flatMap { method -> heldCases(type, field, method, ::classDefByOrNull).map { method to it } }
     val (method, held) = cases.singleOrNull() ?: return false
-    if (method.implementation!!.instructions.elementAt(held.writeIndex).opcode != Opcode.IPUT_OBJECT) return false
-    val value = (method.implementation!!.instructions.elementAt(held.writeIndex) as TwoRegisterInstruction).registerA
+    val value = method.implementation!!.instructions.elementAt(held.writeIndex).objectWritten() ?: return false
     method.addInstructionsAtControlFlowLabel(
         held.writeIndex,
         listOf("invoke-static/range { v$value .. v$value }, $call", "move-result-object v$value").joinToString("\n"),
@@ -234,4 +269,20 @@ internal fun BytecodePatchContext.heldGetter(type: String, field: String, answer
     owner.methods.add(getter)
     patchLog.fine("model field $field of $type read from ${held.holder.name}.${held.value.name} by $name")
     return getter
+}
+
+/**
+ * A public getter on [type] for the object field [value] of its [holder], named after [name], written
+ * the first time a patch asks and reused after that. For a held field a patch found in Instagram's own
+ * code rather than by its server name, which [heldGetter] needs.
+ */
+internal fun BytecodePatchContext.holderGetter(type: String, name: String, holder: FieldReference, value: FieldReference): Method {
+    val getter = "$HELD_GETTER_PREFIX$name"
+    val owner = mutableClassDefBy(type)
+    owner.methods.firstOrNull { it.name == getter && it.parameterTypes.isEmpty() && it.returnType == value.type }?.let { return it }
+    val method = ImmutableMethod(type, getter, emptyList(), value.type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        null, null, ImmutableMethodImplementation(2, emptyList(), null, null)).toMutable()
+    method.addInstructions(0, "iget-object v0, p0, $holder\niget-object v0, v0, $value\nreturn-object v0")
+    owner.methods.add(method)
+    return method
 }

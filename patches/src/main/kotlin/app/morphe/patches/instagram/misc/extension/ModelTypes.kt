@@ -60,8 +60,9 @@ internal val BytecodePatchContext.modelMediaCache: String get() = models().media
 
 /**
  * The class of the posts' static helpers in this build (MediaExtKt up to 457): the one class
- * with two static methods taking a post and an int and answering a post, the carousel's page
- * lookups.
+ * with a static method taking a post and an int and answering that item of the post's list of
+ * pages. Up to 459 a second one there answered the post itself where there's no such page; 460's
+ * Redex put it into its callers.
  */
 internal val BytecodePatchContext.modelMediaHelpers: String get() = models().mediaHelpers
 
@@ -98,7 +99,7 @@ internal class ModelTypes(found: BytecodePatchContext) {
             NAMED_MEDIA_HELPERS,
             "posts' helpers",
             context.classesCallingInto(media).filter { classDef ->
-                classDef.methods.count { it.isPageLookup(media) } == 2
+                classDef.methods.any { it.isPageLookup(media) && it.takesAnItem() }
             }.map { it.type },
         )
     }
@@ -116,6 +117,11 @@ private val CACHE_PUT = listOf(
 
 private fun Method.isPageLookup(media: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == media &&
     parameterTypes.map(Any::toString) == listOf(media, "I")
+
+/** Whether this takes one item of a list itself. */
+private fun Method.takesAnItem() = implementation?.instructions?.any {
+    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == "Ljava/util/List;->get(I)Ljava/lang/Object;"
+} == true
 
 private val resolved = java.util.WeakHashMap<BytecodePatchContext, ModelTypes>()
 

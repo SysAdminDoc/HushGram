@@ -6,7 +6,9 @@
  */
 package app.morphe.patches.instagram
 
+import app.morphe.patches.instagram.misc.extension.LOAD_MORE_BUTTON
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA
+import app.morphe.patches.instagram.misc.extension.SET_VIEW_TYPE
 import app.morphe.patches.instagram.misc.extension.poolAsks
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -69,7 +71,7 @@ internal object FixtureDex {
     private val modelClassesCache = java.util.concurrent.ConcurrentHashMap<String, Map<String, ClassDef>>()
 
     /**
-     * [classes] plus the post and account models, their caches and the posts' helpers of the one
+     * [classes] plus the post and account models, their holders, caches and the posts' helpers of the one
      * bundle they were cut from, where that build renamed them (458's Redex did) and the slice left
      * any out. The patches find those classes by their schema's type name and fall back to the names
      * they had up to 457, so a slice without them would send a patch looking for classes that build
@@ -83,10 +85,18 @@ internal object FixtureDex {
         val models = models(bundle)
         if (models.media == NAMED_MEDIA) return classes
         val have = classes.mapTo(HashSet()) { it.type }
-        val wanted = setOf(models.media, models.user, models.userCache, models.mediaCache, models.mediaHelpers)
+        val wanted = setOf(models.media, models.user, models.userCache, models.mediaCache, models.mediaHelpers) + models.holders
         if (have.containsAll(wanted)) return classes
         val loaded = modelClassesCache.getOrPut(path) { classes(bundle, wanted) }
         return classes.toList() + loaded.filterKeys { it !in have }.values
+    }
+
+    private val holderClasses = java.util.concurrent.ConcurrentHashMap<String, Map<String, ClassDef>>()
+
+    /** What `heldFieldIn` asks for a holder's class with: the classes the bundle's models hold their fields in. */
+    fun holders(bundle: File): (String) -> ClassDef? {
+        val held = holderClasses.getOrPut(bundle.canonicalPath) { classes(bundle, models(bundle).holders) }
+        return { held[it] }
     }
 
     /** The classes of [types] the bundle carries, by type. */
@@ -98,6 +108,14 @@ internal object FixtureDex {
             }
         }
         return found
+    }
+
+    /** LoadMoreButton and the class picking its look from the row's state, which name the state's questions. */
+    fun loadMoreState(bundle: File): List<ClassDef> {
+        val button = classes(bundle, setOf(LOAD_MORE_BUTTON)).values.toList()
+        val statics = button.flatMap { it.methods }.filter { it.name == SET_VIEW_TYPE }.flatMap { it.implementation?.instructions?.toList().orEmpty() }
+            .filter { it.opcode == Opcode.INVOKE_STATIC }.map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
+        return button + classes(bundle, statics.toSet()).values
     }
 
     /** The classes whose direct superclass is one of [supers] in the bundle. */
@@ -304,12 +322,13 @@ internal object FixtureDex {
      * whose constructor loads its schema's type name right before LiveTreeJNI.create, the accounts
      * cache the one class loading its empty-id message, the posts cache the class with a
      * (NodeViewScope, TreeJNI, String, Function0, Function1) method answering a post, and the posts'
-     * helpers the class with two static (post, int) page lookups. 458's Redex renamed all of them.
+     * helpers the class with a static (post, int) page lookup (two up to 459). 458's Redex renamed all of them.
      */
     fun models(bundle: File): FixtureModels = modelsCache.getOrPut(bundle.canonicalPath) {
         val media = mutableSetOf<String>()
         val user = mutableSetOf<String>()
         val userCache = mutableSetOf<String>()
+        val holders = mutableSetOf<String>()
         forEachDex(bundle) { dex ->
             for (classDef in dex.classes) {
                 for (method in classDef.methods) {
@@ -321,6 +340,7 @@ internal object FixtureDex {
                         val next = (code.getOrNull(at + 1) as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                         if (next.definingClass != LIVE_TREE_JNI || next.name != "create") continue
                         if (text == MEDIA_DICT) media += classDef.type else user += classDef.type
+                        holders += heldIn(classDef)
                     }
                 }
             }
@@ -331,10 +351,10 @@ internal object FixtureDex {
         forEachDex(bundle) { dex ->
             for (classDef in dex.classes) {
                 if (classDef.methods.any { it.returnType == post && it.parameterTypes.map(Any::toString) == CACHE_PUT }) mediaCache += classDef.type
-                val lookups = classDef.methods.count {
+                val lookups = classDef.methods.any {
                     AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == post && it.parameterTypes.map(Any::toString) == listOf(post, "I")
                 }
-                if (lookups == 2) mediaHelpers += classDef.type
+                if (lookups) mediaHelpers += classDef.type
             }
         }
         FixtureModels(
@@ -343,7 +363,19 @@ internal object FixtureDex {
             userCache = userCache.singleOrNull() ?: error("${bundle.name}: expected one accounts cache, found $userCache"),
             mediaCache = mediaCache.singleOrNull() ?: error("${bundle.name}: expected one posts cache, found $mediaCache"),
             mediaHelpers = mediaHelpers.singleOrNull() ?: error("${bundle.name}: expected one posts' helpers class, found $mediaHelpers"),
+            holders = holders,
         )
+    }
+
+    /** The types of [model]'s fields its static refresh, taking it and an int array, hands values to through their own setters. */
+    private fun heldIn(model: ClassDef): Set<String> {
+        val fields = model.instanceFields.mapTo(HashSet()) { it.type }
+        return model.methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(model.type, "[I")
+        }.flatMap { it.implementation?.instructions?.toList().orEmpty() }.mapNotNullTo(HashSet()) { step ->
+            ((step as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.takeIf { it.returnType == "V" && it.parameterTypes.size == 1 && it.definingClass in fields }?.definingClass
+        }
     }
 
     private val modelsCache = java.util.concurrent.ConcurrentHashMap<String, FixtureModels>()
@@ -367,4 +399,6 @@ internal data class FixtureModels(
     val userCache: String,
     val mediaCache: String,
     val mediaHelpers: String,
+    /** Where the two models hold their fields, on a build whose refresh writes them through setters (460's armeabi-v7a). */
+    val holders: Set<String>,
 )
