@@ -107,26 +107,24 @@ class ChatButtonLinksHookTest {
                 listOf(site.rowType to STRING, site.rowType to INTEGER, site.rowType to STRING),
                 listOf(rowFields!!.words, rowFields.icon, rowFields.text).map { it.definingClass to it.type })
         }
-        // 459's 386513438 moves the loop's body into a static beside the maker (06ZF.A0G) and makes the
-        // row inline: its words go in 09Op.A02 off the button's A05, its text in A01 off A03 (LX/09Op;'s
-        // hashCode reads A02, A01, A00; 386513440's constructor stores its first parameter in A02).
-        if (label.contains("386513438")) {
-            assertEquals("$where: the inline row",
-                listOf("LX/06ZF;", "LX/09Op;", "LX/09Op;->A02:$STRING", "LX/09Op;->A00:$INTEGER", "LX/09Op;->A01:$STRING",
-                    "LX/08Ee;->A05:$STRING", "LX/08Ee;->A03:$STRING"),
-                listOf(site.builderType, site.rowType, "${rowFields?.words}", "${rowFields?.icon}", "${rowFields?.text}", "${site.title}", "${site.url}"))
+        // 459's 386513438 made the row inline in a static beside the maker; 460's 386614098 makes it with the
+        // row's constructor again, in the menu's merged invoke, from the button's A05, A01 and A03.
+        if (label.contains("386614098")) {
+            assertEquals("$where: the merged maker's row",
+                listOf("LX/0QF0;", "LX/0b5l;-><init>($STRING$INTEGER$STRING)V", "LX/07bN;->A05:$STRING", "LX/07bN;->A03:$STRING"),
+                listOf(site.builderType, "$row", "${site.title}", "${site.url}"))
         }
-        if (label.contains("386513440")) {
-            assertEquals("$where: the outlined maker's row",
-                listOf("LX/08QD;", "LX/0lR9;-><init>($STRING$INTEGER$STRING)V", "LX/06s2;->A05:$STRING", "LX/06s2;->A03:$STRING"),
+        if (label.contains("386614100")) {
+            assertEquals("$where: the merged maker's row",
+                listOf("LX/07YB;", "LX/0BdQ;-><init>($STRING$INTEGER$STRING)V", "LX/06Zc;->A05:$STRING", "LX/06Zc;->A03:$STRING"),
                 listOf(site.builderType, "$row", "${site.title}", "${site.url}"))
         }
         assertEquals("$where: the text buttons are a list", "Ljava/util/List;", site.textButtons.type)
         // 459's 386513438 and 386513440 parse the key in a static of the parser's class (03yV.A06, 02Rb.A06).
         val textButtons = when {
-            label.contains("386513438") -> "LX/013G;->A1M:Ljava/util/List;"
-            label.contains("386513440") -> "LX/08p6;->A1M:Ljava/util/List;"
-            label.contains("386513489") -> "LX/08o6;->A1M:Ljava/util/List;"
+            label.contains("386614098") -> "LX/013G;->A1M:Ljava/util/List;"
+            label.contains("386614100") -> "LX/08Zh;->A1M:Ljava/util/List;"
+            label.contains("386614099") -> "LX/08Wf;->A1M:Ljava/util/List;"
             else -> null
         }
         if (textButtons != null) assertEquals("$where: the text buttons", textButtons, "${site.textButtons}")
@@ -313,7 +311,9 @@ class ChatButtonLinksHookTest {
         }
         val messageTypes = (loaders + callers).flatMap { method ->
             method.code().mapNotNull { it.reference() as? MethodReference }
-                .filter { it.parameterTypes.isEmpty() && it.returnType == "Lcom/google/common/collect/ImmutableList;" && it.definingClass.startsWith("LX/") }
+                .filter { it.definingClass.startsWith("LX/") && (it.parameterTypes.isEmpty() && it.returnType == "Lcom/google/common/collect/ImmutableList;" ||
+                    // 460's arm64 build takes the message's first card and casts it in a static handed the list.
+                    it.parameters() == listOf("Ljava/util/List;") && it.returnType.startsWith("LX/")) }
                 .map { it.definingClass }
         }.toSet()
         val rowTypes = loaders.flatMap { method ->

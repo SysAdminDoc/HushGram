@@ -34,7 +34,7 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * smaller gates built on it, each of those ANDing it with its own sub-test that keeps the
  * server's answer.
  *
- * Its companion 0x81063800421e68 is left alone: every reader of it is about where message
+ * Its companion 0x81062600421de8 is left alone: every reader of it is about where message
  * requests go once twinbox is on (an inbox_requests tab, requests_hidden, the requests filter),
  * and the plain twinbox layout is the one where it reads false, which is what Instagram answers
  * an account that isn't in that test.
@@ -43,8 +43,8 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * goes on to the end on a yes, and reads it again only on a no. With the switch on the first read
  * answers yes, so the second can't run. With it off both keep Instagram's answer.
  */
-// 459 moved it from 458's 0x81063800001e62.
-internal const val INBOX_TABS_FLAG = 0x81063100001e32L
+// 460 moved it from 459's 0x81063100001e32.
+internal const val INBOX_TABS_FLAG = 0x81062600001de2L
 
 /**
  * Primary and General tabs (#832). Instagram already draws the tabs for the accounts in its test,
@@ -80,15 +80,16 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 
 /**
  * Every read of [INBOX_TABS_FLAG], one of them the gate your messages ask: a static method taking
- * the session that returns the read as it is. Fails before anything changes when that isn't so,
- * since that's an update this patch hasn't seen.
+ * the session that returns the read as it is. 460 keeps a second copy of it in the same class
+ * (LX/00OJ;->A02 and A03 on arm64, the one checking its session for null first). Fails before anything
+ * changes when that isn't so, since that's an update this patch hasn't seen.
  */
 internal fun BytecodePatchContext.findInboxTabs(): List<FlagRead> {
     val reads = findFlagReads(PATCH, listOf(INBOX_TABS_FLAG))
     val gates = reads.filter { isGate(it) }
-    if (gates.size != 1) {
+    if (gates.map { it.type }.distinct().size != 1) {
         refuse(
-            "expected one static (UserSession)Z returning ${INBOX_TABS_FLAG.toString(16)} as it reads it, found " +
+            "expected one class with a static (UserSession)Z returning ${INBOX_TABS_FLAG.toString(16)} as it reads it, found " +
                 "${gates.size} among ${reads.map { "${it.type}->${it.name}" }}",
         )
     }

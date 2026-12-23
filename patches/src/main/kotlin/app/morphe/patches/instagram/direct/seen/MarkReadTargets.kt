@@ -134,11 +134,15 @@ internal object MarkReadRouteFingerprint : Fingerprint(
     custom = { method, _ -> method.loadsConstString(MARK_READ_DONE) },
 )
 
-/** Instagram's check whether it blocks an action on a chat: the static boolean method logging its dialog. */
+/**
+ * Instagram's check whether it blocks an action on a chat: the boolean method taking the account that
+ * logs its dialog. A static up to 459 (LX/0GCl;->A03 on 386513489), an instance method from 460
+ * (LX/0N0G;->A04 on 386614099).
+ */
 internal object ThreadActionBlockedFingerprint : Fingerprint(
     returnType = "Z",
     filters = listOf(string(THREAD_ACTION_BLOCKED)),
-    custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
+    custom = { method, _ -> method.parameterTypes.any { it.toString() == USER_SESSION } },
 )
 
 /** Instagram's Mark as read for several chats picked together. */

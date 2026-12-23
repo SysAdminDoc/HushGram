@@ -113,8 +113,8 @@ internal const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageId
  * the Reels viewer, and which the chat and the Reels viewer ask too. 455's was 0x8114d60000718c,
  * 454's 0x8114ef00007096, 453's 0x81153c00006fb6 and 452.1's 0x81155f00006ed0.
  */
-// 459 moved it from 458's 0x811446000072c3.
-internal const val CHAT_REELS_FLAG = 0x811410000072c9L
+// 460 moved it from 459's 0x811410000072c9.
+internal const val CHAT_REELS_FLAG = 0x8113cd00007287L
 
 /**
  * The trace name of the Reels viewer's dual paging request (LX/0Dyz;->A03 on 385914557, LX/0Fit;->A03
@@ -168,6 +168,14 @@ internal const val ADD_REELS = "ClipsViewerAdapter.addClipsItems"
 
 private const val LIST = "Ljava/util/List;"
 private const val POSITION = "Ljava/lang/Integer;"
+
+/**
+ * Whether [type] says whose reels of a chat to show (all, sent or received): an Integer up to 459, and
+ * on 460 the enum behind it, a class of its own again (LX/0A2T; on 386614099, whose names are ALL, SENT
+ * and RECEIVED).
+ */
+internal fun BytecodePatchContext.saysWhoseReels(type: String): Boolean =
+    type == POSITION || classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
 private const val VIEW = "Landroid/view/View;"
 
 internal const val OPEN = "$CHAT_REELS->open(Ljava/lang/Object;Landroid/view/View;)Z"
@@ -617,31 +625,38 @@ internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReferenc
  * The chain's own filter of a chat's messages (LX/07Go;->A07 on 457's 386314341), static and handed a
  * message, the chain, whose reels to show, the media's product type name and whether to test it, and
  * the chain's field holding its account ([session]), which the filter reads off the chain it's handed.
+ * The message is its parameter [message], the chain the one after it, and [whose] the type of whose
+ * reels to show.
  */
-internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference)
+internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference, val message: Int, val whose: String)
 
 /**
  * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
- * the chain the chat opener reads, taking a [collector] message, the chain, an Integer, a String and a
- * boolean and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
+ * the chain the chat opener reads, taking a [collector] message, the chain, whose reels to show
+ * ([saysWhoseReels]), a String and a boolean and answering a boolean, that reads the account's
+ * [USER_ID]. 460 hands it whose reels first (LX/03OZ;->A09 on 386614099). The chain's lookup of its reels,
  * the opener's search for the tapped message and the opener's list of the chain's keys all ask it. It
  * reads one [USER_SESSION] field of the chain it's handed, it has a local for the hook's answer, nothing
  * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
  * when any of it isn't so.
  */
 internal fun BytecodePatchContext.findChainFilter(chain: String, collector: ReelCollector): ChainFilter {
-    val takes = listOf(collector.message.type, chain, POSITION, STRING, "Z")
+    val handed = listOf(collector.message.type, chain)
     val filters = classDefBy(chain).methods.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
-            method.parameterTypes.map(CharSequence::toString) == takes &&
+        val takes = method.parameterTypes.map(CharSequence::toString)
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && takes.size == 5 &&
+            takes.takeLast(2) == listOf(STRING, "Z") &&
+            (takes.take(2) == handed && saysWhoseReels(takes[2]) || takes.subList(1, 3) == handed && saysWhoseReels(takes[0])) &&
             method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
     }
     val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
     val where = "$chain->${filter.name}"
+    val takes = filter.parameterTypes.map(CharSequence::toString)
+    val message = takes.indexOf(collector.message.type)
     if (filter.localRegisterCount() < 1) refuse("$where has no local for the hook")
     if (0 in filter.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
-    val chainRegister = filter.parameterRegisterNumber(1)
-    if (filter.parameterRegisterNumber(0) > 15 || chainRegister > 15) refuse("$where's message and chain sit past v15")
+    val chainRegister = filter.parameterRegisterNumber(message + 1)
+    if (filter.parameterRegisterNumber(message) > 15 || chainRegister > 15) refuse("$where's message and chain sit past v15")
     val sessions = filter.implementation!!.instructions.mapNotNull { instruction ->
         fieldOf(instruction, Opcode.IGET_OBJECT, chain, USER_SESSION)?.takeIf { (instruction as TwoRegisterInstruction).registerB == chainRegister }
     }.distinctBy { "$it" }
@@ -649,7 +664,7 @@ internal fun BytecodePatchContext.findChainFilter(chain: String, collector: Reel
     val mutable = mutableClassDefBy(chain).methods.single { method ->
         method.name == filter.name && AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes
     }
-    return ChainFilter(mutable, chain, session)
+    return ChainFilter(mutable, chain, session, message, takes[if (message == 0) 2 else 0])
 }
 
 /** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
@@ -674,7 +689,7 @@ internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter)
     filter.addInstructionsWithLabels(
         0,
         """
-            invoke-static { p0, p1 }, $IN_CHAIN
+            invoke-static { p${found.message}, p${found.message + 1} }, $IN_CHAIN
             move-result v0
             if-nez v0, :instagram
             const/4 v0, 0x0
@@ -710,7 +725,7 @@ internal class ChainLookup(val lookup: MutableMethod, val entries: FieldReferenc
 
 /**
  * Finds the chain's lookup of its reels before anything changes: the one instance method of [found]'s
- * chain taking an Integer and a boolean, answering an ImmutableList and asking the chain's filter. It
+ * chain taking whose reels to show and a boolean, answering an ImmutableList and asking the chain's filter. It
  * reads the chain's list of entries first, into a register nothing else in it writes, reads each
  * entry's message from an Object field cast to the [collector]'s message type, hands out the
  * collector's reel items, and returns from no try block, each answer where a four-bit call reaches.
@@ -719,7 +734,7 @@ internal class ChainLookup(val lookup: MutableMethod, val entries: FieldReferenc
 internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector: ReelCollector): ChainLookup {
     val chain = found.chain
     val filter = found.filter.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-    val takes = listOf(POSITION, "Z")
+    val takes = listOf(found.whose, "Z")
     val lookups = classDefBy(chain).methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == CHAIN_REELS_LIST &&
             method.parameterTypes.map(CharSequence::toString) == takes &&

@@ -343,8 +343,15 @@ internal fun BytecodePatchContext.findChatButtonLinks(): ButtonLinkSite {
     val (cardsAt, buttonsAt) = lists.takeLast(2)
     val cards = code[cardsAt].call()!!
     val cardButtons = code[buttonsAt].call()!!
-    val cardCasts = (cardsAt + 1 until buttonsAt).filter { code[it].opcode == Opcode.CHECK_CAST }
-        .map { (code[it].reference() as TypeReference).type }
+    // 460's arm64 build does the taking and the cast in a static handed the list (LX/01Sv;->A1S on 386614099).
+    val cardCasts = (cardsAt + 1 until buttonsAt).flatMap { at ->
+        val taken = code[at].call()?.takeIf {
+            code[at].opcode == Opcode.INVOKE_STATIC && it.parameters() == listOf(LIST) && it.returnType == cardButtons.definingClass
+        }
+        val cast = if (taken == null) listOf(code[at]) else classDefByOrNull(taken.definingClass)?.methods
+            ?.singleOrNull { it.signature() == "$taken" }?.code().orEmpty()
+        cast.filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }
+    }
     if (cardCasts != listOf(cardButtons.definingClass)) refuse("$where doesn't cast the message's first card before reading its buttons")
     val messageType = cards.definingClass
     val message = code[cardsAt].arguments().single()

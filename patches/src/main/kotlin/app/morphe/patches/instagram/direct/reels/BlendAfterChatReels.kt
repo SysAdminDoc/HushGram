@@ -38,7 +38,6 @@ internal const val BLEND_AFTER_CHAT = "$CHAT_REELS->blendAfterChat(Ljava/lang/Ob
 internal const val BLEND_FEED = "blend_feed_direct_thread_"
 
 private const val BLEND_TEXT = "Ljava/lang/String;"
-private const val BLEND_NUMBER = "Ljava/lang/Integer;"
 
 private fun refuseBlend(detail: String): Nothing = throw PatchException("Swipe through a chat's reels: $detail")
 
@@ -53,7 +52,8 @@ private fun refuseBlend(detail: String): Nothing = throw PatchException("Swipe t
  * [after] is the instruction after the Blend source's constructor, [blend] the register holding the
  * new source and [config] the picker's config parameter. The config's fields: where it was opened
  * ([configSource]), its dual paging switch ([dual]) and its chat ([direct]), whose [thread] id and
- * [position] the chat's source takes, [firstPosition] when the chat has none. The chat's source class
+ * [position] (whose reels to show, [saysWhoseReels]) the chat's source takes, [firstPosition] when the
+ * chat has none. The chat's source class
  * [chat] is built through [chatInit] and holds the chat's id ([chatThread]), its second side
  * ([chatSecond]) and the position ([chatPosition]).
  *
@@ -124,8 +124,8 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
     fun chatField(what: String, test: (String) -> Boolean): FieldReference =
         sets.filter { test(it.type) }.singleOrNull() ?: refuseBlend("$where sets ${sets.count { test(it.type) }} $what fields of $chat, not one")
     val chatThread = chatField("text") { it == BLEND_TEXT }
-    val chatPosition = chatField("number") { it == BLEND_NUMBER }
-    val chatSecond = chatField("source") { it != BLEND_TEXT && it != BLEND_NUMBER && it.startsWith("L") }
+    val chatPosition = chatField("number") { saysWhoseReels(it) }
+    val chatSecond = chatField("source") { it != BLEND_TEXT && !saysWhoseReels(it) && it.startsWith("L") }
     if (sets.size != 3) refuseBlend("$where sets ${sets.size} fields of $chat, not 3")
 
     // The config's dual paging switch, the last of its flags read before the chat's source is made.
@@ -139,7 +139,7 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
         return reads.singleOrNull() ?: refuseBlend("$where reads ${reads.size} $type fields of $DIRECT_DATA, not one")
     }
     val thread = directRead(BLEND_TEXT)
-    val position = directRead(BLEND_NUMBER)
+    val position = directRead(chatPosition.type)
     val positionAt = code.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field() == position }
     // 458 lays the stand-in out after the method's returns: a chat without its data jumps there, and
     // it loads the number into the position's register and goes back to where the position is used
@@ -148,7 +148,7 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
     code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
     val positionRegister = (code[positionAt] as TwoRegisterInstruction).registerA
     val laidOut = code.indices.firstOrNull { at ->
-        code[at].opcode == Opcode.SGET_OBJECT && code[at].field()?.type == BLEND_NUMBER &&
+        code[at].opcode == Opcode.SGET_OBJECT && code[at].field()?.type == chatPosition.type &&
             (code[at] as OneRegisterInstruction).registerA == positionRegister &&
             code.getOrNull(at + 1)?.let { back ->
                 back.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) &&
@@ -156,7 +156,7 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
             } == true
     }
     val firstPosition = (positionAt + 1 until chatMade).map { code[it] }
-        .firstOrNull { it.opcode == Opcode.SGET_OBJECT && it.field()?.type == BLEND_NUMBER }?.field()
+        .firstOrNull { it.opcode == Opcode.SGET_OBJECT && it.field()?.type == chatPosition.type }?.field()
         ?: laidOut?.let { code[it].field() }
         ?: refuseBlend("$where has no number standing in for a chat without a position")
 

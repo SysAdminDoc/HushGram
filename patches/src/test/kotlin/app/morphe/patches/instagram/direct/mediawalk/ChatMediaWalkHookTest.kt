@@ -523,7 +523,13 @@ class ChatMediaWalkHookTest {
             classDef.methods.flatMap { method -> method.typesTouched() + method.typesReturned() + method.parameterTypes.map(Any::toString) }
         }.filter { it.startsWith("L") }.toSet()
         val tapReached = FixtureDex.classes(bundle, handedOn)
-        val opensShared = FixtureDex.classesLoading(bundle, SHARED_OPEN)
+        val writesShared = FixtureDex.classesLoading(bundle, SHARED_OPEN)
+        val writers = writesShared.map { it.type }.toSet()
+        // 460's x86 build has the viewer's own maker write it, so its caller is the opener.
+        val opensShared = writesShared + FixtureDex.classes(bundle, FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in writers } }) { method ->
+            method.parameterTypes.take(2).map(Any::toString) == listOf("Landroid/graphics/RectF;", "Landroid/view/View;") &&
+                method.code().any { step -> ((step as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.definingClass in writers && it.returnType == it.definingClass } == true }
+        }.map { it.definingClass }.toSet()).values
         // A current shared post's page where the build makes no media of an attachment: every class making a
         // type the page builder takes whose maker takes an image info (458's pager of a chat's media), and what it reaches.
         val builderTakes = held.values.flatMap { classDef -> classDef.methods.flatMap { method -> method.parameterTypes.map(Any::toString) } }
@@ -533,7 +539,11 @@ class ChatMediaWalkHookTest {
         }.map { it.type }.toSet()
         val pagers = FixtureDex.classesCreating(bundle, pageTypes)
         val pagersReach = FixtureDex.classes(bundle, pagers.flatMap { classDef -> classDef.methods.flatMap { it.typesTouched() } }.toSet())
-        val loaded = (named.values + held.values + anchored + reached.values + convertersOwners.values + fromAnchors.values + fieldsOwners.values +
+        // What tells a media's type from its wrapper, for a build whose reader has those steps written into it (460's arm64).
+        val typing = FixtureDex.classes(bundle, FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == MEDIA_TYPE } }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == MEDIA_TYPE && method.parameterTypes.size == 1
+        }.map { it.definingClass }.toSet())
+        val loaded = (named.values + held.values + typing.values + anchored + reached.values + convertersOwners.values + fromAnchors.values + fieldsOwners.values +
             tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values).distinctBy { it.type }
         return FixtureDex.withStringPools(bundle, (loaded + supers(bundle, loaded)).distinctBy { it.type }).distinctBy { it.type }
     }
@@ -593,6 +603,7 @@ class ChatMediaWalkHookTest {
         /** How many lines a builder row's stub starts with: the message in v0 and what it was handed in v4, each cast. */
         const val ROW_START = 4
 
+        const val MEDIA_TYPE = "Lcom/instagram/model/mediatype/MediaType;"
         const val IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
         const val PREVIEW_IMAGE = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
         const val SECOND_PAGER = "Lfixture/SecondPager;"

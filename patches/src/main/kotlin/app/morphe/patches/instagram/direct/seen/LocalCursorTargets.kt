@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -69,12 +70,28 @@ private class CursorShape(
     val firstRead: Int,
 )
 
+/** A fetch of a thread's cursor by the account id, the interface call that answers it. */
+private fun Instruction.fetchesCursor() = opcode == Opcode.INVOKE_INTERFACE && call()?.let {
+    it.parameterTypes.map(Any::toString) == listOf(TEXT_TYPE) && it.returnType.startsWith("L") && it.returnType != TEXT_TYPE
+} == true
+
+private fun Instruction.readsUserId() = opcode == Opcode.IGET_OBJECT && field()?.let { it.definingClass == USER_SESSION && it.name == "userId" } == true
+
+/**
+ * The same fetch outlined: 460's armeabi-v7a 386614098 makes it in a static handed the session, the
+ * thread source and a switch between two lookups (`LX/03t8;->A02`), where the other builds write it out.
+ */
+private fun Instruction.fetchesCursorInAStatic(source: String) = opcode == Opcode.INVOKE_STATIC && call()?.let {
+    it.parameterTypes.map(Any::toString) == listOf(USER_SESSION, source, "Z") && it.returnType.startsWith("L") && it.returnType != TEXT_TYPE
+} == true
+
 /** The cheap part of the shape, enough to pick the method out of the app. */
 private fun looksLikeCursorRead(method: Method): Boolean {
     if (AccessFlags.STATIC.isSet(method.accessFlags)) return false
     val code = method.visualCode()
-    if (code.none { it.opcode == Opcode.IGET_OBJECT && it.field()?.let { f -> f.definingClass == USER_SESSION && f.name == "userId" } == true }) return false
-    if (code.none { it.opcode == Opcode.INVOKE_INTERFACE && it.call()?.parameterTypes?.map(Any::toString) == listOf(TEXT_TYPE) }) return false
+    val source = method.parameterTypes.first().toString()
+    if (code.none { it.fetchesCursorInAStatic(source) } && (code.none { it.readsUserId() } ||
+            code.none { it.opcode == Opcode.INVOKE_INTERFACE && it.call()?.parameterTypes?.map(Any::toString) == listOf(TEXT_TYPE) })) return false
     // The lookup of the cursor's place: a static call on 453, an ask of the chat store on 454.
     return code.any {
         it.opcode == Opcode.INVOKE_STATIC && it.call()?.let { c -> c.returnType == "I" && c.parameterTypes.size == 2 } == true ||
@@ -99,11 +116,9 @@ private fun BytecodePatchContext.shapeOf(method: Method): CursorShape {
     val self = method.localRegisterCount()
     fun reads(at: Int) = (code[at] as? TwoRegisterInstruction)?.registerB == self
 
-    val fetch = code.indices.filter { at ->
-        code[at].opcode == Opcode.INVOKE_INTERFACE && code[at].call()?.let {
-            it.parameterTypes.map(Any::toString) == listOf(TEXT_TYPE) && it.returnType.startsWith("L") && it.returnType != TEXT_TYPE
-        } == true
-    }.one("fetch of the account's own cursor")
+    val source = method.parameterTypes.first().toString()
+    val fetch = code.indices.filter { code[it].fetchesCursor() || code[it].fetchesCursorInAStatic(source) }.one("fetch of the account's own cursor")
+    if (code[fetch].opcode == Opcode.INVOKE_STATIC) requireFetchByUserId(code, fetch)
     val cursorType = code[fetch].call()!!.returnType
     val store = code.indices.drop(fetch + 1).take(2).singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT }
         ?.takeIf { code[it].field()?.type == cursorType && reads(it) }
@@ -163,6 +178,31 @@ private fun BytecodePatchContext.shapeOf(method: Method): CursorShape {
     val firstRead = code.indices.firstOrNull { it > store && code[it].opcode == Opcode.IGET_OBJECT && reads(it) && code[it].field()?.type == LONG_TYPE }
         ?: refuse("reader never reads its boundary after fetching the cursor")
     return CursorShape(cursor, session, storeField, thread.definingClass, thread, items, itemType, cursorType, threadType, index, firstRead)
+}
+
+/**
+ * The static the reader fetches the cursor in answers the thread's cursor for the account's id, as the
+ * other builds' own code does: called with its switch on, it reads the id off the session it's handed,
+ * asks the thread source for that id's cursor and answers it.
+ */
+private fun BytecodePatchContext.requireFetchByUserId(code: List<Instruction>, at: Int) {
+    val call = code[at].call()!!
+    val switch = (code[at] as FiveRegisterInstruction).registerE
+    val on = code.subList(0, at).lastOrNull { it is OneRegisterInstruction && it.registerA == switch }
+    if ((on as? NarrowLiteralInstruction)?.narrowLiteral != 1) refuse("the reader doesn't ask ${call.definingClass}->${call.name} for the account's own cursor")
+    val helper = classDefByOrNull(call.definingClass)?.methods?.filter {
+        it.name == call.name && it.parameters() == call.parameterTypes.map(Any::toString) && it.returnType == call.returnType
+    }.orEmpty().one("static the reader fetches the cursor in")
+    val steps = helper.visualCode()
+    val first = helper.localRegisterCount()
+    val id = (steps.getOrNull(0) as? TwoRegisterInstruction)?.takeIf { steps[0].readsUserId() && it.registerB == first }?.registerA
+    val check = (steps.getOrNull(1) as? OneRegisterInstruction)?.takeIf { steps[1].opcode == Opcode.IF_EQZ }?.registerA
+    val ask = (steps.getOrNull(2) as? FiveRegisterInstruction)?.takeIf { steps[2].fetchesCursor() && steps[2].call()?.returnType == call.returnType }
+    val answer = (steps.getOrNull(3) as? OneRegisterInstruction)?.takeIf { steps[3].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA
+    val back = (steps.getOrNull(4) as? OneRegisterInstruction)?.takeIf { steps[4].opcode == Opcode.RETURN_OBJECT }?.registerA
+    if (id == null || check != first + 2 || ask == null || ask.registerC != first + 1 || ask.registerD != id || answer == null || back != answer) {
+        refuse("${call.definingClass}->${call.name} doesn't answer the cursor of the account's id")
+    }
 }
 
 /**

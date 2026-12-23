@@ -72,6 +72,10 @@ class OnlyReceivedReelsTest {
     private val filterTakes = listOf(message, chain, "Ljava/lang/Integer;", "Ljava/lang/String;", "Z")
     private val filterCall = "$chain->filter(${filterTakes.joinToString("")})Z"
 
+    /** 460's enum of whose reels to show, and its filter's order with it first (LX/03OZ;->A09 on 386614099). */
+    private val whose = "Lfixture/Whose;"
+    private val whoseFirst = listOf(whose, message, chain, "Ljava/lang/String;", "Z")
+
     /** Shaped like 457's 07Go.A07: it reads the account the chain was made for off the chain it's handed. */
     private val filterReads = """
         iget-object v0, p1, $chain->session:$session
@@ -159,6 +163,34 @@ class OnlyReceivedReelsTest {
         assertEquals("no account", listOf(Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), viewer.subList(2, 5).map { it.opcode })
         assertEquals("the account's id", USER_ID, viewer[5].text())
         assertEquals("the id's answer", Opcode.RETURN_OBJECT, viewer[6].opcode)
+    }
+
+    /** 460 hands the filter whose reels to show first, as an enum of its own, and the hook still gets the message and the chain. */
+    @Test
+    fun aFilterHandedWhoseReelsFirstHandsOnTheMessageAndTheChain() {
+        val reads = filterReads.swap("iget-object v0, p1,", "iget-object v0, p2,")
+        val asks = lookupCode.swap("invoke-static {v3, p0, p1, v4, p2}, $filterCall", "invoke-static {p1, v3, p0, v4, p2}, $chain->filter(${whoseFirst.joinToString("")})Z")
+        fun chained(superclass: String) =
+            chainContext(filterBody = reads, takes = whoseFirst, lookupBody = asks, extra = listOf(classDef(whose, emptyList(), superclass)))
+        val context = chained("Ljava/lang/Enum;")
+        val collector = context.findReelCollector(context.findChatReels(), fields)
+        val found = context.findChainFilter(chain, collector)
+        assertEquals("the message's place and whose reels", 1 to whose, found.message to found.whose)
+        assertEquals("$chain->session:$session", "${found.session}")
+        val lookup = context.findChainLookup(found, collector)
+        assertEquals("$chain->entries:Ljava/util/List;", "${lookup.entries}")
+        context.keepSentReelsOutOfTheChain(found)
+        val code = found.filter.implementation!!.instructions.toList()
+        val registers = found.filter.implementation!!.registerCount
+        val hook = code[0] as FiveRegisterInstruction
+        assertEquals("the hook goes first", IN_CHAIN, code[0].text())
+        assertEquals("handed the message and the chain", listOf(2, registers - 4, registers - 3), listOf(hook.registerCount, hook.registerC, hook.registerD))
+
+        // Any other class in that place isn't whose reels to show.
+        val other = chained("Ljava/lang/Object;")
+        val theirs = other.findReelCollector(other.findChatReels(), fields)
+        val failure = assertThrows(PatchException::class.java) { other.findChainFilter(chain, theirs) }
+        assertTrue("${failure.message}", failure.message!!.contains("expected one filter of $chain's messages reading the account's id, found 0"))
     }
 
     /** The chain's lookup hands each answer and its list of the chat's messages to the extension right before it returns (#979). */
@@ -428,7 +460,7 @@ class OnlyReceivedReelsTest {
 
     /**
      * The collector's classes and a chain shaped like 457's 07Go: its static filter of a chat's messages
-     * ([filterReads]) and its lookup of its reels ([lookupCode]), the lookup's instruction [tried] covered
+     * ([filterReads], handed [takes]) and its lookup of its reels ([lookupCode]), the lookup's instruction [tried] covered
      * by a try block whose handler is its instruction [tried]'s second. The chain also holds
      * [chainMethods], and the [extra] classes come along.
      */
@@ -436,6 +468,7 @@ class OnlyReceivedReelsTest {
         filters: Int = 1,
         filterLocals: Int = 2,
         filterBody: String = filterReads,
+        takes: List<String> = filterTakes,
         lookups: Int = 1,
         lookupLocals: Int = 5,
         lookupBody: String = lookupCode,
@@ -443,16 +476,17 @@ class OnlyReceivedReelsTest {
         chainMethods: List<Method> = emptyList(),
         extra: List<ClassDef> = emptyList(),
     ): BytecodePatchContext {
-        val filtering = List(filters) { method(chain, if (it == 0) "filter" else "filter$it", filterTakes, "Z", filterLocals, statics, filterBody) }
-        val looking = List(lookups) { lookupMethod(if (it == 0) "reels" else "reels$it", lookupLocals, lookupBody, tried) }
+        val filtering = List(filters) { method(chain, if (it == 0) "filter" else "filter$it", takes, "Z", filterLocals, statics, filterBody) }
+        val place = takes.single { it == whose || it == "Ljava/lang/Integer;" }
+        val looking = List(lookups) { lookupMethod(if (it == 0) "reels" else "reels$it", lookupLocals, lookupBody, tried, place) }
         return PatchContexts.of(
             classes(1, 3, false, 1, 1, 1, true, 1, true, true) + classDef(chain, filtering + looking + chainMethods) + extra +
                 ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)),
         )
     }
 
-    private fun lookupMethod(name: String, locals: Int, body: String, tried: Pair<Int, Int>?): Method {
-        val takes = listOf("Ljava/lang/Integer;", "Z")
+    private fun lookupMethod(name: String, locals: Int, body: String, tried: Pair<Int, Int>?, place: String): Method {
+        val takes = listOf(place, "Z")
         val built = method(chain, name, takes, reelsList, locals, final, body)
         return if (tried == null) built else withTry(built, tried)
     }
@@ -699,8 +733,8 @@ class OnlyReceivedReelsTest {
         return ImmutableMethod.of(mutable)
     }
 
-    private fun classDef(type: String, methods: List<Method>, fields: List<ImmutableField> = emptyList()): ClassDef =
-        ImmutableClassDef(type, final, "Ljava/lang/Object;", emptyList(), null, null, fields, methods)
+    private fun classDef(type: String, methods: List<Method>, superclass: String = "Ljava/lang/Object;", fields: List<ImmutableField> = emptyList()): ClassDef =
+        ImmutableClassDef(type, final, superclass, emptyList(), null, null, fields, methods)
 
     @Test fun declaredBuildsFindTheCollector() = fixtures { check(it) }
 
@@ -808,7 +842,12 @@ class OnlyReceivedReelsTest {
                 }
             }
         }
-        classes += FixtureDex.classes(bundle, touched.filter { it.startsWith("L") }.toSet() - classes.keys)
+        val touching = FixtureDex.classes(bundle, touched.filter { it.startsWith("L") }.toSet() - classes.keys)
+        classes += touching
+        // Whose reels to show, which 460's chain filter takes as an enum of its own.
+        val filtersTake = touching.values.flatMap { c -> c.methods }.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 5 }
+            .flatMap { it.parameterTypes.map(CharSequence::toString) }
+        classes += FixtureDex.classes(bundle, filtersTake.filter { it.startsWith("L") }.toSet() - classes.keys)
 
         val context = PatchContexts.of(classes.values)
         val (found, replies, page) = try {
@@ -928,7 +967,9 @@ class OnlyReceivedReelsTest {
         val inChain = filtered[0] as FiveRegisterInstruction
         val filterRegisters = chainFilter.filter.implementation!!.registerCount
         val filterWords = chainFilter.filter.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-        assertEquals("$name: handed the message and the chain", listOf(2, filterRegisters - filterWords, filterRegisters - filterWords + 1),
+        // 460 hands the filter whose reels to show ahead of the message (LX/03OZ;->A09 on 386614099).
+        val messageAt = filterRegisters - filterWords + chainFilter.filter.parameterTypes.indexOfFirst { "$it" == found.message.type }
+        assertEquals("$name: handed the message and the chain", listOf(2, messageAt, messageAt + 1),
             listOf(inChain.registerCount, inChain.registerC, inChain.registerD))
         assertEquals("$name: the filter's answer", listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN), filtered.subList(1, 5).map { it.opcode })
         assertEquals("$name: a yes goes on to Instagram's filter", 5, (filtered[2] as BuilderOffsetInstruction).target.location.index)
@@ -975,10 +1016,12 @@ class OnlyReceivedReelsTest {
             throw AssertionError("$name: ${failure.message}", failure)
         }
         // 458 (386421780) gives each ask a String more before its flag: (UserSession, String|Integer, String, Z).
-        assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}Ljava/lang/Integer;Z"),
-            viewerAsks.map { ask -> ask.parameterTypes.map(CharSequence::toString).let { it.take(2) + it.last() }.joinToString("") }.toSet())
+        // 460 hands the place as an enum of its own, ahead of the account (LX/0CgQ;->A00 on 386614099).
+        fun accountFirst(ask: Method) = ask.parameterTypes.map(CharSequence::toString).let { if (it[0] == chainFilter.whose) listOf(it[1], it[0]) + it.drop(2) else it }
+        assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}${chainFilter.whose}Z"),
+            viewerAsks.map { ask -> accountFirst(ask).let { it.take(2) + it.last() }.joinToString("") }.toSet())
         assertTrue("$name: an ask takes more than one String past its key", viewerAsks.all { ask ->
-            ask.parameterTypes.map(CharSequence::toString).let { it.drop(2).dropLast(1) in listOf(emptyList(), listOf("Ljava/lang/String;")) }
+            accountFirst(ask).let { it.drop(2).dropLast(1) in listOf(emptyList(), listOf("Ljava/lang/String;")) }
         })
         val askStock = viewerAsks.map { ask -> ask.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
         tellViewerChainAsks(viewerAsks)

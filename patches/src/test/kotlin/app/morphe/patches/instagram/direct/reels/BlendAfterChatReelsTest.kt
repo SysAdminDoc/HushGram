@@ -76,8 +76,11 @@ class BlendAfterChatReelsTest {
         }.map { it.definingClass }.toSet()
         // With the string pools they ask: 386314286 pools the chat data's ", threadId=" label.
         val extra = FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, pickers + setOf(VIEWER_CONFIG, DIRECT_DATA)).values)
+        // 460's chat data keeps whose reels to show as an enum of its own, told apart by its superclass.
+        val kept = extra.single { it.type == DIRECT_DATA }.fields.map { it.type }.filter { it.startsWith("L") }.toSet()
+        val whose = FixtureDex.classes(bundle, kept).values
         val context = PatchContexts.of(
-            (pooled + extra).distinctBy { it.type } + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)) +
+            (pooled + extra + whose).distinctBy { it.type } + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)) +
                 ImmutableClassDef.of(ExtensionDex.classDef(VIEWER_CHAT)),
         )
 

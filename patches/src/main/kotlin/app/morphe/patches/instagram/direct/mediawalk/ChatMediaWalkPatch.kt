@@ -274,8 +274,9 @@ private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
 
     val typeAt = originAt(code, at, start + media + 2)
     val typeCall = code.getOrNull(typeAt)?.called()?.takeIf { it.parameterTypes.size == 1 && it.returnType == types[media + 2] }
+        ?: typeWrittenOut(code, typeAt, types[media + 2])
         ?: refuse("${read.name}: argument ${media + 2} isn't made from one value")
-    val wrap = code.getOrNull(originAt(code, typeAt, firstArgument(code[typeAt])))?.called()
+    val wrap = (code[typeAt].called()?.let { code.getOrNull(originAt(code, typeAt, firstArgument(code[typeAt])))?.called() } ?: wrapOf(code, typeCall))
         ?.takeIf { it.parameterTypes.map(Any::toString) == listOf(MEDIA) }
         ?: refuse("${read.name}: argument ${media + 2} isn't read from the media")
     val boxAt = originAt(code, at, start + media + 3)
@@ -336,6 +337,37 @@ private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
         secondText = secondText,
         expiring = expiring,
     )
+}
+
+/** The one static call in [code] making what [type] takes. */
+private fun wrapOf(code: List<Instruction>, type: MethodReference): MethodReference? =
+    code.filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.called() }
+        .filter { it.returnType == type.parameterTypes.single().toString() }.distinctBy { it.text() }.singleOrNull()
+
+/**
+ * The media's [type] where the reader works it out itself, the constant at [at] its last answer: 460's
+ * arm64 reader (0DyZ.A0A on 386614099) has the steps of the helper its other readers call written into
+ * it (024Q.A0Q: the media's own type, or an album's or an unknown one's when it names none). The helper
+ * is the public static method from the media's wrapper to [type] whose every reference is, in order,
+ * what the reader reads off the wrapper and off [type]. Null when no such method exists.
+ */
+private fun BytecodePatchContext.typeWrittenOut(code: List<Instruction>, at: Int, type: String): MethodReference? {
+    val last = code.getOrNull(at) ?: return null
+    if (last.opcode != Opcode.SGET_OBJECT || last.field()?.definingClass != type) return null
+    val wrapper = code.take(at).filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.called() }
+        .filter { it.parameterTypes.map(Any::toString) == listOf(MEDIA) && it.returnType.startsWith("L") }.map { it.returnType }.distinct().singleOrNull() ?: return null
+    fun Instruction.owned(): String? = called()?.takeIf { it.definingClass == wrapper || it.definingClass == type }?.text()
+        ?: field()?.takeIf { it.definingClass == wrapper || it.definingClass == type }?.text()
+    val steps = code.mapNotNull { it.owned() }
+    if (steps.size < 2) return null
+    val helpers = mutableListOf<MethodReference>()
+    classDefForEach { owner ->
+        owner.methods.filterTo(helpers) { method ->
+            method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags) && method.returnType == type && method.types() == listOf(wrapper) &&
+                method.code().filterIsInstance<ReferenceInstruction>().let { all -> all.size == steps.size && all.map { (it as Instruction).owned() } == steps }
+        }
+    }
+    return helpers.minByOrNull { it.text() }
 }
 
 /** A call of [builder]'s own static maker of a [page] that takes [media] once, in the form with a range of registers. */
@@ -757,8 +789,12 @@ private fun BytecodePatchContext.sharedTap(open: Method, page: PageCall): Shared
     }.distinctBy { it.text() }
     val messageId = ids.singleOrNull() ?: refuse("no one id of a $MESSAGE_ID is looked up: ${ids.map { it.text() }}")
 
-    val targets = classesLoadingString(SHARED_OPEN).flatMap { it.methods }
-        .filter { it.types().take(2) == listOf(RECT, VIEW) && loadsString(it, SHARED_OPEN) }.map { it.text() }.toSet()
+    // An opener of a shared post writes that chat's kind for the viewer, or has the viewer's own maker write it
+    // (460's x86 build: LX/0b9j;->A00 makes the page and LX/0jl0;->Ezd, the opener, only calls it).
+    val writers = classesLoadingString(SHARED_OPEN).flatMap { it.methods }.filter { loadsString(it, SHARED_OPEN) }
+    val makers = writers.filter { it.isStatic() && it.returnType == it.definingClass && THREAD_KEY in it.types() }
+    val targets = (writers + makers.flatMap { methodsCalling(it.definingClass, it.name) })
+        .filter { it.types().take(2) == listOf(RECT, VIEW) }.map { it.text() }.toSet()
     val taps = classDefBy(owner).methods.filter { method ->
         val types = method.types()
         !method.isStatic() && method.returnType == "V" && types.take(2) == listOf(RECT, VIEW) && types.count { it == MESSAGE_ID } == 1 &&
