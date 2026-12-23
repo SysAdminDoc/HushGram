@@ -1103,13 +1103,19 @@ public final class GlassTabBar {
      */
     static boolean onTop(@Nullable View screen) {
         if (screen == null || !screen.isShown() || screen.getHeight() <= 0) return false;
-        if (!(screen.getParent() instanceof ViewGroup)) return true;
+        return shownAfter(screen) == null;
+    }
+
+    /** The first view showing after [screen] in its container, which keeps it from being {@link #onTop on top}, or null. */
+    @Nullable
+    private static View shownAfter(View screen) {
+        if (!(screen.getParent() instanceof ViewGroup)) return null;
         ViewGroup container = (ViewGroup) screen.getParent();
         for (int i = container.indexOfChild(screen) + 1, n = container.getChildCount(); i < n; i++) {
             View later = container.getChildAt(i);
-            if (later.getVisibility() == View.VISIBLE && later.getHeight() > 0) return false;
+            if (later.getVisibility() == View.VISIBLE && later.getHeight() > 0) return later;
         }
-        return true;
+        return null;
     }
 
     /** The story viewer under [root] that {@link #onTop shows on top}, or null. */
@@ -1146,9 +1152,19 @@ public final class GlassTabBar {
         private final String name;
         private WeakReference<View> last = new WeakReference<>(null);
         private long lookedAt = -SHEET_LOOK_MS;
+        /** The count for a screen found under another view, or null to not count it. */
+        @Nullable
+        private final String underCount;
+        /** The view last found over the screen, so each one is counted once. */
+        private WeakReference<View> over = new WeakReference<>(null);
 
         ShownOnTop(String name) {
+            this(name, null);
+        }
+
+        ShownOnTop(String name, @Nullable String underCount) {
             this.name = name;
+            this.underCount = underCount;
         }
 
         /** Has the next look go ahead when [root] holds the screen at all, as a layout may just have put it up (#751). */
@@ -1176,7 +1192,24 @@ public final class GlassTabBar {
             lookedAt = now;
             View shown = shownOnTop(root, name);
             if (shown != null || !here) last = new WeakReference<>(shown);
+            if (shown == null && underCount != null) noteWhatIsOver(root);
             return shown;
+        }
+
+        /**
+         * Counts a screen that shows with another view after it, and names that view in the debug log. The
+         * bar stays up then, which is right for a profile opened from a story and wrong for anything the
+         * story still shows through (#1236).
+         */
+        private void noteWhatIsOver(View root) {
+            View screen = findShown(root, name);
+            View later = screen == null || screen.getHeight() <= 0 ? null : shownAfter(screen);
+            if (later == over.get()) return;
+            over = new WeakReference<>(later);
+            if (later == null) return;
+            HookStatus.counted(FamilyNames.GLASS_TAB_BAR, underCount);
+            Logger.printDebug(() -> "Glass tab bar: " + name + " is under " + later.getClass().getName() + " "
+                    + idName(later));
         }
     }
 
@@ -1300,6 +1333,8 @@ public final class GlassTabBar {
     static final String COUNT_SHEETS_LIFTED = "Sheets kept above the navigation bar";
     /** Counted each time the bar, left showing by Instagram over a story, is hidden for it (#224). */
     static final String COUNT_STORY_ASIDE = "Bar hidden over a story";
+    /** Counted once for each view found over an open story, which leaves the bar up (#1236). */
+    static final String COUNT_STORY_UNDER = "Bar left up, a view sits over the story";
     /** Counted each time the floating pill, left showing by Instagram over a chat, is hidden for it (#632). */
     static final String COUNT_CHAT_ASIDE = "Bar hidden over a chat";
     /** Counted once for each bar whose Search tab the liquid look puts in a circle of its own (#65). */
@@ -2480,7 +2515,7 @@ public final class GlassTabBar {
         /** The strip in a lifted sheet's color under it, down to the window's foot (#906). */
         final SheetFoot sheetFoot = new SheetFoot();
         /** Instagram's story viewer (#224) and open chat (#632) in the bar's window, as last found. */
-        private final ShownOnTop story = new ShownOnTop(STORY_ROOT);
+        private final ShownOnTop story = new ShownOnTop(STORY_ROOT, COUNT_STORY_UNDER);
         private final ShownOnTop chat = new ShownOnTop(CHAT_ROOT);
         /** Whether this hid the bar over a story or a chat, so this shows it again, and only then (#224). */
         private boolean steppedAside;

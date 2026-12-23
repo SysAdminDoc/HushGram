@@ -63,6 +63,7 @@ import org.robolectric.util.ReflectionHelpers;
 import app.hushgram.extension.instagram.reels.FullScreenBars;
 import app.hushgram.extension.instagram.reels.ReelBlurBars;
 import app.hushgram.extension.instagram.reels.ReelSeekRoom;
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -1521,6 +1522,18 @@ public class GlassTabBarTest {
             for (int i = 0; i < 4; i++) host.frame();
             assertEquals("hidden over a story elsewhere", View.INVISIBLE, host.bar.getVisibility());
             assertSame(third, GlassTabBar.storyShownOnTop(host.root));
+
+            // A view that shows after the viewer leaves the bar up, and the report says so once for each one.
+            long before = HookStatus.count(FamilyNames.GLASS_TAB_BAR, GlassTabBar.COUNT_STORY_UNDER);
+            FrameLayout over = new FrameLayout(host.activity);
+            elsewhere.addView(over, new FrameLayout.LayoutParams(full, full));
+            for (int i = 0; i < 40; i++) host.frame();
+            assertEquals("a screen over the story has the bar", View.VISIBLE, host.bar.getVisibility());
+            assertEquals(before + 1, HookStatus.count(FamilyNames.GLASS_TAB_BAR, GlassTabBar.COUNT_STORY_UNDER));
+            elsewhere.removeView(over);
+            for (int i = 0; i < 40; i++) host.frame();
+            assertEquals("hidden once the story is on top again", View.INVISIBLE, host.bar.getVisibility());
+            assertEquals(before + 1, HookStatus.count(FamilyNames.GLASS_TAB_BAR, GlassTabBar.COUNT_STORY_UNDER));
         } finally {
             synchronized (ids) {
                 if (previous == null) ids.remove(GlassTabBar.STORY_ROOT);
