@@ -16,11 +16,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -44,7 +42,7 @@ class BlendAfterChatReelsTest {
         val bridges = ExtensionDex.classDef(VIEWER_CHAT).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (bridge in listOf("viewerSource(Ljava/lang/Object;)Ljava/lang/Object;", "chatThread(Ljava/lang/Object;)Ljava/lang/String;")) {
+        for (bridge in listOf("viewerSource(Ljava/lang/Object;)Ljava/lang/Object;", "chatData(Ljava/lang/Object;)Ljava/lang/Object;")) {
             assertTrue("$bridge is not in the extension: $bridges", bridge in bridges)
         }
     }
@@ -90,7 +88,6 @@ class BlendAfterChatReelsTest {
         val chat = context.findViewerChat()
         assertEquals("$label: the viewer's source, as the picker reads it", found.configSource, chat.source)
         assertEquals("$label: the viewer's chat, as the picker reads it", found.direct, chat.direct)
-        assertEquals("$label: the chat's id, as the picker reads it", found.thread, chat.thread)
         context.readViewerChats(chat)
         readsViewers(context, chat, label)
 
@@ -144,20 +141,10 @@ class BlendAfterChatReelsTest {
         assertEquals("$label: in the config's register", listOf(0, 0), (source[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
         assertEquals("$label: answered", Opcode.RETURN_OBJECT, source[2].opcode)
 
-        val thread = bridges.getValue("chatThread").single().code()
-        assertEquals(
-            "$label: the chat's data, then its id",
-            listOf(VIEWER_CONFIG, found.direct, null, null, null, found.thread, null), thread.take(7).map { it.text() },
-        )
-        assertEquals(
-            "$label: a config holding no chat's data answers null",
-            listOf(Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), thread.subList(2, 5).map { it.opcode },
-        )
-        assertEquals("$label: null", 0L, (thread[3] as WideLiteralInstruction).wideLiteral)
-        val address = IntArray(thread.size + 1)
-        thread.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
-        assertEquals("$label: the chat's data goes on to its id", 5, address.indexOf(address[2] + (thread[2] as OffsetInstruction).codeOffset))
-        assertEquals("$label: answered", Opcode.RETURN_OBJECT, thread[6].opcode)
+        val chat = bridges.getValue("chatData").single().code()
+        assertEquals("$label: the chat's data", listOf(VIEWER_CONFIG, found.direct, null), chat.take(3).map { it.text() })
+        assertEquals("$label: the data's register", listOf(0, 0), (chat[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$label: answered", Opcode.RETURN_OBJECT, chat[2].opcode)
     }
 
     /** Classes asking a static method of [pooled] that loads [CHAT_REELS_PATH], the chat's and the Blend's sources on 456. */

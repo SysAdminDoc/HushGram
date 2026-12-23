@@ -30,9 +30,9 @@ import org.junit.Test
 
 /**
  * The bridges every switch keyed on a chat's Reels viewer reads it through (#804): where the viewer
- * was opened, and the id of the chat its config holds, which the chat data's toString appends right
- * after ", threadId=" (457's ClipsViewerDirectData->A04). Also the chat reels bridge telling whether
- * that chat has disappearing messages on, appended after ", isCutoverOrDm=" (A08 there, #979).
+ * was opened, and the chat's data its config holds. Also the chat reels bridge telling whether that
+ * chat has disappearing messages on, which the data's toString appends right after ", isCutoverOrDm="
+ * (457's ClipsViewerDirectData->A08, #979).
  */
 class ViewerChatPatchTest {
     private val text = "Ljava/lang/String;"
@@ -49,34 +49,24 @@ class ViewerChatPatchTest {
         val declared = ExtensionDex.classDef(VIEWER_CHAT).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (bridge in listOf("viewerSource(Ljava/lang/Object;)Ljava/lang/Object;", "chatThread(Ljava/lang/Object;)Ljava/lang/String;")) {
+        for (bridge in listOf("viewerSource(Ljava/lang/Object;)Ljava/lang/Object;", "chatData(Ljava/lang/Object;)Ljava/lang/Object;")) {
             assertTrue("$bridge is not in the extension: $declared", bridge in declared)
         }
     }
 
     @Test
-    fun theChatsIdIsWhatToStringAppendsAfterItsLabel() {
-        for ((copies, pooled) in listOf(false to false, true to false, false to true)) {
-            val context = context(copies = copies, pooled = pooled)
-            val found = context.findViewerChat()
-            assertEquals("$VIEWER_CONFIG->source:$VIEWER_SOURCE", found.source)
-            assertEquals("$VIEWER_CONFIG->direct:$DIRECT_DATA", found.direct)
-            assertEquals("copied: $copies, pooled: $pooled", "$DIRECT_DATA->thread:$text", found.thread)
+    fun aViewersSourceAndChatAreReadOffItsConfig() {
+        val context = context()
+        val found = context.findViewerChat()
+        assertEquals("$VIEWER_CONFIG->source:$VIEWER_SOURCE", found.source)
+        assertEquals("$VIEWER_CONFIG->direct:$DIRECT_DATA", found.direct)
 
-            context.readViewerChats(found)
-            val bridges = context.mutableClassDefBy(VIEWER_CHAT).methods.groupBy { it.name }
-            val source = bridges.getValue("viewerSource").single().code()
-            assertEquals(listOf(VIEWER_CONFIG, found.source, null), source.take(3).map { it.text() })
-            assertEquals(Opcode.RETURN_OBJECT, source[2].opcode)
-            val thread = bridges.getValue("chatThread").single().code()
-            assertEquals(listOf(VIEWER_CONFIG, found.direct, null, null, null, found.thread, null), thread.take(7).map { it.text() })
-            assertEquals(
-                "a config holding no chat answers null",
-                listOf(Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), thread.subList(2, 5).map { it.opcode },
-            )
-            val address = IntArray(thread.size + 1)
-            thread.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
-            assertEquals("the chat goes on to its id", 5, address.indexOf(address[2] + (thread[2] as OffsetInstruction).codeOffset))
+        context.readViewerChats(found)
+        val bridges = context.mutableClassDefBy(VIEWER_CHAT).methods.groupBy { it.name }
+        for ((bridge, field) in listOf("viewerSource" to found.source, "chatData" to found.direct)) {
+            val code = bridges.getValue(bridge).single().code()
+            assertEquals(bridge, listOf(VIEWER_CONFIG, field, null), code.take(3).map { it.text() })
+            assertEquals(bridge, Opcode.RETURN_OBJECT, code[2].opcode)
         }
     }
 
@@ -85,19 +75,13 @@ class ViewerChatPatchTest {
         val cases = listOf(
             context(sources = 2) to "$VIEWER_CONFIG holds 2 $VIEWER_SOURCE fields, not one",
             context(directs = 0) to "$VIEWER_CONFIG holds 0 $DIRECT_DATA fields, not one",
-            context(labels = 0) to "names \"$THREAD_ID_LABEL\" 0 times, not once",
-            context(labels = 2) to "names \"$THREAD_ID_LABEL\" 2 times, not once",
-            context(labels = 2, pooled = true) to "names \"$THREAD_ID_LABEL\" 2 times, not once",
-            context(appendsField = false) to "isn't one of its own fields",
-            context(branches = true) to "branches between reading the chat's id and appending it",
-            context(foreign = true) to "not a text field of its own",
         )
         for ((context, expected) in cases) {
             val refusal = assertThrows(PatchException::class.java) { context.findViewerChat() }
             assertTrue("${refusal.message} should name $expected", refusal.message!!.contains(expected))
             assertTrue(refusal.message!!.startsWith("Reels viewers from chats: "))
-            val stubs = context.mutableClassDefBy(VIEWER_CHAT).methods.single { it.name == "chatThread" }.code()
-            assertEquals("nothing changed", ExtensionDex.classDef(VIEWER_CHAT).methods.single { it.name == "chatThread" }
+            val stubs = context.mutableClassDefBy(VIEWER_CHAT).methods.single { it.name == "chatData" }.code()
+            assertEquals("nothing changed", ExtensionDex.classDef(VIEWER_CHAT).methods.single { it.name == "chatData" }
                 .implementation!!.instructions.count(), stubs.size)
         }
     }
@@ -160,32 +144,15 @@ class ViewerChatPatchTest {
 
     /**
      * Shaped like 457's ClipsViewerDirectData.toString: each field appended after its label. The
-     * config holds [sources] viewer sources and [directs] chat data fields, the label shows [labels]
-     * times, and the chat's id is appended from its own field ([appendsField]), through a copy
-     * ([copies]), with a jump onto the append ([branches]) or from another class's field ([foreign]).
-     * A [pooled] label is asked of a Redex string pool by number, as 386314286 has it. Whether the chat
-     * has disappearing messages on is appended as [disappearing] has it.
+     * config holds [sources] viewer sources and [directs] chat data fields. Whether the chat has
+     * disappearing messages on is appended as [disappearing] has it, whose pooled label is asked of a
+     * Redex string pool by number, as 386314286 has its labels.
      */
     private fun context(
         sources: Int = 1,
         directs: Int = 1,
-        labels: Int = 1,
-        appendsField: Boolean = true,
-        copies: Boolean = false,
-        branches: Boolean = false,
-        foreign: Boolean = false,
-        pooled: Boolean = false,
         disappearing: String = disappearingText,
     ): BytecodePatchContext {
-        val owner = if (foreign) VIEWER_CONFIG else DIRECT_DATA
-        val read = when {
-            !appendsField -> "const-string v1, \"none\""
-            copies -> "iget-object v2, p0, $owner->thread:$text\nmove-object v1, v2"
-            else -> "iget-object v1, p0, $owner->thread:$text"
-        }
-        val jump = if (branches) "if-eqz v0, :append\nnop\n:append" else ""
-        val load = if (pooled) "const/4 v1, 0x1\ninvoke-static {v1}, $POOL->A00(I)$text\nmove-result-object v1" else "const-string v1, \"$THREAD_ID_LABEL\""
-        val label = List(labels) { "$load\ninvoke-virtual {v0, v1}, $append" }
         val body = """
             new-instance v0, Ljava/lang/StringBuilder;
             invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
@@ -193,11 +160,6 @@ class ViewerChatPatchTest {
             invoke-virtual {v0, v1}, $append
             iget-object v1, p0, $DIRECT_DATA->other:$text
             invoke-virtual {v0, v1}, $append
-            ${label.firstOrNull() ?: ""}
-            $read
-            $jump
-            invoke-virtual {v0, v1}, $append
-            ${label.drop(1).joinToString("\n")}
             $disappearing
             invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
             move-result-object v0
@@ -262,7 +224,7 @@ class ViewerChatPatchTest {
             const-string v0, "ClipsViewerDirectData(otherId="
             return-object v0
             :thread
-            const-string v0, "$THREAD_ID_LABEL"
+            const-string v0, ", threadId="
             return-object v0
             :dm
             const-string v0, "$DISAPPEARING_LABEL"

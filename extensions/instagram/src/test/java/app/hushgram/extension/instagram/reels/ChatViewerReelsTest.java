@@ -108,6 +108,18 @@ public class ChatViewerReelsTest {
         assertSame(added, SeenReels.added(added, chat, 4, ON, IDS));
     }
 
+    /** Instagram can open the chat's viewer without the chat's id, and the reel you tapped stays there too (#1230). */
+    @Test
+    public void aChatWithoutAnIdKeepsTheReelYouTapped() {
+        String chat = built(BLEND_MODULE);
+        ViewerChat.moduleBuilt(chat, ViewerConfigs.CHATS_BLEND_WITHOUT_ID);
+        SeenReels.watched("sent", ON);
+
+        assertFalse(PaidPartnershipReels.pickedByInstagram(chat));
+        List<Object> added = items(new Clip("next"), new Clip("sent"));
+        assertSame(added, SeenReels.added(added, chat, 0, ON, IDS));
+    }
+
     /** A Blend opened from the inbox holds no chat, so Instagram picks its reels and the filters still read it. */
     @Test
     public void theBlendItselfIsStillFiltered() {

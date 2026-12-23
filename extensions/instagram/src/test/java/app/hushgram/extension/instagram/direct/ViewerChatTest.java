@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.direct;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.BLEND;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.CHAT;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.CHATS_BLEND;
+import static app.hushgram.extension.instagram.direct.ViewerConfigs.CHATS_BLEND_WITHOUT_ID;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.CLIPS_TAB;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.NO_CHAT;
 import static app.hushgram.extension.instagram.direct.ViewerConfigs.SEARCH;
@@ -52,6 +53,7 @@ public class ViewerChatTest {
     public void aViewerHoldingTheChatItWasOpenedFromIsTheChats() {
         assertTrue("opened as the chat's", ViewerChat.holdsChat(CHAT, FAMILY));
         assertTrue("opened as its Blend's, still holding the chat", ViewerChat.holdsChat(CHATS_BLEND, FAMILY));
+        assertTrue("a chat Instagram gave no id (#1230)", ViewerChat.holdsChat(CHATS_BLEND_WITHOUT_ID, FAMILY));
         assertFalse("a Blend from the inbox holds no chat", ViewerChat.holdsChat(BLEND, FAMILY));
         assertFalse("a chat's source holding no chat", ViewerChat.holdsChat(NO_CHAT, FAMILY));
         assertFalse("the Reels tab", ViewerChat.holdsChat(CLIPS_TAB, FAMILY));
@@ -79,7 +81,7 @@ public class ViewerChatTest {
     public void aConfigThatCantBeReadIsNoChatsAndIsCounted() {
         ViewerChat.readConfigsWith(config -> {
             throw new ClassCastException("not a config");
-        }, config -> THREAD);
+        }, config -> config);
         assertFalse(ViewerChat.holdsChat(CHAT, FAMILY));
         assertNull(ViewerChat.sourceOf(CHAT, FAMILY));
         assertFalse("counted", HookStatus.missing(FAMILY).isEmpty());
@@ -102,13 +104,17 @@ public class ViewerChatTest {
         assertFalse("the same text in another String", ViewerChat.fromChat(new String(chat)));
         assertFalse("no name", ViewerChat.fromChat(null));
 
+        String unnamed = new String("clips_viewer_clips_blend");
+        ViewerChat.moduleBuilt(unnamed, CHATS_BLEND_WITHOUT_ID);
+        assertTrue("a chat Instagram gave no id is still a chat (#1230)", ViewerChat.fromChat(unnamed));
+
         String search = new String("clips_viewer_direct_search");
         String tab = new String("clips_viewer_clips_tab");
         ViewerChat.moduleBuilt(search, SEARCH);
         ViewerChat.moduleBuilt(tab, CLIPS_TAB);
         ViewerChat.moduleBuilt(null, CHAT);
         ViewerChat.moduleBuilt(new String("clips_viewer_direct"), null);
-        assertFalse(ViewerChat.fromChat(search));
+        assertTrue("a reel found by searching a chat is one you picked", ViewerChat.fromChat(search));
         assertFalse(ViewerChat.fromChat(tab));
     }
 
@@ -130,9 +136,9 @@ public class ViewerChatTest {
     /** A config the bridges can't read keeps nothing, counted against the reel filters, and never throws. */
     @Test
     public void aChatViewerThatCantBeReadIsntKept() {
-        ViewerChat.readConfigsWith(config -> {
+        ViewerChat.readConfigsWith(null, config -> {
             throw new ClassCastException("not a config");
-        }, config -> THREAD);
+        });
         String chat = new String("clips_viewer_clips_blend");
         ViewerChat.moduleBuilt(chat, CHATS_BLEND);
 

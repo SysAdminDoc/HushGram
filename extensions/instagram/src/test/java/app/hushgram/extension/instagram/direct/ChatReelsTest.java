@@ -1272,7 +1272,7 @@ public class ChatReelsTest {
         Settings.STOP_AFTER_CHAT_REELS.save(true);
         ViewerChat.readConfigsWith(config -> {
             throw new ClassCastException("not a config");
-        }, config -> THREAD);
+        }, config -> config);
         assertFalse(ChatReels.stopCached(CHAT));
         assertTrue(ChatReels.refresh(CHAT));
         ViewerConfigs.reset();

@@ -22,7 +22,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Only a tap on a reel in a chat hands the viewer the chat. Until Instagram has loaded a chat's
  * Blend that tap opens the viewer as the chat's (DIRECT), and once it has, as the Blend's (BLEND),
  * still holding the chat, so where it was opened alone took it for a Blend's. A Blend opened anywhere
- * else holds no chat. The patch writes {@link #viewerSource(Object)} and {@link #chatThread(Object)}
+ * else holds no chat. The patch writes {@link #viewerSource(Object)} and {@link #chatData(Object)}
  * to read a config.
  */
 public final class ViewerChat {
@@ -41,9 +41,9 @@ public final class ViewerChat {
     /** How many chat viewers' module names are kept at most, past which the oldest goes. */
     static final int MAX_CHAT_MODULES = 32;
 
-    /** How a viewer's config is read, its ClipsViewerSource and its chat's id: the patch's bridges, or a test's. */
+    /** How a viewer's config is read, its ClipsViewerSource and its chat's data: the patch's bridges, or a test's. */
     private static volatile Function<Object, Object> sources = ViewerChat::viewerSource;
-    private static volatile Function<Object, String> threads = ViewerChat::chatThread;
+    private static volatile Function<Object, Object> chats = ViewerChat::chatData;
 
     /**
      * The module names of the Reels viewers opened from a chat, each the very String its viewer built, while
@@ -57,13 +57,15 @@ public final class ViewerChat {
 
     /**
      * Injected where a Reels viewer's analytics module keeps the module name it built, with the viewer's
-     * ClipsViewerConfig. Every page and insert of that viewer's reels carries this same String, so a chat's
-     * viewer ({@link #holdsChat(Object, String)}) has it kept for {@link #fromChat(String)}. Never throws.
+     * ClipsViewerConfig. Every page and insert of that viewer's reels carries this same String, so a viewer
+     * opened from a chat has it kept for {@link #fromChat(String)}. Holding a chat's data is enough: Instagram
+     * can leave the chat's id out of it, and asking for the id left such a chat's reels to the filters (#1230).
+     * Never throws.
      */
     public static void moduleBuilt(@Nullable String module, @Nullable Object config) {
         if (module == null || config == null) return;
         try {
-            if (!holdsChat(config, REEL_FILTERS)) return;
+            if (chats.apply(config) == null) return;
             synchronized (CHAT_MODULES) {
                 for (Iterator<WeakReference<String>> kept = CHAT_MODULES.iterator(); kept.hasNext(); ) {
                     String held = kept.next().get();
@@ -102,14 +104,16 @@ public final class ViewerChat {
     }
 
     /**
-     * Whether [config], a Reels viewer's ClipsViewerConfig, is a chat's: it holds a chat with an id and
-     * was opened as the chat's or as its Blend's ({@link #isChat(Object, String)}). No for a null
-     * config and on a failed read, which is counted against [family], the asking switch's. Never throws.
+     * Whether [config], a Reels viewer's ClipsViewerConfig, is a chat's: it holds a chat's data and was
+     * opened as the chat's or as its Blend's. The chat's id isn't asked for, since Instagram gives the
+     * viewer none for a chat it only knows by its newer id, and every switch read those chats' viewers as
+     * any other (#1230, #1242). No for a null config and on a failed read, which is counted against
+     * [family], the asking switch's. Never throws.
      */
     public static boolean holdsChat(@Nullable Object config, String family) {
         if (config == null) return false;
         try {
-            return isChat(sources.apply(config), threads.apply(config));
+            return chats.apply(config) != null && fromChatOrBlend(sources.apply(config));
         } catch (Throwable failure) {
             HookStatus.threw(family, "chat reels viewer", failure);
             return false;
@@ -136,7 +140,12 @@ public final class ViewerChat {
      * [thread] is that chat's: the id is there and the source is a chat's or a Blend's.
      */
     public static boolean isChat(@Nullable Object source, @Nullable String thread) {
-        return thread != null && !thread.isEmpty() && (named(source, CHAT_SOURCE) || named(source, BLEND_SOURCE));
+        return thread != null && !thread.isEmpty() && fromChatOrBlend(source);
+    }
+
+    /** Whether [source], a viewer's ClipsViewerSource, is a chat's or a Blend's. */
+    private static boolean fromChatOrBlend(@Nullable Object source) {
+        return named(source, CHAT_SOURCE) || named(source, BLEND_SOURCE);
     }
 
     /** Whether [source], a viewer's ClipsViewerSource, is the one Instagram names [name]. */
@@ -150,15 +159,15 @@ public final class ViewerChat {
         return null;
     }
 
-    /** Stub: the patch writes this, answering the id of the chat [config], a viewer's ClipsViewerConfig, holds, or null. */
+    /** Stub: the patch writes this, answering the chat's data [config], a viewer's ClipsViewerConfig, holds, or null. */
     @Nullable
-    public static String chatThread(Object config) {
+    public static Object chatData(Object config) {
         return null;
     }
 
-    /** Reads viewer configs with [sources] and [threads] in place of the patch's bridges, for tests; nulls put the bridges back. */
-    static void readConfigsWith(@Nullable Function<Object, Object> sources, @Nullable Function<Object, String> threads) {
+    /** Reads viewer configs with [sources] and [chats] in place of the patch's bridges, for tests; nulls put the bridges back. */
+    static void readConfigsWith(@Nullable Function<Object, Object> sources, @Nullable Function<Object, Object> chats) {
         ViewerChat.sources = sources == null ? ViewerChat::viewerSource : sources;
-        ViewerChat.threads = threads == null ? ViewerChat::chatThread : threads;
+        ViewerChat.chats = chats == null ? ViewerChat::chatData : chats;
     }
 }
