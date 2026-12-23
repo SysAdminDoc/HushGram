@@ -90,7 +90,8 @@ private fun refuse(why: String): Nothing = throw PatchException("$PROFILE_PICTUR
 /**
  * Finds the places the profile extras button needs, before anything changes. In [PROFILE_ACTION_BAR]
  * one method fills the two rows of buttons through a static call taking the activity, a context, the
- * session, two [BAR_GROUP]s, a state, a list and a callback; its fifth argument is the right row, a
+ * session, two [BAR_GROUP]s, a state, a list and, up to 459, a callback it never used (460's
+ * `LX/0Avz;->A03` goes without); its fifth argument is the right row, a
  * field of the bar. The bind is called from the profile screen, [USER_DETAIL], which keeps the bar
  * in a field of its own, and each call is found by the bar read off that field right before it, or by
  * the bar a static of the screen is handed read that way ([handedScreen]). The
@@ -244,7 +245,7 @@ private fun Instruction.isRowFiller(): Boolean {
     if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
     val call = call() ?: return false
     val p = call.parameterTypes.map { it.toString() }
-    return call.returnType == "V" && p.size == 8 && p[0] == ACTIVITY && p[1] == CONTEXT && p[2] == USER_SESSION &&
+    return call.returnType == "V" && p.size in 7..8 && p[0] == ACTIVITY && p[1] == CONTEXT && p[2] == USER_SESSION &&
         p[3] == BAR_GROUP && p[4] == BAR_GROUP && p[6] == LIST
 }
 

@@ -1001,7 +1001,7 @@ class DownloadVideoHookTest {
             method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
                 method.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == "caption".hashCode() }
         }
-        val captionType = captionGetter?.returnType ?: heldFieldIn(mediaClass, "caption")!!.value.type
+        val captionType = captionGetter?.returnType ?: heldFieldIn(mediaClass, "caption", FixtureDex.holders(bundle))!!.value.type
         val captionName = captionGetter?.name ?: "hush\$caption"
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {

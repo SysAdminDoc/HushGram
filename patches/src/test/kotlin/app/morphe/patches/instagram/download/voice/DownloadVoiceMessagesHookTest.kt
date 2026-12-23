@@ -314,8 +314,8 @@ class DownloadVoiceMessagesHookTest {
                 val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
                     it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
                 }
-                if (bundle.name == "instagram-459.0.0.47.68-386513489.apks") {
-                    // Where it lands on 459's declared build, read off the dex by hand.
+                if (bundle.name == "instagram-460.0.0.45.74-386614099.apks") {
+                    // Where it lands on 460's declared build, read off the dex by hand.
                     val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
                     assertEquals(
                         DECLARED_SITES,
@@ -397,22 +397,23 @@ class DownloadVoiceMessagesHookTest {
 
     private companion object {
         /**
-         * On 459.0.0.47.68's 386513489: the builder and the ask before the offer, the saver's entry and its
+         * On 460.0.0.45.74's 386614099: the builder and the ask before the offer, the saver's entry and its
          * first two reads, then the audio bridge's reads and the view mode bridge's. The builder is the
-         * merged lambda 08Sy's invoke, asking 0KyF.AOz about the message 02Pk. The saver's entry
-         * is 0HFm.A03, whose request 0Bzq holds the message. The audio reads are 03Uc's media 06ym,
-         * the media's own AH5 tree read with the type id and "itas-android" as Stella's player
-         * (StellaDirectMessagingService$binder$1.A00) makes it, 07TA.A01 to its audio 07bW through the
-         * new object 0Z8U, then 07bW.A09 and its B67. The view mode stays in 03Uc.A0D. (458's 386421780
-         * had 09Ht, 0LmH.AQU, 06qK, 0jpS.A03, 0Eqp, 03nY, 05uN.AH1, 06kH.A01, 0V6H, 06lE and 036M.B7u.)
+         * merged lambda 08CY's invoke, asking 0Jgw.AS0 about the message 02Gy. The saver's entry
+         * is 0Drk.A03, whose request 0AEU holds the message. The audio reads are 03Li's media 06xt,
+         * the media's own AK0 tree read with the type id and "itas-android" as Stella's player
+         * (StellaDirectMessagingService$binder$1.A00) makes it, 06xH.A02 to its audio 06yV, handed the
+         * tree itself, then 06yV.A09 and its B9s. The view mode stays in 03Li.A0D. (459's 386513489
+         * had 08Sy, 0KyF.AOz, 02Pk, 0HFm.A03, 0Bzq, 03Uc, 06ym.AH5, 07TA.A01 through a new 0Z8U, 07bW
+         * and 01oJ.B67.)
          */
         val DECLARED_SITES = listOf(
-            "LX/08Sy;->invoke", "LX/0KyF;->AOz(Lcom/instagram/common/session/UserSession;LX/02Pk;)Z",
-            "LX/0HFm;->A03", "LX/0Bzq;->A00:LX/02Pk;", "LX/0HFm;->A00:Landroid/app/Activity;",
-            "LX/02Pk;->A0L:LX/03Uc;", "LX/03Uc;->A02:LX/06ym;",
-            "LX/06ym;->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;", "LX/07TA;->A01(LX/0Z8U;)LX/07bW;",
-            "LX/07bW;->A09:LX/01oJ;", "LX/01oJ;->B67()Ljava/lang/String;",
-            "LX/02Pk;->A0L:LX/03Uc;", "LX/03Uc;->A0D:Ljava/lang/String;",
+            "LX/08CY;->invoke", "LX/0Jgw;->AS0(Lcom/instagram/common/session/UserSession;LX/02Gy;)Z",
+            "LX/0Drk;->A03", "LX/0AEU;->A00:LX/02Gy;", "LX/0Drk;->A00:Landroid/app/Activity;",
+            "LX/02Gy;->A0L:LX/03Li;", "LX/03Li;->A02:LX/06xt;",
+            "LX/06xt;->AK0(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;", "LX/06xH;->A02(LX/08mW;)LX/06yV;",
+            "LX/06yV;->A09:LX/02OD;", "LX/02OD;->B9s()Ljava/lang/String;",
+            "LX/02Gy;->A0L:LX/03Li;", "LX/03Li;->A0D:Ljava/lang/String;",
         )
 
         const val MENU = "Lfixture/ThreadFragment;"

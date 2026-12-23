@@ -9,9 +9,13 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.IS_LOADING
+import app.morphe.patches.instagram.misc.extension.LOAD_MORE_BUTTON
+import app.morphe.patches.instagram.misc.extension.SET_VIEW_TYPE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.firstQuestionOf
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -42,8 +46,6 @@ internal const val TRACK_STATE = "$EXTENSION_PACKAGE/explore/ExploreGrid;->track
 internal const val LOAD_MORE_ROW = "$EXTENSION_PACKAGE/explore/ExploreGrid;->loadMoreRow(Ljava/lang/Object;I)I"
 
 /** The load more row's view and the method that picks what it draws, both kept names. */
-internal const val LOAD_MORE_BUTTON = "Lcom/instagram/ui/widget/loadmore/LoadMoreButton;"
-internal const val SET_VIEW_TYPE = "setViewType"
 
 /** A log tag one of the Explore fragment's own methods holds. */
 internal const val EXPLORE_FRAGMENT_TAG = "ExploreFragment.setupAutoplay"
@@ -271,15 +273,20 @@ internal fun BytecodePatchContext.findLoadMoreRow(): LoadMoreRow {
     val pickers = setViewType.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
         .map { (it as ReferenceInstruction).reference as MethodReference }
         .filter { it.returnType == "Ljava/lang/Integer;" && it.parameterTypes.map(CharSequence::toString) == listOf(state) }
-    val picker = pickers.singleOrNull()?.definingClass
+    val picks = pickers.singleOrNull()
         ?: refuse("$SET_VIEW_TYPE picks its state through ${pickers.size} statics, expected one")
+    val picker = picks.definingClass
     val checks = classDefBy(picker).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(state)
     }
     val check = checks.singleOrNull() ?: refuse("$picker has ${checks.size} boolean statics taking $state, expected one")
     val asks = check.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_INTERFACE }
         .map { ((it as ReferenceInstruction).reference as MethodReference).name }
-    if ("isLoading" !in asks) refuse("$picker->${check.name} doesn't ask isLoading")
+    // 460's 32-bit builds rename isLoading, the question the picker asks first ([loadingQuestion]).
+    val first = classDefBy(picker).methods.singleOrNull {
+        it.name == picks.name && it.returnType == picks.returnType && it.parameterTypes.map(CharSequence::toString) == listOf(state)
+    }?.firstQuestionOf(state)
+    if (IS_LOADING !in asks && first !in asks) refuse("$picker->${check.name} doesn't ask isLoading")
     return LoadMoreRow(state, ImmutableMethodReference(picker, check.name, check.parameterTypes, check.returnType))
 }
 

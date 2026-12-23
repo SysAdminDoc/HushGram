@@ -99,15 +99,22 @@ class ProfileRingTapHookTest {
             method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldReference()?.definingClass == COIN_FLIP_VIEW }
         }
         val readerClasses = FixtureDex.classes(bundle, readers.mapTo(HashSet()) { it.definingClass } + COIN_FLIP_VIEW).values
-        // Found here on its own: the static tap calling the ring's tap, with a context and six of Instagram's own.
+        // Found here on its own: the static tap calling the ring's tap, with a context and six of Instagram's
+        // own, or the click it was written into (460's 386614099), which reads the side showing itself.
+        fun List<Instruction>.sideRead() = indices.singleOrNull { at ->
+            this[at].opcode == Opcode.IGET_OBJECT && this[at].fieldReference()?.definingClass == COIN_FLIP_VIEW &&
+                getOrNull(at + 1)?.opcode == Opcode.SGET_OBJECT && this[at + 1].fieldReference()?.type == this[at].fieldReference()?.type
+        }
         val taps = readerClasses.flatMap { it.methods }.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-                method.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" && method.parameterTypes.size == 7 &&
+            val static = AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" && method.parameterTypes.size == 7
+            val click = method.name == "invoke" && method.parameterTypes.isEmpty()
+            (static || click) && method.code().sideRead() != null &&
                 method.code().any { instruction -> instruction.shape()?.let { Regex(TAP_SHAPE).matches(it) } == true }
         }
         val stock = taps.singleOrNull() ?: throw AssertionError("$label: expected one tap on the turning picture, found ${taps.map { "${it.definingClass}->${it.name}" }}")
         val code = stock.code()
-        val read = code.indices.single { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.definingClass == COIN_FLIP_VIEW }
+        val read = code.sideRead()!!
         val sideType = code[read].fieldReference()!!.type
         val side = registerOf(code[read])
         assertEquals("$label: the photo's side loads next", Opcode.SGET_OBJECT, code[read + 1].opcode)
@@ -124,7 +131,7 @@ class ProfileRingTapHookTest {
             code[at].methodReference()?.parameterTypes?.map(CharSequence::toString)?.contains(COIN_FLIP_VIEW) == true
         }
         val ringType = code[avatarTap].methodReference()!!.parameterTypes.last().toString()
-        val ringRead = code.indices.first { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.type == ringType }
+        val ringRead = (test + 1 until code.size).first { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.type == ringType }
         val holder = (code[ringRead] as TwoRegisterInstruction).registerB
         val ringClass = FixtureDex.classes(bundle, setOf(ringType))[ringType] ?: throw AssertionError("$label: no $ringType")
         val fieldTypes = ringClass.fields.map { it.type }.filter { it.startsWith("LX/") }.toSet()
@@ -156,7 +163,7 @@ class ProfileRingTapHookTest {
         assertTrue("$where: and isn't read there", code[firstUse].registerList().drop(1).none { it == check.free })
 
         val method = context.mutableClassDefBy(check.type).methods.single {
-            it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
+            it.name == check.name && it.returnType == check.returnType && it.parameterTypes.map(CharSequence::toString) == check.parameters
         }
         val path = NeutralNativePath(method)
         context.applyCoinSide(check)

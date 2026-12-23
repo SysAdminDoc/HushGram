@@ -136,7 +136,9 @@ internal class SearchMapHooks(
  *    static `(I)Object` with it, and a cast of the answer to the launcher's class, all the same.
  *  - The factory: the one method making a [MAP_FRAGMENT] that takes a Bundle and a FragmentActivity
  *    and returns a Fragment. It asks the same registry for the same key before it makes the screen,
- *    which ties the launcher to the screen it opens.
+ *    which ties the launcher to the screen it opens. 460 holds a second copy of the registry's static
+ *    (`LX/01rj;->A01` beside `LX/000H;->A0U` on 386614099), and the factory may ask that one
+ *    ([sameRegistry]).
  *  - The query: [MAP_QUERY]'s constructor writes the type, the id and the name to three fields, and
  *    its static block keeps the one named [MAP_DEFAULT_QUERY] in a static field.
  */
@@ -242,7 +244,8 @@ internal fun BytecodePatchContext.addSearchMap(hooks: SearchMapHooks) {
 /**
  * The registry static and key the launcher's callers get the launcher from: right before each cast
  * of a value to [launcherClass], the value comes back from a static `(I)Object` call handed a
- * constant loaded right before it. Every caller has to do it, and all with the same static and key.
+ * constant loaded right before it. Every caller has to do it, and all with the same static, or a
+ * copy of it ([sameRegistry]), and key.
  */
 private fun BytecodePatchContext.findRegistry(launcherClass: String, launcher: Method): Pair<String, Int> {
     val callers = methodsCalling(launcherClass, launcher.name).filter { caller ->
@@ -258,7 +261,10 @@ private fun BytecodePatchContext.findRegistry(launcherClass: String, launcher: M
         found.singleOrNull()
             ?: refuse("${caller.definingClass}->${caller.name} gets the map launcher ${found.size} ways from a registry, expected one")
     }.distinct()
-    val lookup = lookups.singleOrNull() ?: refuse("the map launcher's callers get it ${lookups.size} different ways: $lookups")
+    val lookup = lookups.first()
+    if (lookups.any { (registry, key) -> key != lookup.second || !sameRegistry(registry, lookup.first) }) {
+        refuse("the map launcher's callers get it ${lookups.size} different ways: $lookups")
+    }
     val (registry, _) = lookup
     val owner = classDefByOrNull(registry.substringBefore("->")) ?: refuse("the registry ${registry.substringBefore("->")} isn't in the app")
     val method = owner.methods.singleOrNull { "${owner.type}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == registry }
@@ -267,13 +273,44 @@ private fun BytecodePatchContext.findRegistry(launcherClass: String, launcher: M
     return lookup
 }
 
-/** The registry call and key in front of the cast at [cast]: `const vK, key`, `invoke-static {vK}, (I)Object`, `move-result-object`. */
-private fun registryLookupBefore(code: List<Instruction>, cast: Int): Pair<String, Int>? {
+/**
+ * The registry call and key in front of the cast at [cast]: `const vK, key`, `invoke-static {vK}, (I)Object`,
+ * `move-result-object`, or that static's own two calls written out ([inlinedRegistryCallAt]).
+ */
+private fun BytecodePatchContext.registryLookupBefore(code: List<Instruction>, cast: Int): Pair<String, Int>? {
     val value = (code[cast] as OneRegisterInstruction).registerA
     val result = code.getOrNull(cast - 1) as? OneRegisterInstruction ?: return null
     if (code[cast - 1].opcode != Opcode.MOVE_RESULT_OBJECT || result.registerA != value) return null
-    return registryCallAt(code, cast - 2)
+    return registryCallAt(code, cast - 2) ?: inlinedRegistryCallAt(code, cast - 2)
 }
+
+/**
+ * The registry call at [at] where R8 wrote the `(I)Object` static into its caller, and its key.
+ * 460's 32-bit build does in one of the launcher's callers (0WLC.A04 on 386614098):
+ * `const vK, key`, `invoke-static {}, S()R`, `move-result-object vR`, `invoke-static {vR, vK}, G(R, I)Object`.
+ * (G takes a type R extends there.) That's the whole body of the static on G's own class, so the
+ * answer is that one, or null without it.
+ */
+private fun BytecodePatchContext.inlinedRegistryCallAt(code: List<Instruction>, at: Int): Pair<String, Int>? {
+    if (at < 3 || code[at].opcode != Opcode.INVOKE_STATIC || code[at - 2].opcode != Opcode.INVOKE_STATIC) return null
+    val ask = code[at].methodReference() ?: return null
+    val keeper = code[at - 2].methodReference() ?: return null
+    if (ask.returnType != OBJECT || ask.parameterTypes.size != 2 || ask.parameterTypes[1].toString() != "I" || keeper.parameterTypes.isNotEmpty()) return null
+    val asked = code[at] as FiveRegisterInstruction
+    if (code[at - 1].opcode != Opcode.MOVE_RESULT_OBJECT || (code[at - 1] as OneRegisterInstruction).registerA != asked.registerC) return null
+    val key = code[at - 3] as? NarrowLiteralInstruction ?: return null
+    if ((key as OneRegisterInstruction).registerA != asked.registerD) return null
+    val whole = classDefByOrNull(ask.definingClass)?.methods?.singleOrNull { method ->
+        val body = method.code()
+        method.isStatic() && method.isPublic() && method.returnType == OBJECT && method.parameters() == listOf("I") &&
+            body.map { it.opcode } == REGISTRY_BODY && body[0].methodReference() == keeper && body[2].methodReference() == ask &&
+            (body[2] as FiveRegisterInstruction).registerD == method.localRegisterCount()
+    } ?: return null
+    return whole.descriptor() to key.narrowLiteral
+}
+
+/** The registry's static: it asks for the registry, hands it the key and returns the answer. */
+private val REGISTRY_BODY = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
 
 /** The `(I)Object` static at [at] and the constant loaded into its one register right before it, or null. */
 private fun registryCallAt(code: List<Instruction>, at: Int): Pair<String, Int>? {
@@ -298,8 +335,30 @@ private fun BytecodePatchContext.findMapFactory(registry: String, key: Int): Met
     val code = factory.code()
     val made = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == MAP_FRAGMENT }
     val asks = (0 until made).mapNotNull { registryCallAt(code, it) }
-    if ((registry to key) !in asks) refuse("the map's factory ${factory.descriptor()} doesn't ask $registry for $key, the launcher's key")
+    if (asks.none { (asked, askedFor) -> askedFor == key && sameRegistry(asked, registry) }) refuse("the map's factory ${factory.descriptor()} doesn't ask $registry for $key, the launcher's key")
     return factory
+}
+
+/** Whether [asked] is [registry] or a public static copy of it, with the same instructions on the same registers. */
+private fun BytecodePatchContext.sameRegistry(asked: String, registry: String): Boolean {
+    if (asked == registry) return true
+    fun copy(reference: String): Pair<Int, List<String>>? {
+        val owner = classDefByOrNull(reference.substringBefore("->")) ?: return null
+        val method = owner.methods.singleOrNull { it.descriptor() == reference }?.takeIf { it.isPublic() && it.isStatic() } ?: return null
+        val code = method.code()
+        val lines = code.map { instruction ->
+            val registers = when (instruction) {
+                is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD).take(instruction.registerCount)
+                is OneRegisterInstruction -> listOf(instruction.registerA)
+                else -> emptyList()
+            }
+            "${instruction.opcode} $registers ${(instruction as? ReferenceInstruction)?.reference}"
+        }
+        // The static asks for the registry, hands it the key and returns the answer, so nothing here takes a third register or a constant.
+        val odd = code.any { it is NarrowLiteralInstruction || (it is FiveRegisterInstruction && it.registerCount > 2) }
+        return if (lines.isEmpty() || odd) null else (method.implementation!!.registerCount to lines)
+    }
+    return copy(registry)?.let { it == copy(asked) } == true
 }
 
 /** The field [MAP_QUERY]'s [constructor] writes its parameter [parameter] (1 to 3) to. Each has to be public. */

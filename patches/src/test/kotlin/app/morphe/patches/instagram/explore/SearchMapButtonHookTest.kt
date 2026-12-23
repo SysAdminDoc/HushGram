@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -23,6 +24,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -170,10 +179,44 @@ class SearchMapButtonHookTest {
         val made = code.indexOfFirst { it.newInstanceOf() == MAP_FRAGMENT }
         assertTrue("$label: the factory makes $MAP_FRAGMENT", made >= 0)
         val asks = (1 until made).filter { at ->
-            code[at].opcode == Opcode.INVOKE_STATIC && code[at].referenceText() == hooks.registry &&
+            code[at].opcode == Opcode.INVOKE_STATIC && code[at].referenceText()!!.endsWith("(I)Ljava/lang/Object;") &&
                 (code[at - 1] as? NarrowLiteralInstruction)?.narrowLiteral == hooks.key
+        }.map { code[it].referenceText()!! }
+        assertEquals("$label: ${hooks.factory} asks for ${hooks.key} once first", 1, asks.size)
+        // 460 has two copies of the registry's static: the same calls in the same order.
+        fun calls(reference: String) = classes.single { it.type == reference.substringBefore("->") }.methods
+            .single { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == reference }
+            .code().map { it.opcode to it.referenceText() }
+        assertEquals("$label: ${hooks.factory} asks the launcher's registry", calls(hooks.registry), calls(asks.single()))
+    }
+
+    /** A factory asking some other `(I)Object` static for the key doesn't tie the launcher to the map. */
+    @Test
+    fun aFactoryAskingAnotherStaticFailsThePatch() {
+        val classes = declared()
+        val hooks = PatchContexts.of(classes).findSearchMap()
+        val other = "Lfixture/Registry;"
+        val owner = classes.single { it.type == hooks.factory.substringBefore("->") }
+        val moved = owner.methods.map { method ->
+            if ("${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" != hooks.factory) return@map method
+            val code = method.code().map { call ->
+                if (call.opcode != Opcode.INVOKE_STATIC || call.referenceText()?.endsWith("(I)Ljava/lang/Object;") != true) return@map call
+                val five = call as FiveRegisterInstruction
+                ImmutableInstruction35c(call.opcode, five.registerCount, five.registerC, five.registerD, five.registerE, five.registerF, five.registerG,
+                    ImmutableMethodReference(other, "A00", listOf("I"), "Ljava/lang/Object;"))
+            }
+            ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType, method.accessFlags, null, null,
+                ImmutableMethodImplementation(method.implementation!!.registerCount, code, null, null))
         }
-        assertTrue("$label: ${hooks.factory} asks ${hooks.registry} for ${hooks.key} first", asks.isNotEmpty())
+        val changed = ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces.toList(), null, null, owner.fields, moved)
+        // It answers the key with nothing, where the registry answers with what it keeps.
+        val registry = ImmutableMethod(other, "A00", listOf(ImmutableMethodParameter("I", null, null)), "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null))
+        val stand = ImmutableClassDef(other, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(registry))
+        val context = PatchContexts.of(classes.filter { it.type != owner.type } + changed + stand)
+        val failure = assertThrows(PatchException::class.java) { context.findSearchMap() }
+        assertTrue(failure.message!!, failure.message!!.contains("for ${hooks.key}, the launcher's key"))
     }
 
     /**
@@ -194,12 +237,14 @@ class SearchMapButtonHookTest {
                 ((call as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.definingClass in owners && it.name in names } == true
             } == true
         }
-        val registries = callers.flatMap { it.code() }
+        val makers = FixtureDex.classesCreating(bundle, setOf(MAP_FRAGMENT))
+        val factories = makers.flatMap { it.methods }.filter { method -> method.code().any { it.newInstanceOf() == MAP_FRAGMENT } }
+        val registries = (callers + factories).flatMap { it.code() }
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map(Any::toString) == listOf("I") }
+            // The registry's static, or the lookup it hands the registry to where a caller has its body written in.
+            .filter { it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size in 1..2 && it.parameterTypes.last().toString() == "I" }
             .map { it.definingClass }
         val queryTypes = launchers.map { it.parameterTypes[3].toString() }
-        val makers = FixtureDex.classesCreating(bundle, setOf(MAP_FRAGMENT))
         val have = (found + makers).map { it.type }.toSet()
         val more = FixtureDex.classes(bundle, (callers.map { it.definingClass } + registries + queryTypes).toSet() - have).values
         val classes = (found + makers + more).distinctBy { it.type }

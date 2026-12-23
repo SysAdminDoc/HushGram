@@ -512,7 +512,10 @@ private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, more: Method, 
 
     val sizes = distinct { it.types() == listOf(style, "J") }
     if (sizes.size != 2) refuse("expected a width and a height style in $where, found ${sizes.size}")
-    val margins = distinct { isMarginStyle(it, style) }
+    // More's builder calls the margin style too. 460's Save builds its margin in place again and pads
+    // itself with a style of the same shape (07hO.A0M on 386614099, where More calls 07iG.A0t).
+    val moreStyles = more.implementation?.instructions?.mapNotNull { it.called()?.toString() }.orEmpty().toSet()
+    val margins = distinct { isMarginStyle(it, style) && it.toString() in moreStyles }
     val (margin, slot) = if (margins.isEmpty()) {
         inlinedMargin(code, where, style, more)
     } else {

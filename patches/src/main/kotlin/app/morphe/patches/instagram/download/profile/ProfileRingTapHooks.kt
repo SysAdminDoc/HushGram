@@ -71,8 +71,8 @@ private const val STATE_WITHIN = 12
  * Instagram's own store of stories, when the header's state says to show the picture. Off, a tap
  * on a ringed picture opens the picture until the header has the story. 0x81172b00007a9f on 456.1.
  */
-// 459 moved it from 458's 0x8116c700007c7d.
-internal const val STORY_FIRST_FLAG = 0x81169000007cfbL
+// 460 moved it from 459's 0x81169000007cfb.
+internal const val STORY_FIRST_FLAG = 0x81164a00007cfaL
 
 /** What the tap logs, which names the method on every 456 and 457 build. */
 internal const val TAP_PICTURE = "tap_profile_pic"
@@ -370,7 +370,7 @@ private fun targetOf(code: List<Instruction>, at: Int): Int? {
 
 /**
  * The tap on a profile picture that turns between the photo and the account's avatar (#823, a fourth
- * time): in [type]'s static [name] taking [parameters], [test] compares the side showing, on [side],
+ * time): in [type]'s [name] taking [parameters] and answering [returnType], [test] compares the side showing, on [side],
  * with the photo's side, on [photo], which a sget-object of the side's enum [sideType] just put
  * there. The photo's side goes on to the ring's tap, any other side to the avatar's. The hook goes in
  * at [at], right after that sget-object, through [free], a local nothing reads there: the header's
@@ -380,6 +380,7 @@ internal class CoinSideCheck(
     val type: String,
     val name: String,
     val parameters: List<String>,
+    val returnType: String,
     val at: Int,
     val test: Int,
     val side: Int,
@@ -397,7 +398,9 @@ internal class CoinSideCheck(
  * [COIN_FLIP_VIEW] and compares it with the photo's side. Only on the photo's side does it call the
  * ring's tap (0Ooa.EEj, the method [findRingTap] answers in); on the avatar's side it calls the
  * avatar's tap (0Ooa.EB3), which takes the picture and the header's ring (0CZr) and opens the avatar
- * or the picture with no look for the story. That's the static method calling both, and the ring's
+ * or the picture with no look for the story. That's the static method calling both, or the click
+ * itself where R8 wrote that method into its Function0 (0OBL.invoke on 460's 386614099, among other
+ * lambdas; 386614098 and 386614100 keep the static), and the ring's
  * state (0CZr.A03, a 0CZO) is the ring's one enum field whose static initializer names
  * [NO_STORY_STATE].
  */
@@ -414,11 +417,14 @@ internal fun BytecodePatchContext.findCoinSide(): CoinSideCheck? {
     val sides = view.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && classDefByOrNull(it.type)?.superclass == ENUM_CLASS }
     val found = sides.flatMap { side ->
         classesAccessing(COIN_FLIP_VIEW, side.name, Opcode.IGET_OBJECT).flatMap { it.methods }
-            .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
+            .filter { (AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V") || it.isFunction0Invoke() }
             .mapNotNull { coinSideIn(it, side) }
     }.distinctBy { "${it.type}->${it.name}(${it.parameters.joinToString("")})" }
     return found.singleOrNull() ?: skip("${found.size} taps on a turning picture, not one")
 }
+
+private fun Method.isFunction0Invoke() =
+    !AccessFlags.STATIC.isSet(accessFlags) && name == "invoke" && parameterTypes.isEmpty() && returnType == "Ljava/lang/Object;"
 
 /** Where [method] compares the [side] showing with the photo's side and sends only the photo's side to the ring's tap, or null. */
 private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSideCheck? {
@@ -450,17 +456,20 @@ private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSi
     }
     val ringType = avatarTaps.singleOrNull()?.parameterTypes?.last()?.toString() ?: return null
     val state = ringStateOf(ringType) ?: return null
-    // Every read of the ring is the same field off the same register, which nothing writes before the first.
-    val ringReads = code.indices.filter { at ->
-        code[at].opcode == Opcode.IGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).type == ringType
+    // Both sides read the ring as the same field off the same register, written by neither before its
+    // read nor since the hook's place, so the register holds the header there whichever way it goes.
+    val ringReads = listOf(same, other).map { start ->
+        (start until code.size).takeWhile { it == start || !code[it - 1].endsRun() }.firstOrNull { at ->
+            code[at].opcode == Opcode.IGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).type == ringType
+        } ?: return null
     }
-    if (ringReads.isEmpty()) return null
     val ringFields = ringReads.map { ((code[it] as ReferenceInstruction).reference as FieldReference).let { f -> "${f.definingClass}->${f.name}:${f.type}" } }.toSet()
     val holders = ringReads.map { (code[it] as TwoRegisterInstruction).registerB }.toSet()
     if (ringFields.size != 1 || holders.size != 1) return null
     val holder = holders.single()
-    if ((0 until ringReads.first()).any { code[it].setsRegister(holder) }) return null
     val at = read + 2
+    val sinceHook = (at..test) + (same until ringReads[0]) + (other until ringReads[1])
+    if (sinceHook.any { code[it].setsRegister(holder) }) return null
     if (at in method.jumpTargets() || listOf(showing, photo, holder).any { it > 15 }) return null
     val free = try {
         method.freeLocalsAt("$RING_PATCH (a turning picture)", at, 1, except = listOf(showing, photo, holder)).single()
@@ -469,7 +478,8 @@ private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSi
         return null
     }
     return CoinSideCheck(
-        method.definingClass, method.name, method.parameterTypes.map(CharSequence::toString), at, test, showing, photo, side.type,
+        method.definingClass, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType,
+        at, test, showing, photo, side.type,
         holder, ringFields.single(), "${state.definingClass}->${state.name}:${state.type}", free,
     )
 }
@@ -494,12 +504,15 @@ private fun List<Instruction>.callsFrom(start: Int): List<MethodReference> {
     for (at in start until size) {
         val instruction = this[at]
         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { calls += it }
-        if (instruction is OffsetInstruction || instruction.opcode in ENDS) break
+        if (instruction.endsRun()) break
     }
     return calls
 }
 
 private val ENDS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE, Opcode.THROW)
+
+/** Whether the code doesn't simply go on to the next instruction after this one: a branch, a return or a throw. */
+private fun Instruction.endsRun(): Boolean = this is OffsetInstruction || opcode in ENDS
 
 /** Whether this instruction writes [register], as its first register. */
 private fun Instruction.setsRegister(register: Int): Boolean =
@@ -514,7 +527,7 @@ private fun Instruction.setsRegister(register: Int): Boolean =
  */
 internal fun BytecodePatchContext.applyCoinSide(check: CoinSideCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
-        it.name == check.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == check.parameters
+        it.name == check.name && it.returnType == check.returnType && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }
     method.addInstructions(
         check.at,

@@ -544,7 +544,7 @@ class DownloadStoryHookTest {
     private fun storyClasses(bundle: File): List<ClassDef> {
         val MEDIA = FixtureDex.models(bundle).media
         val USER = FixtureDex.models(bundle).user
-        val types = setOf(MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL)
+        val types = setOf(MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL) + FixtureDex.models(bundle).holders
         val classes = mutableListOf<ClassDef>(ExtensionDex.classDef(INSTAGRAM_MEDIA))
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {

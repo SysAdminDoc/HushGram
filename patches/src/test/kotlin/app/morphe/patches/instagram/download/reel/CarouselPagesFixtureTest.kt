@@ -47,7 +47,7 @@ class CarouselPagesFixtureTest {
             val methods = media.methods.toList()
             val pages = holding(methods, "carousel_media") { it == "Ljava/util/List;" }
             // 458 dropped the getters: Media's refresh builds the pages into the field it holds them in.
-            val held = if (pages.isEmpty()) heldFieldIn(media, "carousel_media") else null
+            val held = if (pages.isEmpty()) heldFieldIn(media, "carousel_media", FixtureDex.holders(bundle)) else null
             val code = if (held != null) {
                 assertEquals("$name: the pages are held as a List", "Ljava/util/List;", held.value.type)
                 held.refresh.implementation!!.instructions.toList().subList(held.keyIndex, held.writeIndex)
@@ -69,7 +69,7 @@ class CarouselPagesFixtureTest {
             }
             // The page's own video, picture and music: each one getter on the Media class.
             fun one(field: String, returns: (String) -> Boolean) = holding(methods, field, returns).size == 1 ||
-                (held != null && heldFieldIn(media, field)?.value?.type?.let(returns) == true)
+                (held != null && heldFieldIn(media, field, FixtureDex.holders(bundle))?.value?.type?.let(returns) == true)
             assertTrue("$name: video_versions", one("video_versions") { it == "Ljava/util/List;" })
             assertTrue("$name: image_versions2", one("image_versions2") { it.startsWith("L") })
             assertTrue("$name: music_metadata", one("music_metadata") { it.startsWith("L") && it != "Ljava/lang/String;" })
