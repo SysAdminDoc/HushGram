@@ -545,7 +545,7 @@ class ClearModeHookTest {
             // 456 drops all nine markers, and on every build the handler's turn-on is inlined into its
             // callers (386214574's LX/09HX;->A03, LX/0PHO;->A0E and LX/09Ip;->A0A read the handler's
             // action and run it themselves), so everything is found by the strings it keeps.
-            assertTrue("$label: only 456 and later drop clear mode's markers", label.contains("-459.0.0.47.68-"))
+            assertTrue("$label: only 456 and later drop clear mode's markers", label.contains("-460.0.0.45.74-"))
             anchoredBuild(bundle, label, declared)
             return
         }

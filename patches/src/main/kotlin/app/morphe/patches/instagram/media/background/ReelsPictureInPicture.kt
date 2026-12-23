@@ -27,8 +27,8 @@ internal const val REELS_PIP = "$EXTENSION_PACKAGE/media/ReelsPip;->on()Z"
  * session check says yes, and both the menu row and the window's automatic start ask it through
  * ClipsViewerPipUtil.
  */
-// 459 moved it from 458's 0x810a1b000039f3.
-internal const val PIP_ALLOWED_FLAG = 0x810a0600003989L
+// 460 moved it from 459's 0x810a0600003989.
+internal const val PIP_ALLOWED_FLAG = 0x8109e600003917L
 
 /**
  * The server flag the check of Instagram's own switch for it reads (0ATr.A08 on 456's 386214574;
@@ -36,8 +36,8 @@ internal const val PIP_ALLOWED_FLAG = 0x810a0600003989L
  * starts off and that only a menu row behind this flag turns on. A reel's picture in picture window
  * opens on its own as you leave only when this check says yes.
  */
-// 459 moved it from 458's 0x810a1b000639f9.
-internal const val PIP_SWITCH_FLAG = 0x810a060006398fL
+// 460 moved it from 459's 0x810a060006398f.
+internal const val PIP_SWITCH_FLAG = 0x8109e60006391dL
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 

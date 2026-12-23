@@ -77,6 +77,6 @@ class NativeActiveStatusTest {
 
     private companion object {
         const val PRESENCE_CLIENT = "Lcom/instagram/distribgw/client/presence/IgDgwPresenceClientImpl;"
-        val BUILDS = listOf(386513489)
+        val BUILDS = listOf(386614099)
     }
 }

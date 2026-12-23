@@ -31,11 +31,11 @@ internal const val COMPOSER_BUTTON = "$EXTENSION_PACKAGE/metaai/MetaAi;->compose
 internal val COMPOSER_BUTTON_NAMES = listOf("META_AI_DISCOVERY", "META_AI_INVOCATION", "META_AI_VOICE")
 
 /**
- * Instagram 459's row_thread_composer_meta_ai_discover, invocation and voice ids, the same in all three of
- * its builds (aapt2). 458 had them at 0x7f0b3898 to 0x7f0b389a, 457 at 0x7f0b3871 to 0x7f0b3873, 456 at
+ * Instagram 460's row_thread_composer_meta_ai_discover, invocation and voice ids, the same in all three of
+ * its builds (aapt2). 459 had them at 0x7f0b388a to 0x7f0b388c, 458 at 0x7f0b3898 to 0x7f0b389a, 457 at 0x7f0b3871 to 0x7f0b3873, 456 at
  * 0x7f0b3890 to 0x7f0b3892, 455 at 0x7f0b3885 to 0x7f0b3887, 454 at 0x7f0b3848 to 0x7f0b384a.
  */
-internal val COMPOSER_BUTTON_IDS = listOf(0x7f0b388a, 0x7f0b388b, 0x7f0b388c)
+internal val COMPOSER_BUTTON_IDS = listOf(0x7f0b3893, 0x7f0b3894, 0x7f0b3895)
 private const val VIEW = "Landroid/view/View;"
 private const val FIND_VIEW = "$VIEW->findViewById(I)$VIEW"
 

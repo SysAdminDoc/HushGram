@@ -25,16 +25,16 @@ private const val PATCH = "Accent color"
 
 /**
  * Instagram's id/thread_background_view_container, the view behind an opened chat's messages that the
- * chat's theme paints: 0x7f0b421d in 459's arm64-v8a 386513489 and 0x7f0b421e in its armeabi-v7a 386513438
- * and x86 386513440, whose 0x7f0b421d is thread_background_view (aapt2; on 386513489 0x7f0b421e is
- * thread_background_view_overlay, which only a provider's get() loads). 458 had it at 0x7f0b4236 in
+ * chat's theme paints: 0x7f0b4225 in 460's arm64-v8a 386614099 and 0x7f0b4226 in its armeabi-v7a 386614098
+ * and x86 386614100, whose 0x7f0b4225 is thread_background_view (aapt2; on 386614099 0x7f0b4226 is
+ * thread_background_view_overlay, which only a provider's get() loads). 459 had it at 0x7f0b421d on arm64 and 0x7f0b421e on the others. 458 had it at 0x7f0b4236 in
  * 386421780. 457 had it at 0x7f0b41eb in 386314341,
  * 386314297 and 386314286 and at 0x7f0b41ec in its armeabi-v7a 386314340, whose 0x7f0b41eb is
  * thread_background_view. 456.0 had it at 0x7f0b4205 in 386214534 and 386214574 and at 0x7f0b4206 in
  * 386214562 and 386214575, 456.1 at 0x7f0b4205 in every build. Builds of one version can differ here, so
  * read them again each update, and list one id per declared build.
  */
-internal val THREAD_BACKGROUND_IDS = listOf(0x7f0b421dL, 0x7f0b421eL)
+internal val THREAD_BACKGROUND_IDS = listOf(0x7f0b4225L, 0x7f0b4226L)
 
 /** The extension's hook given an opened chat's background layers (#528). */
 internal const val CHAT_BACKGROUND = "$ACCENT_THEME->chatBackground(Landroid/graphics/drawable/Drawable;)V"

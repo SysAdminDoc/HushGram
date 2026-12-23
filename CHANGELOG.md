@@ -84,6 +84,8 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* HushGram now patches Instagram 460.0.0.45.74 instead of 459.0.0.47.68. Get APKMirror's arm64-v8a bundle, build 386614099. 32-bit phones take build 386614098 (armeabi-v7a) and x86 emulators build 386614100.
+* `Hide the speed lock message` covers live replays too, `Translate comments automatically` covers the caption at the top of a post's comments again, and the people suggested under a profile's Followed by list are hidden with the other suggestions.
 * HushGram now builds on Morphe patcher 2.9.1, so patching needs Morphe Manager 2.12.0 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.8.0 or newer.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.

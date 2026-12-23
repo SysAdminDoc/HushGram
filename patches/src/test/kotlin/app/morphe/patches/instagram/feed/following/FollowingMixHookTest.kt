@@ -142,7 +142,7 @@ class FollowingMixHookTest {
             // 459's 32-bit builds outline the rewind into a static helper the delivery calls (LX/03qM;->A02 on 386513438).
             val rewound = targets.rewind.method
             val loads = { method: Method -> method.code().any { it.opcode == Opcode.CONST_STRING && it.referenceText() == HOME_NOTHING_NEW } }
-            if (bundle.name.contains("386513438") || bundle.name.contains("386513440")) {
+            if (bundle.name.contains("386614098") || bundle.name.contains("386614100")) {
                 assertFalse("$name: the rewind is outlined", loads(rewound))
             }
             if (!loads(rewound)) {

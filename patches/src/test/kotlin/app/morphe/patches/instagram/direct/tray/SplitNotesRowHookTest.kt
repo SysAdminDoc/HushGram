@@ -37,7 +37,7 @@ class SplitNotesRowHookTest {
     }
 
     /**
-     * On every build, the flag is read four times, once in the onCreate that opens your messages
+     * On every build, the flag is read four times, once as your messages open
      * and once in the launch every note tap goes through, the Stories stack's flag twice. Each
      * read's answer goes through its hook right after its move-result, except the launch's, which
      * keeps Instagram's answer so a tapped note opens the way it does with the switch off (#998).

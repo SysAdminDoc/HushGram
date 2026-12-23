@@ -35,8 +35,8 @@ internal const val ASK_META_AI_BOX = "$EXTENSION_PACKAGE/metaai/MetaAi;->askMeta
  * summary (`LX/0dnQ;->A02` on 456's 386214574; 455 had 0x81104e00115b00, 454 0x81106500115afc, 453
  * 0x8110a600115abd).
  */
-// 459 moved it from 458's 0x810fd3001159ec.
-internal const val SUMMARY_FLAG = 0x810fa800115978L
+// 460 moved it from 459's 0x810fa800115978.
+internal const val SUMMARY_FLAG = 0x810f700011590cL
 
 /** Two strings the summary row's binder holds on 450 and 451, the method that adds its Ask Meta AI box. */
 internal val SUMMARY_ROW_STRINGS = listOf("overflow_open", "defer_eligibility_enabled")

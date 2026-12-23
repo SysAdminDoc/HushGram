@@ -208,7 +208,7 @@ class ChangeVersionCodeTest {
      * list minSdk 26.
      */
     private fun hasPre28Fallback(label: String) =
-        label.substringAfterLast('-') in setOf("386513438", "386513440")
+        label.substringAfterLast('-') in setOf("386614098", "386614100")
 
     private fun builds(bundle: File, label: String) {
         val code = realVersionCode(label.removeSuffix(".apks").substringAfterLast('-'))

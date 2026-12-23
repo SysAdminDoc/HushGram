@@ -515,7 +515,7 @@ public class FollowingListTest {
     /** The patch finds the picture by Instagram's ids, the follow list's own first, and a build with neither gives null. */
     @Test
     public void thePictureIsFoundByInstagramsIds() {
-        int own = 0x7f0b18af, shared = 0x7f0b387b;
+        int own = 0x7f0b18af, shared = 0x7f0b3884;
         FrameLayout row = new FrameLayout(context);
         View sharedPicture = new View(context);
         sharedPicture.setId(shared);

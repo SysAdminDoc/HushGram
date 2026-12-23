@@ -23,12 +23,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal const val SUMMARY_CARD = "$EXTENSION_PACKAGE/metaai/MetaAi;->summaryCard(Landroid/view/View;)Landroid/view/View;"
 
 /**
- * Instagram 459's layout_high_confidence_module and meta_ai_hcm_search_plugin_layout_v3: the two
+ * Instagram 460's layout_high_confidence_module and meta_ai_hcm_search_plugin_layout_v3: the two
  * kinds of search results row Meta AI's summary card is built in, the same in all three of its builds
- * (aapt2; 458 had 0x7f0e0b27 and 0x7f0e1020, 457 0x7f0e0b31 and 0x7f0e1028, 456 0x7f0e0b2d and 0x7f0e101f,
+ * (aapt2; 459 had 0x7f0e0b22 and 0x7f0e1015, 458 0x7f0e0b27 and 0x7f0e1020, 457 0x7f0e0b31 and 0x7f0e1028, 456 0x7f0e0b2d and 0x7f0e101f,
  * 455 0x7f0e0b2f and 0x7f0e1020, 454 0x7f0e0b2c and 0x7f0e1019), so read them again each update.
  */
-internal val SUMMARY_LAYOUTS = listOf(0x7f0e0b22, 0x7f0e1015)
+internal val SUMMARY_LAYOUTS = listOf(0x7f0e0b23, 0x7f0e1017)
 
 private const val INFLATER = "Landroid/view/LayoutInflater;"
 private const val GROUP = "Landroid/view/ViewGroup;"

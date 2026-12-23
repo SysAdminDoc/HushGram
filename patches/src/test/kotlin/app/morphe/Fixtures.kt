@@ -53,7 +53,7 @@ internal object Fixtures {
      * The base APKs of the other builds of each declared Instagram version, sorted by build. Each
      * is in a folder named `instagram-<version>-<version code>` in the fixture folder, and the
      * declared build's own folder is left out. Instagram ships one version as several builds
-     * (459.0.0.47.68 as arm64-v8a 386513489, armeabi-v7a 386513438 and x86 386513440), each
+     * (460.0.0.45.74 as arm64-v8a 386614099, armeabi-v7a 386614098 and x86 386614100), each
      * compiled on its own, and the patches find what they change by its shape, so these are
      * read too (#77, #95). Empty while [OTHER_BUILDS] is zero.
      */

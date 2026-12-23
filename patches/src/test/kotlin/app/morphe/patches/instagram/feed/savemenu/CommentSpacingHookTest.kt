@@ -86,7 +86,7 @@ class CommentSpacingHookTest {
         val spacing = context.findFeedCommentSpacing(like)
         assertEquals("$label: the builder", like.method, spacing.method)
         assertEquals("$label: a resource", 0x7f, spacing.heart ushr 24)
-        if (bundle.name.contains("386513489")) {
+        if (bundle.name.contains("386614099")) {
             // Read off this build's dex: the heart's own component is built with a 0 dp gap, the comment's with 12 dp.
             assertEquals("$label: the heart's spacing", 0x7f07002e, spacing.heart)
             val stock = spacing.method.implementation!!.instructions.toList()

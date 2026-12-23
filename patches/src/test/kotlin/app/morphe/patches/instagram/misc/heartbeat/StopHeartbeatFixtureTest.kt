@@ -297,7 +297,7 @@ class StopHeartbeatFixtureTest {
             assertEquals("$label: the authenticator's own hasFeatures", authenticators.single().type, hasFeatures.definingClass)
             val stock = hasFeatures.implementation!!.instructions.toList()
             // Through 457 it returned null and never answered; 458 answers with a booleanResult of its own, and
-            // 459.0.0.47.68's 386513489 asks the string pool LX/0000;->A00 for that key (0x11a7).
+            // 460.0.0.45.74's 386614099 asks the string pool LX/0UX6;->A00 for that key (0x1b7).
             val pools = FixtureDex.withStringPools(build, authenticators).associateBy { it.type }
             val answersItself = FixtureDex.loads(hasFeatures, "booleanResult", pools)
             assertTrue("$label: Instagram's hasFeatures returns null or answers itself: ${stock.kinds()}",

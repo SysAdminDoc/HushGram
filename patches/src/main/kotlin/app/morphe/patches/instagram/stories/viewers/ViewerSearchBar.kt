@@ -23,10 +23,10 @@ internal const val STORY_VIEWER_SEARCH = "$EXTENSION_PACKAGE/settings/StoryViewe
 internal const val STORY_VIEWER_ROW = "$STORY_VIEWER_SEARCH->row(Landroid/view/View;)V"
 
 /**
- * One row of a story's viewer list (`story_viewers_list_interaction_row`), 459's id on all three builds
- * (aapt2; 0x7f0e1621 on 458, 0x7f0e1618 on 457; read it again each update).
+ * One row of a story's viewer list (`story_viewers_list_interaction_row`), 460's id on all three builds
+ * (aapt2; 0x7f0e1611 on 459, 0x7f0e1621 on 458, 0x7f0e1618 on 457; read it again each update).
  */
-internal const val VIEWER_ROW_LAYOUT = 0x7f0e1611
+internal const val VIEWER_ROW_LAYOUT = 0x7f0e1612
 
 private const val VIEW = "Landroid/view/View;"
 private const val VIEW_GROUP = "Landroid/view/ViewGroup;"

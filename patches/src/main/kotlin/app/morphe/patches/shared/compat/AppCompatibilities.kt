@@ -36,27 +36,27 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
 
     /** The Instagram build every patch here was applied to and read against. */
-    const val INSTAGRAM_TARGET_VERSION = "459.0.0.47.68"
+    const val INSTAGRAM_TARGET_VERSION = "460.0.0.45.74"
 
     /**
      * The version code of the arm64-v8a build of [INSTAGRAM_TARGET_VERSION]: APKMirror's
-     * (arm64-v8a) (160-480dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
+     * (arm64-v8a) (320-640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
      * the one the fixtures hold.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE = 386513489
+    const val INSTAGRAM_TARGET_VERSION_CODE = 386614099
 
     /**
      * Each declared ABI's build of [INSTAGRAM_TARGET_VERSION], with its own version code. Manager
      * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
      * the arm64 one, which it can't install (#346).
      *
-     * APKMirror has three builds of 459.0.0.47.68: arm64-v8a 386513489, armeabi-v7a 386513438 and
-     * x86 386513440 (the last two list Android 8.0 as their floor, which HushGram's own Android 9
-     * floor overrides). The fixture tests read all three. Meta published no x86_64 build of this
-     * version, so none is declared.
+     * APKMirror has 11 builds of 460.0.0.45.74. These three are one series: armeabi-v7a 386614098,
+     * arm64-v8a 386614099 and x86 386614100 (the 32-bit two list Android 8.0 as their floor, which
+     * HushGram's own Android 9 floor overrides). The fixture tests read all three. The same series
+     * has an x86_64 build, 386614101, which no fixture holds and no test reads, so it isn't declared.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386513438
-    const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386513440
+    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386614098
+    const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386614100
 
     val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
         SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,

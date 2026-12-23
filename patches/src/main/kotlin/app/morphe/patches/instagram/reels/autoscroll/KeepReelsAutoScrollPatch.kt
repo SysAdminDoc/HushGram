@@ -56,8 +56,8 @@ internal const val AUTO_SCROLL_STORED = "$REEL_AUTO_SCROLL->stored(I)V"
  * a static copy of the check and the Reels viewer's item builder load it too, and none of them is
  * an instance method taking the session and answering a boolean.
  */
-// 459 moved it from 458's 0x8108d1000a325f.
-internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108c0000a320fL
+// 460 moved it from 459's 0x8108c0000a320f.
+internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108a3000a31a9L
 
 /** What the plugin's handler for the switches that turn auto scroll on or off logs (0D6m.A00 on 456's 386214574). */
 internal const val AUTOSCROLL_TAP = "instagram_clips_viewer_autoplay_tap"

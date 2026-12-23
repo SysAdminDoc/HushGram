@@ -230,7 +230,7 @@ class HideSearchRecommendationsHookTest {
             val stockLambda = classes.single { it.type == sites.lambdaType }.methods.single {
                 it.name == LAMBDA_INVOKE && "(${it.parameterTypes.joinToString("")})${it.returnType}" == LAMBDA_SHAPE
             }.code()
-            if (listOf("386513438", "386513440").any { bundle.name.contains(it) }) {
+            if (listOf("386614098", "386614100").any { bundle.name.contains(it) }) {
                 assertTrue("${bundle.name}: the lambda asks only through a helper", stockLambda.none { it.referenceText() == sites.predicate })
             }
             assertLambdaFiltered(bundle.name, stockLambda, hookedLambda, sites)

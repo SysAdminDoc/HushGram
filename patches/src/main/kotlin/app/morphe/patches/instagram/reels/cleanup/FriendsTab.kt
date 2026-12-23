@@ -30,10 +30,10 @@ private const val PATCH = "Clean up Reels"
 internal const val TAB_LAYOUT = "Lcom/google/android/material/tabs/TabLayout;"
 
 /**
- * Instagram 459's drawable/empty_social_facepile (0x7f0807cd on 458, 0x7f0806fb on 457, 0x7f0806e0 on 456, 0x7f0806ba
+ * Instagram 460's drawable/empty_social_facepile (0x7f0807c9 on 459, 0x7f0807cd on 458, 0x7f0806fb on 457, 0x7f0806e0 on 456, 0x7f0806ba
  * on 455, 0x7f0806a7 on 454), the icon the Friends tab starts with before its faces load (aapt2).
  */
-internal const val FRIENDS_TAB_ICON = 0x7f0807c9
+internal const val FRIENDS_TAB_ICON = 0x7f08081c
 
 internal const val FRIENDS_TAB_HOOK = "$EXTENSION_PACKAGE/reels/ReelsTopBar;->friendsTab(Landroid/view/View;)V"
 

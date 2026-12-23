@@ -46,8 +46,8 @@ internal const val PIP_SKIP_BUTTONS = "$REELS_PIP_BUTTONS->skipButtons(I)Z"
  * that turns on the window's moving between reels and the receiver for its Previous and Next. The
  * settings builder's own answer for setting those buttons is read from it too (0AMH.A05 there).
  */
-// 459 moved it from 458's 0x810a1b000939fc.
-internal const val PIP_SKIP_FLAG = 0x810a0600093992L
+// 460 moved it from 459's 0x810a0600093992.
+internal const val PIP_SKIP_FLAG = 0x8109e600093920L
 
 /** The tag ClipsPiPFragment goes into the window under, which its onCreate loads. */
 internal const val PIP_FRAGMENT_TAG = "clips_pip_fragment"

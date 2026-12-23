@@ -107,7 +107,7 @@ class NativeShowReelTimeTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386513489)
+        val BUILDS = listOf(386614099)
 
         /** The Reels title's render among [classes]: the one method loading [TITLE_COMPONENT], however Redex pooled it. */
         fun renderOf(classes: List<ClassDef>): Method {

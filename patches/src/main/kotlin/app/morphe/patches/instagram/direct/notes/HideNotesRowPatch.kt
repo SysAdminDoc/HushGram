@@ -63,9 +63,11 @@ internal const val MAP_SHOWN = "$NOTES_ROW->mapShown(I)I"
 /**
  * The Compose trace key of the method turning your notes into the row's items, the one place the Map
  * bubble is added (toNotesTrayUiState in NotesTrayComposeItem.kt, `LX/0P93;->A01` on 386214574). 456
- * dropped the trace names this patch knew both methods by; their keys are the ones 455 had.
+ * dropped the trace names this patch knew both methods by; their keys are the ones 455 had. 460 took one
+ * of the method's five booleans away, which gave it a new key: `LX/0G5f;->A02` on 386614099 loads it where
+ * 459's `LX/0NJ1;->A02` loaded 0xc1b4a3f7, and it's the one place making the bubble's item.
  */
-internal const val NOTES_TRAY_KEY = 0xc1b4a3f7.toInt()
+internal const val NOTES_TRAY_KEY = 0xd0016879.toInt()
 
 /** The Compose trace key of the Map bubble's own content (NotesFriendMapPogContent), which takes the bubble's item. */
 internal const val NOTES_MAP_KEY = 0x12e38b54

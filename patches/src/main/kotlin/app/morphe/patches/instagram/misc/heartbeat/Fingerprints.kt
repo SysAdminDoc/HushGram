@@ -77,9 +77,9 @@ internal const val ACCOUNT_AUTHENTICATOR = "Landroid/accounts/AbstractAccountAut
 /**
  * Instagram's account authenticator's hasFeatures (#341), which returns null without ever answering, so
  * Android's account service stays bound to Instagram until its own timeout. The framework names the method
- * and its inputs, and Instagram has one authenticator, LX/0e2E; on 459.0.0.47.68's arm64 build 386513489
- * (LX/0d3b; on 457's, LX/0e6d; on 458's). Since 458 it answers by itself (a booleanResult, whose key 459
- * reads from a string pool); the extension's answer still comes first.
+ * and its inputs, and Instagram has one authenticator, LX/0e3g; on 460.0.0.45.74's arm64 build 386614099
+ * (LX/0e2E; on 459's, LX/0e6d; on 458's). Since 458 it answers by itself (a booleanResult, whose key
+ * comes from a string pool since 459); the extension's answer still comes first.
  */
 internal object AccountFeaturesFingerprint : Fingerprint(
     name = "hasFeatures",
