@@ -22,6 +22,7 @@ import androidx.annotation.RequiresApi;
 import java.util.HashSet;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.misc.BlurCheck;
 import app.hushgram.extension.instagram.misc.GlassBlur;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -89,7 +90,7 @@ final class FrostedBackdrop {
         float y = overlay.getY();
         boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight;
         if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
-        if (tries.resting(now)) return;
+        if (!BlurCheck.blurDraws() || tries.resting(now)) return;
         try {
             float density = overlay.getResources().getDisplayMetrics().density;
             float scale = 1f / DOWNSAMPLE;

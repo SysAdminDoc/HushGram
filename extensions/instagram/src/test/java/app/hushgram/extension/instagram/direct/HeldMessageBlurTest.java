@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.hushgram.extension.instagram.misc.BlurCheckForTests;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -150,6 +151,7 @@ public class HeldMessageBlurTest {
 
     @After
     public void restore() {
+        BlurCheckForTests.reset();
         HeldMessageBlur.forget();
         HeldMessageBlur.windowsForTests = null;
         HeldMessageBlur.statusBar = HeldMessageBlur::statusBarBottom;
@@ -247,6 +249,16 @@ public class HeldMessageBlurTest {
         assertEquals(1f, HeldMessageBlur.strengthForTests(content), 0f);
         assertNotNull(HeldMessageBlur.effect(content, 1f));
         assertNull("no effect at all once faded out", HeldMessageBlur.effect(content, 0f));
+    }
+
+    /** Where a blur draws nothing (#1210) the chat keeps the wash alone, since the blur would blank it. */
+    @Test
+    @Config(sdk = 33)
+    public void aPhoneWhoseBlurDrawsNothingGetsOnlyTheWash() {
+        assertTrue(HeldMessageBlur.radius(content, 1f) > 0.5f);
+        BlurCheckForTests.draws(false);
+        assertEquals(0f, HeldMessageBlur.radius(content, 1f), 0f);
+        assertNotNull(HeldMessageBlur.effect(content, 1f));
     }
 
     /**

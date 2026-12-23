@@ -254,9 +254,10 @@ public final class GlassScreens {
         return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
     }
 
-    /** Whether [view] can take a render effect: Android 12 or newer, drawn on the GPU. */
+    /** Whether [view] can take a render effect: Android 12 or newer, drawn on the GPU, on a phone whose blurs show (#1210). */
     static boolean canBlur(View view) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (gpuForTests || view.isHardwareAccelerated());
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (gpuForTests || view.isHardwareAccelerated())
+                && BlurCheck.blurDraws();
     }
 
     // ---- each frame --------------------------------------------------------------------------------

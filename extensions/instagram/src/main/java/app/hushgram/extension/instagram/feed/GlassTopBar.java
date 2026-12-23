@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.misc.BlurCheck;
 import app.hushgram.extension.instagram.misc.GlassBlur;
 import app.hushgram.extension.instagram.misc.GlassLens;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
@@ -1067,7 +1068,8 @@ public final class GlassTopBar {
                     && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow
                     && sourceX == lastSourceX && sourceY == lastSourceY;
             if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
-            if (tries.resting(now)) return;
+            // Where a blur draws nothing (#1210), the bar keeps the firmer tint it has with no recording.
+            if (!BlurCheck.blurDraws() || tries.resting(now)) return;
             try {
                 float density = header.getResources().getDisplayMetrics().density;
                 float scale = 1f / DOWNSAMPLE;

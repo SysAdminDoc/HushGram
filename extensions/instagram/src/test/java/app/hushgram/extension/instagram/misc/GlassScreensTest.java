@@ -95,6 +95,7 @@ public class GlassScreensTest {
 
     @After
     public void restore() {
+        BlurCheck.setForTests(null);
         GlassTabBar.idForTests(GlassScreens.HOME_BAR, null);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[0], null);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], null);
@@ -539,6 +540,24 @@ public class GlassScreensTest {
 
         GlassScreens.frost(page, 0, 0);
         assertNull(GlassScreens.edgeForTests(page));
+    }
+
+    /** On the GPU, but where a blur draws nothing (#1210), the edges are the soft shade. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aPhoneWhoseBlurDrawsNothingGetsTheSoftShade() {
+        GlassScreens.gpuForTests = true;
+        BlurCheck.setForTests(false);
+        FrameLayout page = new FrameLayout(activity);
+        root.addView(page, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.frost(page, 80, 300);
+        GlassScreens.Edge edge = GlassScreens.edgeForTests(page);
+        assertFalse(edge.blurs);
+        assertFalse(edge.effectSet);
+        assertNotNull(edge.shade);
     }
 
     /** On Android 12 and newer, on the GPU, the edges are the view's own blur; a SurfaceView in it keeps the shade. */

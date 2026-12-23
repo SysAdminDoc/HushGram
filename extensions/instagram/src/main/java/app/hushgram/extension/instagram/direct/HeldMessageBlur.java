@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.misc.BlurCheck;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -521,6 +522,11 @@ public final class HeldMessageBlur {
         view.setClipBounds(bounds);
     }
 
+    /** The blur at [strength], in pixels. 0 where a blur draws nothing (#1210): it would blank the chat, so only the wash stays. */
+    static float radius(View view, float strength) {
+        return BlurCheck.blurDraws() ? BLUR_DP * view.getResources().getDisplayMetrics().density * strength : 0f;
+    }
+
     /** The blur and the dim, or the light wash on a light screen, at [strength] of their full look. */
     @Nullable
     @RequiresApi(Build.VERSION_CODES.S)
@@ -542,7 +548,7 @@ public final class HeldMessageBlur {
                     0f, 0f, 0f, 1f, 0f});
         }
         RenderEffect colour = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(shade));
-        float radius = BLUR_DP * view.getResources().getDisplayMetrics().density * strength;
+        float radius = radius(view, strength);
         if (radius < 0.5f) return colour;
         return RenderEffect.createChainEffect(colour, RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
     }

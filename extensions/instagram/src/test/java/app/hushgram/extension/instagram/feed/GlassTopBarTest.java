@@ -38,6 +38,7 @@ import org.robolectric.shadows.ShadowLooper;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.misc.BlurCheckForTests;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -89,6 +90,7 @@ public class GlassTopBarTest {
 
     @After
     public void restore() {
+        BlurCheckForTests.reset();
         resetSwitches();
     }
 
@@ -316,6 +318,19 @@ public class GlassTopBarTest {
         GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xffff0000, 0xff0000ff});
         assertEquals("a gradient has no one colour", Color.WHITE, GlassTopBar.boxBase(gradient, none, false, false));
         assertEquals("kept dark", Color.BLACK, GlassTopBar.boxBase(themed(0xff5b2a86), taken, true, false));
+    }
+
+    /** Where a blur draws nothing (#1210) the header records none and keeps its firmer tint. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aPhoneWhoseBlurDrawsNothingGetsOnlyTheTint() {
+        BlurCheckForTests.draws(false);
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        HomeTopBar.slidingViews(views);
+        frame();
+        assertTrue(GlassTopBar.showing(header));
+        assertFalse(GlassTopBar.recorded(header));
     }
 
     /** On a phone's canvas the feed is recorded under the header and drawn blurred; with nothing under it, only the tint. */
