@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.share;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -14,6 +15,7 @@ import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.PopupWindow;
 
 import java.util.Arrays;
@@ -310,6 +312,40 @@ public final class QuickSend {
     }
 
     /**
+     * Lets the popup reach under the camera cutout, as Instagram's own window does. The popup covers the
+     * whole screen, and Instagram checks the finger against where it put the row, counted from the top of
+     * the screen. While the status bar shows, Android starts the popup there. With the bar hidden (Full
+     * screen Home, Reels or Messages) it starts the popup under the cutout instead, so the row was drawn a
+     * status bar too low and letting go on the lower half of a face sent nothing (#1231). Set as the popup
+     * attaches, before Android first places it, each time it opens.
+     */
+    private static void fillTheScreen(PopupWindow popup) {
+        View content = popup.getContentView();
+        if (content == null) return;
+        content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                try {
+                    View root = view.getRootView();
+                    if (!(root.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+                    WindowManager.LayoutParams params = (WindowManager.LayoutParams) root.getLayoutParams();
+                    int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    if (params.layoutInDisplayCutoutMode == mode) return;
+                    params.layoutInDisplayCutoutMode = mode;
+                    view.getContext().getSystemService(WindowManager.class).updateViewLayout(root, params);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send cutout", failure);
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) { }
+        });
+    }
+
+    /**
      * How many people the row shows where Instagram shows [stock]: [stock] while the switch is off,
      * before the settings are ready or when anything goes wrong, and otherwise as many as fit in the
      * popup's box, never fewer than [stock]. Never throws, and never waits for the settings.
@@ -345,7 +381,10 @@ public final class QuickSend {
      */
     public static int addSlots(PopupWindow popup, int faces) {
         try {
-            if (!paused()) watch(popup);
+            if (!paused()) {
+                watch(popup);
+                fillTheScreen(popup);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send watch", failure);
         }

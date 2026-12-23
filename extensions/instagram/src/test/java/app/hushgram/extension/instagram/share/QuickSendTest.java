@@ -13,7 +13,9 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
 
@@ -402,6 +404,40 @@ public class QuickSendTest {
         String log = LogBufferManager.buildExportText();
         assertEquals(log, 1, occurrences(log, "Quick send: the row opened"));
         assertEquals(log, 1, occurrences(log, "the row never opened"));
+    }
+
+    /**
+     * #1231: with the status bar hidden, Android starts a window that doesn't ask for the cutout below it,
+     * so the row was drawn lower than where Instagram looks for the finger. The popup asks each time it opens.
+     */
+    @Test
+    public void theRowsPopupReachesUnderTheCutoutEachTimeItOpens() {
+        Activity activity = Utils.getActivity();
+        PopupWindow popup = new PopupWindow(new FrameLayout(activity), -1, -1);
+        QuickSend.addSlots(popup, 4);
+        for (int opened = 0; opened < 2; opened++) {
+            popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS, cutoutMode(popup));
+            popup.dismiss();
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    /** Paused, the popup is Instagram's own. */
+    @Test
+    public void pausedTheRowsPopupIsLeftAlone() {
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        Activity activity = Utils.getActivity();
+        PopupWindow popup = new PopupWindow(new FrameLayout(activity), -1, -1);
+        QuickSend.addSlots(popup, 4);
+        popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT, cutoutMode(popup));
+    }
+
+    private static int cutoutMode(PopupWindow popup) {
+        return ((WindowManager.LayoutParams) popup.getContentView().getRootView().getLayoutParams()).layoutInDisplayCutoutMode;
     }
 
     /** What Diagnostics counted for the share sheet's family, or nothing. */

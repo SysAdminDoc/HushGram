@@ -33,6 +33,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* Holding Share and letting go on someone sends the post again with `Full screen Home`, Reels or Messages on. The row of faces was drawn a little lower than where Instagram looked for your finger, so the bottom half of a face did nothing. Reported in #1231.
 * `Recent unfollowers` no longer lists people who still follow you. When Instagram's list comes up a few names short, someone has to be missing from two lists at least an hour apart before they count as gone. Reported in #1240.
 * `Export a chat as text`, `Jump to the first message or a date` and Select messages find a chat's messages when Instagram keeps an empty list beside them. They sat at 0 older messages before. Reported in #1151.
 * Photos and carousels with a song no longer show black in Reels with `Hide the cover before a reel plays` on. Reported in #1028.
