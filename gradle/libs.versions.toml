@@ -1,8 +1,13 @@
 [versions]
 # Align with morphe-patches-template (Compatibility / Manager display names). Hold the patcher
 # at the version the stable Morphe Manager bundles: a newer pin trips the manager's
-# Patcher-Version gate and it refuses the bundle. Stable Manager 2.11.0 bundles 2.9.0, and so does
-# CLI 2.7.0 (2026-12-11). 2.9.0 keeps 2.8.2's smali (a68ae1212f), ARSCLib and Kotlin; it adds
+# Patcher-Version gate and it refuses the bundle. Stable Manager 2.12.0 and desktop 2.8.0 bundle
+# 2.9.1 (all stable 2026-12-20). 2.9.1 keeps 2.9.0's API, smali and Kotlin and moves ARSCLib to
+# 07bc67108b, which reads APKs in parallel safely; it takes a method's own registers for t0, t1, ...
+# at index 0 without a search, finds free registers and resource values faster, copies a patch's
+# dependencies when the patch is built, repacks an APK with overlapping zip entries before patching
+# and leaves the app's own DEX faults out of the Android SDK check.
+# Manager 2.11.0 and CLI 2.7.0 (2026-12-11) bundled 2.9.0. 2.9.0 keeps 2.8.2's smali (a68ae1212f), ARSCLib and Kotlin; it adds
 # matchAllClasses(), removeClasses(), any register in addInstructions() and loads only the classes
 # a bundle's index names. Manager 2.10.2, desktop 2.6.3 and CLI 2.6.3 bundled 2.8.2 (2026-12-03).
 # 2.8.2 changes only smali (a68ae1212f, below);
@@ -32,15 +37,15 @@
 # a fingerprint string against the whole literal, decodes only the resources a patch asks for, and
 # hides compatiblePackages behind compatibility (PatchListGenerator rebuilds the old field). A 2.0
 # bundle needs Manager 2.x: Manager 1.x refuses it with its update prompt.
-morphe-patcher = "2.9.0"
+morphe-patcher = "2.9.1"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.11.0"
+manager-floor = "2.12.0"
 # Read by the app.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20. Keep it the commit the patcher
-# above requests (2.9.0 and 2.8.2 ask for a68ae1212f; 2.8.1 and 2.7.0 asked for aee934e659, which sorts
+# above requests (2.9.1, 2.9.0 and 2.8.2 ask for a68ae1212f; 2.8.1 and 2.7.0 asked for aee934e659, which sorts
 # higher, so leaving it here would put the old dexlib2 under 2.8.2; 2.6.0 asked for 5a5249e22f; 2.5.0 and 2.4.0 asked for 5eaff5a2c9; 2.3.0, 2.2.0, 2.1.0 and 2.0.1 asked for ac700e1942; 2.0.0
 # asked for 4220ae75f7). Gradle merges
 # the two requests into one module and keeps the version that sorts higher, not the newer commit:
@@ -54,7 +59,7 @@ smali = "a68ae1212f"
 annotation = "1.11.0"
 gson = "2.15.0"
 # Test-only for the extension: see extensions/instagram/build.gradle.kts. Kept at the Kotlin
-# the settings plugin brings (2.4.21 with plugin 2.3.1), which is also patcher 2.9.0's runtime.
+# the settings plugin brings (2.4.21 with plugin 2.3.1), which is also patcher 2.9.1's runtime.
 kotlin-stdlib = "2.4.21"
 # The settings plugin classpath and every com.google.guava:guava request in :patches, :extensions:instagram and
 # :extensions:shared:library is rewritten to this (GHSA-xxph-c9ww-hj94 covers everything

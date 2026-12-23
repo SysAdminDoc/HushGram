@@ -84,6 +84,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* HushGram now builds on Morphe patcher 2.9.1, so patching needs Morphe Manager 2.12.0 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.8.0 or newer.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
