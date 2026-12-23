@@ -33,6 +33,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.
 * Fix a reel you open from a chat turning into a different one with `Hide reels with few views` or another reel filter on, in chats Instagram opens without saying which chat it is. `Swipe through a chat's reels` works in those chats too. Reported in #1230 and #1242.
 * Holding Share and letting go on someone sends the post again with `Full screen Home`, Reels or Messages on. The row of faces was drawn a little lower than where Instagram looked for your finger, so the bottom half of a face did nothing. Reported in #1231.
 * `Recent unfollowers` no longer lists people who still follow you. When Instagram's list comes up a few names short, someone has to be missing from two lists at least an hour apart before they count as gone. Reported in #1240.
