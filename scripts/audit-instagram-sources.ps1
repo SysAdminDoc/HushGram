@@ -577,27 +577,49 @@ Invoke-Source 'Jman''s bundle index' {
     # Jman's bundle-sources.json and PATCH-LIST-CATALOG.md left the repository (now Patch-Bundle-Registry)
     # for a catalog API. Its REST routes refuse a query for a package as big as Instagram's, so this reads
     # its GraphQL endpoint (GET, read only): the newest stable and prerelease bundle of every source that
-    # patches the package, and whether HushGram is a source there at all.
+    # patches the package, and whether HushGram is a source there at all. A wildcard lookup, or one query
+    # that filters every bundle by package, runs its database past its CPU limit and leaves it answering
+    # 503 for a while (2026-12-23), so this looks HushGram up by its exact address, lists the latest
+    # bundles' ids, then asks about a few ids at a time.
     $api = 'https://patch-bundles.api.jmancentral.com/graphql?query='
-    $selfPattern = ([string]$ledgerDocument.self.repository).TrimEnd('/') -replace '([\\_%])', '\$1'
-    $selfAnswer = Get-SourceJson -Uri ($api + [Uri]::EscapeDataString('{ source(where: {url: {_ilike: "' + ($selfPattern -replace '\\', '\\') + '"}}) { url } }')) `
-        -What 'Jman''s patch bundle registry'
-    if ($null -ne (Get-SourceProperty $selfAnswer 'errors')) {
-        throw "Jman's patch bundle registry refused the query: $(@($selfAnswer.errors | ForEach-Object { $_.message }) -join '; ')"
+    $askJman = {
+        param([string]$Query)
+        # Its database answers 503 "retry shortly" while it's busy, so that answer gets three more tries.
+        $uri = $api + [Uri]::EscapeDataString($Query)
+        $reply = Invoke-SourceRequest -Uri $uri
+        for ($try = 1; $reply.Status -eq 503 -and $try -lt 4; $try++) {
+            Write-Step "Jman's patch bundle registry is busy, asking again in $RetryWaitSeconds s"
+            Start-Sleep -Seconds $RetryWaitSeconds
+            $reply = Invoke-SourceRequest -Uri $uri
+        }
+        if ($reply.Status -ne 200) { throw "$(Get-RequestFault $reply 'Jman''s patch bundle registry')." }
+        $answer = ConvertFrom-SourceJson -Text $reply.Content -What 'Jman''s patch bundle registry'
+        if ($null -ne (Get-SourceProperty $answer 'errors')) {
+            throw "Jman's patch bundle registry refused the query: $(@($answer.errors | ForEach-Object { $_.message }) -join '; ')"
+        }
+        return $answer.data
     }
-    $listed['jman-bundles'] = @(Get-JsonItems $selfAnswer.data.source).Count -gt 0
+    $selfAddress = ([string]$ledgerDocument.self.repository).TrimEnd('/')
+    $selfData = & $askJman ('{ source(where: {url: {_eq: "' + $selfAddress + '"}}) { url } }')
+    $listed['jman-bundles'] = @(Get-JsonItems $selfData.source).Count -gt 0
+    $latest = New-Object System.Collections.Generic.List[long]
+    for ($after = 0; ; $after = $latest[$latest.Count - 1]) {
+        $listing = & $askJman ('{ bundle(where: {is_latest: {_eq: true}, id: {_gt: ' + $after +
+            '}}, limit: 100, order_by: {id: asc}) { id } }')
+        $ids = @(Get-JsonItems $listing.bundle)
+        foreach ($row in $ids) { $latest.Add([long]$row.id) }
+        if ($ids.Count -lt 100) { break }
+    }
+    if ($latest.Count -eq 0) { throw "Jman's patch bundle registry listed no bundles at all." }
     $byRepository = @{}
     $offForge = [ordered]@{}
     foreach ($package in $packages) {
-        for ($offset = 0; ; $offset += 100) {
-            $filter = 'patch_packages: {package: {name: {_eq: "' + $package + '"}}}'
-            $query = '{ bundle(where: {is_latest: {_eq: true}, patches: {' + $filter + '}}, limit: 100, offset: ' + $offset +
-                ', order_by: {id: asc}) { source { url } patches(where: {' + $filter + '}, limit: 100) { name } } }'
-            $page = Get-SourceJson -Uri ($api + [Uri]::EscapeDataString($query)) -What 'Jman''s patch bundle registry'
-            if ($null -ne (Get-SourceProperty $page 'errors')) {
-                throw "Jman's patch bundle registry refused the query: $(@($page.errors | ForEach-Object { $_.message }) -join '; ')"
-            }
-            $bundles = @(Get-JsonItems $page.data.bundle)
+        $filter = 'patch_packages: {package: {name: {_eq: "' + $package + '"}}}'
+        for ($offset = 0; $offset -lt $latest.Count; $offset += 20) {
+            $few = $latest.GetRange($offset, [Math]::Min(20, $latest.Count - $offset)) -join ', '
+            $page = & $askJman ('{ bundle(where: {id: {_in: [' + $few + ']}, patches: {' + $filter +
+                '}}, limit: 100, order_by: {id: asc}) { source { url } patches(where: {' + $filter + '}, limit: 100) { name } } }')
+            $bundles = @(Get-JsonItems $page.bundle)
             foreach ($bundle in $bundles) {
                 $key = ConvertTo-SourceKey ([string]$bundle.source.url)
                 if (-not $key) {
@@ -612,7 +634,6 @@ Invoke-Source 'Jman''s bundle index' {
                     if ($patch.name -and -not $byRepository[$key].Contains([string]$patch.name)) { $byRepository[$key].Add([string]$patch.name) }
                 }
             }
-            if ($bundles.Count -lt 100) { break }
         }
     }
     foreach ($key in $byRepository.Keys) {

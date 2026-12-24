@@ -430,6 +430,7 @@ function New-FakeAnswers {
             '"Alpha:stable":{"repo_url":"https://github.com/fixture-owner/alpha-patches","apps":[{"package":"com.instagram.android","patches":[{"name":"Hide ads"}]}]}}') }
         # Jman's registry answers GraphQL: whether HushGram is a source, and the latest bundles that patch Instagram.
         jmanSelf = @{ Status = 200; Content = '{"data":{"source":[]}}' }
+        jmanLatest = @{ Status = 200; Content = '{"data":{"bundle":[{"id":7},{"id":9}]}}' }
         jmanBundles = @{ Status = 200; Content = '{"data":{"bundle":[{"source":{"url":"https://github.com/fixture-owner/alpha-patches"},"patches":[{"name":"Hide ads"}]},{"source":{"url":"https://gitlab.com/fixture-group/gamma-patches"},"patches":[{"name":"Open links outside"}]},{"source":{"url":"https://git.example.test/elsewhere/patches"},"patches":[{"name":"Off forge"}]}]}}' }
         archive = @{ Status = 200; Content = '{"name":"patches-list.json"}' }
         searchHits = @(
@@ -501,7 +502,8 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
             '^https://patch-bundles\.api\.jmancentral\.com/graphql\?query=(.+)$' {
                 $graphql = [Uri]::UnescapeDataString($Matches[1])
                 if ($graphql -like '{ source(*') { $answer = $a.jmanSelf }
-                elseif ($graphql -like '{ bundle(*offset: 0,*') { $answer = $a.jmanBundles }
+                elseif ($graphql -like '{ bundle(where: {is_latest*_gt: 0}*') { $answer = $a.jmanLatest }
+                elseif ($graphql -like '{ bundle(where: {id: {_in: `[7, 9`]}*') { $answer = $a.jmanBundles }
                 else { $answer = @{ Status = 200; Content = '{"data":{"bundle":[]}}' } }
                 break
             }
