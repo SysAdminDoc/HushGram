@@ -300,7 +300,8 @@ class TurnOffHdrBoostsHookTest {
      * capabilities from ten and of its mode from five, and whether it reports an HDR/SDR ratio from
      * nine, the reel super white gate among them (#85). 457 had two window methods asking for
      * headroom, six setting a color mode, eight reading the ratio and eight asking whether it's
-     * there. One class holds the HDR recording helper's marker, and three of its methods
+     * there. 460 has a ninth color mode and a tenth ratio check, both in onResume of the share page's
+     * cover preview (LX/0GW9 on arm64, metadata_thumbnail_preview). One class holds the HDR recording helper's marker, and three of its methods
      * check the screen: those six checks stay, and every other call goes to its stand-in on the same
      * registers, with the instruction count unchanged, and none is left.
      */
@@ -340,8 +341,8 @@ class TurnOffHdrBoostsHookTest {
         assertEquals(
             "$label: methods making each call",
             mapOf(
-                surface to 1, transaction to 1, windowHeadroom to 4, colorMode to 8, extendedRange to 3, screenRatio to 11,
-                dataSpace to 3, isHdr to 4, hdrTypes to 10, modeHdrTypes to 5, ratioAvailable to 9,
+                surface to 1, transaction to 1, windowHeadroom to 4, colorMode to 9, extendedRange to 3, screenRatio to 11,
+                dataSpace to 3, isHdr to 4, hdrTypes to 10, modeHdrTypes to 5, ratioAvailable to 10,
             ),
             byCall,
         )

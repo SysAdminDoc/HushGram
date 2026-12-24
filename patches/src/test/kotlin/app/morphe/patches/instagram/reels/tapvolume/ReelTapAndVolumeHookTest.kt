@@ -18,8 +18,8 @@ import app.morphe.patches.instagram.feed.ViewIdFixture
 import app.morphe.patches.instagram.media.taptoplay.CLIPS_PAUSE
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
+import app.morphe.patches.instagram.media.taptoplay.SINGLE_TAP_PAUSED
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
-import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.reels.speed.RESUME_PLAYER_TRACE
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -160,7 +160,7 @@ class ReelTapAndVolumeHookTest {
         assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val name = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
-            val holders = (FixtureDex.classesLoading(bundle, CLIPS_PAUSE) + FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE)).map { it.type }.toSet()
+            val holders = (FixtureDex.classesLoading(bundle, SINGLE_TAP_PAUSED) + FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE)).map { it.type }.toSet()
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"
                 val classes = classesOf(bundle, holders).values
@@ -181,9 +181,12 @@ class ReelTapAndVolumeHookTest {
                 val tap = asking.single()
                 val code = tap.code()
                 val ask = code.indexOfFirst { it.referenceText() == MUTE_INSTEAD_OF_PAUSE }
-                // 456.1 asks Redex's string pool for it, so the pool call's move-result sits right before the hook.
-                val load = if (code[ask - 1].opcode == Opcode.MOVE_RESULT_OBJECT) ask - 2 else ask - 1
-                assertEquals("$what: right after the load of the pause string", CLIPS_PAUSE, context.stringLoadedAt(code, load))
+                // 460 dropped the pause path's string: the hook goes right after the static the path reads
+                // first, which the one branch past the tap's resume lands on.
+                assertEquals("$what: right after the pause path's first read", Opcode.SGET_OBJECT, code[ask - 1].opcode)
+                assertEquals("$what: the resume before it returns", Opcode.RETURN_VOID, code[ask - 2].opcode)
+                assertTrue("$what: the resume before it", code[ask - 3].referenceText()!!.let { it.startsWith("${tap.definingClass}->") && it.endsWith("(ZJ)V") })
+                assertTrue("$what: nothing goes to that read", ask - 1 in tap.jumpTargets())
                 // 453's toggle takes a boolean after the reason, true from every audio button, so the hook loads it too.
                 val withFlag = site.toggle.parameterTypes.size == 2
                 val mute = muteLength + if (withFlag) 1 else 0
@@ -712,7 +715,7 @@ class ReelTapAndVolumeHookTest {
                     else -> emptyList()
                 }
             } } }.filter { it.startsWith("L") }
-            val wanted = (FixtureDex.classesLoading(bundle, CLIPS_PAUSE) + controllers + FixtureDex.classesLoading(bundle, VOLUME_FAILED) +
+            val wanted = (FixtureDex.classesLoading(bundle, SINGLE_TAP_PAUSED) + controllers + FixtureDex.classesLoading(bundle, VOLUME_FAILED) +
                 FixtureDex.classesLoading(bundle, RESUME_PLAYER_TRACE)).map { it.type }.toSet() + named
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"

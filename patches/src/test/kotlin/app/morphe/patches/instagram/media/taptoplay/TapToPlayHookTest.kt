@@ -379,6 +379,35 @@ class TapToPlayHookTest {
     }
 
     /**
+     * 460's armeabi-v7a build outlines the click into a static handed the lambda alone (0B4G.A01 on
+     * 386614098), so the hook goes into a copy of it that takes the event too, which the lambda's
+     * invoke now calls with both. The click it was stays as it was.
+     */
+    @Test
+    fun anOutlinedClickIsHookedInACopyTakingTheEvent() {
+        val context = PatchContexts.of(classes(outlinedClick = OutlinedCall.ONCE))
+        context.holdStartsWithoutATap()
+        val copy = context.method(lambdas, PLAY_BUTTON_CLICK, listOf(objectType, objectType))
+        assertEquals("one register more, the event's", 4, copy.implementation!!.registerCount)
+        assertPlayButtonHooked(copy.code(), eventRegister = 3)
+        assertOutlinedClickReplaced(context, context.method(lambdas, "invoke"), "A01")
+        assertTrue("the click itself", context.method(lambdas, "A01").code().none { it.referenceText() == PLAY_BUTTON_TAPPED })
+    }
+
+    /** [invoke] calls the copy with the lambda and the event, its last two registers, and no longer the click [name]. */
+    private fun assertOutlinedClickReplaced(context: BytecodePatchContext, invoke: Method, name: String, what: String = "the lambda's invoke") {
+        val type = invoke.definingClass
+        val code = context.method(type, invoke.name, invoke.parameterTypes.map(Any::toString)).code()
+        val call = code.single { it.referenceText() == "$type->$PLAY_BUTTON_CLICK($objectType$objectType)$objectType" }
+        assertEquals("$what: the copy's call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+        assertEquals(
+            "$what: the lambda and the event", listOf(invoke.implementation!!.registerCount - 2, 2),
+            (call as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) },
+        )
+        assertTrue("$what: the click it called", code.none { it.referenceText() == "$type->$name($objectType)$objectType" })
+    }
+
+    /**
      * A play button the patch can't pick out, or a click that writes over its event before the
      * call, fails the patch before anything changes.
      */
@@ -395,6 +424,9 @@ class TapToPlayHookTest {
             "another Function0 handed over" to classes(start = Start.OTHER),
             "another Function0 run" to classes(start = Start.RUN_OTHER),
             "two calls" to classes(start = Start.TWO_CALLS),
+            "an outlined click called twice" to classes(outlinedClick = OutlinedCall.TWICE),
+            "an outlined click called after the event is written over" to classes(outlinedClick = OutlinedCall.EVENT_CLOBBERED),
+            "an outlined click handed something else" to classes(outlinedClick = OutlinedCall.ANOTHER_OBJECT),
             "no binder" to classes(binder = false),
             "a state that isn't an enum" to classes(enumState = false),
         )) {
@@ -418,8 +450,10 @@ class TapToPlayHookTest {
         context: BytecodePatchContext? = null,
     ) {
         // A build asking a string pool for "clips_pause" (456.1) branches to the number it hands the pool.
+        // 460's has no such string: its pause path is what comes after its resume, a call of its own, returns.
         val pausePath = code.indexOfFirst { it.referenceText() == CLIPS_PAUSE }.takeIf { it >= 0 }
-            ?: (code.indices.first { context?.stringLoadedAt(code, it) == CLIPS_PAUSE } - 1)
+            ?: code.indices.firstOrNull { context?.stringLoadedAt(code, it) == CLIPS_PAUSE }?.minus(1)
+            ?: (code.indices.single { it.let(code::get).referenceText()?.endsWith("(ZJ)V") == true && code[it + 1].opcode == Opcode.RETURN_VOID } + 2)
         val branch = code.indices.single { code[it].opcode == Opcode.IF_EQZ && code.target(it) == pausePath }
         assertEquals("$what: the hook", RESUME_ON_TAP, code[branch - 2].referenceText())
         assertEquals(
@@ -542,7 +576,7 @@ class TapToPlayHookTest {
         // The Reels tap's navigator and controller, then the classes the controller's pause
         // names, then the classes their methods return, which reaches the player interface
         // and its state enum.
-        val reel = FixtureDex.classesLoading(bundle, CLIPS_PAUSE) + FixtureDex.classesHolding(bundle, pauseCurrentPlayerLog)
+        val reel = FixtureDex.classesLoading(bundle, SINGLE_TAP_PAUSED) + FixtureDex.classesHolding(bundle, pauseCurrentPlayerLog)
         val pauses = reel.flatMap { it.methods }.filter { pauseCurrentPlayerLog in it.strings() }
         val near = FixtureDex.classes(bundle, pauses.flatMap { it.namedTypes() }.toSet()).values.toList()
         val returned = FixtureDex.classes(bundle, near.flatMap { it.methods }.map { it.returnType }.toSet()).values.toList()
@@ -654,8 +688,13 @@ class TapToPlayHookTest {
         )
         val click = hooks.playButton.method
         // The event is the click's last parameter, except in x86's merged static void (Object event, lambda, int case).
-        val eventRegister = click.implementation!!.registerCount - if (click.returnType == "V") click.parameterTypes.size else 1
-        val call = assertPlayButtonHooked(after(click), eventRegister, "$label: the play button's click")
+        // An outlined click's is the register past its own, in the copy the lambda's invoke calls (460's armeabi-v7a).
+        val outlined = hooks.playButton.outlined
+        val eventRegister = if (outlined != null) click.implementation!!.registerCount
+        else click.implementation!!.registerCount - if (click.returnType == "V") click.parameterTypes.size else 1
+        val hooked = if (outlined == null) after(click) else context.method(click.definingClass, PLAY_BUTTON_CLICK, listOf(objectType, objectType)).code()
+        outlined?.let { assertOutlinedClickReplaced(context, it.caller, click.name, "$label: ${it.caller.definingClass}->${it.caller.name}") }
+        val call = assertPlayButtonHooked(hooked, eventRegister, "$label: the play button's click")
         assertEquals("$label: the start's call is the one the patch found", hooks.playButton.call, call)
         val scroll = after(autoScroll.move)
         assertAutoScrollHooked(scroll, "$label: the auto scroll")
@@ -775,6 +814,7 @@ class TapToPlayHookTest {
         enumState: Boolean = true,
         start: Start = Start.HANDED_OVER,
         mergedVoidClick: Boolean = false,
+        outlinedClick: OutlinedCall? = null,
         story: Story = Story(),
         scroller: Scroller = Scroller(),
         reelsLoggers: Int = 1,
@@ -899,7 +939,7 @@ class TapToPlayHookTest {
             ),
         )
         return listOfNotNull(videoPlayer, grootPlayer, autoplayChecker, if (activity) fragmentActivity else null) + loggers +
-            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, mergedVoidClick) + storyClasses(story) +
+            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, mergedVoidClick, outlinedClick) + storyClasses(story) +
             scrollerClasses(scroller) +
             ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER)
     }
@@ -918,6 +958,7 @@ class TapToPlayHookTest {
         enumState: Boolean,
         start: Start,
         mergedVoid: Boolean,
+        outlined: OutlinedCall?,
     ): List<ClassDef> {
         val binderClass = classDef(
             this.binder,
@@ -977,7 +1018,32 @@ class TapToPlayHookTest {
             ${if (start == Start.READ_TWICE) "iget-object v4, v0, $button->A02:$function0" else ""}
             ${if (start == Start.RUN || start == Start.RUN_OTHER) "const/4 v3, 0x0\nconst/4 v4, 0x0\ngoto :run" else "goto :done"}
         """
-        val clickMethods = if (mergedVoid) {
+        val clickMethods = if (outlined != null) {
+            val click = "$lambdas->A01($objectType)$objectType"
+            listOf(
+                method(lambdas, "invoke", listOf(objectType), objectType, 4, static = false, body = """
+                    iget v0, p0, $lambdas->kind:I
+                    if-eqz v0, :other
+                    ${if (outlined == OutlinedCall.EVENT_CLOBBERED) "const/4 p1, 0x0" else ""}
+                    ${if (outlined == OutlinedCall.TWICE) "invoke-static { p0 }, $click" else ""}
+                    invoke-static { ${if (outlined == OutlinedCall.ANOTHER_OBJECT) "p1" else "p0"} }, $click
+                    move-result-object v0
+                    return-object v0
+                    :other
+                    const/4 v0, 0x0
+                    return-object v0
+                """),
+                method(lambdas, "A01", listOf(objectType), objectType, 3, static = true, body = """
+                    check-cast p0, $lambdas
+                    iget-object v1, p0, $lambdas->A01:$objectType
+                    check-cast v1, $button
+                    iget-object v0, v1, $button->A02:$function0
+                    invoke-interface { v0 }, $function0->invoke()$objectType
+                    const/4 v0, 0x0
+                    return-object v0
+                """),
+            )
+        } else if (mergedVoid) {
             listOf(
                 method(lambdas, "invoke", listOf(objectType), objectType, 3, static = false, body = """
                     iget v0, p0, $lambdas->kind:I
@@ -993,6 +1059,9 @@ class TapToPlayHookTest {
         val lambdaClass = classDef(lambdas, clickMethods, listOf(field(lambdas, "kind", "I"), field(lambdas, "A01", objectType)))
         return listOfNotNull(if (binder) binderClass else null) + stateClass + holderClass + buttonClasses + lambdaClass
     }
+
+    /** How the lambda's invoke calls a click outlined into a static handed the lambda alone. */
+    private enum class OutlinedCall { ONCE, TWICE, EVENT_CLOBBERED, ANOTHER_OBJECT }
 
     /** How the play button's click hands its start to the data saver check. */
     private enum class Start {

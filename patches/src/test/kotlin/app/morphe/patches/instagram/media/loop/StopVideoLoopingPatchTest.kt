@@ -455,11 +455,17 @@ class StopVideoLoopingPatchTest {
             long-to-int v0, v0
             return v0
         """)
-        // The seek (position, log it, exact), and the play (reason, playAfterSeek) Instagram resumes through.
-        val seek = method(player, "A0U", listOf("I", "Z", "Z"), "V", 5, static = false, body = """
+        // The seek (position, log it, exact), which hands an empty tag on to the one that seeks, and the
+        // play (reason, playAfterSeek) Instagram resumes through.
+        val tagged = method(player, "A0T", listOf("I", string, "Z", "Z"), "V", 6, static = false, body = """
             const-string v0, "clips_viewer"
             const-string v0, "$RESUME"
             iput p1, p0, $player->at:I
+            return-void
+        """)
+        val seek = method(player, "A0U", listOf("I", "Z", "Z"), "V", 5, static = false, body = """
+            const-string v0, ""
+            invoke-virtual { p0, p1, v0, p2, p3 }, $player->A0T(I${string}ZZ)V
             return-void
         """)
         val play = method(player, "A0c", listOf(string, "Z"), "V", 5, static = false, body = """
@@ -486,7 +492,7 @@ class StopVideoLoopingPatchTest {
         val videoPlayer = classDef(
             player,
             listOfNotNull(
-                internal, setter, other, reader.takeUnless { v.noMediaIdReader }, position, length, seek.takeUnless { v.noSeek }, play,
+                internal, setter, other, reader.takeUnless { v.noMediaIdReader }, position, length, tagged, seek.takeUnless { v.noSeek }, play,
                 ender.takeUnless { v.noEnder }, getter.takeUnless { v.noView },
             ),
             listOf(

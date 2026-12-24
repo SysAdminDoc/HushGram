@@ -302,18 +302,18 @@ class BackgroundPlayPatchTest {
             runnables.filter { it.type in made }.count { runnable -> runnable.methods.any { it.name == "run" && it.code().any { call -> call.referenceText() == start } } },
         )
         assertEquals("$label: the same prepared callback with them", found.prepared.name, story.prepared.name)
-        if ("386513489" in label) {
+        if ("386614099" in label) {
             assertEquals(
                 "$label: Instagram's names",
-                listOf("A0e", "A0i", "A0f", "A0h", "A0s", "A0W", "${sites.player}->A0G:LX/05m1;"),
+                listOf("A0f", "A0j", "A0g", "A0i", "A0t", "A0W", "${sites.player}->A0G:LX/05Xc;"),
                 listOf(sites.pause.name, sites.stop.name, sites.release.name, sites.play.name, sites.isPlaying.name, sites.setVolume.name, sites.engine),
             )
             assertEquals(
                 "$label: the story player's names",
                 listOf(
-                    "LX/0J5m;", "Gfs", "H0m", "A0A", "A0L", "LX/0J5m;->A0G:LX/05m1;",
-                    "LX/05m1;->A0w()Z",
-                    "Fyg", "LX/0J5m;->A0P:Ljava/lang/Runnable;",
+                    "LX/0ISn;", "GpD", "HAe", "A0A", "A0L", "LX/0ISn;->A0G:LX/05Xc;",
+                    "LX/05Xc;->A0x()Z",
+                    "G6l", "LX/0ISn;->A0Q:Ljava/lang/Runnable;",
                 ),
                 listOf(story.type, story.pause.name, story.resume.name, story.start.name, story.setVolume.name, story.engine) +
                     story.playing + listOf(story.prepared.name, story.parked),

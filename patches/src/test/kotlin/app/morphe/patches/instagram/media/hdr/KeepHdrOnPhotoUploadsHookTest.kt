@@ -49,7 +49,7 @@ class KeepHdrOnPhotoUploadsHookTest {
         }
     }
 
-    /** On each declared build all three go in, on 459 arm64's check `0cjR.A00`, renderer `0hBB.Guz` and save step `0C7X.A05`. */
+    /** On each declared build all three go in, on 460 arm64's check `0Q1B.A00`, renderer `0UnE.H4k` and save step `0G3U.A05`. */
     @Test
     fun eachDeclaredBuildHooksAllThree() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
@@ -57,13 +57,13 @@ class KeepHdrOnPhotoUploadsHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = hooks(bundle, bundle.name)
-                if (version == "459.0.0.47.68") {
-                    assertEquals("${bundle.name}: the check", "LX/0cjR;->A00", "${sites.gate.type}->${sites.gate.name}")
-                    assertEquals("${bundle.name}: its return", 17 to 3, sites.gateReturn to sites.gateRegister)
-                    assertEquals("${bundle.name}: the renderer", "LX/0hBB;->Guz", "${sites.renderer.type}->${sites.renderer.name}")
-                    assertEquals("${bundle.name}: the color flag's branch", 202 to 0, sites.colorBranch to sites.colorRegister)
-                    assertEquals("${bundle.name}: the save step", "LX/0C7X;->A05", "${sites.save.type}->${sites.save.name}")
-                    assertEquals("${bundle.name}: after the JPEG write", 103, sites.savedAt)
+                if (version == "460.0.0.45.74") {
+                    assertEquals("${bundle.name}: the check", "LX/0Q1B;->A00", "${sites.gate.type}->${sites.gate.name}")
+                    assertEquals("${bundle.name}: its return", 18 to 3, sites.gateReturn to sites.gateRegister)
+                    assertEquals("${bundle.name}: the renderer", "LX/0UnE;->H4k", "${sites.renderer.type}->${sites.renderer.name}")
+                    assertEquals("${bundle.name}: the color flag's branch", 201 to 0, sites.colorBranch to sites.colorRegister)
+                    assertEquals("${bundle.name}: the save step", "LX/0G3U;->A05", "${sites.save.type}->${sites.save.name}")
+                    assertEquals("${bundle.name}: after the JPEG write", 101, sites.savedAt)
                     assertEquals("${bundle.name}: picture, path, answer", listOf(2, 5, 0), listOf(sites.picture, sites.path, sites.written))
                 }
                 checked += version

@@ -103,7 +103,8 @@ class ResumeLongVideosHookTest {
         assertEquals(listOf(source, "$source->A0J:$string"), stub("videoId"))
         assertEquals(listOf(source, "$source->A0A:$PRODUCT_TYPE"), stub("productType"))
         assertEquals(listOf(source, "$source->A0e:Z"), stub("sponsored"))
-        assertEquals(listOf(player, "$player->A0X(IZZ)V"), stub("seekPlayer"))
+        assertEquals(listOf(player, "$player->A0Z(IZZ)V"), stub("seekPlayer"))
+        assertTrue("the seek the stub calls", context.method(player, "A0Z").code().none { it.referenceText() in hooks })
         assertEquals(listOf(player, "$player->A0t:$RESUME_SESSION"), stub("playerSession"))
         assertEquals(listOf(RESUME_SESSION, "$RESUME_SESSION->userId:$string"), stub("sessionUserId"))
         assertEquals(listOf(RESUME_SESSION, "$RESUME_SESSION->isLoggedOut:Z"), stub("sessionLoggedOut"))
@@ -386,7 +387,13 @@ class ResumeLongVideosHookTest {
                     const-string v0, "$PREPARE_VIDEO"
                     return-void
                 """),
-                method(player, "A0X", listOf("I", "Z", "Z"), "V", 6, body = """
+                // 460 hands a seek on with an empty tag.
+                method(player, "A0Z", listOf("I", "Z", "Z"), "V", 5, body = """
+                    const-string v0, ""
+                    invoke-virtual { p0, p1, v0, p2, p3 }, $player->A0X(ILjava/lang/String;ZZ)V
+                    return-void
+                """),
+                method(player, "A0X", listOf("I", string, "Z", "Z"), "V", 7, body = """
                     const-string v0, "clips_viewer"
                     const-string v0, "resume"
                     ${if (seekPauses) "invoke-virtual { p0, v0 }, $player->A0c(Ljava/lang/String;)V" else ""}

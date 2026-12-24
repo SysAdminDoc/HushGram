@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -149,6 +150,8 @@ internal class ResumePlayer(
     val stop: Method,
     val bind: Method,
     val seek: Method,
+    /** The player's seek to a place alone, which the extension calls and which ends in [seek]. */
+    val seekTo: Method,
     val completed: Method,
     val looping: Method,
     val position: Method,
@@ -202,7 +205,9 @@ internal fun BytecodePatchContext.resumeLongVideos() {
 /**
  * IgVideoPlayerImpl is the class of playInternal, which Tap to play finds by [PLAY_INTERNAL].
  * Each hooked method is its one instance method of its shape holding its strings; the pause is the
- * one (String) method the seek calls on its own player. The position reader is the int reader
+ * one (String) method the seek calls on its own player. 460's seek also takes a tag, empty when the
+ * old (int, boolean, boolean) one hands a seek on (`LX/05Wb;->A0Z` to `A0X` on 386614099), and one
+ * caller hands it a tag of its own (`LX/0lFG;->A03`), so the hook goes in where both end up. The position reader is the int reader
  * holding [DAY_MS], and the length reader the other one, which narrows a long.
  */
 internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
@@ -224,12 +229,17 @@ internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
         instance(listOf("J", "J"), "V") { PLAYBACK_STARTED in it.strings() })
     val completed = single("one-argument callback holding \"$PLAYBACK_COMPLETED\"",
         instance(null, "V") { it.parameterTypes.size == 1 && PLAYBACK_COMPLETED in it.strings() })
-    val looping = single("callback holding \"$PLAYBACK_LOOPING\"",
-        instance(emptyList(), "V") { PLAYBACK_LOOPING in it.strings() })
+    val looping = single("callback holding \"$PLAYBACK_LOOPING\"", loopingCallbacks(player))
     val bind = single("one-argument bind holding \"$PREPARE_VIDEO\"",
         instance(null, "V") { it.parameterTypes.size == 1 && PREPARE_VIDEO in it.strings() })
-    val seek = single("(int, boolean, boolean) seek holding $SEEK",
-        instance(listOf("I", "Z", "Z"), "V") { it.strings().containsAll(SEEK) })
+    val seek = single("(int, String, boolean, boolean) seek holding $SEEK",
+        instance(listOf("I", STRING, "Z", "Z"), "V") { it.strings().containsAll(SEEK) })
+    val seekTo = single("(int, boolean, boolean) seek calling ${seek.name}", instance(listOf("I", "Z", "Z"), "V") { method ->
+        method.code().any { instruction ->
+            val call = instruction.methodReference()
+            call?.definingClass == player.type && call.name == seek.name && call.parameterTypes.map(Any::toString) == seek.parameterTypes.map(Any::toString)
+        }
+    })
     val stop = single("(String, boolean) stop holding $STOP",
         instance(listOf(STRING, "Z"), "V") { it.strings().containsAll(STOP) })
 
@@ -278,7 +288,7 @@ internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
             throw PatchException("$PATCH: ${reachable.type} isn't public, so the extension can't reach it")
         }
     }
-    listOf(position, length, seek).forEach { method ->
+    listOf(position, length, seekTo).forEach { method ->
         if (!AccessFlags.PUBLIC.isSet(method.accessFlags)) {
             throw PatchException("$PATCH: ${player.type}->${method.name} isn't public, so the extension can't call it")
         }
@@ -293,9 +303,26 @@ internal fun BytecodePatchContext.findResumePlayer(): ResumePlayer {
         }
     }
 
-    return ResumePlayer(player, started, pause, stop, bind, seek, completed, looping, position, length,
+    return ResumePlayer(player, started, pause, stop, bind, seek, seekTo, completed, looping, position, length,
         holder, sourceField, mediaId, productType, sponsored, session, userId, sessionEnd, loggedOut,
         findReelsLoggerOrWarn(player))
+}
+
+/**
+ * The callbacks [player] has for a video starting over: its no-argument methods that tell a screen reader
+ * [PLAYBACK_LOOPING] themselves, or hand the video's label to the one method that does (460 moves those steps
+ * out of LX/05Wb;->Fqp, the callback on arm64, to LX/05Wk;->A02(String), which a static outside the player
+ * calls too).
+ */
+internal fun BytecodePatchContext.loopingCallbacks(player: ClassDef): List<Method> = player.methods.filter { method ->
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
+        method.parameterTypes.isEmpty() && (loadsString(method, PLAYBACK_LOOPING) || method.code().any { step ->
+            val said = step.methodReference()?.takeIf { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING) }
+            said != null && said.definingClass != player.type && classDefByOrNull(said.definingClass)?.methods?.any {
+                it.name == said.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING) &&
+                    it.implementation != null && loadsString(it, PLAYBACK_LOOPING)
+            } == true
+        })
 }
 
 /**
@@ -722,7 +749,7 @@ private class ResumeStubs(
             0,
             """
                 check-cast p0, $player
-                invoke-virtual { p0, p1, p2, p3 }, $player->${found.seek.name}(IZZ)V
+                invoke-virtual { p0, p1, p2, p3 }, $player->${found.seekTo.name}(IZZ)V
                 const/4 p0, 0x1
                 return p0
             """,

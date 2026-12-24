@@ -327,8 +327,9 @@ internal class RestartSites(val position: Method, val length: Method, val seek: 
 /**
  * Finds [RestartSites] in the player the way Resume long videos and Play in background do. The
  * position is the int reader loading [DAY_MS], which it answers 0 past, and the length the other
- * one narrowing a long. The seek is the one (int, boolean, boolean) loading each of [SEEK], and the
- * play the one (String, boolean) loading [RESUME] and calling playInternal, itself or through one of
+ * one narrowing a long. The seek is the one (int, boolean, boolean) handing its place on to the
+ * (int, String, boolean, boolean) one loading each of [SEEK], as 460 splits it (05Wb.A0Z and A0X on
+ * 386614099, the tag empty), and the play the one (String, boolean) loading [RESUME] and calling playInternal, itself or through one of
  * the player's static helpers ([playInternalCallers]).
  */
 internal fun BytecodePatchContext.findRestart(loop: LoopSites): RestartSites {
@@ -344,9 +345,13 @@ internal fun BytecodePatchContext.findRestart(loop: LoopSites): RestartSites {
     val length = single("other int reader narrowing a long") { method ->
         method.reads() && method !== position && method.code().any { it.opcode == Opcode.LONG_TO_INT }
     }
-    val seek = single("(int, boolean, boolean) seek loading $SEEK") { method ->
-        method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf("I", "Z", "Z") &&
+    val tagged = single("(int, String, boolean, boolean) seek loading $SEEK") { method ->
+        method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf("I", STRING, "Z", "Z") &&
             SEEK.all { loadsString(method, it) }
+    }
+    val seek = single("(int, boolean, boolean) seek calling ${tagged.name}") { method ->
+        method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf("I", "Z", "Z") &&
+            method.code().any { it.methodReference()?.key() == tagged.key() }
     }
     val play = single("(String, boolean) play loading \"$RESUME\" and calling playInternal") { method ->
         method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(STRING, "Z") &&

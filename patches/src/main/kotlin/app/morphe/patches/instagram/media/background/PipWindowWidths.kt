@@ -96,17 +96,22 @@ internal const val CAPTION_KIND = "feed_comment_with_like_and_indent"
  * The feed's caption builders, which break a caption's text at the width they were made at, and
  * each account's holder of them. [builders] is their class, made at a width by its static
  * (Context, builders, int) method loading [CAPTION_KIND]. [holder] is the class whose constructor
- * [made] makes them and stores them in its field [field]; [remake] is its public (Context) method
- * that empties the text the holder laid out, through a private () method of its own, then makes
- * the builders again at the width it reads for the Context without comparing it with theirs
- * (`LX/02oK;->A0N` on 386314341, which on a phone only runs as the main screen is created).
+ * [made] makes them and stores them in its field [field]. Making them again takes three calls:
+ * [empties], the holder's static that empties the text it laid out, [width], the builders' static
+ * reading a Context's width, and [refill], the builders' maker, handed that width. Up to 459 the
+ * holder had a (Context) method doing just that (`LX/01fE;->A0R` on 386513489), which on a phone only
+ * ran as the main screen was created. 460 writes the three calls into the main screen's creation
+ * instead (InstagramMainActivity.A0l on 386614099), and the one such method left on the holder
+ * (`LX/01hM;->A0N`) keeps the builders' old width under a server flag when the new one differs.
  */
 internal class CaptionBuilders(
     val builders: String,
     val holder: String,
     val made: Method,
     val field: FieldReference,
-    val remake: MethodReference,
+    val empties: MethodReference,
+    val width: MethodReference,
+    val refill: MethodReference,
 )
 
 /**
@@ -124,13 +129,15 @@ internal fun BytecodePatchContext.findCaptionBuilders(patch: String): CaptionBui
     val made = constructors.singleOrNull()
         ?: throw PatchException("$patch: expected one holder making the caption builders as it's made, found ${constructors.size}")
     val holder = made.definingClass
-    val remakes = callers.filter { it.definingClass == holder && it.remakes(builders) }
+    val remakes = callers.filter { it.definingClass == holder && it.takesContext() }
     val remake = remakes.singleOrNull()
         ?: throw PatchException("$patch: expected one way to make $holder's caption builders again, found ${remakes.size}")
-    val holderClass = classDefBy(holder)
-    if (!AccessFlags.PUBLIC.isSet(holderClass.accessFlags) || !AccessFlags.PUBLIC.isSet(remake.accessFlags)) {
-        throw PatchException("$patch: $holder or its ${remake.name} isn't public")
+    val empties = remake.staticCalls { it.definingClass == holder && it.returnType == "V" && it.takes(holder) }
+    val widths = remake.staticCalls { it.definingClass == builders && it.returnType == "I" && it.takes(CONTEXT) }
+    if (empties.size != 1 || widths.size != 1) {
+        throw PatchException("$patch: expected $holder->${remake.name} to empty its text and read a width one way each, found ${empties.size} and ${widths.size}")
     }
+    val holderClass = classDefBy(holder)
     val code = made.implementation!!.instructions.toList()
     val stores = code.indices.filter { code[it].storesBuilders(holder, builders) }
     val store = stores.singleOrNull()
@@ -143,7 +150,18 @@ internal fun BytecodePatchContext.findCaptionBuilders(patch: String): CaptionBui
     if (!superMade || store + 1 >= code.size || branchesOnto(code, store + 1).isNotEmpty()) {
         throw PatchException("$patch: $holder's constructor stores the caption builders where the hook can't follow")
     }
-    return CaptionBuilders(builders, holder, made, (code[store] as ReferenceInstruction).reference as FieldReference, remake.reference())
+    val field = (code[store] as ReferenceInstruction).reference as FieldReference
+    val builderClass = classDefBy(builders)
+    val called = listOf(
+        holderClass.accessFlags, builderClass.accessFlags, refill.accessFlags,
+        holderClass.fields.single { it.name == field.name && it.type == field.type }.accessFlags,
+        holderClass.methods.single { "${it.reference()}" == "${empties.single()}" }.accessFlags,
+        builderClass.methods.single { "${it.reference()}" == "${widths.single()}" }.accessFlags,
+    )
+    if (called.any { !AccessFlags.PUBLIC.isSet(it) }) {
+        throw PatchException("$patch: $holder, $builders or something that makes them again isn't public")
+    }
+    return CaptionBuilders(builders, holder, made, field, empties.single(), widths.single(), refill.reference())
 }
 
 /** A static (Context, its own class, int) void method. */
@@ -158,26 +176,17 @@ private fun Method.calls(method: Method): Boolean = implementation?.instructions
         call.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
 } == true
 
-/**
- * A public instance (Context)V method calling a private ()V method of its own class and reading no
- * int field of [builders]: Instagram's other way to make them again keeps their old width when the
- * new one differs, and reads it from their field to compare.
- */
-private fun Method.remakes(builders: String): Boolean {
-    if (AccessFlags.STATIC.isSet(accessFlags) || !AccessFlags.PUBLIC.isSet(accessFlags)) return false
-    if (returnType != "V" || parameterTypes.map(Any::toString) != listOf(CONTEXT)) return false
-    val code = implementation?.instructions?.toList() ?: return false
-    val empties = code.any { instruction ->
-        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        instruction.opcode == Opcode.INVOKE_DIRECT && call?.definingClass == definingClass && call.name != "<init>" &&
-            call.parameterTypes.isEmpty() && call.returnType == "V"
-    }
-    val compares = code.any { instruction ->
-        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-        instruction.opcode == Opcode.IGET && field?.definingClass == builders && field.type == "I"
-    }
-    return empties && !compares
-}
+/** A public instance (Context)V method. */
+private fun Method.takesContext(): Boolean =
+    !AccessFlags.STATIC.isSet(accessFlags) && AccessFlags.PUBLIC.isSet(accessFlags) && returnType == "V" &&
+        parameterTypes.map(Any::toString) == listOf(CONTEXT)
+
+/** The methods this one calls as statics that are [wanted], each once. */
+private fun Method.staticCalls(wanted: (MethodReference) -> Boolean): List<MethodReference> =
+    implementation?.instructions?.filter { it.opcode == Opcode.INVOKE_STATIC }
+        ?.map { (it as ReferenceInstruction).reference as MethodReference }?.filter(wanted)?.distinctBy { "$it" }?.toList() ?: emptyList()
+
+private fun MethodReference.takes(type: String): Boolean = parameterTypes.map(Any::toString) == listOf(type)
 
 /** An iput-object of a [builders] field of [holder]. */
 private fun Instruction.storesBuilders(holder: String, builders: String): Boolean {
@@ -197,8 +206,9 @@ private fun Method.reference(): MethodReference = ImmutableMethodReference(defin
 
 /**
  * Has [captions]'s holder hand itself to the extension right after its constructor stores the
- * caption builders, and fills the extension's remakeCaptions stub, which calls the holder's way to
- * empty its laid-out text and make the builders again at a Context's width (#909).
+ * caption builders, and fills the extension's remakeCaptions stub, which empties the holder's
+ * laid-out text and makes the builders again at a Context's width, the calls 460's main screen makes
+ * as it's created (#909).
  */
 internal fun BytecodePatchContext.keepCaptionBuilders(captions: CaptionBuilders) {
     val made = mutableClassDefBy(captions.holder).methods.single {
@@ -211,10 +221,14 @@ internal fun BytecodePatchContext.keepCaptionBuilders(captions: CaptionBuilders)
     val self = (code[store] as TwoRegisterInstruction).registerB
     made.addInstructions(store + 1, "invoke-static/range { v$self .. v$self }, $CAPTIONS_MADE")
     fillStub(
-        PIP_WINDOW_WIDTHS, "remakeCaptions", "V", 2,
+        PIP_WINDOW_WIDTHS, "remakeCaptions", "V", 4,
         """
             check-cast p0, ${captions.holder}
-            invoke-virtual { p0, p1 }, ${captions.remake}
+            invoke-static { p0 }, ${captions.empties}
+            iget-object v0, p0, ${captions.field}
+            invoke-static { p1 }, ${captions.width}
+            move-result v1
+            invoke-static { p1, v0, v1 }, ${captions.refill}
             return-void
         """,
         parameters = listOf("Ljava/lang/Object;", CONTEXT),

@@ -9,10 +9,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
@@ -20,11 +22,13 @@ import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -43,6 +47,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val PATCH = "Tap to play"
 
@@ -53,6 +60,9 @@ internal const val PAUSED = "$TAP_TO_PLAY->paused(Ljava/lang/Object;Ljava/lang/S
 internal const val REBOUND = "$TAP_TO_PLAY->rebound(Ljava/lang/Object;)V"
 internal const val AUTOPLAY_ALLOWED = "$TAP_TO_PLAY->autoplayAllowed(I)Z"
 internal const val PLAY_BUTTON_TAPPED = "$TAP_TO_PLAY->playButtonTapped(Ljava/lang/Object;)V"
+
+/** The copy of an outlined play button click that takes the click event too ([OutlinedClick]). */
+internal const val PLAY_BUTTON_CLICK = "hushgramPlayButtonClick"
 internal const val TOUCH = "$EXTENSION_PACKAGE/media/TapClock;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V"
 
 /** The strings Instagram's build keeps in its players' own log lines, which pick each method out. */
@@ -138,12 +148,22 @@ internal class PlayerHooks(
 /**
  * The feed's Litho play button's click, the index of its call that hands the video to Instagram,
  * and which of its parameters is the click event. [runs] when the click runs its start itself (459
- * on), where the hook goes in front of that run, not after it.
+ * on), where the hook goes in front of that run, not after it. [outlined] when the click is a static
+ * that never gets the event, which then goes to a copy taking it last.
  */
-internal class PlayButtonClick(val method: Method, val call: Int, val event: Int, val runs: Boolean = false) {
+internal class PlayButtonClick(
+    val method: Method,
+    val call: Int,
+    val event: Int,
+    val runs: Boolean = false,
+    val outlined: OutlinedClick? = null,
+) {
     /** Where the hook goes: right after the call handing the start over, or right before the start's own run. */
     val hookAt: Int get() = if (runs) call else call + 1
 }
+
+/** The lambda's invoke(Object), which gets the click event, and where it calls the click outlined from it. */
+internal class OutlinedClick(val caller: Method, val at: Int)
 
 internal fun BytecodePatchContext.holdStartsWithoutATap() {
     val hooks = findPlayerHooks()
@@ -206,9 +226,10 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     // After the call, so a branch to the instruction after it, from the click's other cases, skips
     // the hook. Where the click runs its start itself, in front of that run instead: 459 jumps onto
     // the run from another case's lambda, and the jump keeps its label on the run, past the hook.
-    mutable(hooks.playButton.method).addInstructions(
+    val click = hooks.playButton.outlined?.let { takingTheEvent(hooks.playButton.method, it) } ?: mutable(hooks.playButton.method)
+    click.addInstructions(
         hooks.playButton.hookAt,
-        hooks.playButton.method.parameterRegister(hooks.playButton.event).let { "invoke-static/range { $it .. $it }, $PLAY_BUTTON_TAPPED" },
+        click.parameterRegister(hooks.playButton.event).let { "invoke-static/range { $it .. $it }, $PLAY_BUTTON_TAPPED" },
     )
     hookReelTap(reelTap)
     hookStoryRelease(storyRelease)
@@ -341,13 +362,61 @@ internal fun BytecodePatchContext.findReelsLogger(player: String): ReelsLogger {
 }
 
 /**
+ * Adds the copy of [click] that takes the click event as a second parameter, and has the lambda's
+ * invoke call it with both. The event is the copy's last register, so every other register keeps its
+ * number. `this` and the event are invoke's last two registers.
+ */
+private fun BytecodePatchContext.takingTheEvent(click: Method, outlined: OutlinedClick): MutableMethod {
+    val body = click.implementation!!
+    val copy = ImmutableMethod(
+        click.definingClass, PLAY_BUTTON_CLICK, click.parameters + ImmutableMethodParameter(OBJECT, null, null), click.returnType,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+        ImmutableMethodImplementation(body.registerCount + 1, body.instructions, body.tryBlocks, null),
+    ).toMutable()
+    mutableClassDefBy(click.definingClass).methods.add(copy)
+    mutable(outlined.caller).replaceInstruction(outlined.at, "invoke-static/range { p0 .. p1 }, $copy")
+    return copy
+}
+
+/**
+ * Where the lambda's invoke(Object) calls [click], a static handed the lambda alone: the one call of
+ * it in the app, with the lambda and the event still in their own registers.
+ */
+private fun BytecodePatchContext.outlinedFrom(click: Method): OutlinedClick {
+    val where = "${click.definingClass}->${click.name}, the play button's click,"
+    val calls = methodsCalling(click.definingClass, click.name).flatMap { caller ->
+        val code = caller.code()
+        code.indices.filter { at ->
+            code[at].methodReference()?.let {
+                it.definingClass == click.definingClass && it.name == click.name && it.returnType == click.returnType &&
+                    it.parameterTypes.map(Any::toString) == click.parameterTypes.map(Any::toString)
+            } == true
+        }.map { caller to it }
+    }
+    val (caller, at) = calls.singleOrNull() ?: throw PatchException("$PATCH: $where is called ${calls.size} times, expected once")
+    val lambda = caller.definingClass == click.definingClass && !AccessFlags.STATIC.isSet(caller.accessFlags) &&
+        caller.returnType == OBJECT && caller.parameterTypes.map(Any::toString) == listOf(OBJECT)
+    val call = caller.code()[at]
+    if (!lambda || call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE ||
+        call.argumentRegisters() != listOf(caller.localRegisterCount())
+    ) {
+        throw PatchException("$PATCH: $where isn't handed the lambda alone by its own invoke(Object), but called by ${caller.definingClass}->${caller.name}")
+    }
+    caller.requireThisIntact(PATCH, listOf(at))
+    caller.requireParameterIntact(PATCH, 0, listOf(at))
+    return OutlinedClick(caller, at)
+}
+
+/**
  * The feed's Litho play button's click. The view-based button's binders hold [PLAY_BUTTON_BINDER],
  * and the one enum every binder takes is the button's state. The Litho button is the one class
  * holding that state and a Function0, the video's start, and its click is the one method reading that
  * Function0, an invoke(Object) taking the click event, which hands it to a static (Context, *,
  * UserSession, Function0) that asks about mobile data before it starts the video. 459 dropped that
  * ask, and the click runs the start it read itself (0P23.invoke on 386513489, the merged static void
- * 0D79.A0J, which takes the event first, on 386513440). The click must read
+ * 0D79.A0J, which takes the event first, on 386513440). 460's armeabi-v7a build outlines the click
+ * into a static (Object lambda) that its invoke calls once and hands no event (0B4G.A01 from
+ * 0B4G.invoke on 386614098), so the hook goes into a copy taking the event too. The click must read
  * the start once and make that one call, or that run, with the start it read, so the hook is sure
  * to go with the button's own start. The event must still be in its own register at that call,
  * where the hook reads it.
@@ -368,7 +437,12 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
     }
     val button = buttons.singleOrNull()
         ?: throw PatchException("$PATCH: expected one class holding a play button state $state and a Function0, found ${buttons.size}")
-    val start = button.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == FUNCTION0 }.singleOrNull()
+    // 460's button also holds a pause, given only where it may show one while the video plays, so its own
+    // render asks whether there is one (05Pi.A04 on 386614099). The start, A03, the render never reads.
+    val runs = button.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == FUNCTION0 }
+    val asked = button.methods.flatMap { it.code() }.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.fieldReference() }
+        .filter { it.definingClass == button.type }.map { it.name }.toSet()
+    val start = runs.singleOrNull() ?: runs.filter { it.name !in asked }.singleOrNull()
         ?: throw PatchException("$PATCH: ${button.type}, the Litho play button, holds more than one Function0")
 
     val clicks = mutableListOf<Method>()
@@ -387,16 +461,18 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
         ?: throw PatchException("$PATCH: expected one method reading ${button.type}->${start.name}, the play button's start, found ${clicks.size}")
     // 449 keeps the click in its own lambda's invoke(Object). 450's Redex merges lambdas into one
     // static (int case, Object lambda, Object event) method switching on the case. 459's x86 build
-    // merges them into a static void (Object event, lambda, int case) the lambda's invoke calls.
+    // merges them into a static void (Object event, lambda, int case) the lambda's invoke calls. An
+    // outlined one, handed the lambda alone, gets the event as its second parameter in the copy.
     val static = AccessFlags.STATIC.isSet(click.accessFlags)
     val parameters = click.parameterTypes.map(Any::toString)
     val event = when {
         !static && click.returnType == OBJECT && parameters == listOf(OBJECT) -> 0
         static && click.returnType == OBJECT && parameters == listOf("I", OBJECT, OBJECT) -> 2
         static && click.returnType == "V" && parameters == listOf(OBJECT, click.definingClass, "I") -> 0
+        static && click.returnType == OBJECT && parameters == listOf(OBJECT) -> 1
         else -> throw PatchException(
             "$PATCH: ${click.definingClass}->${click.name}, the play button's click, isn't an instance Object invoke(Object), " +
-                "a merged static Object (int, Object, Object) or a merged static void (Object, ${click.definingClass}, int)",
+                "a merged static Object (int, Object, Object), a merged static void (Object, ${click.definingClass}, int) or an outlined static Object (Object)",
         )
     }
     val code = click.code()
@@ -433,8 +509,9 @@ internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
         set != null && code[index].opcode.setsRegister() &&
             (set.registerA == loaded || code[index].opcode.setsWideRegister() && set.registerA + 1 == loaded)
     }?.let { throw PatchException("$PATCH: $where writes over its start, v$loaded, at instruction $it, before it hands it over") }
-    click.requireParameterIntact(PATCH, event, listOf(call))
-    return PlayButtonClick(click, call, event, run)
+    val outlined = if (event < parameters.size) null else outlinedFrom(click)
+    if (outlined == null) click.requireParameterIntact(PATCH, event, listOf(call))
+    return PlayButtonClick(click, call, event, run, outlined)
 }
 
 private fun Instruction.argumentRegisters(): List<Int> = when (this) {

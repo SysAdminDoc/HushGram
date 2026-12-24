@@ -88,8 +88,8 @@ class PipWindowWidthsTest {
      * The S22 still broke captions a few letters in after the map was emptied (#909): the feed's
      * caption builders were made at the window's width. In every build the patch finds them and their
      * holder, has the holder's constructor hand itself over right after it stores them, and fills the
-     * stub to call the holder's way to empty its laid-out text and make them again at a Context's
-     * width, not the one that keeps their old width.
+     * stub to empty the holder's laid-out text and make them again at a Context's width: the calls
+     * the main screen makes as it's created, not the holder's own way, which can keep the old width.
      */
     @Test
     fun eachBuildKeepsAndRemakesTheCaptionBuilders() {
@@ -116,14 +116,14 @@ class PipWindowWidthsTest {
             val captions = context.findCaptionBuilders("test")
             assertEquals("$label: the builders", builders, captions.builders)
             assertEquals("$label: their holder makes them", captions.holder, callers.single { it.name == "<init>" }.definingClass)
-            assertEquals("$label: remade from a Context", "${captions.holder}->${captions.remake.name}(Landroid/content/Context;)V", "${captions.remake}")
-            val remake = holders.single { it.type == captions.holder }.methods.single { it.name == captions.remake.name && it.parameterTypes.size == 1 }
-            val remakeCalls = remake.implementation!!.instructions.mapNotNull { instruction ->
-                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { "$it" }
+            val remakeCalls = listOf(captions.empties, captions.width, captions.refill).map { "$it" }
+            val opener = holders.filter { it.type == "Lcom/instagram/mainactivity/InstagramMainActivity;" }.flatMap { it.methods }.filter { method ->
+                val calls = method.implementation?.instructions?.map { it.text() }?.filter { it in remakeCalls }?.toList()
+                calls == remakeCalls
             }
-            assertTrue("$label: empties the laid-out text first: $remakeCalls", remakeCalls.indexOfFirst { it.startsWith("${captions.holder}->") && it.endsWith("()V") } in 0 until remakeCalls.indexOfFirst { it.startsWith("$builders->${refill.name}(") })
-            assertTrue("$label: at the width read for the Context: $remakeCalls", remakeCalls.any { it.startsWith("$builders->") && it.endsWith("(Landroid/content/Context;)I") })
-            assertTrue("$label: never comparing it with theirs", remake.implementation!!.instructions.none { it.opcode == Opcode.IGET && it.text().startsWith("$builders->") })
+            assertTrue("$label: the main screen makes these calls in this order as it's created: $remakeCalls", opener.isNotEmpty())
+            val emptied = context.classDefBy(captions.holder).methods.single { it.name == captions.empties.name && it.parameterTypes.size == 1 }
+            assertTrue("$label: empties the laid-out text", emptied.implementation!!.instructions.any { it.text() == "Landroid/util/LruCache;->evictAll()V" })
 
             val stock = context.classDefBy(captions.holder).methods.single { it.name == "<init>" }.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.size
             context.keepCaptionBuilders(captions)
@@ -149,14 +149,24 @@ class PipWindowWidthsTest {
 
             val stub = context.mutableClassDefBy(PIP_WINDOW_WIDTHS).methods.single { it.name == "remakeCaptions" }
             val body = stub.implementation!!.instructions.filter { it.opcode != Opcode.NOP }
-            assertEquals("$label: two registers, the holder and the Context", 2, stub.implementation!!.registerCount)
-            assertEquals("$label: casts the holder", Opcode.CHECK_CAST, body[0].opcode)
-            assertEquals("$label: to its class", captions.holder, body[0].text())
-            assertEquals("$label: has it remake them", Opcode.INVOKE_VIRTUAL, body[1].opcode)
-            assertEquals("$label: by the way that doesn't keep the old width", "${captions.remake}", body[1].text())
-            assertEquals("$label: with the screen", listOf(0, 1), (body[1] as Instruction35c).let { listOf(it.registerC, it.registerD) })
-            assertEquals("$label: then returns", Opcode.RETURN_VOID, body[2].opcode)
-            assertEquals("$label: nothing else", 3, body.size)
+            assertEquals("$label: two registers past the holder and the Context", 4, stub.implementation!!.registerCount)
+            assertEquals(
+                "$label: the stub",
+                listOf(
+                    Opcode.CHECK_CAST to captions.holder,
+                    Opcode.INVOKE_STATIC to "${captions.empties}",
+                    Opcode.IGET_OBJECT to "${captions.field}",
+                    Opcode.INVOKE_STATIC to "${captions.width}",
+                    Opcode.MOVE_RESULT to "",
+                    Opcode.INVOKE_STATIC to "${captions.refill}",
+                    Opcode.RETURN_VOID to "",
+                ),
+                body.map { it.opcode to it.text() },
+            )
+            assertEquals("$label: the holder emptied", 2, (body[1] as Instruction35c).registerC)
+            assertEquals("$label: the width of the screen", 3, (body[3] as Instruction35c).registerC)
+            assertEquals("$label: the screen, the builders and the width", listOf(3, 0, 1),
+                (body[5] as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE) })
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)

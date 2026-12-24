@@ -243,9 +243,9 @@ class DefaultPlaybackQualityTest {
         // 459 has the setter again: its Hero method (04Nk.A1T) calls the evaluator's A04(String)V,
         // which reads the tracks, looks the label up and keeps the id, as 457's did. So no track id
         // is read and no setter is written.
-        if ("386513489" in name) {
-            assertEquals("$name: 459's anchors, read from the evaluator's own setter",
-                listOf("LX/08ko;", "LX/08ko;->A0P:[LX/02qJ;", "null", "LX/08ko;->A0O:$string", "A04"),
+        if ("386614099" in name) {
+            assertEquals("$name: 460's anchors, read from the evaluator's own setter",
+                listOf("LX/08jb;", "LX/08jb;->A0P:[LX/02g0;", "null", "LX/08jb;->A0O:$string", "A04"),
                 listOf(anchors.evaluator.type, anchors.formats.toString(), anchors.trackId.toString(), anchors.customTrack.toString(), anchors.setter))
         }
 

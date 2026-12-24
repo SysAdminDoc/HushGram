@@ -19,7 +19,7 @@ import app.morphe.patches.instagram.media.walk
 import app.morphe.patches.instagram.media.taptoplay.CLIPS_PAUSE
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.FUNCTION0
-import app.morphe.patches.instagram.media.taptoplay.clipsPauseLoad
+import app.morphe.patches.instagram.media.taptoplay.pausePathStart
 import app.morphe.patches.instagram.media.taptoplay.reelsPlayerPause
 import app.morphe.patches.instagram.media.taptoplay.reelsTap
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
@@ -334,7 +334,8 @@ internal fun BytecodePatchContext.findReelTapSite(): ReelTapSite {
 
     val code = tap.code()
     // 456.1 asks a string pool for it, so the load runs from the pool's number to the call's move-result.
-    val load = clipsPauseLoad(code) ?: refuse("$where doesn't load \"$CLIPS_PAUSE\" once")
+    // 460 loads it no more, and its pause path starts by reading a static.
+    val load = pausePathStart(tap) ?: refuse("$where doesn't load \"$CLIPS_PAUSE\" once")
     val branches = code.indices.filter { code[it].opcode == Opcode.IF_EQZ && code.target(it) == load.first }
     if (branches.size != 1) refuse("expected one branch to the pause path of $where, found ${branches.size}")
     val index = load.last + 1
