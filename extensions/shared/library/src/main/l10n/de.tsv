@@ -4098,3 +4098,7 @@ Hide my views from	Meine Aufrufe verbergen vor
 No one yet	Noch niemand
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Nutzernamen, einer pro Zeile. Ihre Stories zeigen dich nicht in der Zuschauerliste, auch wenn Stories anonym ansehen aus ist. Ein @ am Anfang und Großbuchstaben spielen keine Rolle.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Schmalere Antwortleiste in Stories
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Entfernt den Rahmen um das Feld Nachricht senden unten in Stories anderer, macht den Text etwas größer und grauer und setzt ein Nachrichtensymbol davor. Die Gefällt mir- und Teilen-Buttons bleiben, wie sie sind.

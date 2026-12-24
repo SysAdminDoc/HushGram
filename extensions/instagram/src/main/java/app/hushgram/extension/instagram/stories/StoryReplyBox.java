@@ -70,6 +70,9 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * layout it looks a few levels into each of the content's children for {@link #OPENING}, and gives
  * a copy it finds a keeper of its own, run once right there so that very frame draws it hidden.
  *
+ * <p>Slimmer reply bar on stories (#1145) uses the same keeper for the look of a box it leaves shown
+ * ({@link StorySlimReply}).
+ *
  * <p>Hide comments on stories (#826) uses the same keeper. On 457 a story's page holds the comments
  * that float over it ({@link #COMMENTS}: the bubbles, the faces of who wrote them and the newest
  * one's preview) as views or stubs anywhere under the viewer, not in the footer. Each goes INVISIBLE
@@ -336,7 +339,8 @@ public final class StoryReplyBox {
      */
     static boolean anyOn() {
         if (!Utils.settingsReady()) return false;
-        if (switchedOn() || commentsOn() || commentLine() != StoryCommentLine.INSTAGRAM || AccentTheme.storyButtonsOn()) return true;
+        if (switchedOn() || commentsOn() || commentLine() != StoryCommentLine.INSTAGRAM || AccentTheme.storyButtonsOn()
+                || StorySlimReply.on()) return true;
         for (Button button : Button.ALL) {
             if (button.on()) return true;
         }
@@ -440,6 +444,7 @@ public final class StoryReplyBox {
          * whether a button came back, which moves the rest of the footer.
          */
         boolean restore() {
+            StorySlimReply.unslimAll();
             showBoxes();
             showComments();
             lowerLines();
@@ -545,6 +550,9 @@ public final class StoryReplyBox {
                     }
                     if (boxOn) hideBoxes();
                     else if (!hidden.isEmpty()) showBoxes();
+                    // A hidden box needs no look. #1145's slim one goes on a shown box only.
+                    if (!boxOn && StorySlimReply.on()) StorySlimReply.slim(boxes);
+                    else StorySlimReply.unslimAll();
                     if (commentsOn) hideComments();
                     else if (!quiet.isEmpty()) showComments();
                     if (line != StoryCommentLine.INSTAGRAM) liftLines(line.px(view.getResources().getDisplayMetrics().density));

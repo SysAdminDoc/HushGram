@@ -117,6 +117,7 @@ public final class Sketches {
         toggle("hushgram_rounded_post_corners", Sketches::roundedPostCorners);
         toggle("hushgram_rounded_reel_corners", ReelSketches::roundedReelCorners);
         toggle("hushgram_rounded_story_corners", Sketches::roundedStoryCorners);
+        toggle("hushgram_slim_story_reply_bar", Sketches::slimStoryReplyBar);
         toggle("hushgram_story_font_stickers", Sketches::storyFontStickers);
         toggle("hushgram_hide_feed_header_line", Sketches::hideLineUnderNames);
         BY_KEY.put("hushgram_feed_header_line_hidden", new Sketch(Sketches::whatToHideUnderNames, null,
@@ -636,6 +637,30 @@ public final class Sketches {
         p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
         p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
         p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A story's Send message box in its outline, then without it: a small message square in front of
+     * fainter, longer words (#1145). The like and share buttons stay.
+     */
+    private static void slimStoryReplyBar(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        float middle = bottom + 7;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        p.text(5, STATUS + 4, 74, p.line);
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        if (on) {
+            p.outline(5, middle - 3.5f, 12, middle + 3.5f, 1.8f, 0.7f, p.accent);
+            p.text(16, middle, 32, p.soft);
+        } else {
+            p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+            p.text(8, middle, 26, p.line);
+        }
+        p.circle(WIDTH - 15, middle, 2.2f, p.line);
+        p.circle(WIDTH - 7, middle, 2.2f, p.line);
         p.navigationBar(false);
     }
 

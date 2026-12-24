@@ -4101,3 +4101,7 @@ Hide my views from	對這些人隱藏我的觀看
 No one yet	還沒有人
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	使用者名稱，每行一個。即使匿名觀看限時動態已關閉，他們的限時動態也不會在觀看者名單中顯示你。開頭的 @ 和大小寫都沒有影響。
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	更纖細的限時動態回覆列
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	移除他人限時動態底部「傳送訊息」方塊的外框，讓文字稍大一點、顏色變淡，並在前面加上訊息圖示。按讚和分享按鈕維持原樣。

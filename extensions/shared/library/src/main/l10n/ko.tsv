@@ -4097,3 +4097,7 @@ Hide my views from	내 조회 숨기기
 No one yet	아직 없음
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	사용자 이름을 한 줄에 하나씩 입력하세요. 스토리 몰래보기가 꺼져 있어도 이 사람들의 스토리 조회자 목록에는 내가 표시되지 않습니다. 앞의 @와 대문자는 상관없습니다.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	스토리 답장 바 슬림하게
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	다른 사람 스토리 아래쪽 메시지 보내기 상자의 테두리를 없애고, 글자를 조금 더 크고 흐리게 바꾸며 앞에 메시지 아이콘을 붙입니다. 좋아요와 공유 버튼은 그대로입니다.

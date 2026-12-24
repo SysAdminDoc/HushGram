@@ -83,7 +83,7 @@ public enum PatchFamily {
             Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
     STORY_REPLY_BOX(FamilyNames.STORY_REPLY_BOX, "storyReplyBox", null, Settings.HIDE_STORY_REPLY_BOX,
             Settings.HIDE_STORY_LIKE_BUTTON, Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON,
-            Settings.HIDE_STORY_COMMENTS),
+            Settings.HIDE_STORY_COMMENTS, Settings.SLIM_STORY_REPLY_BAR),
     STORY_BUTTONS_ROOM(FamilyNames.STORY_BUTTONS_ROOM, "storyButtonsRoom", null, Settings.KEEP_STORY_BUTTONS_BELOW,
             Settings.STORY_CONTROLS_OFF_STORY, Settings.STORY_PROGRESS_ABOVE_NAME),
     STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI,

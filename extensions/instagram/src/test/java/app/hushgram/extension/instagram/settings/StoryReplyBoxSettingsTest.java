@@ -66,6 +66,7 @@ public class StoryReplyBoxSettingsTest {
         Settings.HIDE_STORY_SHARE_BUTTON.resetToDefault();
         Settings.HIDE_STORY_COMMENTS.resetToDefault();
         Settings.STORY_COMMENT_LINE.resetToDefault();
+        Settings.SLIM_STORY_REPLY_BAR.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -95,15 +96,31 @@ public class StoryReplyBoxSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_SHARE_BUTTON.key, keys[at + 3]);
         assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_COMMENTS.key, keys[at + 4]);
         assertEquals(Arrays.toString(keys), Settings.STORY_COMMENT_LINE.key, keys[at + 5]);
-        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 6]);
+        assertEquals(Arrays.toString(keys), Settings.SLIM_STORY_REPLY_BAR.key, keys[at + 6]);
+        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 7]);
         assertEquals("Hide the reply box on stories", PatchFamily.STORY_REPLY_BOX.patchName);
         assertEquals(Arrays.asList(Settings.HIDE_STORY_REPLY_BOX, Settings.HIDE_STORY_LIKE_BUTTON,
-                Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON, Settings.HIDE_STORY_COMMENTS),
-                PatchFamily.STORY_REPLY_BOX.switches);
+                Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON, Settings.HIDE_STORY_COMMENTS,
+                Settings.SLIM_STORY_REPLY_BAR), PatchFamily.STORY_REPLY_BOX.switches);
 
         ((SwitchPreference) row).setChecked(true);
         assertTrue(Settings.HIDE_STORY_REPLY_BOX.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_STORY_REPLY_BOX.key));
+    }
+
+    /** #1145: Slimmer reply bar on stories sits after the comment line's height, starts off and is backed up. */
+    @Test public void theSlimReplyBarSwitchStartsOffAfterTheCommentLine() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_REPLY_BOX));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.SLIM_STORY_REPLY_BAR.key);
+        assertTrue(row instanceof SwitchPreference);
+        assertEquals("Slimmer reply bar on stories", row.getTitle().toString());
+        assertEquals("Takes the outline off the Send message box at the bottom of other people's stories, makes its "
+                + "words a little bigger and grayer and puts a message icon in front of them. The like and share "
+                + "buttons stay as they are.", row.getSummary().toString());
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse(Settings.SLIM_STORY_REPLY_BAR.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SLIM_STORY_REPLY_BAR.key));
+        assertTrue("it has an Off and On picture", SettingPictures.has(Settings.SLIM_STORY_REPLY_BAR.key));
     }
 
     /** #618: Like, Comment and Share each get a switch of their own under the reply box, all off to start. */

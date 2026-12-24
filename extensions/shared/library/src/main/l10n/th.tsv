@@ -4095,3 +4095,7 @@ Hide my views from	ซ่อนการดูของฉันจาก
 No one yet	ยังไม่มีใคร
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ สตอรี่ของพวกเขาจะไม่แสดงคุณในรายชื่อผู้ดู แม้ปิดดูสตอรี่แบบไม่เปิดเผยตัวตนอยู่ เครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	แถบตอบกลับแบบบางในสตอรี่
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	เอาเส้นขอบออกจากช่องส่งข้อความที่ด้านล่างสตอรี่ของคนอื่น ทำให้ตัวอักษรใหญ่ขึ้นเล็กน้อยและจางลง แล้ววางไอคอนข้อความไว้ข้างหน้า ปุ่มถูกใจและแชร์ยังอยู่เหมือนเดิม

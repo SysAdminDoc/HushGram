@@ -4098,3 +4098,7 @@ Hide my views from	Sembunyikan tontonanku dari
 No one yet	Belum ada
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Nama pengguna, satu per baris. Cerita mereka tidak akan menampilkanmu di daftar penonton, meski Lihat cerita secara anonim mati. Tanda @ di depan dan huruf besar tidak berpengaruh.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Bilah balasan lebih ramping di cerita
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Menghapus garis tepi kotak Kirim pesan di bawah cerita orang lain, membuat tulisannya sedikit lebih besar dan lebih abu-abu, lalu menaruh ikon pesan di depannya. Tombol suka dan bagikan tetap seperti semula.

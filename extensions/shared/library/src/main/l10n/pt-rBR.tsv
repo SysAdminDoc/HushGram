@@ -4098,3 +4098,7 @@ Hide my views from	Ocultar minhas visualizações de
 No one yet	Ninguém ainda
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Nomes de usuário, um por linha. Os Stories dessas pessoas não vão mostrar você na lista de visualizações, mesmo com Ver Stories anonimamente desligado. Um @ no início e letras maiúsculas não fazem diferença.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Barra de resposta mais fina nos Stories
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Tira o contorno da caixa Enviar mensagem na parte de baixo dos Stories de outras pessoas, deixa o texto um pouco maior e mais cinza e coloca um ícone de mensagem na frente. Os botões de curtir e compartilhar continuam iguais.

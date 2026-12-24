@@ -572,6 +572,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_story_reply_box", FALSE);
 
     /**
+     * The Send message box at the bottom of other people's stories loses its outline, its words get a
+     * little bigger and grayer, and a message icon goes in front of them (#1145,
+     * {@link app.hushgram.extension.instagram.stories.StorySlimReply}). Read before each frame. Off
+     * to start.
+     */
+    public static final BooleanSetting SLIM_STORY_REPLY_BAR =
+            new BooleanSetting("hushgram_slim_story_reply_bar", FALSE);
+
+    /**
      * The Like button, the heart, stays off the bottom of other people's stories, and the buttons
      * beside it close up ({@link app.hushgram.extension.instagram.stories.StoryReplyBox}). Nothing is
      * liked or unliked. Read before each frame. Off to start.

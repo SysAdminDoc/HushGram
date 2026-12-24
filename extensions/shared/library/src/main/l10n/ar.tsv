@@ -3638,3 +3638,7 @@ Hide my views from	إخفاء مشاهداتي عن
 No one yet	لا أحد بعد
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	أسماء المستخدمين، اسم في كل سطر. قصصهم لن تُظهرك في قائمة المشاهدين، حتى مع إيقاف عرض القصص بشكل مجهول. @ في البداية والأحرف الكبيرة لا تهم.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	شريط رد أنحف في القصص
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	يزيل الإطار عن مربع إرسال رسالة أسفل قصص الآخرين، ويجعل كلماته أكبر قليلًا وأفتح لونًا ويضع أمامها أيقونة رسالة. يبقى زرا الإعجاب والمشاركة كما هما.

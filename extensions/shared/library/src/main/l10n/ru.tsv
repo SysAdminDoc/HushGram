@@ -3247,3 +3247,7 @@ Hide my views from	Скрывать мои просмотры от
 No one yet	Пока никого
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Имена пользователей, по одному в строке. Их истории не покажут вас в списке зрителей, даже если анонимный просмотр историй выключен. Символ @ в начале и регистр букв не имеют значения.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Тонкая строка ответа в историях
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Убирает рамку у поля «Отправить сообщение» внизу чужих историй, делает текст чуть крупнее и серее и ставит перед ним значок сообщения. Кнопки «Нравится» и «Поделиться» остаются как есть.

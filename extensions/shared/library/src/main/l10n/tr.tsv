@@ -4098,3 +4098,7 @@ Hide my views from	Görüntülemelerimi gizle
 No one yet	Henüz kimse yok
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Kullanıcı adları, her satıra bir tane. Hikayeleri anonim olarak izle kapalıyken bile onların hikayelerinde izleyenler listesinde görünmezsin. Baştaki @ ve büyük harfler fark etmez.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Hikayelerde daha ince yanıt çubuğu
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Başkalarının hikayelerinin altındaki Mesaj gönder kutusunun çerçevesini kaldırır, yazısını biraz büyütüp grileştirir ve önüne bir mesaj simgesi koyar. Beğen ve paylaş düğmeleri olduğu gibi kalır.

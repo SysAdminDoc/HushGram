@@ -4014,3 +4014,7 @@ Hide my views from	Ẩn lượt xem của tôi với
 No one yet	Chưa có ai
 # context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
 Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Tên người dùng, mỗi dòng một tên. Tin của họ sẽ không hiện bạn trong danh sách người xem, kể cả khi Xem tin ẩn danh đang tắt. Dấu @ ở đầu và chữ hoa không quan trọng.
+# context: Stories: switch under Hide the reply box on stories that gives the Send message box a slimmer look (#1145)
+Slimmer reply bar on stories	Thanh trả lời gọn hơn trong tin
+# context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
+Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Bỏ viền của ô Gửi tin nhắn ở cuối tin của người khác, làm chữ to hơn một chút và nhạt hơn, rồi đặt biểu tượng tin nhắn phía trước. Nút thích và chia sẻ vẫn giữ nguyên.

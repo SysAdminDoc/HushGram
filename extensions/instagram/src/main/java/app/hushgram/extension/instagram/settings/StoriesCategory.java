@@ -281,6 +281,10 @@ final class StoriesCategory {
                     L10n.t("Takes the comments floating over stories off them, along with the faces of the people "
                             + "who wrote them. The Comment button still opens them.")), StoryReplyBox::switchChanged));
             stories.add(onFlip(storyCommentLineRow(context), StoryReplyBox::switchChanged));
+            stories.add(onFlip(toggle(context, Settings.SLIM_STORY_REPLY_BAR, L10n.t("Slimmer reply bar on stories"),
+                    L10n.t("Takes the outline off the Send message box at the bottom of other people's stories, makes "
+                            + "its words a little bigger and grayer and puts a message icon in front of them. The like "
+                            + "and share buttons stay as they are.")), StoryReplyBox::switchChanged));
         }
         if (build.contains(PatchFamily.STORY_BUTTONS_ROOM)) {
             stories.add(toggle(context, Settings.KEEP_STORY_BUTTONS_BELOW, L10n.t("Keep story buttons below the story"),
