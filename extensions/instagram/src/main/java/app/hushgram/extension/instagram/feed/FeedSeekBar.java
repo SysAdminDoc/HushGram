@@ -490,6 +490,8 @@ public final class FeedSeekBar {
             if (seek.getVisibility() != barState) seek.setVisibility(barState);
             if (barState == View.GONE) dragging = false;
             List<ViewGroup> rows = buttonRows(frame);
+            int under = barState == View.VISIBLE ? barCornerEnd(frame, rows, barHeight(view, seek), seek, button, time) : -1;
+            startAt(seek, under >= 0 ? under + dp(view, BUTTON_GAP_DP) : 0);
             int clear = buttonWanted() || timeWanted() ? startCornerEnd(frame, rows, seek, button, time) : -1;
             showTime(frame, view, seek, rows, clear);
             int lift = barState == View.VISIBLE && !rows.isEmpty() ? barHeight(view, seek) + clearOfTime(rows, view) : 0;
@@ -1096,25 +1098,40 @@ public final class FeedSeekBar {
      * HushGram's own views, [ours], don't count.
      */
     static int startCornerEnd(FrameLayout frame, List<ViewGroup> rows, View... ours) {
+        return cornerEnd(frame, rows, -1, ours);
+    }
+
+    /**
+     * {@link #startCornerEnd} for the bar itself (#891): how far in from the start edge Instagram's
+     * small views in the bottom start corner end when they reach down into the bar's [band], the
+     * bottom [band] pixels of the video, so the bar can start past them instead of running under the
+     * line saying who reposted the post. -1 when none reaches that low.
+     */
+    static int barCornerEnd(FrameLayout frame, List<ViewGroup> rows, int band, View... ours) {
+        return cornerEnd(frame, rows, Math.max(1, band), ours);
+    }
+
+    /** {@link #startCornerEnd} with a [band] of the bottom pixels the views must reach into, or the bottom third when below zero. */
+    private static int cornerEnd(FrameLayout frame, List<ViewGroup> rows, int band, View... ours) {
         if (frame.getWidth() == 0 || frame.getHeight() == 0) return -1;
         int[] at = new int[2];
         frame.getLocationInWindow(at);
         boolean rtl = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         List<View> skip = new ArrayList<>(Arrays.asList(ours));
         skip.addAll(rows);
-        return startCorner(mediaRoot(frame), frame, at[0], at[1], rtl, skip, -1);
+        return startCorner(mediaRoot(frame), frame, at[0], at[1], rtl, skip, band, -1);
     }
 
-    /** {@link #startCornerEnd} under [group], at least [end]. */
+    /** {@link #cornerEnd} under [group], at least [end]. */
     private static int startCorner(ViewGroup group, FrameLayout frame, int left, int top, boolean rtl, List<View> skip,
-                                   int end) {
+                                   int band, int end) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f || skip.contains(child)) continue;
             if (child instanceof ViewGroup) {
-                end = startCorner((ViewGroup) child, frame, left, top, rtl, skip, end);
+                end = startCorner((ViewGroup) child, frame, left, top, rtl, skip, band, end);
             } else {
-                end = Math.max(end, inStartCorner(child, frame, left, top, rtl));
+                end = Math.max(end, inStartCorner(child, frame, left, top, rtl, band));
             }
         }
         return end;
@@ -1123,10 +1140,11 @@ public final class FeedSeekBar {
     /**
      * How far in from the start edge of [frame], which starts at [left] and [top] in the window,
      * [view] ends when it's a small view in the frame's bottom start corner, else -1: less than half
-     * as wide and a third as tall, reaching into its bottom third, in its start half and starting in
-     * its first quarter. An image with nothing in it, or a text with no words, draws nothing there.
+     * as wide and a third as tall, reaching into its bottom third, or into its bottom [band] pixels
+     * when [band] isn't below zero, in its start half and starting in its first quarter. An image with
+     * nothing in it, or a text with no words, draws nothing there.
      */
-    private static int inStartCorner(View view, FrameLayout frame, int left, int top, boolean rtl) {
+    private static int inStartCorner(View view, FrameLayout frame, int left, int top, boolean rtl, int band) {
         int width = frame.getWidth();
         int height = frame.getHeight();
         int w = view.getWidth();
@@ -1140,7 +1158,7 @@ public final class FeedSeekBar {
         view.getLocationInWindow(at);
         int x = at[0] - left;
         int y = at[1] - top;
-        if (y >= height || (y + h) * 3 < 2 * height) return -1;
+        if (y >= height || (band < 0 ? (y + h) * 3 < 2 * height : y + h <= height - band)) return -1;
         if (rtl) {
             boolean inside = x + w <= width + 1 && x * 2 >= width && (width - x - w) * 4 <= width;
             return inside ? width - x : -1;
@@ -1408,6 +1426,15 @@ public final class FeedSeekBar {
         params.width = width;
         params.height = height;
         params.bottomMargin = bottomMargin;
+        child.setLayoutParams(params);
+    }
+
+    /** Gives [child], already in a frame, the start margin asked, when it has others. */
+    private static void startAt(View child, int start) {
+        if (!(child.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) child.getLayoutParams();
+        if (params.getMarginStart() == start) return;
+        params.setMarginStart(start);
         child.setLayoutParams(params);
     }
 

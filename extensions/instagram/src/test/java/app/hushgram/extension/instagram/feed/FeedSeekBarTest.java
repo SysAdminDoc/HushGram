@@ -1206,6 +1206,52 @@ public class FeedSeekBarTest {
     }
 
     /**
+     * #891 follow-up: the bar itself ran under the reposter's picture in the bottom start corner. It now
+     * starts a gap past a picture reaching down into it, runs the whole width again once the picture
+     * sits above it or goes, and the note higher up never moves it.
+     */
+    @Test
+    public void aRepostersPictureInTheCornerKeepsTheBarClear() {
+        Post post = post();
+        Reposter reposter = new Reposter(controller.get());
+        post.root.addView(reposter.holder, new FrameLayout.LayoutParams(200, 200, Gravity.BOTTOM | Gravity.START));
+        idle();
+        Settings.FEED_SEEK_BAR.save(true);
+        FeedSeekBar.progress(player, 3000, 15000);
+        idle();
+        SeekBar bar = bar();
+        float density = post.video.getResources().getDisplayMetrics().density;
+        int gap = Math.round(FeedSeekBar.BUTTON_GAP_DP * density);
+        int band = Math.round(FeedSeekBar.HEIGHT_DP * density);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        assertEquals("the bar starts a gap past the picture", 110 + gap, params.getMarginStart());
+        assertEquals(ViewGroup.LayoutParams.MATCH_PARENT, params.width);
+        assertEquals(110 + gap, FeedSeekBar.barCornerEnd(post.frame, FeedSeekBar.buttonRows(post.frame), band,
+                FeedSeekBar.barForTests()) + gap);
+
+        FrameLayout.LayoutParams pictureAt = (FrameLayout.LayoutParams) reposter.picture.getLayoutParams();
+        pictureAt.bottomMargin = band + 4;
+        reposter.picture.setLayoutParams(pictureAt);
+        idle();
+        FeedSeekBar.progress(player, 4000, 15000);
+        idle();
+        assertEquals("a picture above the bar leaves it the whole width", 0,
+                ((FrameLayout.LayoutParams) bar.getLayoutParams()).getMarginStart());
+
+        pictureAt.bottomMargin = 6;
+        reposter.picture.setLayoutParams(pictureAt);
+        idle();
+        FeedSeekBar.progress(player, 5000, 15000);
+        idle();
+        assertEquals(110 + gap, ((FrameLayout.LayoutParams) bar.getLayoutParams()).getMarginStart());
+        reposter.picture.setVisibility(View.GONE);
+        FeedSeekBar.progress(player, 6000, 15000);
+        idle();
+        assertEquals("the picture gone, the bar runs the whole width", 0,
+                ((FrameLayout.LayoutParams) bar.getLayoutParams()).getMarginStart());
+    }
+
+    /**
      * #891 with no row of Instagram's buttons: a picture in the corner moves the toggle past it, and the
      * time past the toggle; right to left, the corner is on the right and is measured from there.
      */
