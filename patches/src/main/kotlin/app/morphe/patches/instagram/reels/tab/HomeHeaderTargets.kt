@@ -60,6 +60,7 @@ internal const val CHEVRON_ROOM = "$EXTENSION_PACKAGE/reels/HomeLogo;->chevronRo
 
 private const val OBJECT = "Ljava/lang/Object;"
 private const val INTEGER = "Ljava/lang/Integer;"
+private const val ENUM = "Ljava/lang/Enum;"
 private const val IMAGE_VIEW = "Landroid/widget/ImageView;"
 private const val LINEAR_LAYOUT = "Landroid/widget/LinearLayout;"
 private const val VIEW_GROUP = "Landroid/view/ViewGroup;"
@@ -93,11 +94,11 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *  - the method that draws the header from a state takes the session and the state, and reads the
  *    state's list of buttons, which the state's constructor keeps from its first parameter;
  *  - the one private method taking an ImageView and a button wires an image button's click, so its
- *    second parameter is the image button type, whose constructor takes the kind, the label and the
- *    icon, and stores that icon in an int field;
+ *    second parameter is the image button type, whose constructor takes the kind (an Integer up to
+ *    459, an enum constant in 460), the label and the icon, and stores that icon in an int field;
  *  - the drawing method asks, by type, whether each button is the image button or the notifications
- *    heart, which extends the same class as the image button and is the only other type it asks about
- *    that does;
+ *    heart, which is the only other type it asks about of the same kind: both extend one class up to
+ *    459, and 460 made that class an interface both implement;
  *  - the drawing method adds the heart's view, cast to [TOASTING_BADGE], to one of the header's
  *    LinearLayout fields (through a static (ViewGroup, View) helper up to 458, ViewGroup.addView in
  *    459), and that field is the end row;
@@ -149,12 +150,19 @@ internal fun BytecodePatchContext.findHomeHeader(): HomeHeaderHook {
         .mapNotNull { (it as ReferenceInstruction).reference as? TypeReference }.map { it.type }.toSet()
     if (image !in asked) refuse("the header doesn't ask whether a button is its image button $image, it asked about $asked")
     val imageClass = classDefByOrNull(image) ?: refuse("the image button type $image isn't in the app")
-    // The other kind of button extends the same class as the image button; the other types it asks about don't.
-    val siblings = (asked - image).filter { classDefByOrNull(it)?.superclass == imageClass.superclass }
+    // The other kind of button extends the same class as the image button, or implements the same interface; the
+    // other types it asks about don't.
+    val base = imageClass.superclass.takeIf { it != OBJECT }
+    val siblings = (asked - image).filter { type ->
+        val other = classDefByOrNull(type) ?: return@filter false
+        if (base != null) other.superclass == base else other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
+    }
     val badge = siblings.singleOrNull()
         ?: refuse("expected the header to ask about one button type besides $image, found $siblings among $asked")
     val builders = imageClass.methods.filter { method ->
-        method.name == "<init>" && method.parameterTypes.map(CharSequence::toString) == listOf(INTEGER, INTEGER, "I")
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        method.name == "<init>" && parameters.size == 3 && parameters.drop(1) == listOf(INTEGER, "I") &&
+            (parameters[0] == INTEGER || classDefByOrNull(parameters[0])?.superclass == ENUM)
     }
     val builder = builders.singleOrNull() ?: refuse("expected one constructor of $image taking a kind, a label and an icon, found ${builders.size}")
     val iconRegister = builder.parameterRegisterNumber(2)

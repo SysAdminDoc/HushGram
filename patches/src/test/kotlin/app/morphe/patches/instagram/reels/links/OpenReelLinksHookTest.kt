@@ -314,6 +314,49 @@ class OpenReelLinksHookTest {
         }
     }
 
+    /**
+     * 460 sends it from a case of a merged lambda that goes on to the lambda's end with a goto. That's as
+     * good as the end itself when what the goto leads to writes over the hook's answer, and no good otherwise.
+     */
+    @Test
+    fun aSendFollowedByAGotoIsReadThroughIt() {
+        val site = PatchContexts.of(listOf(sharerLookup("sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;"))).findSharerLookupSite()
+        assertEquals("the marker's register", 0, site.register)
+        val failure = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(sharerLookup("invoke-static { v0 }, Lfixture/Other;->call(I)V"))).findSharerLookupSite()
+        }
+        assertTrue(failure.message, failure.message!!.contains("goes on past the send of \"$SHARER_LOOKUP\""))
+    }
+
+    /** A lambda sending the lookup in one case, then jumping back to its shared end, which starts with [end]. */
+    private fun sharerLookup(end: String): ClassDef {
+        val type = "Lfixture/SharerLookup;"
+        val method = MutableMethod(
+            ImmutableMethod(
+                type, "invoke", emptyList(), "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+                ImmutableMethodImplementation(3, emptyList(), null, null),
+            ),
+        )
+        method.addInstructionsWithLabels(
+            0,
+            """
+                const/4 v0, 0x0
+                if-eqz v0, :send
+                :end
+                $end
+                const/4 v0, 0x0
+                return-object v0
+                :send
+                const-string v1, "$SHARER_LOOKUP"
+                const v0, 0x55121c74
+                invoke-static { v1, v0 }, Lfixture/Requests;->send(Ljava/lang/Object;I)V
+                goto :end
+            """,
+        )
+        return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(ImmutableMethod.of(method)))
+    }
+
     /** Without the lookup there's nothing to skip, and the patch fails naming it. */
     @Test
     fun aBuildWithoutTheSharerLookupFailsThePatch() {

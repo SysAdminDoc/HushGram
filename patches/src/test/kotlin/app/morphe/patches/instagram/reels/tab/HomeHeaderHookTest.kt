@@ -207,7 +207,11 @@ class HomeHeaderHookTest {
             val bar = FixtureDex.classes(bundle, setOf(MAIN_FEED_ACTION_BAR)).values.single()
             val related = bar.methods.flatMap { method -> method.parameterTypes.map { it.toString() } }.filter { it.startsWith("L") && !it.startsWith("Landroid/") } +
                 bar.methods.flatMap { it.code() }.filter { it.opcode == Opcode.INSTANCE_OF }.map { (it.reference() as TypeReference).type }
-            val classes = FixtureDex.classes(bundle, related.toSet()).values
+            val buttons = FixtureDex.classes(bundle, related.toSet()).values
+            // 460's image button takes its kind as an enum constant, so the enum comes along.
+            val kinds = buttons.flatMap { it.methods }.filter { it.name == "<init>" && it.parameterTypes.size == 3 }
+                .map { it.parameterTypes[0].toString() }.filter { it.startsWith("LX/") }.toSet()
+            val classes = buttons + FixtureDex.classes(bundle, kinds).values
             val context = PatchContexts.of((listOf(bar) + classes + ExtensionDex.classDef(extensionType) + ExtensionDex.classDef(GHOST_BUTTON.substringBefore("->"))).distinctBy { it.type })
 
             val hook = context.findHomeHeader()

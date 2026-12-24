@@ -69,8 +69,8 @@ internal const val LISTEN = "$EXTENSION_PACKAGE/reels/ReelSeekTouch;->listen(Lan
  */
 // 451: 0x82091900291476. 452 moved it to 0x82090f00291471, 453 to 0x8208fe00291415 (config index -10, slot -5),
 // 454 to 0x8208d0002913a8, 455 to 0x8208c200291371 and 456 to 0x8208b900291365; same three readers.
-// 459 moved it from 458's 0x82089b002912c8.
-internal const val ORGANIC_MIN_SECONDS = 0x82088b00291290L
+// 460 moved it from 459's 0x82088b00291290.
+internal const val ORGANIC_MIN_SECONDS = 0x82087100291246L
 internal const val ORGANIC_MIN_SECONDS_READS = 3
 
 /**
@@ -79,8 +79,8 @@ internal const val ORGANIC_MIN_SECONDS_READS = 3
  */
 // 451: 0x8109190010330c. 452 moved it to 0x81090f00103271, 453 to 0x8108fe00103259, 454 to 0x8108d00010323f
 // 455 to 0x8108c2001031f3 and 456 to 0x8108b9001031f3, read by the same seek bar row state.
-// 459 moved it from 458's 0x81089b0010313b.
-internal const val ORGANIC_LAZY = 0x81088b001030edL
+// 460 moved it from 459's 0x81088b001030ed.
+internal const val ORGANIC_LAZY = 0x8108710010308aL
 internal const val ORGANIC_LAZY_READS = 1
 
 internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
@@ -91,10 +91,10 @@ internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
  * enableUniversalScrubberPassThroughGesture and enableScrubberPassThroughGesture. 456 reads each once, in the
  * builder of that config (on 456's 386214574 LX/0JBj->A01), which also reads [ORGANIC_MIN_SECONDS].
  */
-// 459 moved it from 458's 0x81089b0014313e.
-internal const val UNIVERSAL_PASS_THROUGH = 0x81088b001430f0L
-// 459 moved it from 458's 0x81089b0011313c.
-internal const val ATTACHED_PASS_THROUGH = 0x81088b001130eeL
+// 460 moved it from 459's 0x81088b001430f0.
+internal const val UNIVERSAL_PASS_THROUGH = 0x8108710014308dL
+// 460 moved it from 459's 0x81088b001130ee.
+internal const val ATTACHED_PASS_THROUGH = 0x8108710011308bL
 
 /**
  * What the check of whether a reel gets the attached bar takes: the session, the reel's length and two
@@ -547,11 +547,11 @@ private fun findStripSite(method: Method, itemType: String): StripSite {
 
 /**
  * The check of whether the bar shows only while touched, [method]: static, taking its controller and answering a boolean, it asks one
- * static getter of the controller for the reel on screen, an [itemType], and returns one call's answer as
- * it is, at a return nothing jumps to. The controller stays in its register, and three registers are free
+ * static getter of the controller for the reel on screen, an [itemType] (460 copied that getter's body into
+ * the check, see [inlinedGetter]), and returns one call's answer as it is, at a return nothing jumps to. The controller stays in its register, and three registers are free
  * there, so the hook can ask for the reel again.
  */
-private fun findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
+private fun BytecodePatchContext.findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
     val where = method.signature()
     val controller = method.definingClass
     if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.map(CharSequence::toString) != listOf(controller) ||
@@ -564,7 +564,8 @@ private fun findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
         .filter { it.definingClass == controller && it.returnType == itemType && it.parameterTypes.map(CharSequence::toString) == listOf(controller) }
         .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         .distinct()
-    val current = getters.singleOrNull() ?: refuse("expected $where to ask its controller for one $itemType, found ${getters.size}")
+    val current = getters.singleOrNull() ?: inlinedGetter(controller, itemType, code).takeIf { getters.isEmpty() }
+        ?: refuse("expected $where to ask its controller for one $itemType, found ${getters.size}")
     val answers = code.indices.filter { at ->
         val moved = code.getOrNull(at - 1)
         code[at].opcode == Opcode.RETURN && moved?.opcode == Opcode.MOVE_RESULT &&
@@ -583,6 +584,24 @@ private fun findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
         .filter { it.definingClass == itemType }.map { it.text() }.distinct()
     val ad = ads.singleOrNull() ?: refuse("expected $where to read one boolean of the $itemType, whether it's an ad, found ${ads.size}")
     return TouchOnlySite(method, at, answer, current, self, free.take(3), ad)
+}
+
+/**
+ * The [controller]'s static getter of the reel on screen when a check, [code], holds a copy of its body
+ * instead of calling it: the one static of the controller answering an [itemType] for it, where the one
+ * call that answers it the reel is the one call answering the check its reel. 460's `LX/0CsQ;->A0O` on
+ * 386614099 asks `LX/0KCA;->A0Q(I)` as `LX/0CsQ;->A04` does, off the same field and position. Null otherwise.
+ */
+private fun BytecodePatchContext.inlinedGetter(controller: String, itemType: String, code: List<Instruction>): String? {
+    fun List<Instruction>.asks() = mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == itemType }
+        .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    val asked = code.asks().singleOrNull() ?: return null
+    val getters = classDefByOrNull(controller)?.methods?.toList().orEmpty().filter { getter ->
+        AccessFlags.STATIC.isSet(getter.accessFlags) && getter.returnType == itemType &&
+            getter.parameterTypes.map(CharSequence::toString) == listOf(controller)
+    }
+    return getters.singleOrNull()?.takeIf { it.implementation?.instructions?.toList().orEmpty().asks() == listOf(asked) }?.signature()
 }
 
 /**

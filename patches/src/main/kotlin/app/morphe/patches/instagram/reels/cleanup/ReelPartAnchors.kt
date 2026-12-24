@@ -13,6 +13,8 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.typesMarked
+import app.morphe.util.ControlFlow
+import app.morphe.util.namedRegisters
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,12 +59,13 @@ internal val RENDER_STRINGS = mapOf(
 
 /** Parts whose render is the one loading a resource id or a flag of its own, by marker. */
 internal val RENDER_LITERALS = mapOf(
-    // 459 moved it from 458's 0x8112340000672d.
-    "ClipsFollowButtonComponent_render" to 0x811201000066d2L,
-    // 459's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; the pill's the same
+    // 460 moved it from 459's 0x811201000066d2.
+    "ClipsFollowButtonComponent_render" to 0x8111c200006663L,
+    // 460's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0802ae and
+    // 0x7f110338 on 459, the pill the same
     // on 458, the count 0x7f11031a there; 0x7f0801de and 0x7f1102f5 on 457).
-    "ClipsMetaAiPillComponent_render" to 0x7f0802aeL,
-    "PollCTAComponent_render" to 0x7f110338L,
+    "ClipsMetaAiPillComponent_render" to 0x7f0802f9L,
+    "PollCTAComponent_render" to 0x7f11034cL,
 )
 
 private const val SUBSCRIPTION = "SubscriptionCtaButtonComponent_render"
@@ -75,9 +78,9 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
 
 /**
  * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
- * 459's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141b on 458, 0x7f08131f on 457).
+ * 460's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141d on 459, 0x7f08141b on 458, 0x7f08131f on 457).
  */
-internal const val AFFILIATE_ICON = 0x7f08141dL
+internal const val AFFILIATE_ICON = 0x7f08147eL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
 
 /** The dwell CTA's text, which two renders load: the shopping CTA's keeps four fields, the other many more. */
@@ -88,10 +91,10 @@ private const val SHOPPING_CTA_FIELDS = 4
 internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
 /**
- * The clips UFI's render loads this id, right before it builds the share count (459's id/share_count, the same in
- * all three of its builds; 0x7f0b3b9f on 458, 0x7f0b3b57 on 457).
+ * The clips UFI's render loads this id, right before it builds the share count (460's id/share_count, the same in
+ * all three of its builds; 0x7f0b3b92 on 459, 0x7f0b3b9f on 458, 0x7f0b3b57 on 457).
  */
-internal const val UFI_ID = 0x7f0b3b92L
+internal const val UFI_ID = 0x7f0b3b9aL
 internal const val LIKE_BUTTON = "like_button"
 internal const val COMMENT_BUTTON_NAME = "comment_button"
 internal const val SAVE_BUTTON = "save_button"
@@ -106,13 +109,12 @@ internal const val PAUSE_CTA = "ads_on_pause_cta_"
 /** The floating bubbles use case's toString, up to 458; 459's Redex dropped the toString. */
 internal const val BUBBLES_NAME = "FloatingBubblesUseCase(userSession="
 
-/** What the floating bubbles use case keeps, the session alone, and what its state is worked out from. */
+/** What the floating bubbles use case keeps, the session alone, and what its state is worked out from, an enum beside them. */
 internal const val BUBBLES_SESSION = "Lcom/instagram/common/session/UserSession;"
-internal val BUBBLES_TAKES = listOf("Lcom/instagram/clips/intf/ClipsViewerConfig;", "Ljava/lang/Integer;", "Lkotlin/jvm/functions/Function0;")
+internal val BUBBLES_TAKES = listOf("Lcom/instagram/clips/intf/ClipsViewerConfig;", "Lkotlin/jvm/functions/Function0;")
 
-/** What the comment bar controller's onViewCreated logs, and the flag its show reads. */
+/** What the comment bar controller's onViewCreated logs. */
 internal const val COMMENT_BAR_LAYOUT = "Failed to find inner layout for unified bottom bar margin adjustment"
-internal const val COMMENT_BAR_SHOWN = 0x3b7a069dL
 
 /** The name the direct reply bar controller's onViewCreated gives its bar. */
 internal const val DIRECT_REPLY_BAR_NAME = "ReelsDirectReplyBar"
@@ -129,7 +131,7 @@ internal val ANCHOR_STRINGS = RENDER_STRINGS.values.toSet() + setOf(
     AUTHOR_INFO, DWELL_CTA, INFO_OVERLAY, LIKE_BUTTON, COMMENT_BUTTON_NAME, SAVE_BUTTON, SAVE_COUNT, PAUSE_ICON, PAUSE_SOUND,
     PAUSE_CTA, BUBBLES_NAME, COMMENT_BAR_LAYOUT, DIRECT_REPLY_BAR_NAME,
 )
-internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID, COMMENT_BAR_SHOWN)
+internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID)
 
 /**
  * Finds each part's method: the one holding its marker, or, with none holding it, the one its
@@ -200,6 +202,23 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
 
     private fun rendersLoading(value: Long) = methodsLoading(value).filter { it.isRender() }
 
+    /**
+     * The renders calling a static of their own class that loads [value], where none loads it itself:
+     * 460's x86 build asks for the poll's count twice and keeps that in a static of its own
+     * (0Rab.A00, called by the render 0Rab.A0p on 386614100).
+     */
+    private fun rendersAskingFor(value: Long): List<Method> = methodsLoading(value).filter { AccessFlags.STATIC.isSet(it.accessFlags) }
+        .flatMap { asked ->
+            classOf(asked).methods.filter { render ->
+                render.isRender() && render.code().any { instruction ->
+                    val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    called != null && called.definingClass == asked.definingClass && called.name == asked.name &&
+                        called.returnType == asked.returnType &&
+                        called.parameterTypes.map(Any::toString) == asked.parameterTypes.map(Any::toString)
+                }
+            }
+        }.distinct()
+
     private fun classOf(method: Method): ClassDef = context.classDefBy(method.definingClass)
 
     private fun one(methods: List<Method>, what: String): Method = methods.singleOrNull()
@@ -216,7 +235,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
 
     private fun anchor(marker: String): List<Method> {
         RENDER_STRINGS[marker]?.let { return rendersLoading(it) }
-        RENDER_LITERALS[marker]?.let { return rendersLoading(it) }
+        RENDER_LITERALS[marker]?.let { value -> return rendersLoading(value).ifEmpty { rendersAskingFor(value) } }
         return when (marker) {
             SUBSCRIPTION -> subscription()
             AFFILIATE -> rendersLoading(AFFILIATE_ICON).filter { it.refersTo(AFFILIATE_INFO) }
@@ -239,13 +258,13 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
                     classDef.methods.filter {
                         !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.parameterTypes.size == 2 &&
                             it.parameterTypes[1].toString() == "Ljava/lang/String;" && it.returnType.startsWith("L")
-                    }
+                    }.ifEmpty { classDef.methods.filter { it.isRender() && inlinedProductCta(it) != null } }
                 }
             FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
                 classDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && noBubbleStates(it).size == 1 }
             }
             COMMENT_BAR_CREATED -> methodsLoading(COMMENT_BAR_LAYOUT).filter { it.name == "onViewCreated" }
-            COMMENT_BAR_SHOW -> controllerMethods(holding(COMMENT_BAR_CREATED)).filter { it.loadsLiteral(COMMENT_BAR_SHOWN) }
+            COMMENT_BAR_SHOW -> commentBarShow()
             COMMENT_BAR_HIDE -> commentBarHide()
             DIRECT_REPLY_BAR_CREATED -> methodsLoading(DIRECT_REPLY_BAR_NAME).filter { it.name == "onViewCreated" }
             DIRECT_REPLY_BAR_SHOW -> directReplyBarOverride(found[SPOTLIGHT_REPLY_BAR_SHOW].orEmpty())
@@ -257,9 +276,10 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     /**
      * The floating bubbles use case's state, once no class names the use case (459 dropped its
      * toString): a final class keeping the session alone, whose instance method takes the viewer's
-     * config, an Integer and a Function0 among its parameters, answers an object, reads the config's
-     * source, and answers its no-bubbles state first (0AQz.A00 on 386513489, 458's 090m.A00 with
-     * its toString). The classes reading the config's source are the ones read.
+     * config and a Function0 with an enum right before it among its parameters, answers an object, reads
+     * the config's source, and answers its no-bubbles state first (0BWN.A00 on 386614099, 0COP.A00 on
+     * 386614098 and 0Bfu.A00 on 386614100; 459 kept the enum as an Integer, 0AQz.A00 on 386513489). The
+     * classes reading the config's source are the ones read.
      */
     private fun unnamedBubbles(): List<Method> =
         context.classesReadingObjects(BUBBLES_TAKES.first(), CLIPS_VIEWER_SOURCE).filter { classDef ->
@@ -268,9 +288,15 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         }.flatMap { classDef ->
             classDef.methods.filter { method ->
                 !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
-                    method.parameterTypes.map(Any::toString).containsAll(BUBBLES_TAKES) && noBubbleStates(method).size == 1
+                    method.takesBubbles() && noBubbleStates(method).size == 1
             }
         }
+
+    private fun Method.takesBubbles(): Boolean {
+        val types = parameterTypes.map(Any::toString)
+        val before = types.getOrNull(types.indexOf(BUBBLES_TAKES.last()) - 1) ?: return false
+        return types.containsAll(BUBBLES_TAKES) && context.classDefByOrNull(before)?.superclass == "Ljava/lang/Enum;"
+    }
 
     /**
      * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
@@ -350,6 +376,24 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.parameterTypes.isEmpty() && it.returnType == "V"
     }
 
+    /**
+     * The comment bar's show, the one method of the controller asking the static check its unVanish asks before
+     * it puts the bar back (LX/0Tf8;->A1Q and LX/0MF0;->A01 both ask 0Tf8.A04 on 386614099, as 459's LX/0UG9;->A1P
+     * and its unVanish ask 0UG9.A04).
+     */
+    private fun commentBarShow(): List<Method> {
+        val controller = holding(COMMENT_BAR_CREATED)
+        fun Method.checksAsked() = code().filter { it.opcode == Opcode.INVOKE_STATIC }
+            .map { (it as ReferenceInstruction).reference as MethodReference }
+            .filter { called ->
+                called.definingClass == controller.definingClass && called.returnType == "Z" &&
+                    called.parameterTypes.any { it.toString() == controller.definingClass }
+            }
+            .map(MethodReference::toString).toSet()
+        val asked = holding(COMMENT_BAR_UNVANISH).checksAsked()
+        return controllerMethods(controller).filter { method -> method.checksAsked().any { it in asked } }
+    }
+
     /** The comment bar's hide, the one method of the controller its unVanish calls. */
     private fun commentBarHide(): List<Method> {
         val controller = holding(COMMENT_BAR_CREATED)
@@ -370,6 +414,40 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         }
     }
 }
+
+/**
+ * Where the reel CTA's [render] builds its product button itself, once Redex wrote the builder into
+ * it (460's 0R45.A0p on 386614099; 459's 0D6I.A0o called 0D6I.A02 there): the first instruction of
+ * the build, right after the render asked the reel for its product and its label and found neither
+ * missing, all three checks skipping to the same place. From there on it goes straight, with the label handed to
+ * the button's click, to answering what a static builder made. Null with none, or more than one.
+ */
+internal fun inlinedProductCta(render: Method): Int? {
+    val code = render.code()
+    val flow = ControlFlow.of(render.readOnly())
+    fun call(at: Int) = (code.getOrNull(at) as? ReferenceInstruction)?.reference as? MethodReference
+    fun skip(at: Int) = flow.normal[at].filter { it != at + 1 }.singleOrNull()
+    return code.indices.filter { asked ->
+        if (asked + 7 >= code.size || call(asked)?.let { it.parameterTypes.isEmpty() && it.returnType == PRODUCT_DETAILS } != true) return@filter false
+        val checks = listOf(asked + 2, asked + 3, asked + 6)
+        if (code[asked + 1].opcode != Opcode.MOVE_RESULT_OBJECT || code[asked + 5].opcode != Opcode.MOVE_RESULT ||
+            checks.map { code[it].opcode } != listOf(Opcode.IF_EQZ, Opcode.IF_EQZ, Opcode.IF_LEZ) ||
+            call(asked + 4)?.toString() != "Ljava/lang/String;->length()I" || checks.map(::skip).toSet().size != 1
+        ) return@filter false
+        val label = (code[asked + 3] as OneRegisterInstruction).registerA
+        val start = asked + 7
+        val end = (start until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_OBJECT } ?: return@filter false
+        code[end - 1].opcode == Opcode.MOVE_RESULT_OBJECT && call(end - 2)?.returnType?.startsWith("L") == true &&
+            (code[end - 2].opcode == Opcode.INVOKE_STATIC || code[end - 2].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            (code[end - 1] as OneRegisterInstruction).registerA == (code[end] as OneRegisterInstruction).registerA &&
+            (start until end).all { flow.normal[it] == listOf(it + 1) } &&
+            (start until end).any { call(it)?.name == "<init>" && label in code[it].namedRegisters() } &&
+            code.indices.none { it != start - 1 && start in flow.normal[it] }
+    }.singleOrNull()?.plus(7)
+}
+
+/** The product a reel is tagged with. */
+private const val PRODUCT_DETAILS = "Lcom/instagram/user/model/ProductDetailsProductItemDictIntf;"
 
 /** Where [this] method is, for a message. */
 private fun Method.at() = "$definingClass->$name"

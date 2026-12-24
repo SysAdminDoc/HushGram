@@ -228,8 +228,10 @@ internal class ReelsViewerPages(
  * field the viewer on screen. The context's data source is its one field typed as an interface the
  * Reels viewer's data source [inserts] found implements (458's itemsProvider; the listener registry
  * beside it is a class that data source extends). Its load is the one Function0 field a method reads
- * and runs straight away, the way the scroll's trigger runs it (458's loadNextPage; getFetchOffset
- * beside it is only handed to a static). Everything the extension reads is public. A failure names
+ * and runs straight away without taking its answer, the way the scroll's trigger runs it (458's
+ * loadNextPage). getFetchOffset beside it answers how far ahead to load, so its answer is always
+ * taken: most builds hand the function to a static, and 460's x86 trigger (0nFF.A01 on 386614100)
+ * runs it in place. Everything the extension reads is public. A failure names
  * [patch].
  */
 internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
@@ -281,7 +283,11 @@ internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts
     }
     val items = field(viewer) { it == sources.single() }
     val runs = classesReadingObjects(context, FUNCTION0).flatMap { it.methods }.flatMap { method ->
-        method.implementation?.instructions?.toList().orEmpty().zipWithNext().mapNotNull { (read, run) -> runRead(context, read, run) }
+        val code = method.implementation?.instructions?.toList().orEmpty()
+        code.indices.mapNotNull { at ->
+            val run = code.getOrNull(at + 1) ?: return@mapNotNull null
+            runRead(context, code[at], run).takeIf { code.getOrNull(at + 2)?.opcode != Opcode.MOVE_RESULT_OBJECT }
+        }
     }.distinct()
     val loadName = runs.singleOrNull()
         ?: refuse("expected one $FUNCTION0 of $context read and run straight away, the viewer's load of its next page, found $runs")

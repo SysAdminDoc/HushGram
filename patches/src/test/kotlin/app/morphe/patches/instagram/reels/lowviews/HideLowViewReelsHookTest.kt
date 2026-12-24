@@ -65,7 +65,7 @@ class HideLowViewReelsHookTest {
         for (bundle in bundles) {
             val MEDIA = FixtureDex.models(bundle).media
             val USER = FixtureDex.models(bundle).user
-            val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList() +
+            val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP) + FixtureDex.models(bundle).holders).values.toList() +
                 ExtensionDex.classDef(LOW_VIEW_REELS)
             val context = PatchContexts.of(classes)
             val reads = context.findLowViewReels()
@@ -115,7 +115,7 @@ class HideLowViewReelsHookTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val MEDIA = FixtureDex.models(bundle).media
         val USER = FixtureDex.models(bundle).user
-        val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList()
+        val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP) + FixtureDex.models(bundle).holders).values.toList()
         val bare = PatchContexts.of(classes)
         val failure = assertThrows(PatchException::class.java) { bare.findLowViewReels() }
         assertEquals("Hide reels with few views: the extension has no $LOW_VIEW_REELS", failure.message)

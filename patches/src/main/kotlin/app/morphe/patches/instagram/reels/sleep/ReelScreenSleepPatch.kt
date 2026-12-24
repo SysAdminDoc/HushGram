@@ -169,22 +169,28 @@ internal fun BytecodePatchContext.findReelScreenSleep(): ReelScreenSleepSites {
     val player = playInternal.definingClass
     val isPlaying = findIsPlaying(player)
     return ReelScreenSleepSites(
-        KeepAwakeSite(helper, index, window, keep), playInternal, player, isPlaying, findPlayerWakeLocks(), findPosition(player),
+        KeepAwakeSite(helper, index, window, keep), playInternal, player, isPlaying, findPlayerWakeLocks(player), findPosition(player),
     )
 }
 
 /**
  * The methods making the player's own wake locks (#973): each one loading [PLAYER_LOCK_TAG] that
- * calls newWakeLock, which IgVideoPlayerImpl's constructor and a runnable of its own are, and the
- * one method of the wake lock manager its Groot player makes that does, the manager being the class
+ * calls newWakeLock, which IgVideoPlayerImpl's constructor and a runnable of its own are up to 459, and
+ * the one method of the wake lock manager its Groot player makes that does, the manager being the class
  * built with (Context, String, int) in a method loading [GROOT_LOCK_TAG]. ExoPlayer makes the same
  * manager for a partial lock, which the extension leaves alone by its level. Each newWakeLock in
  * them has to be a plain or range virtual call; anything else fails the patch.
+ *
+ * 460's IgVideoPlayerImpl makes no lock of its own: nothing in the app loads the tag, and [player]
+ * has no wake lock field, where 459's has one (`LX/05k3;->A0A`). Only the manager's is left there.
  */
-private fun BytecodePatchContext.findPlayerWakeLocks(): List<Method> {
+private fun BytecodePatchContext.findPlayerWakeLocks(player: String): List<Method> {
     val own = classesLoadingString(PLAYER_LOCK_TAG).flatMap { it.methods }
         .filter { method -> method.makesWakeLocks() && loadsString(method, PLAYER_LOCK_TAG) }
-    if (own.isEmpty()) refuse("found no newWakeLock loading $PLAYER_LOCK_TAG")
+    if (own.isEmpty()) {
+        val holds = classDefByOrNull(player)?.fields?.any { it.type == "Landroid/os/PowerManager\$WakeLock;" } == true
+        if (holds || classesLoadingString(PLAYER_LOCK_TAG).isNotEmpty()) refuse("found no newWakeLock loading $PLAYER_LOCK_TAG")
+    }
     val managers = classesLoadingString(GROOT_LOCK_TAG).flatMap { it.methods }
         .filter { loadsString(it, GROOT_LOCK_TAG) }
         .flatMap { method -> method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } }

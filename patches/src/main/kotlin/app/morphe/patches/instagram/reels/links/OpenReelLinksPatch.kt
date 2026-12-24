@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.sound.VIEWER_CONFIG
 import app.morphe.patches.instagram.reels.sound.VIEWER_SOURCE
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -76,8 +77,8 @@ private const val QUERY_PARAMETER = "Landroid/net/Uri;->getQueryParameter(Ljava/
  * config's check for turning the controller off (07NO.A1K on 456's 386214574). 456 dropped the
  * controller's getUiState trace the check was found by, and the method loads no string at all.
  */
-// 459 moved it from 458's 0x81033100080c2e.
-internal const val FLASH_SYNC_FLAG = 0x81032f00080c20L
+// 460 moved it from 459's 0x81032f00080c20.
+internal const val FLASH_SYNC_FLAG = 0x81032800080bcfL
 
 /** How far before the config's flag read the sync flow's flag is loaded: its load, a cast, the read, its result and check. */
 private const val FLASH_SYNC_REACH = 6
@@ -397,13 +398,25 @@ internal fun BytecodePatchContext.findSharerLookupSite(): SharerLookupSite {
     val code = method.code()
     val register = (code[marker] as OneRegisterInstruction).registerA
     // A yes lands on what follows the send with the hook's answer in the marker's register, so that has
-    // to end the method or load something new into that register.
-    val next = code.getOrNull(send + 1) ?: refuse("$where ends with the send of \"$SHARER_LOOKUP\"")
+    // to end the method or load something new into that register. In 460's merged lambda a goto takes it to
+    // the shared end first (0UuW.invoke on 386614099).
+    val next = code.getOrNull(pastGotos(method, send + 1)) ?: refuse("$where ends with the send of \"$SHARER_LOOKUP\"")
     val ends = next.opcode == Opcode.RETURN_VOID ||
         (next.opcode == Opcode.SGET_OBJECT && (next as OneRegisterInstruction).registerA == register)
     if (!ends) refuse("$where goes on past the send of \"$SHARER_LOOKUP\" with ${next.opcode.name}, not a return or a new v$register") // opcode-name-ok
     return SharerLookupSite(method, marker, register, send)
 }
+
+/** Where [method] goes on from [at]: [at] itself, or what the gotos it starts with lead to. */
+private fun pastGotos(method: Method, at: Int): Int {
+    val flow = ControlFlow.of(method)
+    var here = at
+    val passed = mutableSetOf<Int>()
+    while (flow.instructions.getOrNull(here)?.opcode in GOTOS && passed.add(here)) here = flow.normal[here].single()
+    return here
+}
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /** The first static `(object, int)V` call after [from], when the instruction before it loads its int. */
 private fun sendAfter(code: List<Instruction>, from: Int): Int? {

@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.reachingWrites
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -45,7 +46,7 @@ private const val TOAST = "Landroid/widget/Toast;"
 /**
  * Where the "Locked at 2x speed" toast and the one when the lock ends sit: top, centered across
  * (Gravity.TOP | CENTER_HORIZONTAL), loaded as a literal right before the toast's `setGravity`. No
- * other toast Instagram shows takes it.
+ * other toast Instagram shows takes it, save a live replay's own copy of the same two on 460.
  */
 internal const val LOCK_TOAST_GRAVITY = 0x31
 
@@ -113,8 +114,11 @@ internal class LockToastShow(val method: Method, val at: Int, val register: Int)
  * at [LOCK_TOAST_GRAVITY]. On 456 Redex folds both toasts into one lambda's `invoke()`, which either
  * shows each on its own branch (0BR6.invoke on 386214574, two shows) or lets the branches meet at one
  * show the two share (0BPD.invoke on 386214562, 0BP5.invoke on 386214575), so the shows are all in one
- * method, one or two of them. Any other toast that method shows is left alone. Fails before anything
- * changes when any of it isn't so.
+ * method, one or two of them. 460 locks the speed of a live replay too (0eKB, the fragment
+ * LiveReplayUrlHandlerActivity opens): its own lambda, 0Y3v.invoke on 386614099, shows the same two
+ * messages in the same place, so a second method is taken when its toasts are built from the very strings
+ * the first one's are. Any other toast those methods show is left alone. Fails before anything changes when
+ * any of it isn't so.
  */
 internal fun BytecodePatchContext.findLockToasts(): List<LockToastShow> {
     val placing = classesCalling(TOAST, "setGravity").flatMap { it.methods }.mapNotNull { method ->
@@ -122,14 +126,36 @@ internal fun BytecodePatchContext.findLockToasts(): List<LockToastShow> {
         val shows = code.indices.filter { at -> code[at].callsToast("show", "") && placedForLock(code, at) }
         if (shows.isEmpty()) null else Triple(method, code, shows)
     }
-    val (method, code, shows) = placing.singleOrNull() ?: refuse(
-        "expected one method showing a toast placed at gravity 0x${LOCK_TOAST_GRAVITY.toString(16)}, found " +
-            "${placing.size}: ${placing.map { "${it.first.definingClass}->${it.first.name}" }}",
-    )
-    if (shows.size > 2) {
+    for ((method, _, shows) in placing) if (shows.size > 2) {
         refuse("expected ${method.definingClass}->${method.name} to show the speed lock toasts once or once each, found ${shows.size}")
     }
-    return shows.map { at -> LockToastShow(method, at, code[at].callRegisters().single()) }
+    val messages = placing.map { (method, code, shows) -> shows.flatMap { lockMessages(method, code, it) }.toSet() }
+    val replayToo = placing.size == 2 && messages[0].size == 2 && messages[0] == messages[1]
+    if (placing.size != 1 && !replayToo) {
+        refuse(
+            "expected one method showing a toast placed at gravity 0x${LOCK_TOAST_GRAVITY.toString(16)}, found " +
+                "${placing.size}: ${placing.map { "${it.first.definingClass}->${it.first.name}" }}",
+        )
+    }
+    return placing.flatMap { (method, code, shows) ->
+        shows.map { at -> LockToastShow(method, at, code[at].callRegisters().single()) }
+    }
+}
+
+/**
+ * The string resources the toast shown at [show] can be built from: every literal reaching the int its
+ * maker, a call taking a Context and a string resource, is handed. Empty when the toast isn't made so.
+ */
+private fun lockMessages(method: Method, code: List<Instruction>, show: Int): Set<Int> {
+    val toast = code[show].callRegisters().single()
+    val made = (show downTo 1).firstOrNull { at ->
+        code[at].opcode == Opcode.MOVE_RESULT_OBJECT && (code[at] as OneRegisterInstruction).registerA == toast
+    } ?: return emptySet()
+    val maker = (code[made - 1] as? ReferenceInstruction)?.reference as? MethodReference ?: return emptySet()
+    if (maker.parameterTypes.map(Any::toString) != listOf("Landroid/content/Context;", "I")) return emptySet()
+    val writes = reachingWrites(method, code, code[made - 1].callRegisters().last(), made - 1).map { code[it] }
+    if (writes.any { it.opcode != Opcode.CONST }) return emptySet()
+    return writes.map { (it as NarrowLiteralInstruction).narrowLiteral }.toSet()
 }
 
 /** Hands each speed lock toast to [LOCK_TOAST] in place of showing it, which shows it unless its switch is on. */

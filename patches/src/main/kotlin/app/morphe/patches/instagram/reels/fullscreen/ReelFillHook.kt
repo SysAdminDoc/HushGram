@@ -71,8 +71,8 @@ private const val CLIPS = "CLIPS"
  * The server flag Instagram's reel item layout, which keeps a reel 9:16 on a wider screen, reads first
  * (0A78.A0p on 456's 386214574). Nothing else loads it.
  */
-// 459 moved it from 458's 0x8111aa001a6491.
-internal const val REEL_INSETS_FLAG = 0x81117a001a6438L
+// 460 moved it from 459's 0x81117a001a6438.
+internal const val REEL_INSETS_FLAG = 0x81113f001a63dcL
 
 /** 9:16 as a float's bits, the shape that layout compares the screen's and the item's with. */
 private const val NINE_SIXTEENTHS = 0x3f100000
@@ -81,8 +81,8 @@ private const val NINE_SIXTEENTHS = 0x3f100000
 internal const val STORY_ASPECT_RATIO = "ReelViewerMediaAspectRatioUtil.maybeAdjustLayoutBasedOnAspectRatio"
 
 /** The server flag Instagram's reel crop decision reads, which nothing else loads. */
-// 459 moved it from 458's 0x84134f000d04be.
-internal const val REEL_CROP_FLAG = 0x841319000d04c3L
+// 460 moved it from 459's 0x841319000d04c3.
+internal const val REEL_CROP_FLAG = 0x8412d9000d04c5L
 
 /** Where the viewer was opened from, which the decision takes as a parameter. */
 internal const val REEL_VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;"
@@ -194,7 +194,7 @@ private const val FRAME_GRAVITY = "Landroid/widget/FrameLayout\$LayoutParams;->g
 /**
  * Where the reel video binder sets its views' gravity: [gravity], the instruction right after it
  * keeps the [views] array (the cover and the video) it sets it on, the register holding the viewer's
- * [width] that it gave the video view, and the binder's [post] field.
+ * [width] that it gave the video view, and the binder's [post] field, a post or an Object holding one.
  */
 internal data class ReelVideoBox(val gravity: Int, val views: Int, val width: Int, val post: FieldReference)
 
@@ -236,9 +236,15 @@ internal fun BytecodePatchContext.findReelVideoBox(bind: Method): ReelVideoBox {
     if (writes.size != 1 || writes.single() >= copy) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder writes its width's v$width at ${writes.joinToString()}, not once before it")
     }
-    val posts = code.mapNotNull { instruction ->
-        if (instruction.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
-        ((instruction as ReferenceInstruction).reference as FieldReference).takeIf { it.definingClass == bind.definingClass && it.type == POST }
+    // 460 merges the binder's class with others (0QIO on 386614099), so its post is an Object the binder casts right away.
+    val posts = code.indices.mapNotNull { at ->
+        if (code[at].opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+        val field = ((code[at] as ReferenceInstruction).reference as FieldReference).takeIf { it.definingClass == bind.definingClass }
+        val cast = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.CHECK_CAST && refers(at + 1, POST) }
+        field?.takeIf {
+            it.type == POST || (it.type == "Ljava/lang/Object;" && cast != null &&
+                (cast as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA)
+        }
     }.distinctBy { it.toString() }
     val post = posts.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder reads ${posts.size} posts of its own, not one")
@@ -399,6 +405,7 @@ internal fun BytecodePatchContext.fitReelVideo() {
             if-eqz v$post, :instagram
             move-object/from16 v$post, v$self
             iget-object v$post, v$post, ${box.post.definingClass}->${box.post.name}:${box.post.type}
+            ${if (box.post.type != POST) "check-cast v$post, $POST" else ""}
             if-eqz v$post, :instagram
             invoke-virtual { v$post }, $postWidth
             move-result-object v$across
@@ -654,18 +661,29 @@ internal fun BytecodePatchContext.findStoryBinder(layout: StoryLayout): StoryBin
 
 /**
  * How a story gets its stickers of one kind ([list]), and the kind ([kind]) of the stickers that
- * share a post or reel. [static] when [list] is a static helper taking the kind and then the story,
- * as from 459, rather than the story's own method taking the kind.
+ * share a post or reel. [static] when [list] is a static helper taking both, as from 459, rather
+ * than the story's own method taking the kind. The helper takes the kind and then the story, or the
+ * story first ([storyFirst]) as on 460's 32-bit builds.
  */
-internal data class SharedPostStickers(val kind: FieldReference, val list: MethodReference, val static: Boolean = false)
+internal data class SharedPostStickers(
+    val kind: FieldReference,
+    val list: MethodReference,
+    val static: Boolean = false,
+    val storyFirst: Boolean = false,
+) {
+    /** The registers [list] is called on, with the story in v0 and the kind in v1. */
+    val called: String get() = if (static && !storyFirst) "{ v1, v0 }" else "{ v0, v1 }"
+}
 
 /**
  * The stickers a story shares a post or reel with (#618), read the way Instagram's own shared-reel
  * check reads them. That check, ReelItem.A0w on 454, asks the story for its stickers of one kind
  * ([SharedPostStickers.list], DK9 with 01Mb.A0m on 454) and answers yes only when one of them is a
  * reel. From 459 the check is a static method taking the story (028F.A0C on 386513489), and it asks a
- * static helper for the stickers with the kind and the story (05Um.A0B there). A reshared feed post
- * comes in the same list, so the binder asks about the list itself.
+ * static helper for the stickers with the kind and the story (05Um.A0B there). 460's 32-bit helpers
+ * take the story first (06Oe.A0A on 386614098, 05Me.A0A on 386614100), and its 64-bit one still the
+ * kind (05Jx.A0B on 386614099). A reshared feed post comes in the same list, so the binder asks about
+ * the list itself.
  */
 internal fun BytecodePatchContext.findSharedPostStickers(): SharedPostStickers {
     val check = findSharedReelCheck()
@@ -674,7 +692,7 @@ internal fun BytecodePatchContext.findSharedPostStickers(): SharedPostStickers {
         val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
         call != null && call.returnType == "Ljava/util/List;" && when (code[at].opcode) {
             Opcode.INVOKE_VIRTUAL -> call.definingClass == STORY_REEL_ITEM && call.parameterTypes.size == 1
-            Opcode.INVOKE_STATIC -> call.parameterTypes.size == 2 && isA(STORY_REEL_ITEM, call.parameterTypes[1].toString())
+            Opcode.INVOKE_STATIC -> call.parameterTypes.size == 2 && call.parameterTypes.count { isA(STORY_REEL_ITEM, it.toString()) } == 1
             else -> false
         }
     }
@@ -685,12 +703,13 @@ internal fun BytecodePatchContext.findSharedPostStickers(): SharedPostStickers {
     val static = code[at].opcode == Opcode.INVOKE_STATIC
     // The story: `this` of the story's own check, the one parameter of the static one, the last register either way.
     val story = check.implementation!!.registerCount - 1
-    val (storyArgument, kindArgument) = if (static) call.registerD to call.registerC else call.registerC to call.registerD
+    val storyFirst = static && isA(STORY_REEL_ITEM, list.parameterTypes[0].toString())
+    val (storyArgument, kindArgument) = if (static && !storyFirst) call.registerD to call.registerC else call.registerC to call.registerD
     val loaded = code.getOrNull(at - 1)
     val kind = (loaded as? ReferenceInstruction)?.reference as? FieldReference
     if (call.registerCount != 2 || storyArgument != story || loaded == null || kind == null ||
         loaded.opcode != Opcode.SGET_OBJECT || (loaded as OneRegisterInstruction).registerA != kindArgument ||
-        kind.type != list.parameterTypes[0].toString()
+        kind.type != list.parameterTypes[if (storyFirst) 1 else 0].toString()
     ) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the shared-reel check doesn't ask for the story's stickers of one kind")
     }
@@ -708,6 +727,7 @@ internal fun BytecodePatchContext.findSharedPostStickers(): SharedPostStickers {
         ImmutableFieldReference(kind.definingClass, kind.name, kind.type),
         ImmutableMethodReference(list.definingClass, list.name, list.parameterTypes, list.returnType),
         static,
+        storyFirst,
     )
 }
 
@@ -795,7 +815,7 @@ internal fun BytecodePatchContext.layStoriesOutAsTheyBind() {
             if-eqz v$item, :ask
             move-object/from16 v0, v$item
             sget-object v1, ${stickers.kind}
-            ${if (stickers.static) "invoke-static { v1, v0 }" else "invoke-virtual { v0, v1 }"}, ${stickers.list}
+            ${if (stickers.static) "invoke-static" else "invoke-virtual"} ${stickers.called}, ${stickers.list}
             move-result-object v1
             invoke-static { v1 }, $SHARES_POST_HOOK
             move-result v1

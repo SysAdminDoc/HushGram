@@ -116,6 +116,23 @@ class ReelSeekBarHookTest {
         assertHiddenBarsHooked("stand-in", context, sites)
     }
 
+    /**
+     * 460's check of whether the bar shows only while touched holds a copy of the controller's getter of the reel
+     * on screen (LX/0CsQ->A0O and A04 on 386614099). The hook asks that getter, found by the call both make.
+     */
+    @Test
+    fun aCheckHoldingACopyOfTheGetterIsReadToo() {
+        val held = "iget-object v0, p0, $STRIP->A0E:Lfixture/Items;\ninvoke-virtual {v0}, Lfixture/Items;->at()$ITEM_TYPE"
+        val inlined = standIns().map { if (it.type == STRIP) strip(current = held, getter = "$held\nmove-result-object v0") else it }
+        assertEquals("$STRIP->A07($STRIP)$ITEM_TYPE", PatchContexts.of(inlined).findReelSeekBarSites().photo.touchOnly.current)
+
+        val another = standIns().map {
+            if (it.type == STRIP) strip(current = held.replace("->at()", "->next()"), getter = "$held\nmove-result-object v0") else it
+        }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(another).findReelSeekBarSites() }
+        assertTrue("${failure.message}", failure.message!!.contains("to ask its controller for one $ITEM_TYPE, found 0"))
+    }
+
     /** A build without what a photo's hooks need stops the patch before anything changes, naming what it couldn't find. */
     @Test
     fun aPhotosMissingPieceFailsBeforeAnythingChanges() {
@@ -1011,10 +1028,10 @@ class ReelSeekBarHookTest {
         const val AD_FIELD = "$ITEM_TYPE->A17:Z"
 
         /** The ads' minimum and hidden kind on 455 (454: 0x8208d0000013a4 and 0x8108d000153243), read in the same places as the ordinary reels'. */
-        // 459 moved it from 458's 0x82089b000012c4.
-        const val AD_MIN_SECONDS = 0x82088b0000128cL
-        // 459 moved it from 458's 0x81089b0015313f.
-        const val AD_LAZY = 0x81088b001530f1L
+        // 460 moved it from 459's 0x82088b0000128c.
+        const val AD_MIN_SECONDS = 0x82087100001242L
+        // 460 moved it from 459's 0x81088b001530f1.
+        const val AD_LAZY = 0x8108710015308eL
 
         val ORGANIC_MIN_SECONDS_HEX = "0x${ORGANIC_MIN_SECONDS.toString(16)}L"
         val AD_MIN_SECONDS_HEX = "0x${AD_MIN_SECONDS.toString(16)}L"
@@ -1097,6 +1114,7 @@ class ReelSeekBarHookTest {
             set: String = SET_ON_TOUCH_CALL,
             touchHead: String = "",
             current: String = "invoke-static {p0}, $type->A07($type)$ITEM_TYPE",
+            getter: String = "iget-object v0, p0, $type->A0B:$ITEM_TYPE",
             touchTail: String = "move-result v0\nreturn v0",
             adRead: String = "iget-boolean v0, v0, $AD_FIELD",
             stripTop: String = "",
@@ -1130,7 +1148,7 @@ class ReelSeekBarHookTest {
             method(
                 type, "A07", listOf(type), ITEM_TYPE, 2,
                 """
-                    iget-object v0, p0, $type->A0B:$ITEM_TYPE
+                    $getter
                     return-object v0
                 """,
             ),

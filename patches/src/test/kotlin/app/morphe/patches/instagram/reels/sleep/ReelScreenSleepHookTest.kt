@@ -141,10 +141,15 @@ class ReelScreenSleepHookTest {
 
         // The player's own screen wake locks (#973), read apart from the finder: each newWakeLock in
         // a method loading the player's tag, and the one in the wake lock manager the Groot player
-        // makes with its tag, which ExoPlayer's partial lock shares.
+        // makes with its tag, which ExoPlayer's partial lock shares. 460's player makes none itself:
+        // the tag is gone from every build of it, and so is the player's wake lock field.
         val lockMethods = kept.flatMap { it.methods }.filter { m -> m.code().any { it.reference() == NEW_WAKE_LOCK } }
         val ownLocks = lockMethods.filter { context.loadsString(it, PLAYER_LOCK_TAG) }
-        assertTrue("$label: IgVideoPlayerImpl makes its own lock", ownLocks.isNotEmpty())
+        assertEquals(
+            "$label: IgVideoPlayerImpl makes a lock when it keeps one or its tag is there",
+            players.single().fields.any { it.type == "Landroid/os/PowerManager\$WakeLock;" } || FixtureDex.classesHolding(bundle, PLAYER_LOCK_TAG).isNotEmpty(),
+            ownLocks.isNotEmpty(),
+        )
         val managers = kept.flatMap { it.methods }.filter { context.loadsString(it, GROOT_LOCK_TAG) }
             .flatMap { m -> m.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } }
             .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, STRING, "I") }

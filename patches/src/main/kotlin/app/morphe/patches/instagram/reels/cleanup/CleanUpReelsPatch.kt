@@ -169,7 +169,8 @@ val cleanUpReelsPatch = bytecodePatch(
 /**
  * Where each part is hidden, found and checked before anything changes: the method behind each of
  * [REEL_PARTS], [SAVE_PARTS], the clips UFI's builders in [ufiParts] and [PAUSE_PARTS], the reel
- * CTA's product button, the floating bubbles use case with its no-bubbles state [none], the read of
+ * CTA's product button, asked about at instruction [productCtaAt] with a local free there in
+ * [productCtaFree], the floating bubbles use case with its no-bubbles state [none], the read of
  * the social context line's type, the share count's add, and the two bars. [anchored] names the
  * markers whose part was found by its anchor, there being no method holding the marker.
  */
@@ -179,6 +180,8 @@ internal class ReelPartSites(
     val ufiParts: Map<ReelPart, Method>,
     val pauses: Map<ReelPart, Method>,
     val productCta: Method,
+    val productCtaAt: Int,
+    val productCtaFree: Int,
     val bubbles: Method,
     val none: String,
     val line: SocialContextRead,
@@ -203,7 +206,9 @@ internal fun BytecodePatchContext.findReelParts(): ReelPartSites {
     val socialContext = holding(SOCIAL_CONTEXT_CHECK)
     methods.forEach { (part, method) -> requireShape(part, method) }
     saves.forEach { (part, method) -> requireSaveShape(part, method) }
-    requireProductCtaShape(productCta)
+    // A builder of its own is asked first thing, and a render that builds the button itself where it does.
+    val productCtaAt = inlinedProductCta(productCta) ?: 0.also { requireProductCtaShape(productCta) }
+    val productCtaFree = if (productCtaAt == 0) 0 else productCta.freeLocalsAt(PATCH, productCtaAt, 1).single()
     // The Like and Comment buttons and their counts, built in the clips UFI that holds the Like builders (#668).
     val likes = LIKE_PARTS.associateWith { holding(it.marker) }
     val ufi = likes.getValue(LIKE_PARTS[0]).definingClass
@@ -242,7 +247,7 @@ internal fun BytecodePatchContext.findReelParts(): ReelPartSites {
     if (replyBarMethods.toSet().size != replyBarMethods.size || replyBarMethods.any { it in written }) {
         throw PatchException("$PATCH: the direct reply bar's show or onViewCreated is a method another part changes: $replyBarMethods")
     }
-    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, bubbles, none, line, shareCount, bar, replyBar, finder.anchored.toSet())
+    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, productCtaAt, productCtaFree, bubbles, none, line, shareCount, bar, replyBar, finder.anchored.toSet())
 }
 
 /**
@@ -255,17 +260,18 @@ internal fun BytecodePatchContext.hideReelParts(sites: ReelPartSites = findReelP
     (sites.renders + sites.saves + sites.ufiParts + sites.pauses + (PRODUCT_CTA to sites.productCta)).forEach { (part, found) ->
         val method = mutable(found)
         method.requireLocals(PATCH, 1)
-        val answer = if (part.check) "return v0" else "return-object v0"
+        val (at, free) = if (part === PRODUCT_CTA) sites.productCtaAt to sites.productCtaFree else 0 to 0
+        val answer = if (part.check) "return v$free" else "return-object v$free"
         method.addInstructionsWithLabels(
-            0,
+            at,
             """
                 invoke-static { }, ${part.hook}
-                move-result v0
-                if-eqz v0, :draw
-                const/4 v0, 0x0
+                move-result v$free
+                if-eqz v$free, :draw
+                const/4 v$free, 0x0
                 $answer
             """,
-            ExternalLabel("draw", method.getInstruction(0)),
+            ExternalLabel("draw", method.getInstruction(at)),
         )
     }
     hideShareCount(sites.shareCount)

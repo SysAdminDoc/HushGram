@@ -323,7 +323,12 @@ class ReelAboveSheetsHookTest {
         assertEquals("$name: the helper the listener keeps", (newPause[helperRead] as TwoRegisterInstruction).registerA, handedPause.first())
         val checkClass = FixtureDex.classes(bundle, setOf(pauseCall.definingClass)).values.single()
         val checkCode = checkClass.methods.single { it.name == pauseCall.name && it.parameterTypes.map(Any::toString) == pauseCall.parameterTypes.map(Any::toString) }.code()
-        assertTrue("$name: the check plays the reel when the top is low", checkCode.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "resume" })
+        // 460's check (LX/0bxM;->A00 on 386614099) resumes the player through a shared helper holding the reason (LX/0E6d;->A1W).
+        val helpers = checkCode.mapNotNull { it.methodRef() }.filter { it.returnType == "V" && it.parameterTypes.size == 1 }.map { it.text() }.toSet()
+        val helperCode = FixtureDex.classes(bundle, helpers.map { it.substringBefore("->") }.toSet()).values.flatMap { it.methods }
+            .filter { helper -> "${helper.definingClass}->${helper.name}(${helper.parameterTypes.joinToString("")})${helper.returnType}" in helpers }.flatMap { it.code() }
+        assertTrue("$name: the check plays the reel when the top is low",
+            (checkCode + helperCode).any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "resume" })
         assertTrue("$name: and pauses it at a fifth of the screen", checkCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x3e4ccccd })
 
         // The More menu's sheet: sized by the screen, a half sheet, at most the share the extension hands over.

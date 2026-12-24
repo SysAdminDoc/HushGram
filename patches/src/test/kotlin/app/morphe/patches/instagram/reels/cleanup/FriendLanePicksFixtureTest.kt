@@ -332,8 +332,9 @@ class FriendLanePicksFixtureTest {
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 for (method in classDef.methods) {
-                    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") continue
-                    if (method.parameterTypes.map(Any::toString) != listOf(classDef.type, "I", "I")) continue
+                    // A static taking its own object on 458 and 459, an instance method since 460 (LX/0eoL;->A01 on 386614099).
+                    val own = if (AccessFlags.STATIC.isSet(method.accessFlags)) listOf(classDef.type) else emptyList()
+                    if (method.returnType != "V" || method.parameterTypes.map(Any::toString) != own + listOf("I", "I")) continue
                     val asks = method.code().count { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                             it.definingClass == registry && it.returnType == viewer && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")

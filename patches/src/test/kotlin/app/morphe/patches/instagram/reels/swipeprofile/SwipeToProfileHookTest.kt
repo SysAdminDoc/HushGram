@@ -322,6 +322,35 @@ class SwipeToProfileHookTest {
         refuses("found 2") { PatchContexts.of(panelClasses(secondCaller = true)).findProfilePanel() }
     }
 
+    /**
+     * 460 dropped the panel gate's own flag, which left the static it asked first, shared by hundreds of methods
+     * (LX/02zc;->A03 on 386614099): the tab change is the one asking it that works the panel switch too, and the
+     * tab it asks about is the one it loaded at its start, not the last one it loaded before asking.
+     */
+    @Test
+    fun aSharedStaticGateLeadsToTheTabChangeWorkingThePanelSwitch() {
+        val context = PatchContexts.of(
+            panelClasses(floatFirst = true, tabQuestion = true, sharedGate = true, secondCaller = true) + ExtensionDex.classDef(SWIPE_TARGETS),
+        )
+
+        val panel = context.findProfilePanel()
+        context.hookProfilePanel(panel)
+
+        assertEquals("A0O", panel.tabChange.name)
+        assertEquals("$TAB->A08:$TAB", panel.reelsTab.toString())
+        assertEquals("$HOST->A08()$TAB", panel.currentTab.toString())
+        assertPanelHooked("stand-in", context, panel, returns = 2)
+    }
+
+    @Test
+    fun aSecondCallerOfASharedGateWorkingTheSwitchFailsThePatch() {
+        refuses("one caller working the panel switch besides the touch check, found 2") {
+            PatchContexts.of(
+                panelClasses(floatFirst = true, tabQuestion = true, sharedGate = true, secondCaller = true, secondCallerSwitches = true),
+            ).findProfilePanel()
+        }
+    }
+
     @Test
     fun aPanelFlagTheExtensionCantReadFailsThePatch() {
         refuses("isn't public") { PatchContexts.of(panelClasses(publicFlag = false)).findProfilePanel() }
@@ -472,9 +501,9 @@ class SwipeToProfileHookTest {
     }
 
     /**
-     * The container, the classes of the methods calling a session gate its touch check calls, the
-     * classes those and the container keep in fields or take as parameters, the walk's class and
-     * the pager, as [bundle] has them.
+     * The container, the classes of the methods calling a session gate its touch check calls and its
+     * panel switch, the classes those and the container keep in fields or take as parameters, the
+     * walk's class and the pager, as [bundle] has them.
      */
     private fun fixturePanelClasses(bundle: File): List<ClassDef> {
         val container = FixtureDex.classes(bundle, setOf(SWIPE_CONTAINER)).values.single()
@@ -487,7 +516,8 @@ class SwipeToProfileHookTest {
         val owners = gates.map { it.definingClass }.toSet()
         val asked = gates.map { it.toString() }.toSet()
         val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in owners } }) { method ->
-            method.implementation?.instructions?.any { it.called()?.toString() in asked } == true
+            val calls = method.implementation?.instructions?.mapNotNull { it.called() }.orEmpty()
+            calls.any { it.toString() in asked } && calls.any { it.definingClass == SWIPE_CONTAINER && it.parameterTypes.map(CharSequence::toString).sorted() == listOf("F", "Z") }
         }
         val hosts = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() - SWIPE_CONTAINER).values
         // 455's gate caller is a panel update taking nothing, so the tab it compares with comes in
@@ -672,6 +702,7 @@ class SwipeToProfileHookTest {
         const val HOST = "Lfixture/Host;"
         const val CONTROLLER = "Lfixture/Controller;"
         const val PANEL_GATE = "Lfixture/PanelGate;->A08($SESSION)Z"
+        const val SHARED_GATE = "Lfixture/Homecoming;->A03($SESSION)Z"
         const val NEW_TAB_BAR = "Lfixture/Nav;->A05($SESSION)Z"
         const val TOGGLE = "$SWIPE_CONTAINER->A05(ZF)V"
         const val FLOAT_FIRST_TOGGLE = "$SWIPE_CONTAINER->A04(FZ)V"
@@ -718,7 +749,10 @@ class SwipeToProfileHookTest {
          * switch 458's shape, A04(FZ)V, handed the position and then the gate's answer, unless
          * [answerHandedFirst] hands the answer in the float's place. [outlinedOnCheck] has the touch
          * check ask a static of the container (A03) for the panel's on flag, as 459's armeabi-v7a and
-         * x86 builds do, the static reading [outlinedFlags] boolean fields.
+         * x86 builds do, the static reading [outlinedFlags] boolean fields. [sharedGate] puts 460's
+         * shared static in the gate's place and has the tab change work the panel switch itself and
+         * load another tab between the Reels one and its question; [secondCallerSwitches] has the
+         * second caller work the switch as well.
          */
         fun panelClasses(
             gates: Int = 1,
@@ -737,14 +771,18 @@ class SwipeToProfileHookTest {
             answerHandedFirst: Boolean = false,
             outlinedOnCheck: Boolean = false,
             outlinedFlags: Int = 1,
+            sharedGate: Boolean = false,
+            secondCallerSwitches: Boolean = false,
         ): List<ClassDef> {
             val public = AccessFlags.PUBLIC.value
             val publicFinal = public or AccessFlags.FINAL.value
             val on = if (floatFirst) "p2" else "p1"
+            fun askGate(owner: String, session: String) =
+                if (sharedGate) "invoke-static { $session }, $SHARED_GATE" else "invoke-virtual { $owner, $session }, $PANEL_GATE"
             val handOver = """
                 const/4 v4, 0x0
                 const/4 v5, 0x0
-                invoke-virtual { v4, v5 }, $PANEL_GATE
+                ${askGate("v4", "v5")}
                 move-result v2
                 invoke-virtual { p0, ${if (floatFirst && !answerHandedFirst) "v3, v2" else "v2, v3"} }, ${if (floatFirst) FLOAT_FIRST_TOGGLE else TOGGLE}
             """
@@ -946,6 +984,7 @@ class SwipeToProfileHookTest {
                         """
                             if-eq p1, p2, :same
                             sget-object v0, $TAB->A08:$TAB
+                            ${if (sharedGate) "sget-object v3, $TAB->A0E:$TAB" else ""}
                         """ + (
                             if (tabQuestion) {
                                 "invoke-virtual { p0, v0 }, $HOST->A0U($TAB)Z\nmove-result v1\nif-eqz v1, :done\n"
@@ -955,11 +994,12 @@ class SwipeToProfileHookTest {
                             ) + """
                             const/4 v2, 0x0
                             const/4 v3, 0x0
-                            invoke-virtual { v2, v3 }, $PANEL_GATE
+                            ${askGate("v2", "v3")}
                             move-result v2
                             iget-object v3, p0, $HOST->A03:$CONTROLLER
                             invoke-static { v3 }, $CONTROLLER->A05($CONTROLLER)$SWIPE_CONTAINER
                             move-result-object v3
+                            ${if (sharedGate) "const/4 v1, 0x0\ninvoke-virtual { v3, v1, v2 }, $FLOAT_FIRST_TOGGLE" else ""}
                             :done
                             return-void
                             :same
@@ -1003,8 +1043,9 @@ class SwipeToProfileHookTest {
                             """
                                 const/4 v0, 0x0
                                 const/4 v1, 0x0
-                                invoke-virtual { v0, v1 }, $PANEL_GATE
+                                ${askGate("v0", "v1")}
                                 move-result v0
+                                ${if (secondCallerSwitches) "invoke-virtual { v1, v1, v0 }, $FLOAT_FIRST_TOGGLE" else ""}
                                 return-void
                             """,
                         )

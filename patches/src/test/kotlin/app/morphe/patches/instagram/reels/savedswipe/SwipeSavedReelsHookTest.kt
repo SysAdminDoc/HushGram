@@ -171,13 +171,13 @@ class SwipeSavedReelsHookTest {
         assertEquals("$label: the Saved reels tab", SAVED_TAB_SOURCE,
             enumConstantName(context.classDefBy(VIEWER_SOURCE), ImmutableFieldReference(VIEWER_SOURCE, tab, VIEWER_SOURCE)))
         assertTrue("$label: the fragment's arguments", found.arguments.startsWith("$fragment->") && found.arguments.endsWith(bundleType))
-        if ("386513489" in label) {
+        if ("386614099" in label) {
             val builder = found.builder
-            // On 386513489 the factory is the singleton's A02 answering LX/083i;, whose A00 builds the config.
-            assertEquals("LX/0XBG;->A02", "${found.factory.definingClass}->${found.factory.name}")
+            // On 386614099 the factory is a static handed the fragment first, answering LX/09C2;, whose A00 builds the config.
+            assertEquals("LX/0dhO;->A00", "${found.factory.definingClass}->${found.factory.name}")
             assertEquals(listOf("$builder->A3m:$VIEWER_SOURCE", "$builder->A3n:$session", "$builder->A1o:Ljava/lang/String;"),
                 listOf(found.source, found.session, found.module))
-            assertEquals(listOf("$builder->A1n:Ljava/lang/String;", "$builder->A1m:Ljava/lang/String;", "$builder->A0U:Ljava/lang/Boolean;", "$builder->A36:Z"),
+            assertEquals(listOf("$builder->A1n:Ljava/lang/String;", "$builder->A1m:Ljava/lang/String;", "$builder->A0W:Ljava/lang/Boolean;", "$builder->A36:Z"),
                 listOf(found.mediaId, found.assetId, found.assetEnabled, found.pullToRefresh))
             assertEquals("$VIEWER_SOURCE->A0l:$VIEWER_SOURCE", found.savedTab)
             assertEquals("$SAVED_FEED_CONFIG->A00:$SAVED_COLLECTION", found.feedCollection)

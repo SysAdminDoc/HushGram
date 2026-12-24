@@ -213,7 +213,7 @@ class NativeFindReelOriginTest {
 
     /** Whether a reel's trial can be told on the build: by [readsTrialFlag], or by the [TRIAL_KEY] dict 459's Media keeps in its holder. */
     private fun knowsTrials(classes: Map<String, ClassDef>, media: String) =
-        readsTrialFlag(classes, media) || heldFieldIn(classes.getValue(media), TRIAL_KEY)?.value?.type == TRIAL_DICT
+        readsTrialFlag(classes, media) || heldFieldIn(classes.getValue(media), TRIAL_KEY, classes::get)?.value?.type == TRIAL_DICT
 
     /**
      * The trial bridge calls the getter the patch wrote on Media, which reads the dict out of the
@@ -223,7 +223,7 @@ class NativeFindReelOriginTest {
     private fun assertTrialStatusBridge(name: String, context: BytecodePatchContext, classes: Map<String, ClassDef>, media: String, bridge: Method) {
         val call = bridge.code().getOrNull(1)?.reference()
         assertEquals("$name: the trial bridge calls the getter written on Media", "$media->$ACTIVE_TRIAL_GETTER()Ljava/lang/Boolean;", call)
-        val held = heldFieldIn(classes.getValue(media), TRIAL_KEY)!!
+        val held = heldFieldIn(classes.getValue(media), TRIAL_KEY, classes::get)!!
         val code = context.mutableClassDefBy(media).methods.single { it.name == ACTIVE_TRIAL_GETTER }.code()
         assertEquals("$name: reads the holder, then its dict", listOf(held.holder.toString(), held.value.toString()),
             code.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() })
@@ -312,7 +312,7 @@ class NativeFindReelOriginTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386513489)
+        val BUILDS = listOf(386614099)
         /** What the binder of a tile in a profile's Reels grid names the tile's thumbnail view by. */
         const val GRID_THUMB = "thumb_"
         const val SET_TRANSITION_NAME = "Landroid/view/View;->setTransitionName(Ljava/lang/String;)V"
@@ -373,7 +373,7 @@ class NativeFindReelOriginTest {
             // 459's trial dict, the tree-backed class reading it and the types its getters answer, its status enum among them.
             val trialTypes = listOf(TRIAL_DICT, PANDO_TRIAL_DICT).filter { it in supers }
             val trialAnswers = FixtureDex.classes(bundle, setOf(TRIAL_DICT)).values.flatMap { it.methods }.map { it.returnType }.filter { it in supers }
-            val types = loading.keys + destinations + heldTypes + MEDIA + chain + gridChain + made.filter { it in supers } + binders +
+            val types = loading.keys + destinations + heldTypes + MEDIA + FixtureDex.models(bundle).holders + chain + gridChain + made.filter { it in supers } + binders +
                 trialTypes + trialAnswers
             val classes = read(types)
             assertEquals(bundle.name, types.size, classes.size)

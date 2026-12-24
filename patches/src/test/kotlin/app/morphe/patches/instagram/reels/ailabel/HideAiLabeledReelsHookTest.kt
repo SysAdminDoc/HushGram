@@ -133,7 +133,8 @@ class HideAiLabeledReelsHookTest {
      *   and hands the flag and the text to one check. That check answers true only past Boolean.TRUE.equals on
      *   the flag and String.length on the text, which is the positive label the extension takes.
      * - The Reels impression logger, which names the label's type "ai_label_type", reads the same
-     *   two getters through the same interface off the same Media getter.
+     *   two getters through the same interface off the same Media getter, or on 460 the same three
+     *   fields by their hashes.
      */
     private fun checkBuild(label: String, bundle: File) {
         val MEDIA = FixtureDex.models(bundle).media
@@ -142,7 +143,7 @@ class HideAiLabeledReelsHookTest {
         // 458 keeps the label in Media's holder object (LX/05xE;->A0B:LX/0tfe; on 386421780) with no
         // getter: the patch writes one answering the held value's type, and Instagram's own code reads
         // the holder's field and asks the label's interface for the flag and the text.
-        val held = if (getter == null) heldFieldIn(media, AI_LABEL_FIELD) else null
+        val held = if (getter == null) heldFieldIn(media, AI_LABEL_FIELD, FixtureDex.holders(bundle)) else null
         assertTrue("$label: Media neither reads nor holds $AI_LABEL_FIELD", getter != null || held != null)
         val labelType = getter?.returnType ?: held!!.value.type
         fun Method.readsLabel() = if (held == null) loads(AI_LABEL_FIELD.hashCode()) else code().any { instruction ->
@@ -215,7 +216,8 @@ class HideAiLabeledReelsHookTest {
 
         val logger = FixtureDex.classesLoading(bundle, "ai_label_type").flatMap { it.methods }.filter { method ->
             val called = method.code().mapNotNull { it.method() }
-            (if (held == null) called.any { it.definingClass == MEDIA && it.name == sites.getter.name } else method.readsLabel()) &&
+            // 460's loggers read the label off the post's tree by the same three keys (LX/08v4;->A01 on 386614099).
+            listOf(AI_LABEL_FIELD, READS_LABEL_FIELD, LABEL_TEXT_FIELD).all { method.loads(it.hashCode()) } || (if (held == null) called.any { it.definingClass == MEDIA && it.name == sites.getter.name } else method.readsLabel()) &&
                 called.any { it.definingClass == labelType && it.name == sites.reads && it.returnType == BOOLEAN } &&
                 called.any { it.definingClass == labelType && it.name == sites.text && it.returnType == STRING }
         }
