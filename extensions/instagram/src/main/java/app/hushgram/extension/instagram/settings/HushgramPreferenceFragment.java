@@ -1059,7 +1059,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.STORIES_TRAY && Settings.TRAY_BADGE.key.equals(key);
                     belongs |= family == PatchFamily.REEL_TAP_AND_VOLUME && Settings.REEL_TAP_CHOICE.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DECLUTTER && (Settings.BURN_IN_GUARD.key.equals(key)
-                            || Settings.BURN_IN_WAIT.key.equals(key) || Settings.BURN_IN_STAY_DIM.key.equals(key)
+                            || Settings.REEL_ROW_LOWER.key.equals(key) || Settings.BURN_IN_WAIT.key.equals(key) || Settings.BURN_IN_STAY_DIM.key.equals(key)
                             || Settings.BURN_IN_LIGHT_WHEN_PAUSED.key.equals(key)
                             || Settings.BURN_IN_STORIES.key.equals(key) || Settings.BURN_IN_DIM_HEART.key.equals(key)
                             || Settings.START_REEL_CLEAR_MODE.key.equals(key));
@@ -7982,6 +7982,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.REEL_SEEK_GESTURE_GAP, 2, L10n.t("%1$d dp"));
         row.setTitle(L10n.t("Gap above the gesture line"));
         row.setText(String.valueOf(Settings.REEL_SEEK_GESTURE_GAP.savedValue()));
+        return row;
+    }
+
+    /** How much lower the reel buttons in a row sit, from a slider in dp under Reel buttons in a row (#1157). */
+    static SliderRow reelRowLowerRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.REEL_ROW_LOWER, 2, L10n.t("%1$d dp"));
+        row.setTitle(L10n.t("Lower the button row"));
+        row.setText(String.valueOf(Settings.REEL_ROW_LOWER.savedValue()));
         return row;
     }
 

@@ -3946,3 +3946,5 @@ The color of the rings around stories you haven't watched yet.	Màu của các v
 How thick the story rings are.	Độ dày của các vòng tin.
 Which of Instagram's own animations plays when you like something.	Hoạt ảnh nào của chính Instagram phát khi bạn thích một nội dung.
 Who can ring your phone with an Instagram call.	Ai có thể làm điện thoại bạn đổ chuông bằng cuộc gọi Instagram.
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	Hạ hàng nút xuống

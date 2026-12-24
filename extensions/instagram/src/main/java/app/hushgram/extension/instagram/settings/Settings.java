@@ -5166,6 +5166,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_buttons_in_a_row", FALSE);
 
     /**
+     * Lower the button row (#1157): how many dp the row beside the author's name sits lower than where
+     * {@link app.hushgram.extension.instagram.reels.ReelButtonRow} puts it, from a slider, never past the bottom of
+     * the author's block, so it can sit under the name but not over the caption. 0, the start, changes nothing.
+     * Read before each frame, so no restart.
+     */
+    public static final IntegerSetting REEL_ROW_LOWER =
+            new IntegerSetting("hushgram_reel_row_lower", 0, false, parent(REEL_BUTTONS_IN_A_ROW)).withRange(0, 48);
+
+    /**
      * The number under each button in the right-hand column of a reel, one switch per button, with
      * the button itself kept. The Like, Comment and Save button switches take their count too. Off to
      * start (#719).

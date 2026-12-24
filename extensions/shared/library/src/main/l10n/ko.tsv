@@ -4029,3 +4029,5 @@ The color of the rings around stories you haven't watched yet.	아직 보지 않
 How thick the story rings are.	스토리 링의 두께
 Which of Instagram's own animations plays when you like something.	무언가에 좋아요를 누를 때 재생되는 Instagram 자체 애니메이션
 Who can ring your phone with an Instagram call.	Instagram 전화로 내 휴대폰을 울릴 수 있는 사람
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	버튼 줄 내리기

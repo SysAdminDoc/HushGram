@@ -105,6 +105,45 @@ public class ReelLikeCommentButtonsSettingsTest {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -9);
     }
+    /**
+     * #1157: Lower the button row is a slider right under Reel buttons in a row, 0 to 48 dp in 2 dp notches. It
+     * starts at 0, needs no restart, goes in a backup, has a picture, and is gone without the patch.
+     */
+    @Test public void lowerTheButtonRowIsASliderUnderTheRowSwitch() throws Exception {
+        try {
+            Settings.REEL_BUTTONS_IN_A_ROW.save(true);
+            open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+            Preference rowSwitch = page.getPreferenceScreen().findPreference(Settings.REEL_BUTTONS_IN_A_ROW.key);
+            Preference found = page.getPreferenceScreen().findPreference(Settings.REEL_ROW_LOWER.key);
+            assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.SliderRow);
+            HushgramPreferenceFragment.SliderRow row = (HushgramPreferenceFragment.SliderRow) found;
+            PreferenceGroup reels = (PreferenceGroup) rowSwitch.getParent();
+            assertSame(reels, row.getParent());
+            assertEquals("right under Reel buttons in a row",
+                    indexIn(reels, Settings.REEL_BUTTONS_IN_A_ROW.key) + 1, indexIn(reels, Settings.REEL_ROW_LOWER.key));
+            assertEquals("Lower the button row", row.getTitle().toString());
+            assertEquals("0 dp (standard)", String.valueOf(row.getSummary()));
+            android.view.View view = row.getView(null, (android.view.ViewGroup) controller.get().findViewById(android.R.id.content));
+            android.widget.SeekBar slider = (android.widget.SeekBar) view.findViewWithTag("hushgram_slider");
+            assertNotNull("the row carries its slider", slider);
+            assertEquals("0 to 48 dp in 2 dp notches", 24, slider.getMax());
+            row.choose(12);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            assertEquals(12, (int) Settings.REEL_ROW_LOWER.savedValue());
+            assertEquals(Integer.valueOf(0), Settings.REEL_ROW_LOWER.defaultValue);
+            assertFalse("read before each frame, so no restart", Settings.REEL_ROW_LOWER.rebootApp);
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ROW_LOWER.key));
+            assertTrue("a picture of the lower row", SettingPictures.has(Settings.REEL_ROW_LOWER.key));
+            controller.close();
+            controller = null;
+
+            open(EnumSet.noneOf(PatchFamily.class));
+            assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ROW_LOWER.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ROW_LOWER.key));
+        } finally {
+            Settings.REEL_ROW_LOWER.resetToDefault();
+        }
+    }
     /** Show view counts on reels (#936) comes right after the count switches, under Hide save counts on reels. */
     @Test public void theViewCountSwitchFollowsTheSaveCountSwitchAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));

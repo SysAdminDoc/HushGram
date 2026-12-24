@@ -273,6 +273,7 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.REEL_DECLUTTER.inBuild()) {
             settings.put(Settings.FRIENDS_TAB_PICKS.key, Settings.FRIENDS_TAB_PICKS);
+            settings.put(Settings.REEL_ROW_LOWER.key, Settings.REEL_ROW_LOWER);
             settings.put(Settings.BURN_IN_GUARD.key, Settings.BURN_IN_GUARD);
             settings.put(Settings.BURN_IN_WAIT.key, Settings.BURN_IN_WAIT);
             settings.put(Settings.BURN_IN_STAY_DIM.key, Settings.BURN_IN_STAY_DIM);

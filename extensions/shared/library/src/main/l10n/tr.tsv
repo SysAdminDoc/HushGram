@@ -4030,3 +4030,5 @@ The color of the rings around stories you haven't watched yet.	Henüz izlemediğ
 How thick the story rings are.	Hikâye halkalarının kalınlığı.
 Which of Instagram's own animations plays when you like something.	Bir şeyi beğendiğinde Instagram'ın kendi animasyonlarından hangisinin oynatılacağı.
 Who can ring your phone with an Instagram call.	Telefonunu bir Instagram aramasıyla kimin çaldırabileceği.
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	Düğme sırasını aşağı al

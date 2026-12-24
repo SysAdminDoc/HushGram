@@ -4033,3 +4033,5 @@ The color of the rings around stories you haven't watched yet.	你還沒看過�
 How thick the story rings are.	限時動態光圈有多粗。
 Which of Instagram's own animations plays when you like something.	按讚時播放 Instagram 自帶的哪一種動畫。
 Who can ring your phone with an Instagram call.	誰可以用 Instagram 通話讓你的手機響鈴。
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	降低按鈕列

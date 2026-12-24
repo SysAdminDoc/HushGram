@@ -115,6 +115,12 @@ public final class ReelButtonRow {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.REEL_BUTTONS_IN_A_ROW.get();
     }
 
+    /** How many dp lower the row sits beside the name, from Lower the button row (#1157). */
+    static int lowerBy() {
+        Integer lower = Settings.REEL_ROW_LOWER.get();
+        return lower == null ? 0 : Math.max(0, Math.min(48, lower));
+    }
+
     /** Starts watching [activity]'s frames. Called as an activity resumes. */
     static void watch(Activity activity) {
         try {
@@ -463,8 +469,12 @@ public final class ReelButtonRow {
             float nameTop = name[1];
             float nameBottom = name[3];
             float textBottom = name[4];
-            // Follow, or what else shows after the name on its row inside the author's column.
-            nameRight = after(author, nameTop, nameBottom, nameRight, 0);
+            float textTop = name[5];
+            // Follow, or what else shows after the name on its row inside the author's column. Only what's
+            // centered on the name's text counts: a line under the name sits beside the picture too, and a
+            // piece of one starting past the name's end (the post time's "ago") made the name's row look as
+            // wide as that line, so the row went on its own line above the caption (#1161, #955).
+            nameRight = after(author, textTop, textBottom, nameRight, 0);
             if (author.getParent() instanceof ViewGroup) {
                 // What follows the name on its line (Instagram's Follow and the like) counts as the name.
                 ViewGroup line = (ViewGroup) author.getParent();
@@ -473,7 +483,7 @@ public final class ReelButtonRow {
                     if (next == author || next instanceof Button || next.getVisibility() != View.VISIBLE
                             || next.getWidth() <= 0) continue;
                     float[] at = placeIn(next, page);
-                    if (at != null && at[0] >= nameRight - 1f && at[1] < nameBottom && at[1] + next.getHeight() > nameTop) {
+                    if (at != null && at[0] >= nameRight - 1f && onTheLine(at[1], next.getHeight(), textTop, textBottom)) {
                         nameRight = Math.max(nameRight, at[0] + next.getWidth());
                     }
                 }
@@ -530,6 +540,10 @@ public final class ReelButtonRow {
                 // counts over the time. Only some lines are views, so the row ends where the name does
                 // whenever the author's view reaches lower (#955).
                 if (blockBottom > textBottom + 1f) top = Math.min(top, textBottom - tall * scale);
+                // Lower the button row (#1157): that much lower, under the name, never past the author's block,
+                // so it never reaches the caption.
+                float lower = lowerBy() * page.getResources().getDisplayMetrics().density;
+                if (lower > 0f) top = Math.min(top + lower, Math.max(top, blockBottom - tall * scale));
             } else {
                 top = Math.min(nameTop, blockTop) - gap - tall * scale;
             }
@@ -573,15 +587,15 @@ public final class ReelButtonRow {
          * author view is a column with a line under the name for the audio, who follows them and the
          * post time, and those lines made it as wide as the longest one and as tall as all of them, so
          * on those reels the row was centered among the lines or put above them. The whole author view
-         * when the name isn't in it or doesn't show.
+         * when the name isn't in it or doesn't show. Last, the top of the name alone.
          */
         private float[] nameRow(float[] block) {
             float bottom = block[1] + author.getHeight();
-            float[] whole = {block[0], block[1], block[0] + author.getWidth(), bottom, bottom};
+            float[] whole = {block[0], block[1], block[0] + author.getWidth(), bottom, bottom, block[1]};
             View name = shownView(author, nameId);
             float[] at = name == null ? null : placeIn(name, page);
             if (at == null) return whole;
-            float[] row = {at[0], at[1], at[0] + name.getWidth(), at[1] + name.getHeight(), at[1] + name.getHeight()};
+            float[] row = {at[0], at[1], at[0] + name.getWidth(), at[1] + name.getHeight(), at[1] + name.getHeight(), at[1]};
             View photo = shownView(author, photoId);
             float[] pic = photo == null ? null : placeIn(photo, page);
             if (pic != null && pic[1] < row[3] && pic[1] + photo.getHeight() > row[1]) {
@@ -605,8 +619,9 @@ public final class ReelButtonRow {
 
         /**
          * How far right what follows the name on its row reaches: [right], or the right edge of any
-         * view under [view] that starts where the name's row ends and is on that row, between [top] and
-         * [bottom]. The views the name is in, and the lines under it, start further left.
+         * view under [view] that starts where the name's row ends and is centered on the name's text,
+         * between [top] and [bottom]. The views the name is in, and the lines under it, start further
+         * left or lower.
          */
         private float after(View view, float top, float bottom, float right, int depth) {
             if (!(view instanceof ViewGroup) || depth >= MAX_DEPTH) return right;
@@ -616,13 +631,19 @@ public final class ReelButtonRow {
                 if (next instanceof Button || next.getVisibility() != View.VISIBLE || next.getWidth() <= 0) continue;
                 float[] at = placeIn(next, page);
                 if (at == null) continue;
-                if (at[0] >= right - 1f && at[1] < bottom && at[1] + next.getHeight() > top) {
+                if (at[0] >= right - 1f && onTheLine(at[1], next.getHeight(), top, bottom)) {
                     right = Math.max(right, at[0] + next.getWidth());
                 } else {
                     right = after(next, top, bottom, right, depth + 1);
                 }
             }
             return right;
+        }
+
+        /** Whether a view [tall] high starting at [at] is centered on the line between [top] and [bottom]. */
+        static boolean onTheLine(float at, float tall, float top, float bottom) {
+            float middle = at + tall / 2f;
+            return middle >= top && middle <= bottom;
         }
 
         private static boolean same(@Nullable CharSequence a, @Nullable CharSequence b) {

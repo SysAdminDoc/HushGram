@@ -4027,3 +4027,5 @@ The color of the rings around stories you haven't watched yet.	สีของ�
 How thick the story rings are.	ความหนาของวงแหวนสตอรี่
 Which of Instagram's own animations plays when you like something.	แอนิเมชันของ Instagram เองแบบใดที่เล่นเมื่อคุณกดถูกใจ
 Who can ring your phone with an Instagram call.	ผู้ที่โทรเข้าโทรศัพท์ของคุณผ่าน Instagram แล้วให้เสียงเรียกเข้าดังได้
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	เลื่อนแถวปุ่มลง

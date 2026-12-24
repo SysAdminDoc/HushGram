@@ -612,6 +612,54 @@ public class ReelButtonRowTest {
         assertTrue("the counts end above the time", drawnTop(standIn(like)) + rowTall <= timeTop + EPSILON);
     }
 
+    /**
+     * #1161, #955: the post time under the name, beside the picture, in two pieces, the second starting
+     * past the name's end. That piece counted as following the name on its row, the row had no room
+     * left there and went on its own line above the caption. It stays beside the name.
+     */
+    @Test
+    public void aPieceOfTheTimePastTheNameLeavesTheRowBesideTheName() {
+        FrameLayout author = authorColumn458(150, true);
+        inColumn(author, View.NO_ID, NAME_AT + NAME_ONLY + 8, NAME_458_DOWN + LINE_458, 240, LINE_458).setClickable(true);
+        author.getLayoutParams().width = NAME_AT + NAME_ONLY + 8 + 240;
+        author.requestLayout();
+        layout();
+        on();
+        settle();
+
+        float top = COLUMN_BOTTOM - PHOTO;
+        assertBesideTheName("time in two pieces", top, NAME_LEFT + NAME_AT + NAME_ONLY, top + NAME_458_DOWN + LINE_458);
+    }
+
+    /**
+     * #1157: Lower the button row moves the row that many dp down from beside the name, under it, and
+     * never past the bottom of the author's block, where the caption starts.
+     */
+    @Test
+    public void lowerTheButtonRowMovesItUnderTheNameButNotPastTheAuthor() {
+        try {
+            authorColumn458(150, true);
+            on();
+            settle();
+            ReelButtonRow.Button first = standIn(like);
+            float beside = drawnTop(first);
+            float density = activity.getResources().getDisplayMetrics().density;
+            float rowTall = (BUTTON + COUNT) * first.getScaleX();
+            float blockEnd = COLUMN_BOTTOM;
+
+            Settings.REEL_ROW_LOWER.save(4);
+            settle();
+            assertEquals("4 dp lower", beside + 4 * density, drawnTop(first), EPSILON);
+
+            Settings.REEL_ROW_LOWER.save(48);
+            settle();
+            assertEquals("no lower than the author's block", Math.max(beside, blockEnd - rowTall), drawnTop(first), EPSILON);
+            assertTrue("the slider reaches the bottom of the block", beside + 48 * density > blockEnd - rowTall);
+        } finally {
+            Settings.REEL_ROW_LOWER.resetToDefault();
+        }
+    }
+
     /** #955 on Instagram 458: the same with the time drawn by the column itself, with no view of its own. */
     @Test
     public void aDrawnTimeBesideThePictureStaysClearOfTheRow() {

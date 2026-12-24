@@ -4030,3 +4030,5 @@ The color of the rings around stories you haven't watched yet.	A cor dos anéis 
 How thick the story rings are.	A espessura dos anéis dos stories.
 Which of Instagram's own animations plays when you like something.	Qual das animações do próprio Instagram toca quando você curte algo.
 Who can ring your phone with an Instagram call.	Quem pode fazer seu celular tocar com uma ligação do Instagram.
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	Abaixar a fila de botões

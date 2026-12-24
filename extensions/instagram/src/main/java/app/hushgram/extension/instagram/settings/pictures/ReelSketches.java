@@ -214,6 +214,24 @@ final class ReelSketches {
         bars(p);
     }
 
+    /** The row of buttons beside the author's name, then the same row lower, under the name and over no caption. */
+    static void lowerButtonRow(Phone p, boolean on) {
+        video(p);
+        float name = BASE - 6;
+        author(p, name);
+        p.text(4, BASE, 50, p.line);
+        float row = on ? name + 3 : name;
+        for (int button = 0; button < BUTTONS; button++) {
+            float x = 34 + button * 8.4f;
+            if (button == MORE) {
+                for (int dot = -1; dot <= 1; dot++) p.circle(x + dot * 1.8f, row, 0.8f, p.accent);
+            } else {
+                p.circle(x, row, 2.2f, p.accent);
+            }
+        }
+        bars(p);
+    }
+
     // How a reel sits on the screen.
 
     /** A person in the reel, centered on ([x], [y]) at [size]: a head and shoulders. */

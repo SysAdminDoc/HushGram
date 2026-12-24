@@ -3570,3 +3570,5 @@ The color of the rings around stories you haven't watched yet.	لون الإطا
 How thick the story rings are.	سُمك إطارات القصص.
 Which of Instagram's own animations plays when you like something.	أي من رسوم Instagram المتحركة الخاصة يُشغَّل عندما تبدي إعجابك بشيء.
 Who can ring your phone with an Instagram call.	من يمكنه أن يرن هاتفك بمكالمة على Instagram.
+# context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
+Lower the button row	خفض صف الأزرار
