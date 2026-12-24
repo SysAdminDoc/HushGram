@@ -285,6 +285,29 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
+     * #1062 again (459): Instagram's newer bar counts the navigation bar it pads itself for in its own height even
+     * while it was answered 0 for a floating pill, so the cap took a Tall or Extra tall pill's extra away and only
+     * the standard height ever showed. The part counted is the navigation bar HushGram answered 0 for.
+     */
+    @Test
+    public void aTallPillTakesItsHeightWhenInstagramsBarCountsTheNavigationBarItWasntGiven() {
+        for (GlassHeight height : new GlassHeight[]{GlassHeight.TALL, GlassHeight.EXTRA_TALL}) {
+            glass(true, false);
+            Settings.GLASS_TAB_BAR_HEIGHT.save(height);
+            try (Bar host = new Bar(1080, NEW_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
+                host.apply();
+                float tall = TAB + GlassTabBar.barHeightPx(height, NEW_BAR, host.density) - NEW_BAR;
+                // Answered 0, the bar still pads itself for the window's navigation bar and counts it.
+                host.instagram(host.nav);
+                for (int i = 0; i < 4; i++) host.settle();
+                assertEquals(height + ": the pill", tall, host.pill().height(), 1f);
+                assertTrue(height + ": above the navigation bar", host.pill().bottom <= host.bar.getHeight() - GESTURE);
+            }
+            GlassTabBar.resetForTests();
+        }
+    }
+
+    /**
      * #997 (HaythamJamil, Material You): every tint, Material You's wallpaper colours and a custom one included,
      * and the Material look, leave the pill and the tabs exactly where Instagram's own tint has them on the newer bar.
      */

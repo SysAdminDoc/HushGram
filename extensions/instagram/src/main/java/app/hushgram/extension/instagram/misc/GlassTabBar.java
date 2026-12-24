@@ -2819,6 +2819,9 @@ public final class GlassTabBar {
                     + (apart ? "yes" : "no") + (searchInPill ? " (kept in the pill)" : "") + ", compact "
                     + ScreenReport.number(compact) + ", side margin " + outer + " px (asked " + outerAsked + "), room under "
                     + room + ", density " + ScreenReport.number(density));
+            // Which height was picked and what it came to, so a report of a pill at the wrong height says why (#1062).
+            lines.add("height: " + height + ", Instagram's bar " + originalBarHeight + " px of which navigation bar "
+                    + navCounted() + " px, given " + lastBarHeight + " px");
             RectF bounds = new RectF();
             if (pill.pillBounds(bounds)) {
                 lines.add("pill: " + rectText(bounds) + (liquid ? ", tabs' pill " + rectText(holder) + ", Search's circle "
@@ -3579,12 +3582,8 @@ public final class GlassTabBar {
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
-            // Instagram's newer bar counts the navigation bar's height it was given in its own (#997). A Tall
-            // pill's extra goes on the rest, so the cap doesn't eat it, and the pill keeps its height whichever
-            // answer Instagram had last: given the real height on Reels, it came back to Home thinner (#1062).
-            int counted = navGiven > 0 && originalBottom >= navGiven && originalBarHeight > navGiven ? navGiven : 0;
             if (params != null && params.height > 0) {
-                int wanted = barHeightPx(height, originalBarHeight - counted, density) + counted + room;
+                int wanted = tallBarPx() + room;
                 if (params.height != wanted) {
                     params.height = wanted;
                     bar.setLayoutParams(params);
@@ -3693,7 +3692,7 @@ public final class GlassTabBar {
             boolean keep = reelsKeepTheSlot(bar, id(holder.getContext(), REELS_TAB));
             // The room Instagram's newer bar keeps above its tabs stays out of the pill, so the reel stops at the
             // pill's top there too, not at the bar's: that room was a band of black over the pill (#1019).
-            int slot = reelsMargin(barHeightPx(height, originalBarHeight, density) + lift - emptyAbove);
+            int slot = reelsMargin(tallBarPx() + lift - emptyAbove);
             boolean behind = reelsRunBehind(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(),
                     Settings.GLASS_TAB_BAR_REELS_HIDE.get());
             int wanted = reelsViewerMargin(keep, behind, slot);
@@ -3878,6 +3877,26 @@ public final class GlassTabBar {
                 if (child.getVisibility() == View.VISIBLE && child.isSelected()) return child;
             }
             return null;
+        }
+
+        /**
+         * The bar's height for the Tall and Extra tall picks: Instagram's own, with the extra on the part that
+         * isn't the navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062).
+         */
+        private int tallBarPx() {
+            int counted = navCounted();
+            return barHeightPx(height, originalBarHeight - counted, density) + counted;
+        }
+
+        /**
+         * How much of Instagram's bar's own height is the navigation bar: its newer bar pads itself for the
+         * window's navigation bar and counts it in its height (#997), the height it was given, and on 459 also
+         * while it was answered 0 for a floating pill, so the height answered 0 for counts too (#1062). The older
+         * bar, with no padding that tall, counts none.
+         */
+        private int navCounted() {
+            int nav = navGiven > 0 ? navGiven : navTaken;
+            return nav > 0 && originalBottom >= nav && originalBarHeight > nav ? nav : 0;
         }
 
         /**
