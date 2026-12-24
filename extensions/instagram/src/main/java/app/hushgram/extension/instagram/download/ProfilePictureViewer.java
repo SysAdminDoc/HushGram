@@ -24,6 +24,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -40,6 +41,7 @@ import androidx.annotation.Nullable;
 import java.io.File;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.ScreenColors;
@@ -476,11 +478,20 @@ final class ProfilePictureViewer {
 
     /** A picture that fits the screen, pinches to zoom, drags when zoomed and double taps to zoom. */
     static final class ZoomView extends ImageView {
+        /** How much faster than Android's least fling a sideways fling has to be to turn a page. */
+        static final float PAGE_FLING = 4f;
+
         private final Matrix matrix = new Matrix();
         private final float[] values = new float[9];
         private final ScaleGestureDetector pinch;
         private final GestureDetector touch;
         private float fit = 1f;
+
+        /**
+         * Hears a sideways fling across a picture that fits the view (#1137): 1 for the next page,
+         * -1 for the one before. Null for a picture with no pages beside it.
+         */
+        @Nullable IntConsumer swiped;
 
         ZoomView(Context context) {
             super(context);
@@ -499,6 +510,15 @@ final class ProfilePictureViewer {
                 @Override public boolean onScroll(MotionEvent first, MotionEvent now, float dx, float dy) {
                     matrix.postTranslate(-dx, -dy);
                     settle();
+                    return true;
+                }
+
+                @Override public boolean onFling(MotionEvent first, MotionEvent last, float across, float down) {
+                    IntConsumer pages = swiped;
+                    if (pages == null || scale() > fit * 1.05f) return false;
+                    float least = ViewConfiguration.get(getContext()).getScaledMinimumFlingVelocity() * PAGE_FLING;
+                    if (Math.abs(across) < least || Math.abs(across) < 2f * Math.abs(down)) return false;
+                    pages.accept(across < 0 ? 1 : -1);
                     return true;
                 }
 
@@ -540,6 +560,12 @@ final class ProfilePictureViewer {
 
         @Override public boolean performClick() {
             return super.performClick();
+        }
+
+        /** Shows [picture] in place of the one shown, whole, as large as fits. */
+        void show(Drawable picture) {
+            setImageDrawable(picture);
+            fitToView();
         }
 
         /** The scale the picture is drawn at now. */

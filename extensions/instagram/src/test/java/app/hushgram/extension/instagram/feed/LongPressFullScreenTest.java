@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -20,6 +21,7 @@ import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.ViewConfiguration;
+import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListAdapter;
@@ -34,10 +36,14 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.download.PostFullScreen;
+import app.hushgram.extension.instagram.settings.PatchFamily;
+import app.hushgram.extension.instagram.settings.PatchFamilyForTests;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -81,14 +87,16 @@ public class LongPressFullScreenTest {
         boolean breaks;
         Drawable picture;
         Object video;
+        PostFullScreen.Pages slide;
 
         @Override public List<?> pages(Object post) {
             return pages;
         }
 
-        @Override public boolean photo(Context context, Drawable shown) {
+        @Override public boolean photo(Context context, Drawable shown, PostFullScreen.Pages pages) {
             if (breaks) throw new IllegalStateException("no viewer");
             picture = shown;
+            slide = pages;
             return opens;
         }
 
@@ -156,6 +164,8 @@ public class LongPressFullScreenTest {
         Settings.LONG_PRESS_FULL_SCREEN.resetToDefault();
         Settings.HOLD_FEED_VIDEO_FAST.resetToDefault();
         FeedHoldSpeed.inBuildForTests = null;
+        PatchFamilyForTests.reset();
+        CarouselArrows.turnForTests(null);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -373,6 +383,107 @@ public class LongPressFullScreenTest {
         idle();
         assertEquals(1, hold(carousel));
         assertSame(videoPage, viewer.video);
+    }
+
+    /** Instagram's carousel pager of [count] pages, which the turn moves. */
+    public static final class TurningPager extends FrameLayout {
+        int page;
+        private final ListAdapter adapter;
+
+        TurningPager(Context context, int count) {
+            super(context);
+            adapter = new ArrayAdapter<>(context, android.R.layout.simple_list_item_1, new String[count]);
+        }
+
+        public int getCurrentDataIndex() {
+            return page;
+        }
+
+        public int getCurrentRawDataIndex() {
+            return page;
+        }
+
+        public ListAdapter getAdapter() {
+            return adapter;
+        }
+    }
+
+    /** What the viewer was told a page it slid to shows. */
+    private static final class Landed implements PostFullScreen.Shown {
+        Drawable picture;
+        Object video;
+
+        @Override public void picture(Drawable shown) {
+            picture = shown;
+        }
+
+        @Override public void video(Object page) {
+            video = page;
+        }
+    }
+
+    /**
+     * A carousel open full screen slides to the page beside it through Instagram's own pager (#1137):
+     * the next photo shows the picture the feed has on screen, a video page plays, and there's no page
+     * before the first or after the last.
+     */
+    @Test
+    public void aCarouselOpenFullScreenSlidesThroughItsPages() {
+        Settings.LONG_PRESS_FULL_SCREEN.save(true);
+        PatchFamilyForTests.carry(PatchFamily.CAROUSEL_ARROWS);
+        Object secondPhoto = new Object();
+        viewer.pages = Arrays.asList(photoPage, secondPhoto, videoPage);
+        feed.removeView(frame);
+        TurningPager pager = new TurningPager(activity, 3);
+        pager.addView(frame, new FrameLayout.LayoutParams(200, 200));
+        feed.addView(pager, new FrameLayout.LayoutParams(200, 200));
+        CarouselArrows.turnForTests((turned, page) -> ((TurningPager) turned).page = page);
+        idle();
+        assertEquals(1, hold(carousel));
+        assertShowsThePhoto();
+        assertNotNull(viewer.slide);
+
+        Landed landed = new Landed();
+        assertFalse(viewer.slide.slide(-1, landed));
+        assertTrue(viewer.slide.slide(1, landed));
+        assertEquals(1, pager.page);
+        assertNull(landed.picture);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LongPressZoom.Slide.STEP_MS));
+        assertTrue(landed.picture instanceof BitmapDrawable);
+        assertSame(bitmap, ((BitmapDrawable) landed.picture).getBitmap());
+
+        assertTrue(viewer.slide.slide(1, landed));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LongPressZoom.Slide.STEP_MS));
+        assertSame(videoPage, landed.video);
+        assertFalse(viewer.slide.slide(1, landed));
+        assertTrue(report(), report().contains(LongPressZoom.SLID));
+    }
+
+    /** A page that never comes into place is given up on, and a build without Carousel arrows slides nothing. */
+    @Test
+    public void aCarouselSlidesOnlyWithTheTurnAndGivesUpOnAPageThatDoesntCome() {
+        Settings.LONG_PRESS_FULL_SCREEN.save(true);
+        viewer.pages = Arrays.asList(photoPage, new Object(), videoPage);
+        feed.removeView(frame);
+        TurningPager pager = new TurningPager(activity, 3);
+        pager.addView(frame, new FrameLayout.LayoutParams(200, 200));
+        feed.addView(pager, new FrameLayout.LayoutParams(200, 200));
+        idle();
+        PatchFamilyForTests.carry(PatchFamily.LONG_PRESS_ZOOM);
+        assertEquals(1, hold(carousel));
+        assertNull(viewer.slide);
+
+        PatchFamilyForTests.carry(PatchFamily.CAROUSEL_ARROWS);
+        LongPressZoom.close();
+        viewer.picture = null;
+        assertEquals(1, hold(carousel));
+        Landed landed = new Landed();
+        CarouselArrows.turnForTests((turned, page) -> { });
+        assertTrue(viewer.slide.slide(1, landed));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LongPressZoom.Slide.STEP_MS * (LongPressZoom.Slide.TRIES + 1)));
+        assertNull(landed.picture);
+        assertNull(landed.video);
+        assertTrue(report(), report().contains(LongPressZoom.NOT_SLID));
     }
 
     /** With no pager to ask, a carousel still opens the picture under the finger. */

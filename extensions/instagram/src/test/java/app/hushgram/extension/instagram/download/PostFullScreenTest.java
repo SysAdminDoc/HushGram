@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -230,6 +231,27 @@ public class PostFullScreenTest {
         view.performClick();
         idle();
         assertFalse(dialog.isShowing());
+    }
+
+    /** A carousel's photo hands a sideways fling to its pages, and shows the picture the page it lands on has (#1137). */
+    @Test
+    public void aCarouselsPhotoSlidesToThePictureOfThePageItLandsOn() {
+        BitmapDrawable picture = new BitmapDrawable(activity.getResources(), Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888));
+        BitmapDrawable next = new BitmapDrawable(activity.getResources(), Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888));
+        int[] steps = new int[1];
+        assertTrue(PostFullScreen.photo(activity, picture, (step, shown) -> {
+            steps[0] = step;
+            shown.picture(next);
+            return true;
+        }));
+        ProfilePictureViewer.ZoomView view = zoomViewIn(ShadowDialog.getLatestDialog());
+        assertNotNull(view.swiped);
+        view.swiped.accept(1);
+        assertEquals(1, steps[0]);
+        assertSame(next, view.getDrawable());
+
+        assertTrue(PostFullScreen.photo(activity, picture));
+        assertNull(zoomViewIn(ShadowDialog.getLatestDialog()).swiped);
     }
 
     @Test

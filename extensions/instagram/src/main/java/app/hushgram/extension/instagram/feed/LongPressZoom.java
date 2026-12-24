@@ -40,6 +40,7 @@ import java.util.function.ToIntFunction;
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.download.PostFullScreen;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -105,6 +106,8 @@ public final class LongPressZoom {
     static final String NO_PICTURE = "long presses with no picture to show";
     static final String KEPT = "zooms kept open";
     static final String LEFT_FOR_2X = "long presses on a video's side left for 2x";
+    static final String SLID = "full screen carousels slid to another page";
+    static final String NOT_SLID = "full screen carousel pages that didn't come into place";
 
     /** Each side of a video a press there is left to Hold for 2x on feed videos with full screen on (#912): a third. */
     static final float SIDE = 1f / 3f;
@@ -114,6 +117,7 @@ public final class LongPressZoom {
     static final String TOUCH = "touch on a photo";
     static final String DRAW = "zoomed photo";
     static final String STEER = "touch on an open zoom";
+    static final String SLIDE = "full screen carousel slide";
 
     /** A picture this much of the frame or more is the photo. Anything smaller is an icon over it. */
     private static final float MOST_OF_THE_FRAME = 0.5f;
@@ -139,8 +143,8 @@ public final class LongPressZoom {
         /** The pages of the carousel [post], in order, or null. */
         @Nullable List<?> pages(Object post);
 
-        /** Answers whether the viewer opened. */
-        boolean photo(Context context, Drawable picture);
+        /** Answers whether the viewer opened. [pages] slides a carousel's pages beside it, or is null. */
+        boolean photo(Context context, Drawable picture, @Nullable PostFullScreen.Pages pages);
 
         /** Answers whether the viewer opened. */
         boolean video(Context context, Object media);
@@ -151,8 +155,8 @@ public final class LongPressZoom {
             return InstagramMedia.carouselMedia(post);
         }
 
-        @Override public boolean photo(Context context, Drawable picture) {
-            return PostFullScreen.photo(context, picture);
+        @Override public boolean photo(Context context, Drawable picture, @Nullable PostFullScreen.Pages pages) {
+            return PostFullScreen.photo(context, picture, pages);
         }
 
         @Override public boolean video(Context context, Object media) {
@@ -325,7 +329,8 @@ public final class LongPressZoom {
         if (Zoom.playing(frame, downX, downY)) return false;
         ImageView image = Zoom.picture(frame, downX, downY);
         ZoomView copy = image == null ? null : ZoomView.of(context, image);
-        return copy != null && fullScreen.photo(context, copy.picture());
+        return copy != null && fullScreen.photo(context, copy.picture(),
+                type == CAROUSEL ? Slide.of(frame, media, typeOf) : null);
     }
 
     /** The page of the carousel [media] that Instagram's pager is on, or null when there's no telling. */
@@ -342,22 +347,114 @@ public final class LongPressZoom {
      * way this carousel is built. -1 when none says.
      */
     private static int pagerIndex(View frame) {
+        View pager = pagerIn(frame);
+        return pager == null ? -1 : indexOf(pager);
+    }
+
+    /** Instagram's pager inside [frame] or the nearest one around it, which tells its page, or null. */
+    @Nullable
+    private static View pagerIn(View frame) {
         ArrayDeque<View> pending = new ArrayDeque<>();
         pending.add(frame);
         int seen = 0;
         while (!pending.isEmpty() && seen++ < MOST_VIEWS) {
             View next = pending.removeFirst();
-            int index = indexOf(next);
-            if (index >= 0) return index;
+            if (indexOf(next) >= 0) return next;
             Zoom.addChildren(next, pending);
         }
         ViewParent parent = frame.getParent();
         for (int depth = 0; depth < CarouselArrows.PAGER_DEPTH && parent instanceof View; depth++) {
-            int index = indexOf((View) parent);
-            if (index >= 0) return index;
+            if (indexOf((View) parent) >= 0) return (View) parent;
             parent = parent.getParent();
         }
-        return -1;
+        return null;
+    }
+
+    /**
+     * Slides a carousel open full screen to the page beside it (#1137). Instagram's own pager under the
+     * viewer turns, the way Carousel arrows turns it, and once that page sits where the pager does the
+     * viewer shows its picture, which the feed loaded itself, or plays it when it's a video. A build
+     * without Carousel arrows, which writes the turn, slides nothing.
+     */
+    static final class Slide implements PostFullScreen.Pages {
+        /** How often a page is looked for after the turn, in milliseconds, and how many times. */
+        static final long STEP_MS = 50L;
+        static final int TRIES = 20;
+
+        private final WeakReference<View> pager;
+        private final Object media;
+        private final ToIntFunction<Object> typeOf;
+
+        private Slide(View pager, Object media, ToIntFunction<Object> typeOf) {
+            this.pager = new WeakReference<>(pager);
+            this.media = media;
+            this.typeOf = typeOf;
+        }
+
+        /** The slide for the carousel [media] in [frame], or null without a pager or the turn. */
+        @Nullable
+        static Slide of(View frame, Object media, ToIntFunction<Object> typeOf) {
+            if (!PatchFamily.CAROUSEL_ARROWS.inBuild()) return null;
+            View pager = pagerIn(frame);
+            return pager == null ? null : new Slide(pager, media, typeOf);
+        }
+
+        @Override public boolean slide(int step, PostFullScreen.Shown shown) {
+            try {
+                View view = pager.get();
+                CarouselArrows.Pager methods = view == null ? null : CarouselArrows.Pager.of(view.getClass());
+                List<?> pages = methods == null ? null : fullScreen.pages(media);
+                if (pages == null || !onScreen(view)) return false;
+                int to = methods.index(view) + step;
+                if (to < 0 || to >= pages.size()) return false;
+                CarouselArrows.go(view, step);
+                land(view, methods, to, pages.get(to), shown, TRIES);
+                return true;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_ZOOM, SLIDE, failure);
+                return false;
+            }
+        }
+
+        /** Waits for the page [to] to come into place, then tells [shown] what it shows. */
+        private void land(View view, CarouselArrows.Pager methods, int to, Object page, PostFullScreen.Shown shown, int left) {
+            view.postDelayed(() -> {
+                try {
+                    if (methods.index(view) == to) {
+                        if (typeOf.applyAsInt(page) == VIDEO) {
+                            HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, SLID);
+                            shown.video(page);
+                            return;
+                        }
+                        ImageView image = inPlace(view);
+                        ZoomView copy = image == null ? null : ZoomView.of(view.getContext(), image);
+                        if (copy != null) {
+                            HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, SLID);
+                            shown.picture(copy.picture());
+                            return;
+                        }
+                    }
+                    if (left > 1) land(view, methods, to, page, shown, left - 1);
+                    else HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, NOT_SLID);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.LONG_PRESS_ZOOM, SLIDE, failure);
+                }
+            }, STEP_MS);
+        }
+
+        /** The picture under the middle of [pager] once its page has stopped there, or null while it's still moving. */
+        @Nullable
+        private static ImageView inPlace(View pager) {
+            int[] at = new int[2];
+            pager.getLocationOnScreen(at);
+            float x = at[0] + pager.getWidth() / 2f;
+            float y = at[1] + pager.getHeight() / 2f;
+            ImageView image = Zoom.picture(pager, x, y);
+            if (image == null || !Zoom.under(image, x, y)) return null;
+            int[] spot = new int[2];
+            image.getLocationOnScreen(spot);
+            return Math.abs(spot[0] + image.getWidth() / 2f - x) <= 1f ? image : null;
+        }
     }
 
     /** [view]'s page when it's Instagram's pager, otherwise -1. */

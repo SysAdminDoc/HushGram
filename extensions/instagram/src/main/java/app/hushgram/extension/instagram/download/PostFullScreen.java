@@ -74,8 +74,32 @@ public final class PostFullScreen {
     private PostFullScreen() {
     }
 
+    /** A carousel the photo viewer slides through, page by page (#1137). */
+    public interface Pages {
+        /**
+         * Turns the carousel [step] pages on, 1 for the next and -1 for the one before, and tells
+         * [shown] what that page shows once it's in place. Answers false when there's no page that way.
+         */
+        boolean slide(int step, Shown shown);
+    }
+
+    /** What the page a carousel slid to shows. */
+    public interface Shown {
+        void picture(Drawable picture);
+
+        void video(Object page);
+    }
+
     /** Opens [picture] full screen over the screen [context] belongs to. Answers whether it opened. Never throws. */
     public static boolean photo(Context context, Drawable picture) {
+        return photo(context, picture, null);
+    }
+
+    /**
+     * The same, for a carousel's page with [pages] beside it: a sideways fling turns the carousel and
+     * shows the page it lands on, and a video page plays in the video viewer in its place.
+     */
+    public static boolean photo(Context context, Drawable picture, @Nullable Pages pages) {
         try {
             Activity activity = activity(context);
             if (activity == null || picture == null) return false;
@@ -85,6 +109,20 @@ public final class PostFullScreen {
             view.setBackgroundColor(Color.BLACK);
             view.setContentDescription(L10n.t(activity, "Photo or video"));
             view.setOnClickListener(tap -> dialog.dismiss());
+            if (pages != null) {
+                Shown shown = new Shown() {
+                    @Override public void picture(Drawable next) {
+                        if (dialog.isShowing()) view.show(next);
+                    }
+
+                    @Override public void video(Object page) {
+                        if (!dialog.isShowing()) return;
+                        dialog.dismiss();
+                        PostFullScreen.video(activity, page);
+                    }
+                };
+                view.swiped = step -> pages.slide(step, shown);
+            }
             dialog.setContentView(view);
             ProfilePictureViewer.Screen.fill(dialog.getWindow(), Color.BLACK);
             dialog.show();
