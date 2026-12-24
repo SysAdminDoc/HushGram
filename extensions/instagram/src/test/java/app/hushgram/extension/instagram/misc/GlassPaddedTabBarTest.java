@@ -66,6 +66,8 @@ public class GlassPaddedTabBarTest {
     /** Instagram's newer bar at 450 dpi, 64 dp, and its older one, 48 dp. */
     private static final int NEW_BAR = 181;
     private static final int OLD_BAR = 135;
+    /** Instagram's newer bar on 459 at 450 dpi, 79 dp (#1256). */
+    private static final int BAR_459 = 222;
     /** The reporters' navigation bars at 450 dpi, and what Instagram's newer bar adds under its tabs over gestures. */
     private static final int THREE_BUTTON = 135;
     private static final int GESTURE = 68;
@@ -243,7 +245,7 @@ public class GlassPaddedTabBarTest {
                     String where = height + ", navigation bar " + nav[0] + " + " + nav[1] + ", " + names.length + " tabs";
                     try (Bar host = new Bar(1080, NEW_BAR, true, nav[0], nav[1], 24, names)) {
                         host.apply();
-                        assertEquals(where + ": the bar's height", GlassTabBar.barHeightPx(height, NEW_BAR, host.density)
+                        assertEquals(where + ": the bar's height", NEW_BAR + extraPx(height, host.density)
                                 + nav[0], host.bar.getHeight());
                         RectF pill = host.pill();
                         assertTabsInTheMiddle(where, host, pill);
@@ -269,7 +271,7 @@ public class GlassPaddedTabBarTest {
                 String where = height + (floating ? ", floating" : ", docked");
                 try (Bar host = new Bar(1080, NEW_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
                     host.apply();
-                    float tall = TAB + GlassTabBar.barHeightPx(height, NEW_BAR, host.density) - NEW_BAR;
+                    float tall = TAB + extraPx(height, host.density);
                     assertEquals(where + ": the pill on Home", tall, host.pill().height(), 1f);
                     // Reels and back: Instagram's bar is answered the real height and keeps it.
                     host.controller.pause();
@@ -297,7 +299,7 @@ public class GlassPaddedTabBarTest {
             Settings.GLASS_TAB_BAR_HEIGHT.save(height);
             try (Bar host = new Bar(1080, NEW_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
                 host.apply();
-                float tall = TAB + GlassTabBar.barHeightPx(height, NEW_BAR, host.density) - NEW_BAR;
+                float tall = TAB + extraPx(height, host.density);
                 host.controller.pause();
                 host.instagram(GlassTabBar.navBarHeight(host.nav));
                 host.controller.resume();
@@ -312,6 +314,29 @@ public class GlassPaddedTabBarTest {
             }
             GlassTabBar.resetForTests();
         }
+    }
+
+    /**
+     * #1256: 459's newer bar is 79 dp round its 48 dp tabs, past the 72 dp cap on a tall bar by itself, so a Tall
+     * or Extra tall pill came out Standard. The cap holds the tabs' part now, so each height adds its extra.
+     */
+    @Test
+    public void aTallPillGrowsOnInstagramsTallerBar() {
+        for (GlassHeight height : new GlassHeight[]{GlassHeight.STANDARD, GlassHeight.TALL, GlassHeight.EXTRA_TALL}) {
+            glass(true, false);
+            Settings.GLASS_TAB_BAR_HEIGHT.save(height);
+            try (Bar host = new Bar(1080, BAR_459, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
+                host.apply();
+                assertEquals(height + ": the pill", TAB + extraPx(height, host.density), host.pill().height(), 1f);
+                assertEquals(height + ": the bar", BAR_459 + extraPx(height, host.density) + GESTURE, host.bar.getHeight());
+            }
+            GlassTabBar.resetForTests();
+        }
+    }
+
+    /** What a height adds to the tabs' part of the bar, where the cap on a tall bar doesn't reach it. */
+    private static int extraPx(GlassHeight height, float density) {
+        return GlassTabBar.barHeightPx(height, Math.round(TAB), density) - Math.round(TAB);
     }
 
     /**

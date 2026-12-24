@@ -3941,11 +3941,14 @@ public final class GlassTabBar {
         /**
          * The bar's height for the Tall and Extra tall picks: Instagram's own, with the extra on the part that
          * isn't the navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062). The part
-         * the pill keeps room for under itself ({@link #navTwice}) is in that room, not here.
+         * the pill keeps room for under itself ({@link #navTwice}) is in that room, not here. Nor is the room
+         * Instagram's newer bar keeps above its tabs ({@link #emptyAbove}): 459's bar is 79 dp round 48 dp tabs,
+         * past the cap by itself, so Tall and Extra tall came out Standard (#1256). The cap holds the tabs' part.
          */
         private int tallBarPx() {
             int counted = navCounted();
-            return barHeightPx(height, originalBarHeight - counted, density) + counted - navTwice;
+            int spare = Math.max(0, Math.min(emptyAbove, originalBarHeight - counted));
+            return barHeightPx(height, originalBarHeight - counted - spare, density) + spare + counted - navTwice;
         }
 
         /**
