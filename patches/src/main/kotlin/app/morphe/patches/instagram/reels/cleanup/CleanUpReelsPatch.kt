@@ -107,6 +107,11 @@ private const val PATCH = "Clean up Reels"
  * a tap on Following has shown the account is offered that lane. See FollowingStart.kt. A build
  * where it doesn't fit gets the patch without it, with a warning.
  *
+ * The Ray-Ban Meta glasses and Cutouts labels in the row under a reel's caption go with the
+ * promotion pills: the row's render hands each attribution's type to the extension and skips the
+ * ones it answers yes for (#1046). See ReelAttributions.kt. A build where it doesn't fit gets the
+ * patch without it, with a warning.
+ *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
  */
@@ -146,6 +151,9 @@ val cleanUpReelsPatch = bytecodePatch(
         val parts = findReelParts()
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
         val followingStart = findFollowingStartWhereItFits()
+        val attributions = findAttributionSkipWhereItFits()
+        // Before the parts, so its place in the row's render is the one worked out above.
+        attributions?.let { skipPromotedAttributions(it) }
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)

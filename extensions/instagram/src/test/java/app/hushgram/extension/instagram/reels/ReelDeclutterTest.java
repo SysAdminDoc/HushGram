@@ -103,6 +103,24 @@ public class ReelDeclutterTest {
     /** Named like the enum Instagram 449 hands its social context check, a few of its types. */
     private enum LineType { FOLLOWED_BY, LIKED_BY, VIEWED_BY_FRIENDS, FOLLOWER_COUNT, SELLER_RNR, EFFECT_USED_BY_PEOPLE }
 
+    /** Named like the enum of Instagram 460's attributions under a reel's caption, a few of its types. */
+    private enum AttributionType { LOCATION, EFFECT, RAY_BAN_STORIES, STICKER_ANYTHING }
+
+    /**
+     * The glasses and Cutouts labels under a reel's caption go with the promotion pills (#1046); a
+     * location or an effect stays, and so does every label with the switch off.
+     */
+    @Test
+    public void theGlassesAndCutoutsLabelsGoWithThePromotionPills() {
+        assertTrue(ReelDeclutter.hideAttribution(AttributionType.RAY_BAN_STORIES));
+        assertTrue(ReelDeclutter.hideAttribution(AttributionType.STICKER_ANYTHING));
+        assertFalse(ReelDeclutter.hideAttribution(AttributionType.LOCATION));
+        assertFalse(ReelDeclutter.hideAttribution(AttributionType.EFFECT));
+        assertFalse(ReelDeclutter.hideAttribution(null));
+        Settings.HIDE_REEL_CHIPS.save(false);
+        assertFalse(ReelDeclutter.hideAttribution(AttributionType.RAY_BAN_STORIES));
+    }
+
     /** Lines about people you know go; a follower count, a rating or what strangers did stays. */
     @Test
     public void onlyFriendsActivityLinesAreLeftOut() {

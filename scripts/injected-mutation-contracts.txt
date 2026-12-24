@@ -667,6 +667,9 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFo
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (LX/*;Lcom/instagram/clips/intf/ClipsViewerConfig;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;ZZZZZ)LX/*; holding const:0x8109940000375c Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
 shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in instance (LX/*;Lcom/instagram/clips/intf/ClipsViewerConfig;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;ZZZZZ)LX/*; holding const:0x8109940000375c Lcom/instagram/clips/intf/ClipsViewerConfig;->A00:Lcom/instagram/clips/intf/ClipsViewerSource;
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialContext(Ljava/lang/Object;)Z in instance (*)Z holding android_purge_26_q3_MediaSocialContextViewUtil_isCoexistenceWithBubblesEnabled
+# Hide promotion buttons on reels also asks hideAttribution(Object) with each attribution's type in the
+# render of the row under a reel's caption (#1046), right after it casts the attribution, its only caller.
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideAttribution(Ljava/lang/Object;)Z in instance (LX/*;)LX/*; pooled holding OrganicAttributionComponent
 # 456's comment bar controller is held by the layout warning its onViewCreated logs, and its show by
 # the controller's static check it asks, which its unVanish asks too.
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentBar(Ljava/lang/Object;)Z in instance ()V calling static LX/*;->*(LX/*;LX/*;)Z class-holding Failed\sto\sfind\sinner\slayout\sfor\sunified\sbottom\sbar\smargin\sadjustment

@@ -37,7 +37,8 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  *       the attribution pills for Edits, templates and creative tools, the Stories template pill,
  *       the Meta AI pill, the Ray-Ban Meta glasses pills and the affiliate link. The other things
  *       Instagram puts above a reel's author, a live badge or a state-controlled media label, have
- *       components of their own and stay.
+ *       components of their own and stay. {@link #hideAttribution} asks with the same switch in the
+ *       row of attributions under a reel's caption, for the glasses and Cutouts labels (#1046).
  *   <li>{@link #hideSearchPill}, {@link #hideProductPills} and {@link #hidePollPills} in the renders
  *       of the suggested search terms and the related ads pivot beside them, the product tag, shop
  *       lens and shopping buttons, and the poll prompt. The reel CTA's own product button asks too.
@@ -125,6 +126,13 @@ public final class ReelDeclutter {
      */
     static final Set<String> CHATS = Collections.singleton("DIRECT");
 
+    /**
+     * The attributions in the row under a reel's caption that push a Meta product, as Instagram 460
+     * names their type: the Ray-Ban Meta glasses label and the Cutouts label (#1046). Music, a
+     * location, an effect and the rest stay.
+     */
+    static final Set<String> PROMOTED_ATTRIBUTIONS = new HashSet<>(Arrays.asList("RAY_BAN_STORIES", "STICKER_ANYTHING"));
+
     /** Diagnostics counts, fixed text. */
     static final String COUNT_SAVE_HIDDEN = "reel Save buttons hidden";
     static final String COUNT_SAVE_COUNT_HIDDEN = "reel save counts hidden";
@@ -141,6 +149,7 @@ public final class ReelDeclutter {
     static final String COUNT_REPLY_BAR_HIDDEN = "chat reel reply bars kept hidden";
     static final String COUNT_COMMENT_BAR_SPACE_KEPT = "hidden comment bars that kept their space";
     static final String COUNT_FRIENDS_LINE_HIDDEN = "reel friends' activity lines hidden";
+    static final String COUNT_ATTRIBUTION_HIDDEN = "reel glasses and Cutouts labels hidden";
 
     /** The line types the debug log has named, each once a run. */
     private static final Set<String> LOGGED = Collections.synchronizedSet(new HashSet<>());
@@ -409,6 +418,23 @@ public final class ReelDeclutter {
 
     static boolean isFriendsActivity(Object type) {
         return type instanceof Enum && FRIENDS_ACTIVITY.contains(((Enum<?>) type).name());
+    }
+
+    /**
+     * True leaves an attribution out of the row under a reel's caption when [type], the
+     * attribution's enum, is one of {@link #PROMOTED_ATTRIBUTIONS} and the promotion pills are
+     * hidden. Never throws.
+     */
+    public static boolean hideAttribution(Object type) {
+        if (!hide(Settings.HIDE_REEL_CHIPS, "attribution")) return false;
+        try {
+            boolean promoted = type instanceof Enum && PROMOTED_ATTRIBUTIONS.contains(((Enum<?>) type).name());
+            if (promoted) HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_ATTRIBUTION_HIDDEN);
+            return promoted;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "attribution", failure);
+            return false;
+        }
     }
 
     private static boolean hide(BooleanSetting setting, String what) {
