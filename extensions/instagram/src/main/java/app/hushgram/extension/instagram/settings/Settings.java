@@ -3028,12 +3028,12 @@ public class Settings extends BaseSettings {
 
     /**
      * Under {@link #GLASS_TAB_BAR}: the room between the pill and the screen's sides, in percent of the room it has
-     * always had, from a slider (#875). Zero runs the pill to the edges. Read as the bar lays out, so a change shows
-     * without a restart.
+     * always had, from a slider (#875). Zero runs the pill to the edges, and up to 500 pulls a pill of four tabs or
+     * fewer in further (#1141). Read as the bar lays out, so a change shows without a restart.
      */
     public static final IntegerSetting GLASS_TAB_BAR_SIDE_MARGIN =
             new IntegerSetting("hushgram_glass_tab_bar_side_margin_percent", 100, false, parent(GLASS_TAB_BAR))
-                    .withRange(0, 300);
+                    .withRange(0, 500);
 
     /**
      * Under {@link #GLASS_TAB_BAR_BLUR}: how strong the colours of what's blurred behind the pill come through, in

@@ -288,7 +288,9 @@ public class GlassTabSlotsTest {
     private static void wideMargin() {
         for (boolean rtl : new boolean[]{false, true}) {
             try (IgBar host = new IgBar(rtl, 0, 0, REPORTERS)) {
-                Settings.GLASS_TAB_BAR_SIDE_MARGIN.save(300);
+                // #1141: the slider goes to 500.
+                Settings.GLASS_TAB_BAR_SIDE_MARGIN.save(500);
+                assertEquals(500, (int) Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
                 host.apply();
                 String where = (rtl ? "right to left" : "left to right") + " at " + host.width + " px";
                 assertIconsInSlots(where, host);
