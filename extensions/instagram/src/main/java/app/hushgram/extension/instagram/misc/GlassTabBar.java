@@ -1771,6 +1771,17 @@ public final class GlassTabBar {
         return glass == null ? 0 : glass.iconRoom();
     }
 
+    /**
+     * The color the glass draws [bar]'s tab icons in now ({@link Glass#iconColorNow()}, #875), which {@link TabNames}
+     * writes the names in too (#1038), or 0 when the icons keep Instagram's colors or the bar wears no glass. Main
+     * thread only.
+     */
+    static int iconColor(@Nullable View bar) {
+        WeakReference<Glass> held = bar == null ? null : applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        return glass == null ? 0 : glass.iconColorNow();
+    }
+
     /** Paints a strip of the bar, or says false so the bar's own colour goes there. */
     interface StripPainter {
         boolean paint(Canvas canvas, float left, float top, float right, float bottom);

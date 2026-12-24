@@ -363,7 +363,7 @@ public enum PatchFamily {
             Settings.TITLES_AT_START, Settings.SHOW_REELS_TAB,
             Settings.SHOW_MESSAGES_TAB, Settings.MESSAGES_BUTTON_ON_HOME, Settings.SETTINGS_BUTTON_ON_HOME, Settings.MENU_BUTTON_ON_HOME, Settings.LOGOUT_IN_HOME_MENU, Settings.HISTORY_BUTTON_ON_HOME, Settings.HIDE_HOME_MESSAGES_BUTTON,
             Settings.SHOW_ACTIVITY_TAB, Settings.HIDE_HOME_TAB, Settings.HIDE_MESSAGES_TAB, Settings.HIDE_MESSAGES_BADGE,
-            Settings.FULL_SIZE_REELS_ICON),
+            Settings.FULL_SIZE_REELS_ICON, Settings.TAB_NAMES),
     REELS_SUGGESTIONS(FamilyNames.REELS_SUGGESTIONS, "reelsSuggestions", null, Settings.HIDE_REELS_SUGGESTIONS,
             Settings.HIDE_REELS_STORIES, Settings.HIDE_REELS_THREADS),
     PAID_PARTNERSHIP_REELS(FamilyNames.PAID_PARTNERSHIP_REELS, "paidPartnershipReels", null,

@@ -5738,6 +5738,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_full_size_reels_icon", FALSE);
 
     /**
+     * Writes each tab's name under its icon, the name Instagram gives the tab in its own language
+     * ({@link app.hushgram.extension.instagram.misc.TabNames}, #1038). It takes effect on the next frame. Starts off.
+     */
+    public static final BooleanSetting TAB_NAMES = new BooleanSetting("hushgram_tab_names", FALSE);
+
+    /**
      * The speed locked with Instagram's own 2x lock on a reel stays for the next reels, until the
      * lock is slid off, a hold at the edge is let go of, or Instagram restarts.
      */

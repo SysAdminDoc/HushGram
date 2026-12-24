@@ -4112,3 +4112,5 @@ Keep the zoom	Yakınlaştırmayı koru
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	İki parmakla yakınlaştır açıkken parmaklarını kaldırınca reel yakınlaştırılmış kalır. Etrafa bakmak için tek parmakla sürükle. Bir dokunuş eski haline döndürür.
 Dark grey highlight	Koyu gri vurgu
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Bulunduğun sekmenin vurgusunu açık cam yerine koyu gri çizer.
+Tab names	Sekme adları
+Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Her sekmenin adını, Instagram'ın senin dilinde verdiği adla simgesinin altına yazar. Simgeler yer açmak için yukarı kayar. Cam sekme çubuğunda Yüksek boyut adlara daha çok yer bırakır.

@@ -4109,3 +4109,5 @@ Keep the zoom	คงการซูมไว้
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	เมื่อเปิดจีบนิ้วเพื่อซูม รีลส์จะยังซูมอยู่เมื่อยกนิ้วขึ้น ลากด้วยนิ้วเดียวเพื่อดูรอบๆ แตะหนึ่งครั้งเพื่อให้กลับเป็นปกติ
 Dark grey highlight	ไฮไลต์สีเทาเข้ม
 Draws the highlight round the tab you're on in dark grey in place of light glass.	วาดไฮไลต์รอบแท็บที่คุณอยู่เป็นสีเทาเข้มแทนกระจกสีอ่อน
+Tab names	ชื่อแท็บ
+Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	เขียนชื่อของแต่ละแท็บไว้ใต้ไอคอน ตามที่ Instagram เรียกในภาษาของคุณ ไอคอนจะขยับขึ้นเพื่อเว้นที่ เมื่อใช้แถบแท็บกระจก ขนาดสูงจะให้ที่กับชื่อมากขึ้น

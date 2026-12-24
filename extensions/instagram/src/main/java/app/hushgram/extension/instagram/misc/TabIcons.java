@@ -64,6 +64,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>The buttons in Home's header, the heart among them, take the picked size too, each through its
  * picture (#1258), so they don't sit smaller than the tabs under them. Instagram's size leaves them.
+ *
+ * <p>With Tab names on, {@link TabNames} writes each tab's name under its icon after the icons are sized (#1038).
  */
 public final class TabIcons {
     /** Instagram's tab bar, whose children are the tabs. */
@@ -492,7 +494,8 @@ public final class TabIcons {
         boolean plain = wanted == 1f && reels == 1f && !soft;
         // Under a glass pill each icon is also kept inside the capsule round the open tab, at Instagram's size too (#987).
         boolean fit = !HushgramPause.isPaused() && GlassTabBar.anyGlass();
-        if (plain && !fit) return putBackAny();
+        boolean names = TabNames.on();
+        if (plain && !fit && !names) return putBackAny() | TabNames.putBack();
         boolean header = sizeHeader(owner, session, laidOut, wanted);
         View bar = session.bar == null ? null : session.bar.get();
         if (laidOut || bar == null || !bar.isAttachedToWindow()) {
@@ -506,10 +509,19 @@ public final class TabIcons {
         }
         if (!(bar instanceof ViewGroup) || !bar.isShown()) return header;
         int room = fit ? GlassTabBar.iconRoom(bar) : 0;
-        if (plain && room <= 0) return putBackAny();
-        int reelsTab = reels == 1f ? 0 : id(owner, REELS_TAB);
-        if (reels != 1f && reelsTab == 0) HookStatus.missingViewId(FamilyNames.REELS_TAB, REELS_TAB);
-        return size((ViewGroup) bar, id(owner, ICON), id(owner, AVATAR), reelsTab, wanted, reels, soft, room) | header;
+        int iconId = id(owner, ICON);
+        int avatarId = id(owner, AVATAR);
+        boolean sized;
+        if (plain && room <= 0) {
+            sized = putBackAny();
+        } else {
+            int reelsTab = reels == 1f ? 0 : id(owner, REELS_TAB);
+            if (reels != 1f && reelsTab == 0) HookStatus.missingViewId(FamilyNames.REELS_TAB, REELS_TAB);
+            sized = size((ViewGroup) bar, iconId, avatarId, reelsTab, wanted, reels, soft, room);
+        }
+        // The names go under the icons at the size just given them (#1038).
+        boolean named = TabNames.apply((ViewGroup) bar, iconId, avatarId, GlassTabBar.iconColor(bar), names);
+        return sized | named | header;
     }
 
     /**
@@ -588,6 +600,7 @@ public final class TabIcons {
     static void resetForTests() {
         ids.clear();
         putBack();
+        TabNames.putBack();
         SharpReelsIcon.resetForTests();
         synchronized (sessions) {
             for (Map.Entry<Activity, Session> each : new ArrayList<>(sessions.entrySet())) {
@@ -618,6 +631,7 @@ public final class TabIcons {
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.REELS_TAB, HOOK, failure);
                 putBack();
+                TabNames.putBack();
                 return false;
             }
         }

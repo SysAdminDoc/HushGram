@@ -106,6 +106,7 @@ public final class Sketches {
         toggle("hushgram_toasts_above_tab_bar", Sketches::toastsAboveTabBar);
         choice("hushgram_tab_icon_size", Sketches::tabIconSize,
                 () -> L10n.t("Instagram's size"), () -> percent(150));
+        toggle("hushgram_tab_names", Sketches::tabNames);
         // Full screen, on each page that has it.
         toggle("hushgram_full_screen_home", Sketches::fullScreenHome);
         toggle("hushgram_full_screen_reels", Sketches::fullScreenReels);
@@ -389,6 +390,21 @@ public final class Sketches {
         p.home(TABS);
         p.rect(0, TABS, WIDTH, TABS + TAB_BAR, 0, p.bar);
         p.tabs(0, WIDTH, TABS + TAB_BAR / 2f, Phone.ALL_TABS, p.accent, -1, 0, on ? 1.5f : 1);
+        p.navigationBar(false);
+    }
+
+    /** The tab bar's icons alone, then each a little higher with its name under it (#1038). */
+    private static void tabNames(Phone p, boolean on) {
+        p.home(TABS);
+        p.rect(0, TABS, WIDTH, TABS + TAB_BAR, 0, p.bar);
+        float middle = TABS + TAB_BAR / 2f;
+        p.tabs(0, WIDTH, on ? middle - 2 : middle, Phone.ALL_TABS, p.line, -1, 0);
+        if (on) {
+            float slot = WIDTH / (float) Phone.ALL_TABS.length;
+            for (int at = 0; at < Phone.ALL_TABS.length; at++) {
+                p.text(slot * (at + 0.5f) - 4, middle + 3.6f, 8, p.accent);
+            }
+        }
         p.navigationBar(false);
     }
 

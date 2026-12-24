@@ -154,6 +154,9 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.FULL_SIZE_REELS_ICON, L10n.t("Full-size Reels icon"),
                         L10n.t("Draws the Reels icon on the tab bar a bit bigger, so it looks as big as the icons beside it. "
                                 + "Tab icon size still sizes every icon on top of that.")));
+                glass.addPreference(toggle(context, Settings.TAB_NAMES, L10n.t("Tab names"),
+                        L10n.t("Writes each tab's name under its icon, the way Instagram names it in your language. "
+                                + "The icons move up to make room. With Glass tab bar, Tall gives the names more room.")));
             }
             if (build.contains(PatchFamily.GLASS_TAB_BAR)) {
                 // The glass pill and how it looks are under Liquid glass (#912); what works on any bar stays here.

@@ -187,6 +187,29 @@ public class TabSwitchesSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FULL_SIZE_REELS_ICON.key));
     }
 
+    /** #1038: Tab names sits under Tab bar right after Full-size Reels icon, starts off and needs no restart. */
+    @Test public void tabNamesIsATabBarRowAfterFullSizeReelsIcon() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        SwitchPreference toggle = (SwitchPreference) row(Settings.TAB_NAMES.key);
+        assertNotNull(toggle);
+        assertEquals("Tab names", String.valueOf(toggle.getTitle()));
+        assertEquals("Writes each tab's name under its icon, the way Instagram names it in your language. The icons "
+                + "move up to make room. With Glass tab bar, Tall gives the names more room.", String.valueOf(toggle.getSummary()));
+        PreferenceGroup section = sectionOf(page.getPreferenceScreen(), toggle);
+        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        int at = -1;
+        for (int i = 0; i < section.getPreferenceCount(); i++) {
+            if (Settings.TAB_NAMES.key.equals(section.getPreference(i).getKey())) at = i;
+        }
+        assertTrue(at > 0);
+        assertEquals(Settings.FULL_SIZE_REELS_ICON.key, section.getPreference(at - 1).getKey());
+        assertFalse(toggle.isChecked());
+        assertEquals(Boolean.FALSE, Settings.TAB_NAMES.defaultValue);
+        assertFalse("the names change on the next frame", Settings.TAB_NAMES.rebootApp);
+        assertTrue(PatchFamily.REELS_TAB.switches.stream().anyMatch(setting -> setting.key.equals(Settings.TAB_NAMES.key)));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.TAB_NAMES.key));
+    }
+
     @Test public void withoutThePatchThereIsNoTabIconSize() throws Exception {
         open();
         assertNull(row(Settings.TAB_ICON_SIZE.key));
