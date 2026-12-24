@@ -498,6 +498,42 @@ public class HeldMessageBlurTest {
         assertEquals("cut to the held message", Color.TRANSPARENT, drawnAt(picture, HeldMessageBlur.shownRect(blue)));
     }
 
+    /**
+     * #684 in the Compose list: the top message held under the status bar. The list stays where it is, and the sharp
+     * copy of the held message is drawn below the clock instead of over it.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aComposeListsHeldMessageIsDrawnBelowTheStatusBar() {
+        Settings.HELD_MESSAGE_BLUR.save(true);
+        list.setVisibility(View.GONE);
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(LAZY_ID);
+        View red = new View(activity);
+        red.setBackgroundColor(Color.RED);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(MATCH, ROW);
+        first.topMargin = 20;
+        lazy.addView(red, first);
+        content.addView(lazy, 0, new FrameLayout.LayoutParams(MATCH, MATCH));
+        GlassChat.idsForTests.put(GlassChat.LAZY_LIST, LAZY_ID);
+        layout();
+        int[] at = new int[2];
+        lazy.getLocationOnScreen(at);
+        int clock = at[1] + 100;
+        HeldMessageBlur.statusBar = view -> clock;
+        Rect held = HeldMessageBlur.shownRect(red);
+        hold(red);
+        HeldMessageBlur.step(activity, 1_000L);
+        HeldMessageBlur.step(activity, 1_000L + HeldMessageBlur.FADE_MS);
+
+        assertEquals("the Compose list isn't moved", 0f, lazy.getTranslationY(), 0f);
+        Bitmap picture = frameDrawn();
+        Rect under = new Rect(held.left, held.top, held.right, held.top + 20);
+        assertEquals("nothing sharp left under the clock", Color.TRANSPARENT, drawnAt(picture, under));
+        Rect below = new Rect(held.left, clock + 8, held.right, clock + 8 + ROW);
+        assertEquals("the held message just below the clock", Color.RED, drawnAt(picture, below));
+    }
+
     /** The row covering most of the Rect is the held one, and the Rect is read from the first Rect field set. */
     @Test
     @Config(sdk = 37)
@@ -538,6 +574,23 @@ public class HeldMessageBlurTest {
         float[] move = HeldMessageBlur.place(bubble, 100, 1500, covers, 8);
         assertEquals(0f, move[0], 0f);
         assertEquals(1f, move[1], 0f);
+    }
+
+    /**
+     * #684 on 0.0.24: the top message, scrolled up under the glass top bar and the status bar, held with nothing over
+     * it. It stayed under the clock. It comes down below the status bar at full size, and one held lower stays put.
+     */
+    @Test
+    public void aMessageHeldUnderTheStatusBarComesDownBelowIt() {
+        Rect bubble = new Rect(100, 40, 400, 180);
+        List<Rect> covers = Arrays.asList(new Rect(0, 900, 720, 1000), new Rect(0, 1500, 720, 1600));
+        float[] move = HeldMessageBlur.place(bubble, 120, 1500, covers, 8);
+        assertEquals("just below the status bar ending at 120", 128f - 40f, move[0], 0f);
+        assertEquals(1f, move[1], 0f);
+
+        float[] lower = HeldMessageBlur.place(new Rect(100, 300, 400, 440), 120, 1500, covers, 8);
+        assertEquals(0f, lower[0], 0f);
+        assertEquals(1f, lower[1], 0f);
     }
 
     /** The menu over the held message (#828): it goes to the nearest stretch of the chat with room, at full size. */

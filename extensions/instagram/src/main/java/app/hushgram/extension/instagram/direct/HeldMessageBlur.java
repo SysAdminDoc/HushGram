@@ -195,9 +195,8 @@ public final class HeldMessageBlur {
         if (level != was) {
             for (View each : new ArrayList<>(blurred.keySet())) apply(each, level);
         }
-        // The Compose list stands in for its held message's row, and isn't moved (#1249).
-        Lift shown = lifted;
-        if (row != null && (shown == null || shown.region == null)) keepInView(activity, actions, row, level);
+        // The Compose list stands in for its held message's row and isn't moved: its sharp copy is (#1249, #684).
+        if (row != null) keepInView(activity, actions, row, level);
         if (level == 0f && fadeTo == 0f) {
             clear();
             return;
@@ -415,6 +414,9 @@ public final class HeldMessageBlur {
         final float rowAlpha;
         /** Set when drawing the row threw, so the next look takes the blur off. */
         volatile boolean failed;
+        /** How far down, in pixels, and how much shrunk around its middle the copy of [region] is drawn, kept clear and in view. */
+        private float shiftY;
+        private float shiftScale = 1f;
         /** Where and how the row was when it was last drawn, to know when it has to be drawn again. */
         private final float[] last = new float[10];
         private final float[] now = new float[10];
@@ -460,6 +462,8 @@ public final class HeldMessageBlur {
             Rect cut = region;
             if (cut != null) {
                 frame.getLocationOnScreen(onScreen);
+                canvas.translate(0f, shiftY);
+                canvas.scale(shiftScale, shiftScale, cut.exactCenterX() - onScreen[0], cut.exactCenterY() - onScreen[1]);
                 canvas.clipRect(cut.left - onScreen[0], cut.top - onScreen[1], cut.right - onScreen[0],
                         cut.bottom - onScreen[1]);
             }
@@ -476,6 +480,14 @@ public final class HeldMessageBlur {
                 canvas.saveLayerAlpha(0f, 0f, view.getWidth(), view.getHeight(), Math.round(alpha * 255f));
             }
             view.draw(canvas);
+        }
+
+        /** Moves the copy of [region] [y] pixels down and shrinks it to [scale] around its middle. Main thread. */
+        void shift(float y, float scale) {
+            if (y == shiftY && scale == shiftScale) return;
+            shiftY = y;
+            shiftScale = scale;
+            invalidateSelf();
         }
 
         /** Draws the row again when it changed, moved or shrank since it was last drawn. */
@@ -620,6 +632,12 @@ public final class HeldMessageBlur {
             moveTo[0] = to[0];
             moveTo[1] = to[1];
         }
+        Lift lift = lifted;
+        if (lift != null && lift.region != null) {
+            // The Compose list stays where it is, blurred, and its sharp copy of the held message moves instead.
+            lift.shift(moveTo[0] * level, 1f + (moveTo[1] - 1f) * level);
+            return;
+        }
         boolean still = moveTo[0] == 0f && moveTo[1] == 1f;
         if (moved.get() != row) {
             if (still) return;
@@ -672,7 +690,9 @@ public final class HeldMessageBlur {
     static float[] place(Rect bubble, int top, int bottom, List<Rect> covers, int room) {
         float[] stay = {0f, 1f};
         if (bubble.isEmpty() || bottom <= top) return stay;
-        boolean covered = false;
+        // A message held where it sat, scrolled up under the status bar, is moved down below it even with nothing over
+        // it: kept still, it stayed under the clock (#684).
+        boolean covered = bubble.top < top;
         for (Rect each : covers) {
             if (Rect.intersects(each, bubble)) {
                 covered = true;
