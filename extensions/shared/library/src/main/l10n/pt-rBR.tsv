@@ -1832,6 +1832,9 @@ Videos and photos use %1$s.	Vídeos e fotos usam %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s é a legenda da publicação em uma linha, encurtada para caber, e %2$s é a mesma legenda sem hashtags. Um story usa as palavras que o Instagram lê nele.
 Videos and photos use %1$s. A post without a caption leaves it out.	Vídeos e fotos usam %1$s. Publicações sem legenda deixam esse campo vazio.
 Tab bar layout	Layout da barra de abas
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Barra de abas fixa
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	A barra de abas do Instagram fica rente à parte de baixo da tela no lugar da flutuante, e as telas param acima dela. Reinicie o Instagram depois de alterar.
 Swipe between tabs	Deslizar entre abas
 Classic	Clássica
 Instagram's choice	Escolha do Instagram

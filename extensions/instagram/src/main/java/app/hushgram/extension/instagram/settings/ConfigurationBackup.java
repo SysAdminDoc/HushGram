@@ -354,7 +354,10 @@ public final class ConfigurationBackup {
             settings.put(Settings.FULL_SCREEN_HIDES.key, Settings.FULL_SCREEN_HIDES);
             settings.put(Settings.REEL_TAB_BAR_GAP.key, Settings.REEL_TAB_BAR_GAP);
         }
-        if (PatchFamily.TAB_BAR_LAYOUT.inBuild()) settings.put(Settings.TAB_BAR_LAYOUT.key, Settings.TAB_BAR_LAYOUT);
+        if (PatchFamily.TAB_BAR_LAYOUT.inBuild()) {
+            settings.put(Settings.TAB_BAR_LAYOUT.key, Settings.TAB_BAR_LAYOUT);
+            settings.put(Settings.DOCKED_TAB_BAR.key, Settings.DOCKED_TAB_BAR);
+        }
         // The Saved long press sits on the Tab bar page, which these patches bring (discussion #988).
         if (PatchFamily.TAB_BAR_LAYOUT.inBuild() || PatchFamily.REELS_TAB.inBuild() || PatchFamily.GLASS_TAB_BAR.inBuild()) {
             settings.put(Settings.SAVED_TAB_TARGET.key, Settings.SAVED_TAB_TARGET);

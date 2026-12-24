@@ -1831,6 +1831,9 @@ Videos and photos use %1$s.	동영상과 사진에 %1$s를 사용합니다.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s는 게시물 캡션을 한 줄로 맞게 줄인 것이고, %2$s는 해시태그를 뺀 같은 캡션입니다. 스토리는 Instagram이 그 안에서 읽은 단어를 사용합니다.
 Videos and photos use %1$s. A post without a caption leaves it out.	동영상과 사진에 %1$s를 사용합니다. 캡션이 없는 게시물에서는 생략됩니다.
 Tab bar layout	탭 바 레이아웃
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	고정된 탭 바
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Instagram의 탭 바가 떠 있는 바 대신 화면 아래쪽에 평평하게 붙고, 화면은 그 위에서 끝납니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 Swipe between tabs	탭 사이 스와이프
 Classic	클래식
 Instagram's choice	Instagram의 선택

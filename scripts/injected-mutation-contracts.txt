@@ -191,6 +191,11 @@ once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->storiesOff(I)
 # shape and the flag pick the gate alone. Fewer calls leave a return with Instagram's own bar. 457's
 # gate (08qu.A06 on 386314341) returns once, so it calls it once.
 once-call Lapp/hushgram/extension/instagram/reels/TabBarLayout;->newTabBar(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x2081077d001028cc
+# Docked tab bar (#1134) hands the one return of the static (UserSession) method the main activity reads
+# before it picks the floating style of its tab bar (00VR.A01 on 460's 386614099: Android 15 or newer, a
+# second check and one boolean config) to TabBarLayout.floatingTabBar(int) first. The config it loads
+# picks the method. Left out, the switch does nothing and the bar floats.
+once-call Lapp/hushgram/extension/instagram/reels/TabBarLayout;->floatingTabBar(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x8112d9000c6cdc
 # The same patch hands the classic bar's page count in the long press on Search (#383, 0BG3 case
 # 0x19 on 453) to TabBarLayout.quickSearchPages(int): the coroutine reads the tab host's pager, counts
 # its adapter, and with no pager takes the tab list's size, which no page ever reaches. On 454 the

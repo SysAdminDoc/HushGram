@@ -5648,6 +5648,13 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_tab_bar_layout", app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM, true);
 
     /**
+     * Instagram's own tab bar stays docked along the bottom in place of the floating one
+     * ({@link app.hushgram.extension.instagram.reels.TabBarLayout#floatingTabBar}, #1134). Instagram picks the style
+     * once, as it starts, so a change takes a restart. Off to start.
+     */
+    public static final BooleanSetting DOCKED_TAB_BAR = new BooleanSetting("hushgram_docked_tab_bar", FALSE, true);
+
+    /**
      * How big the tab bar's icons are drawn ({@link app.hushgram.extension.instagram.misc.TabIcons}, #541),
      * as a share of Instagram's size. It takes effect on the next frame. Starts on Instagram's size.
      */

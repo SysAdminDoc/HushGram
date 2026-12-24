@@ -208,7 +208,7 @@ internal fun BytecodePatchContext.askBeforeTheSolidBar() {
 }
 
 /** The field each of this enum's names is kept in, read from the setup that builds them: a name, an ordinal, and the store. */
-private fun ClassDef.enumFieldNames(): Map<String, String> {
+internal fun ClassDef.enumFieldNames(): Map<String, String> {
     val code = methods.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList() ?: return emptyMap()
     val held = HashMap<Int, String>()
     val built = HashMap<Int, String>()

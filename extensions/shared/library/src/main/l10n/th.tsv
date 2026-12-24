@@ -1818,6 +1818,9 @@ Videos and photos use %1$s.	วิดีโอและรูปภาพใช�
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก สตอรี่จะใช้คำที่ Instagram อ่านได้ในนั้น
 Videos and photos use %1$s. A post without a caption leaves it out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนโพสต์ที่ไม่มีคำบรรยายจะละเว้นไว้
 Tab bar layout	เค้าโครงแถบแท็บ
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	แถบแท็บแบบติดขอบ
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	แถบแท็บของ Instagram จะวางราบไปตามด้านล่างของหน้าจอแทนแถบแบบลอยตัว และหน้าจอจะหยุดอยู่เหนือแถบ โปรดรีสตาร์ท Instagram หลังจากเปลี่ยนการตั้งค่านี้
 Swipe between tabs	ปัดระหว่างแท็บ
 Classic	คลาสสิก
 Instagram's choice	ตามที่ Instagram กำหนด

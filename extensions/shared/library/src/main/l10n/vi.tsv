@@ -1775,6 +1775,9 @@ Videos and photos use %1$s.	Video và ảnh dùng %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Tin sẽ dùng những từ Instagram đọc được trong đó.
 Videos and photos use %1$s. A post without a caption leaves it out.	Video và ảnh dùng %1$s. Bài viết không có chú thích sẽ bỏ qua phần này.
 Tab bar layout	Bố cục thanh tab
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Thanh tab cố định
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Thanh tab của Instagram nằm phẳng dọc cạnh dưới màn hình thay cho thanh nổi, và các màn hình dừng phía trên nó. Hãy khởi động lại Instagram sau khi thay đổi.
 Swipe between tabs	Vuốt giữa các tab
 Classic	Cổ điển
 Instagram's choice	Lựa chọn của Instagram

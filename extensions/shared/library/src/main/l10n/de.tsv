@@ -1832,6 +1832,9 @@ Videos and photos use %1$s.	Videos und Fotos verwenden %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gekürzt, und %2$s dieselbe ohne Hashtags. Eine Story liefert die Wörter, die Instagram darin erkennt.
 Videos and photos use %1$s. A post without a caption leaves it out.	Videos und Fotos verwenden %1$s. Bei Beiträgen ohne Bildunterschrift entfällt sie.
 Tab bar layout	Layout der Tab-Leiste
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Angedockte Tab-Leiste
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Instagrams Tab-Leiste liegt flach am unteren Bildschirmrand statt der schwebenden, und die Bildschirme enden darüber. Starte Instagram nach der Änderung neu.
 Swipe between tabs	Zwischen Tabs wischen
 Classic	Klassisch
 Instagram's choice	Auswahl von Instagram

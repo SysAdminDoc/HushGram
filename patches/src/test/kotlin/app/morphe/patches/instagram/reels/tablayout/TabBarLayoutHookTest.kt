@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.glass.APPLY_TAB_BAR_STYLE
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -51,6 +52,46 @@ class TabBarLayoutHookTest {
         assertTrue("$NEW_TAB_BAR is not in the extension: $declared", NEW_TAB_BAR.substringAfter("->") in declared)
         assertTrue("$QUICK_SEARCH_PAGES is not in the extension: $declared", QUICK_SEARCH_PAGES.substringAfter("->") in declared)
         assertTrue("$RELOAD_EMPTY_TAB is not in the extension: $declared", RELOAD_EMPTY_TAB.substringAfter("->") in declared)
+        assertTrue("$FLOATING_TAB_BAR is not in the extension: $declared", FLOATING_TAB_BAR.substringAfter("->") in declared)
+    }
+
+    /**
+     * #1134, on every declared build: one method picks the floating style of the tab bar in the main activity, and
+     * each of its returns hands its answer to the extension first, with any branch onto a return landing on the
+     * call and Instagram's own code otherwise left as it was.
+     */
+    @Test
+    fun eachBuildAsksBeforeTheFloatingTabBar() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
+            val loading = FixtureDex.classesLoading(bundle, APPLY_TAB_BAR_STYLE)
+            val switch = loading.flatMap { it.methods }.single { method -> method.code().any { it.referenceText() == APPLY_TAB_BAR_STYLE } }
+            val style = switch.parameterTypes.last().toString()
+            val (owner, name) = PatchContexts.of(loading + FixtureDex.classes(bundle, setOf(tabHost, style)).values).findFloatingGate()
+            val sliced = FixtureDex.classes(bundle, setOf(tabHost, style, owner))
+            val shape = { method: Method -> method.name == name && method.parameterTypes.map(CharSequence::toString) == listOf(session) }
+            val stock = sliced.getValue(owner).methods.single(shape).code().filter { it.opcode != Opcode.NOP }
+            val context = PatchContexts.of(loading + sliced.values)
+            context.hookFloatingGate()
+            val code = context.mutableClassDefBy(owner).methods.single(shape).code().filter { it.opcode != Opcode.NOP }
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+            assertTrue("$label: $owner->$name returns", returns.isNotEmpty())
+            for (at in returns) {
+                val register = (code[at] as OneRegisterInstruction).registerA
+                assertEquals("$label: the hook before return $at", FLOATING_TAB_BAR, code[at - 2].referenceText())
+                assertEquals("$label: handed the answer", register, (code[at - 2] as RegisterRangeInstruction).startRegister)
+                assertEquals("$label: the hook's answer", Opcode.MOVE_RESULT, code[at - 1].opcode)
+                assertEquals("$label: into the returned register", register, (code[at - 1] as OneRegisterInstruction).registerA)
+            }
+            val hooks = returns.flatMap { listOf(it - 2, it - 1) }.toSet()
+            for (at in code.indices.filter { code[it] is OffsetInstruction }) {
+                assertTrue("$label: the branch at $at skips the hook", code.branchTarget(at) !in returns)
+            }
+            assertEquals("$label: the rest stays", stock.map { text(it) }, code.indices.filter { it !in hooks }.map { text(code[it]) })
+        }
     }
 
     /** A wrapper marked loaded or attached with no page asks the extension first thing in onResume, and on yes runs its own loader; the rest stays (#535). */

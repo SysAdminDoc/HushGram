@@ -180,7 +180,7 @@ public enum PatchFamily {
             Settings.START_ON_FAVORITES, Settings.ONLY_FOLLOWING, Settings.LOGO_ON_FOLLOWING, Settings.FOLLOWING_FALLBACK, Settings.FOLLOWING_MIX, Settings.FAVORITES_TAB_BAR),
     SWIPE_TO_CREATE(FamilyNames.SWIPE_TO_CREATE, "swipeToCreate", null, Settings.STOP_SWIPE_TO_CREATE, Settings.STOP_SWIPE_TO_MESSAGES, Settings.SWIPE_LEFT_MESSAGES),
     TAB_SWIPE(FamilyNames.TAB_SWIPE, "tabSwipe", null, Settings.STOP_TAB_SWIPING),
-    TAB_BAR_LAYOUT(FamilyNames.TAB_BAR_LAYOUT, "tabBarLayout", null),
+    TAB_BAR_LAYOUT(FamilyNames.TAB_BAR_LAYOUT, "tabBarLayout", null, Settings.DOCKED_TAB_BAR),
     FULL_RESOLUTION(FamilyNames.FULL_RESOLUTION, "fullResolution", null, Settings.FULL_RESOLUTION_PHOTOS,
             Settings.ASK_FOR_LARGER_PHOTOS, Settings.FULL_SIZE_COVERS, Settings.SAVE_PHOTOS_AT_FULL_SIZE),
     META_AI(FamilyNames.META_AI, "metaAi", null, Settings.HIDE_META_AI_SEARCH, Settings.HIDE_META_AI_POSTS,
@@ -1275,6 +1275,9 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
+        // A picked tab bar acts with Docked tab bar off (#1134).
+        anyOn |= this == TAB_BAR_LAYOUT
+                && Settings.TAB_BAR_LAYOUT.savedValue() != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;
         // A chosen emoji pack or file draws with Google's style switch off (#946).
         anyOn |= this == EMOJI_STYLE && Settings.EMOJI_FONT.savedValue() != EmojiChoice.PHONE;
         line.append(paused ? "disabled while paused (saved " : !anyOn ? "disabled by its switch ("

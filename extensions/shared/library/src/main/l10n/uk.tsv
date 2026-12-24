@@ -2414,6 +2414,9 @@ Tab bar	Панель вкладок
 Tab bar corners	Кути панелі вкладок
 Tab bar height	Висота панелі вкладок
 Tab bar layout	Макет панелі вкладок
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Закріплена панель вкладок
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	Панель вкладок Instagram лежить рівно вздовж нижнього краю екрана замість плаваючої, а екрани закінчуються над нею. Перезапустіть Instagram після зміни.
 Tab icon size	Розмір значків вкладок
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Довге натискання на вкладку зберігає стандартну дію Instagram. Виберіть вкладку, щоб відкривати «Вибране».
 Tab long presses keep Instagram's own action. Choose one to open HushGram instead.	Довге натискання на вкладку зберігає стандартну дію Instagram. Виберіть вкладку, щоб відкривати HushGram.

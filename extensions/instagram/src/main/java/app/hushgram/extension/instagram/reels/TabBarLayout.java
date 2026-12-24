@@ -41,9 +41,12 @@ public final class TabBarLayout {
     static final String QUICK_SEARCH = "quick searches opened on the classic bar";
     /** What {@link HookStatus} counts: a tab that came back empty and had its page built again. */
     static final String RELOADED = "empty tabs built again";
+    /** What {@link HookStatus} counts: Instagram's floating tab bar answered docked (#1134). */
+    static final String DOCKED = "floating tab bars kept docked";
 
     /** The hooks' names in a failure report. */
     static final String GATE = "tab bar gate";
+    static final String FLOATING_GATE = "floating tab bar gate";
     static final String QUICK_SEARCH_WAIT = "quick search wait";
     static final String EMPTY_TAB = "empty tab";
 
@@ -77,6 +80,25 @@ public final class TabBarLayout {
             return stock;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAB_BAR_LAYOUT, GATE, failure);
+            return stock;
+        }
+    }
+
+    /**
+     * Asked at each return of the method Instagram picks its tab bar's style by as it starts, with its answer, 1
+     * for the floating bar and 0 for the docked one (#1134). The main activity sets the bar's style and the screens'
+     * bottom margin from it. Returns false, the docked bar, while Docked tab bar is on, and Instagram's answer
+     * otherwise, paused, before the settings are ready, or if anything in here throws.
+     */
+    public static boolean floatingTabBar(int instagrams) {
+        boolean stock = instagrams != 0;
+        try {
+            if (!stock || !Utils.settingsReady() || HushgramPause.isPaused() || !Settings.DOCKED_TAB_BAR.get()) return stock;
+            HookStatus.counted(FamilyNames.TAB_BAR_LAYOUT, DOCKED);
+            Logger.printDebug(() -> "Tab bar layout: Instagram picked its floating tab bar, keeping it docked");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAB_BAR_LAYOUT, FLOATING_GATE, failure);
             return stock;
         }
     }

@@ -173,7 +173,8 @@ public class TabOrderSettingsTest {
         android.preference.PreferenceGroup tabBar = sectionOf(page.getPreferenceScreen(), row());
         assertEquals(Settings.TAB_BAR_LAYOUT.key, tabBar.getPreference(0).getKey());
         assertEquals("second, right under Tab bar layout", Settings.TAB_ORDER.key, tabBar.getPreference(1).getKey());
-        assertEquals(Settings.HIDE_HOME_TAB.key, tabBar.getPreference(2).getKey());
+        assertEquals("Docked tab bar with the layout's patch (#1134)", Settings.DOCKED_TAB_BAR.key, tabBar.getPreference(2).getKey());
+        assertEquals(Settings.HIDE_HOME_TAB.key, tabBar.getPreference(3).getKey());
         assertTrue(String.valueOf(row().getSummary()).contains("Activity"));
         page.searchSettings("reorder");
         assertNotNull("a search for reorder finds it", row());

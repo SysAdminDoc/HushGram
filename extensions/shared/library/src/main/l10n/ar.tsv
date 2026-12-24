@@ -2151,6 +2151,9 @@ Tab bar	شريط التبويبات
 Tab bar corners	زوايا شريط التبويبات
 Tab bar height	ارتفاع شريط التبويبات
 Tab bar layout	تخطيط شريط التبويبات
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	شريط تبويبات مثبّت
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	يستقر شريط تبويبات Instagram مسطحًا على طول أسفل الشاشة بدل الشريط العائم، وتتوقف الشاشات فوقه. أعد تشغيل Instagram بعد تغييره.
 Tab icon size	حجم أيقونة التبويب
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	الضغط المطوّل على علامة التبويب يُبقي الإجراء الخاص بـ Instagram. اختر واحدة لفتح المفضلة بدلاً من ذلك.
 Tab long presses keep Instagram's own action. Choose one to open HushGram instead.	الضغط المطوّل على علامة التبويب يُبقي الإجراء الخاص بـ Instagram. اختر واحدة لفتح HushGram بدلاً من ذلك.

@@ -1832,6 +1832,9 @@ Videos and photos use %1$s.	Los videos y las fotos usan %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s es el texto de la publicación en una sola línea, acortado para que quepa, y %2$s es el mismo texto sin hashtags. Una historia da las palabras que Instagram lee en ella.
 Videos and photos use %1$s. A post without a caption leaves it out.	Los videos y las fotos usan %1$s. Si la publicación no tiene texto, se omite.
 Tab bar layout	Diseño de la barra de pestañas
+# context: Tab bar: a switch that keeps Instagram's own tab bar docked flat along the bottom of the screen instead of the newer floating bar (#1134)
+Docked tab bar	Barra de pestañas fija
+Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, and screens stop above it. Restart Instagram after changing it.	La barra de pestañas de Instagram queda plana a lo largo de la parte inferior de la pantalla en lugar de la flotante, y las pantallas terminan encima de ella. Reinicia Instagram tras cambiarlo.
 Swipe between tabs	Deslizar entre pestañas
 Classic	Clásica
 Instagram's choice	Elección de Instagram

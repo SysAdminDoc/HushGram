@@ -60,6 +60,11 @@ final class TabBarCategory {
             if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
             // Those and the switches below come with Hide the Reels tab, so a build without it says where to get them (#971).
             else glass.addPreference(tabsHint(context));
+            if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) {
+                glass.addPreference(toggle(context, Settings.DOCKED_TAB_BAR, L10n.t("Docked tab bar"),
+                        L10n.t("Instagram's tab bar sits flat along the bottom of the screen in place of the floating one, "
+                                + "and screens stop above it. Restart Instagram after changing it.")));
+            }
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "

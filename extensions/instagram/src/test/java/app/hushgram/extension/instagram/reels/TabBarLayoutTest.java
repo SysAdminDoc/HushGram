@@ -144,4 +144,21 @@ public class TabBarLayoutTest {
         SettingsContextRule.withoutContext(() -> assertFalse(TabBarLayout.newTabBar(0)));
         SettingsContextRule.withoutContext(() -> assertTrue(TabBarLayout.newTabBar(1)));
     }
+
+    /** #1134: Docked tab bar answers Instagram's floating bar docked, counted, and leaves it floating off or paused. */
+    @Test
+    public void dockedTabBarKeepsInstagramsBarDocked() {
+        try {
+            assertTrue("off to start", TabBarLayout.floatingTabBar(1));
+            Settings.DOCKED_TAB_BAR.save(true);
+            assertFalse(TabBarLayout.floatingTabBar(1));
+            assertFalse(TabBarLayout.floatingTabBar(0));
+            assertTrue(report(), report().contains(TabBarLayout.DOCKED + " 1"));
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertTrue("paused", TabBarLayout.floatingTabBar(1));
+        } finally {
+            Settings.DOCKED_TAB_BAR.resetToDefault();
+        }
+    }
 }
