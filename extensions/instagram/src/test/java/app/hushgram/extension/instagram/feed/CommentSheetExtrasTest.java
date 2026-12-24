@@ -189,6 +189,24 @@ public class CommentSheetExtrasTest {
         assertEquals(View.GONE, gift.getVisibility());
     }
 
+    /** #1170: the sheet's runnable making the prompt returns while the switch is on, and only then. */
+    @Test
+    public void theSheetLeavesThePromptOutWhileItsSwitchIsOn() {
+        assertEquals("off to start", 0, CommentSheetExtras.promptLeftOut());
+
+        Settings.HIDE_COMMENT_SEARCH_PROMPT.save(true);
+        assertEquals(1, CommentSheetExtras.promptLeftOut());
+        assertEquals(1, HookStatus.count(FamilyNames.HIDE_COMMENTS, CommentSheetExtras.PROMPT_COUNT_LEFT_OUT));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused reads as off", 0, CommentSheetExtras.promptLeftOut());
+
+        assertEquals("a failure shows the prompt", 0, CommentSheetExtras.promptLeftOut(() -> {
+            throw new IllegalStateException("settings");
+        }));
+    }
+
     @Test
     public void pausedReadsAsOff() {
         Settings.HIDE_COMMENT_SEARCH_PROMPT.save(true);

@@ -3609,6 +3609,11 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->aboutRow(L
 # builder hands the list and the row to CommentFacebookRow.add in place of each of its three adds of
 # it on 457. Left out, the row stays; another count or elsewhere, it isn't the adds the patch replaced.
 once-call Lapp/hushgram/extension/instagram/feed/CommentFacebookRow;->add(Ljava/lang/Object;Ljava/lang/Object;)V in static (*Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;*)LX/*; sites 3 pooled holding xar_info_row
+# Hide search suggestions in comments (#1170): the runnable a comment sheet posts to make its Meta AI
+# search prompt (0lvm.run on 460's 386614099, the one run naming the prompt's blueLinkViewHolder) asks
+# CommentSheetExtras.promptLeftOut first and returns on a yes, so the list's scroll-away header never
+# slides the comments for a hidden prompt. Left out, the comments jump; elsewhere, it isn't the hook.
+once-call Lapp/hushgram/extension/instagram/feed/CommentSheetExtras;->promptLeftOut()I in instance ()V pooled holding blueLinkViewHolder
 # The download button on feed posts (#97) calls FeedDownloadButton.bind first thing in the Feed
 # view binder Hide the Repost button's view hide is in (0Bfq.A07 on 450's 385611438). No rule, for
 # the reason above: the binder is picked by resource IDs. DownloadVideoHookTest checks on every

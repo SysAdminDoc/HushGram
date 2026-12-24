@@ -835,6 +835,8 @@
         "patches/src/test/kotlin/app/morphe/patches/instagram/DetachedCopyTest.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/misc/extension/ModelTypesTest.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/feed/savemenu/ComposeFeedButtonsTest.kt",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/feed/comments/HideCommentSearchPrompt.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/feed/comments/CommentSearchPromptHookTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",
