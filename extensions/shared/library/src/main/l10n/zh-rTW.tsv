@@ -1542,6 +1542,10 @@ Clear download history	清除下載記錄
 Download log	下載日誌
 # context: Downloads > Download log row summary (#1116)
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	最近的儲存記錄，包含帳號、每次的結果和時間。失敗的可以從那裡重試。
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	安靜儲存
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	開始儲存或儲存完成時不顯示訊息。儲存失敗、畫質較低或之前已儲存過時仍會告訴你，儲存期間通知也照常顯示。
 # context: Download log page > the clear button's description (#1116)
 Clear download log	清除下載日誌
 # context: Download log page > the line under the title (#1116)

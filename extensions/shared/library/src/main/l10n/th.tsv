@@ -1553,6 +1553,10 @@ Clear download history	ล้างประวัติการดาวน์
 Download log	บันทึกการดาวน์โหลด
 # context: Downloads > Download log row summary (#1116)
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	รายการที่บันทึกล่าสุด พร้อมบัญชี ผลลัพธ์ และเวลาของแต่ละรายการ รายการที่ล้มเหลวลองใหม่ได้จากที่นั่น
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	บันทึกแบบเงียบ
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	ไม่แสดงข้อความเมื่อเริ่มบันทึกหรือบันทึกเสร็จ การบันทึกที่ล้มเหลว ได้คุณภาพต่ำกว่า หรือเคยบันทึกแล้ว จะยังแจ้งให้ทราบ และการแจ้งเตือนยังแสดงอยู่ระหว่างบันทึก
 # context: Download log page > the clear button's description (#1116)
 Clear download log	ล้างบันทึกการดาวน์โหลด
 # context: Download log page > the line under the title (#1116)

@@ -6957,6 +6957,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_button_tick", FALSE);
 
     /**
+     * Save quietly: a save says nothing when it starts, waits its turn or ends well, so no Saving,
+     * Queued or Saved toast (#1259). One that fails, comes out in lower quality, was saved before
+     * or is canceled still says so, and the save's notification still shows while it runs.
+     * Starts off.
+     */
+    public static final BooleanSetting DOWNLOAD_QUIET =
+            new BooleanSetting("hushgram_download_quiet", FALSE);
+
+    /**
      * A list, kept only on this phone, of the posts, reels, stories and profiles that came up on
      * screen, newest first, the newest 500 rows or the days {@link #VIEWING_HISTORY_DAYS} picks (#228).
      * It reads what Instagram already loaded, sends nothing and reads nothing about other accounts.

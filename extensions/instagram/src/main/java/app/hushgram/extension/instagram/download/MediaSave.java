@@ -220,6 +220,11 @@ public final class MediaSave {
             this.already = already;
         }
 
+        /** Every page saved, none failed, passed over, cut short or saved in lower quality. */
+        boolean clean() {
+            return !cancelled && saved > 0 && failed == 0 && skipped == 0 && lower == 0;
+        }
+
         String message(Context application) {
             String text = cancelled
                     ? L10n.f(application, "Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped)
@@ -447,7 +452,9 @@ public final class MediaSave {
                 info(() -> "carousel finished: saved " + result.saved + ", failed " + result.failed
                         + ", skipped " + result.skipped + (result.already > 0 ? ", already saved " + result.already : "")
                         + (result.cancelled ? ", cancelled" : ""));
-                Feedback.show(application, result.message(application), true);
+                // Every page saved as asked is the one result Save quietly leaves out (#1259).
+                if (result.clean()) Feedback.done(application, result.message(application), true);
+                else Feedback.show(application, result.message(application), true);
             }, () -> {
                 try {
                     if (completion != null) completion.accept(outcome[0]);
@@ -1944,10 +1951,14 @@ public final class MediaSave {
                             video && !audio ? quality() : null, writer.savedLocation(), why,
                             QualityPick.carried(picked, () -> start(application, video, audio, known, kind, job, published)));
                 }
-                Feedback.show(application, why != null ? why : result.ok() && !result.lower
-                        ? savedText(application, known.owner, writer.savedLocation())
-                        : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
-                        !result.ok() && !cancelled);
+                // Save quietly leaves out only the word that it went well (#1259).
+                if (why == null && result.ok() && !result.lower) {
+                    Feedback.done(application, savedText(application, known.owner, writer.savedLocation()), false);
+                } else {
+                    Feedback.show(application, why != null ? why
+                            : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
+                            !result.ok() && !cancelled);
+                }
             } finally {
                 // The check let this save through and held its key, so a double tap saves it once.
                 DownloadHistory.release(key);

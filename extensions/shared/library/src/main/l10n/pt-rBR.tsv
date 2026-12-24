@@ -1566,6 +1566,10 @@ Clear download history	Apagar histórico de downloads
 Download log	Registro de downloads
 # context: Downloads > Download log row summary (#1116)
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Seus downloads recentes, com a conta, como cada um terminou e quando. Um que falhou pode ser tentado de novo por lá.
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	Salvar em silêncio
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	Nenhuma mensagem quando um download começa ou termina. Se ele falhar, sair em qualidade menor ou já tiver sido salvo, isso ainda é avisado, e a notificação continua aparecendo enquanto ele roda.
 # context: Download log page > the clear button's description (#1116)
 Clear download log	Apagar registro de downloads
 # context: Download log page > the line under the title (#1116)

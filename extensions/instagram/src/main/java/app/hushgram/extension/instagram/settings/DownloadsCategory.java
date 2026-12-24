@@ -222,6 +222,11 @@ final class DownloadsCategory {
                                 + "on a story or on a song's page. Your phone's touch feedback setting still decides "
                                 + "whether you feel it.")));
             }
+            // Every save reads it, whichever patch started it (#1259).
+            downloads.addPreference(toggle(context, Settings.DOWNLOAD_QUIET, L10n.t("Save quietly"),
+                    L10n.t("No message when a save starts or when it's saved. One that fails, comes out in lower "
+                            + "quality or was saved before still says so, and its notification still shows while "
+                            + "it runs.")));
             // Every save lately and how it ended, with a retry for the failed ones (#1116).
             Row log = new Row(context);
             log.setKey(DOWNLOAD_LOG_ROW);

@@ -1566,6 +1566,10 @@ Clear download history	İndirme geçmişini sil
 Download log	İndirme günlüğü
 # context: Downloads > Download log row summary (#1116)
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Son kayıtların; hesap, her birinin nasıl bittiği ve ne zaman olduğu ile. Başarısız olan oradan yeniden denenebilir.
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	Sessizce kaydet
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	Bir kayıt başladığında ya da bittiğinde mesaj göstermez. Başarısız olan, daha düşük kalitede inen ya da önceden kaydedilmiş bir kayıt yine bildirilir ve bildirimi sürdüğü sürece görünür.
 # context: Download log page > the clear button's description (#1116)
 Clear download log	İndirme günlüğünü sil
 # context: Download log page > the line under the title (#1116)

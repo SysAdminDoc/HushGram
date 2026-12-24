@@ -489,6 +489,12 @@ public final class ConfigurationBackup {
             settings.put(Settings.SAVE_PHOTO_SCRUB.key, Settings.SAVE_PHOTO_SCRUB);
             settings.put(Settings.FILENAME_TEMPLATE.key, Settings.FILENAME_TEMPLATE);
         }
+        // Its row shows with any download patch, as the Downloads section does (#1259).
+        if (PatchFamily.REEL_DOWNLOAD.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()
+                || PatchFamily.VIDEO_DOWNLOAD.inBuild() || PatchFamily.PROFILE_PICTURE.inBuild()
+                || PatchFamily.VOICE_MESSAGE.inBuild() || PatchFamily.DM_MEDIA.inBuild()) {
+            settings.put(Settings.DOWNLOAD_QUIET.key, Settings.DOWNLOAD_QUIET);
+        }
         settings.put(BaseSettings.DEBUG.key, BaseSettings.DEBUG);
         settings.put(Settings.NAVIGATION_SETTINGS_TARGET.key, Settings.NAVIGATION_SETTINGS_TARGET);
         settings.put(Settings.HIDE_MENU_ROW.key, Settings.HIDE_MENU_ROW);

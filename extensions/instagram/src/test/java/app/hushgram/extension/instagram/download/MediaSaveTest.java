@@ -822,6 +822,36 @@ public class MediaSaveTest {
     }
 
     /**
+     * Save quietly (#1259): a save that goes well says nothing, neither that it started nor that it
+     * was saved, and one that fails still says so.
+     */
+    @Test
+    public void saveQuietlyLeavesOutTheStartAndTheSavedWordButNotAFailure() throws InterruptedException {
+        byte[] body = mp4(4096);
+        serve("/v.mp4", "video/mp4", body, body.length);
+        Settings.DOWNLOAD_QUIET.save(true);
+        try {
+            Thread worker = MediaSave.start(context, true, MediaSave.fileJob(context, origin + "/v.mp4",
+                    Downloader.Kind.VIDEO));
+            worker.join(30_000);
+            assertFalse("the save never finished", worker.isAlive());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1, gallery.inserts.size());
+            assertEquals("a quiet save said " + ShadowToast.getTextOfLatestToast(), 0, ShadowToast.shownToastCount());
+
+            Context broken = new BrokenLedger(context, false);
+            Thread failing = MediaSave.start(broken, true, MediaSave.fileJob(broken, origin + "/v.mp4",
+                    Downloader.Kind.VIDEO));
+            failing.join(30_000);
+            assertFalse("the failing save never finished", failing.isAlive());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("Download failed", ShadowToast.getTextOfLatestToast());
+        } finally {
+            Settings.DOWNLOAD_QUIET.resetToDefault();
+        }
+    }
+
+    /**
      * A failed save says what to check when the failure tells: the connection, or that and free
      * storage. Nothing to save, or a file that couldn't be put together, asks for neither.
      */

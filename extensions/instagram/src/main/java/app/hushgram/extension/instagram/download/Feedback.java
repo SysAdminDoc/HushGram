@@ -17,6 +17,7 @@ import android.widget.Toast;
 import java.util.ArrayDeque;
 import java.util.Iterator;
 
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
@@ -111,7 +112,26 @@ final class Feedback {
      * show after results already waiting isn't shown at all (#792).
      */
     static void note(Context applicationContext, String text, boolean longToast) {
+        if (quiet()) return;
         post(applicationContext, text, longToast, true);
+    }
+
+    /**
+     * Like {@link #show}, for a save that ended well. With Save quietly on it says nothing, as a
+     * {@link #note} doesn't (#1259): what's left is what went wrong or came out other than asked.
+     */
+    static void done(Context applicationContext, String text, boolean longToast) {
+        if (quiet()) return;
+        post(applicationContext, text, longToast, false);
+    }
+
+    /** Save quietly is on (#1259). Off until the app's settings can be read, and never throws. */
+    static boolean quiet() {
+        try {
+            return Utils.settingsReady() && Settings.DOWNLOAD_QUIET.get();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static void post(Context applicationContext, String text, boolean longToast, boolean note) {

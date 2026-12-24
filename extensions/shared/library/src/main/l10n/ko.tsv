@@ -1565,6 +1565,10 @@ Clear download history	다운로드 기록 지우기
 Download log	다운로드 로그
 # context: Downloads > Download log row summary (#1116)
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	최근 저장한 항목을 계정, 결과, 시간과 함께 보여 줍니다. 실패한 항목은 여기서 다시 시도할 수 있습니다.
+# context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
+Save quietly	조용히 저장
+# context: Downloads > Save quietly summary (#1259)
+No message when a save starts or when it's saved. One that fails, comes out in lower quality or was saved before still says so, and its notification still shows while it runs.	저장을 시작하거나 마칠 때 메시지를 띄우지 않습니다. 저장에 실패했거나 화질이 낮아졌거나 이미 저장한 경우에는 계속 알려 주며, 저장 중에는 알림이 그대로 표시됩니다.
 # context: Download log page > the clear button's description (#1116)
 Clear download log	다운로드 로그 지우기
 # context: Download log page > the line under the title (#1116)
