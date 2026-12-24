@@ -61,6 +61,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * viewer within {@link #COMMENT_MILLIS} skips the cached reels and holds its chunks like a link's.
  * In a chat that has a Blend, Instagram can open that viewer as the Blend's, still holding the chat
  * (#804), so a viewer whose config {@link ViewerChat} calls a chat's counts as one too.
+ *
+ * <p>A notification in Activity on a reel, a like or a reply on your comment there among them, opens a
+ * Reels viewer ({@link #FROM_ACTIVITY}) with only the reel's id too, so the first tap played a cached
+ * or suggested reel and only a second tap, with the reel loaded by then, opened the right one (#1165).
+ * That viewer skips the cached reels and holds its chunks like a link's.
  */
 public final class ReelLinks {
     /** What {@link HookStatus} counts: a viewer opened from a link that skipped the cached reels. */
@@ -97,6 +102,13 @@ public final class ReelLinks {
 
     /** The source of a viewer opened from a chat, as Instagram 454 names it. */
     static final String FROM_CHAT = "DIRECT";
+
+    /**
+     * The source of a viewer opened from a notification in Activity, as Instagram 460 names it. Its
+     * story hands the viewer only the reel's id (and the comment's), so it loads the reel like a link's
+     * viewer does (#1165).
+     */
+    static final String FROM_ACTIVITY = "NEWSFEED_YOU";
 
     /** What a shared comment was on, as its link names it, when tapping it opens a Reels viewer. */
     static final String ON_REEL = "clips";
@@ -156,7 +168,7 @@ public final class ReelLinks {
             HookStatus.invoked(FamilyNames.REEL_LINKS);
             if (!(source instanceof Enum)) return 0;
             String name = ((Enum<?>) source).name();
-            boolean link = name.equals(FROM_LINK) || name.equals(FROM_LINK_PRIME);
+            boolean link = name.equals(FROM_LINK) || name.equals(FROM_LINK_PRIME) || name.equals(FROM_ACTIVITY);
             boolean comment = !link && commentTapRecent()
                     && (name.equals(FROM_CHAT) || ViewerChat.holdsChat(config, FamilyNames.REEL_LINKS));
             if (!link && !comment) return 0;
@@ -198,6 +210,7 @@ public final class ReelLinks {
                 if (viewer == null) {
                     String source = sourceOf(adapter);
                     if (FROM_LINK.equals(source)) opened = "a link";
+                    else if (FROM_ACTIVITY.equals(source)) opened = "a notification";
                     else if (fromChat(adapter, source) && takeCommentTap()) opened = "a shared comment";
                     else return 0;
                     Method fill = fillOf(adapter.getClass());

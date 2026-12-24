@@ -284,6 +284,25 @@ public class ReelLinksTest {
     }
 
     /**
+     * A notification in Activity opens a viewer that loads its reel by id: it skips the cached reels and
+     * its chunks wait for the reel like a link's, so the first tap opens that reel (#1165).
+     */
+    @Test
+    public void anActivityNotificationsViewerOpensOnItsReel() {
+        assertEquals("cached reels skipped", 1, ReelLinks.skipsCachedReels(ClipsViewerSource.NEWSFEED_YOU, null));
+        Adapter viewer = new Adapter(ClipsViewerSource.NEWSFEED_YOU);
+        assertEquals("the chunk waits", 1, chunk(viewer, "a"));
+        idle();
+        assertTrue("nothing added before the reel", viewer.added.isEmpty());
+        ReelLinks.linkedReelIn(viewer);
+        idle();
+        assertEquals(Collections.singletonList(added("a")), viewer.added);
+        Settings.OPEN_REEL_LINKS_FIRST.save(false);
+        assertEquals("off", 0, ReelLinks.skipsCachedReels(ClipsViewerSource.NEWSFEED_YOU, null));
+        assertEquals("off, nothing held", 0, chunk(new Adapter(ClipsViewerSource.NEWSFEED_YOU), "b"));
+    }
+
+    /**
      * A comment shared in a chat, tapped on a reel, opens a viewer from the chat that loads the reel by
      * its id: its chunks wait like a link's until the reel is in (#662). One viewer per tap.
      */

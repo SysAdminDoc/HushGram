@@ -21,5 +21,6 @@ public enum ClipsViewerSource {
     CLIPS_SAVED_TAB,
     SAVE_COLLECTION,
     PRIME_SAVED_COLLECTION,
-    BLEND
+    BLEND,
+    NEWSFEED_YOU
 }
