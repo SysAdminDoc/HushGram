@@ -13,7 +13,11 @@ import java.util.Map;
 
 /** Resolves resource ids once while allowing dynamic feature packages to appear later. */
 public final class ResourceIdCache {
-    private final Map<String, Integer> ids = new HashMap<>();
+    /**
+     * The ids by package, then by name. Hooks ask for an id on every frame a list scrolls, so a
+     * known one is answered with no key built for the lookup (#341, #911).
+     */
+    private final Map<String, Map<String, Integer>> ids = new HashMap<>();
 
     /**
      * Resolves an id by name and package. A zero result is cached unless the package may load
@@ -25,8 +29,8 @@ public final class ResourceIdCache {
             String name,
             boolean retryMissing
     ) {
-        String key = packageName + ":" + name;
-        Integer cached = ids.get(key);
+        Map<String, Integer> named = ids.get(packageName);
+        Integer cached = named == null ? null : named.get(name);
         if (cached != null) {
             return cached;
         }
@@ -38,14 +42,23 @@ public final class ResourceIdCache {
             id = 0;
         }
         if (id != 0 || !retryMissing) {
-            ids.put(key, id);
+            put(packageName, name, id);
         }
         return id;
     }
 
+    private void put(String packageName, String name, int id) {
+        Map<String, Integer> named = ids.get(packageName);
+        if (named == null) {
+            named = new HashMap<>();
+            ids.put(packageName, named);
+        }
+        named.put(name, id);
+    }
+
     /** Supplies a deterministic id for an isolated test fixture. */
     public synchronized void putForTests(String packageName, String name, int id) {
-        ids.put(packageName + ":" + name, id);
+        put(packageName, name, id);
     }
 
     /** Clears values when a host activity or dynamic resource package is replaced. */
