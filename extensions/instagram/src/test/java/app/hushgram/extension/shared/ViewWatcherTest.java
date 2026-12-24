@@ -326,6 +326,38 @@ public class ViewWatcherTest {
         assertTrue("bytes made for " + REPEATS + " lookups: " + made, made < REPEATS * 8L);
     }
 
+    /** A member that does nothing in its frames, so what a frame makes is the watcher's own. */
+    private static final class Quiet implements ViewWatcher.Member {
+        @Override public boolean wanted() {
+            return true;
+        }
+
+        @Override public boolean preDraw(Activity owner, boolean laidOut) {
+            return false;
+        }
+
+        @Override public boolean followsScrolls() {
+            return true;
+        }
+    }
+
+    @Test
+    public void aFrameGoesThroughItsMembersWithNothingMade() throws Exception {
+        Runnable preDraw = () -> tree().dispatchOnPreDraw();
+        long bare = allocated(preDraw);
+        org.junit.Assume.assumeTrue(bare >= 0);
+        Quiet[] quiet = {new Quiet(), new Quiet(), new Quiet()};
+        for (Quiet member : quiet) ViewWatcher.join(activity, member);
+        try {
+            long watched = allocated(preDraw);
+            // A copy of the members per frame made a list and its array, at least 56 bytes each time.
+            assertTrue("bytes made by " + REPEATS + " frames: " + watched + ", " + bare + " with no member",
+                    watched - bare < REPEATS * 8L);
+        } finally {
+            for (Quiet member : quiet) ViewWatcher.leave(activity, member);
+        }
+    }
+
     @Test
     public void theThreeViewHelpersOnTogetherAddOnePreDrawListener() throws Exception {
         int preDraws = preDraws();

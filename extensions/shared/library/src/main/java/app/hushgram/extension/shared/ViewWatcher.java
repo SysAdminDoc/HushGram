@@ -132,6 +132,12 @@ public final class ViewWatcher {
             View.OnAttachStateChangeListener {
         private final WeakReference<Activity> activity;
         private final Map<Member, Boolean> members = new LinkedHashMap<>();
+        /**
+         * The members in the order they joined, copied once each time one joins or leaves and never
+         * changed after, so a frame goes through them with nothing made (#341, #911) and a member
+         * that leaves in its own pre-draw doesn't upset the frame's walk.
+         */
+        private Member[] order = new Member[0];
         @Nullable
         private ViewTreeObserver observer;
         private boolean waiting;
@@ -144,6 +150,7 @@ public final class ViewWatcher {
             Activity owner = activity.get();
             if (owner == null || members.containsKey(member)) return;
             members.put(member, Boolean.TRUE);
+            order = members.keySet().toArray(new Member[0]);
             View decor = owner.getWindow().getDecorView();
             if (observer != null) {
                 decor.invalidate();
@@ -159,7 +166,9 @@ public final class ViewWatcher {
 
         /** Answers true when [member] was the last, and the listeners are off. */
         boolean remove(Member member) {
-            if (members.remove(member) == null || !members.isEmpty()) return false;
+            if (members.remove(member) == null) return false;
+            order = members.keySet().toArray(new Member[0]);
+            if (!members.isEmpty()) return false;
             ViewTreeObserver tree = observer;
             observer = null;
             if (tree != null && tree.isAlive()) {
@@ -200,15 +209,15 @@ public final class ViewWatcher {
 
         @Override
         public void onGlobalLayout() {
-            for (Map.Entry<Member, Boolean> each : members.entrySet()) each.setValue(Boolean.TRUE);
+            for (Member member : order) members.put(member, Boolean.TRUE);
         }
 
         @Override
         public void onScrollChanged() {
             boolean any = false;
-            for (Map.Entry<Member, Boolean> each : members.entrySet()) {
-                if (each.getKey().followsScrolls()) {
-                    each.setValue(Boolean.TRUE);
+            for (Member member : order) {
+                if (member.followsScrolls()) {
+                    members.put(member, Boolean.TRUE);
                     any = true;
                 }
             }
@@ -220,8 +229,7 @@ public final class ViewWatcher {
         public boolean onPreDraw() {
             Activity owner = activity.get();
             boolean changed = false;
-            // A copy, since a member may leave in its own pre-draw.
-            for (Member member : new ArrayList<>(members.keySet())) {
+            for (Member member : order) {
                 Boolean laidOut = members.get(member);
                 if (laidOut == null) continue;
                 members.put(member, Boolean.FALSE);
