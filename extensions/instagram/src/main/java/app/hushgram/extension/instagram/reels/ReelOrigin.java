@@ -41,7 +41,9 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -112,7 +114,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * that grows with the time it was posted, and a profile's grid runs newest first below the few
  * reels pinned to its top. Once every tile on screen is older than the reel, and more of them
  * than could be pinned, the grid has gone past where the reel would sit, so the search stops and
- * a toast says the reel isn't on the profile, whether or not Find the reel was tapped yet.
+ * a toast says the reel isn't on the profile, whether or not Find the reel was tapped yet. An
+ * owner can move reels around their grid, though, so once a reel newer than one above it shows,
+ * past the pinned places, the dates say nothing more and the search goes on to the grid's end (#1130).
  *
  * <p>Nothing is dragged and no end is waited for until the grid holds a tile Instagram named. A
  * profile can open straight on its Reels tab (451 does for some reels), and then the tab resumes
@@ -702,6 +706,8 @@ public final class ReelOrigin {
         /** The reel's own number, null when its id doesn't start with one, and the older tiles seen so far. */
         private final String number;
         private final Set<String> older = new HashSet<>();
+        /** Whether the grid showed a reel newer than one above it, so its order isn't by date. */
+        private boolean moved;
 
         Look(Object tab, Method resumed, Field grid, String id, BooleanSupplier on, Activity screen, boolean going) {
             this.tab = new WeakReference<>(tab);
@@ -892,10 +898,13 @@ public final class ReelOrigin {
 
         /**
          * Whether the grid has gone past where the reel would sit: every tile on screen is older than
-         * it, and more older ones have been seen than could be pinned above it.
+         * it, and more older ones have been seen than could be pinned above it. Never on a grid whose
+         * owner moved reels around, where an older stretch can sit above the reel (#1130).
          */
         private boolean passed(ViewGroup list) {
             if (number == null) return false;
+            if (!moved) moved = outOfOrder(list, list.canScrollVertically(-1) ? 0 : PINNED_MAX);
+            if (moved) return false;
             int newer = sortTiles(list, number, older);
             return newer == 0 && older.size() > PINNED_MAX;
         }
@@ -997,6 +1006,33 @@ public final class ReelOrigin {
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) newer += sortTiles(group.getChildAt(i), number, older);
         return newer;
+    }
+
+    /**
+     * Whether a tile under [view] is newer than a tile before it, in the grid's order, leaving the
+     * first [pinned] numbered tiles out as the earlier one: the grid isn't newest first, as when its
+     * owner moved reels around.
+     */
+    static boolean outOfOrder(View view, int pinned) {
+        List<String> numbers = new ArrayList<>();
+        numbersOf(view, numbers);
+        String oldest = null;
+        for (int at = 0; at < numbers.size(); at++) {
+            String own = numbers.get(at);
+            if (oldest != null && olderThan(oldest, own)) return true;
+            if (at >= pinned && (oldest == null || olderThan(own, oldest))) oldest = own;
+        }
+        return false;
+    }
+
+    /** The own numbers of the tiles under [view], in the order they're laid out, into [numbers]. */
+    private static void numbersOf(View view, List<String> numbers) {
+        String name = nameOf(view);
+        String own = name == null || name.isEmpty() ? null : reelNumber(name);
+        if (own != null) numbers.add(own);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) numbersOf(group.getChildAt(i), numbers);
     }
 
     /** Whether the number [own] is smaller than [number], both digits only, of any length. */

@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -762,6 +763,42 @@ public class ReelOriginTest {
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
         assertFalse(report, report.contains(ReelOrigin.PASSED));
+    }
+
+    /**
+     * On a grid whose owner moved reels around, a reel newer than one above it shows, so a later
+     * screen of older reels doesn't end the search: the reel sits below them (#1130).
+     */
+    @Test
+    public void aGridMovedAroundIsSearchedPastAStretchOfOlderReels() {
+        List<String> reels = reels(3, 9000);
+        reels.add("700_" + AUTHOR);
+        reels.addAll(reels(2, 8997));
+        reels.addAll(reels(9, 3000));
+        reels.add(REEL);
+        reels.addAll(reels(6, 2990));
+        ReelOrigin.opening(new Reel(REEL), ON);
+        openProfile(reels, null);
+        ReelOrigin.reelsTabResumed(new Tab(profile, grid, AUTHOR), ON);
+        idleSeconds(10);
+        assertEquals(HookStatus.report().toString(), List.of(REEL), shown);
+        assertNull(ShadowToast.getTextOfLatestToast());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
+        assertFalse(report, report.contains(ReelOrigin.PASSED));
+        assertFalse("pinned reels at the top are no sign",
+                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), ReelOrigin.PINNED_MAX));
+    }
+
+    /** A row of tiles named by [numbers], in that order. */
+    private LinearLayout row(String... numbers) {
+        LinearLayout row = new LinearLayout(profile);
+        for (String number : numbers) {
+            View tile = new View(profile);
+            tile.setTransitionName(number + "_" + AUTHOR);
+            row.addView(tile);
+        }
+        return row;
     }
 
     /**
