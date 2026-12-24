@@ -167,6 +167,7 @@ public final class StorySeenRings {
      * back and makes it otherwise. Throws only what Instagram's own write throws.
      */
     public static void seen(Object reel, Object session, long at, Object item) {
+        StoryTrayOrder.watched();
         if (!RINGS.keep(reel, session, at, item, ANONYMOUS, PATCHED, StorySeen.MARKS, COUNTED)) markSeen(reel, session, at);
     }
 

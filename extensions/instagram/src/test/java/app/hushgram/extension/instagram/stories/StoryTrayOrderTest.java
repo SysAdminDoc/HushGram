@@ -47,6 +47,7 @@ public class StoryTrayOrderTest {
         PauseForTests.resume();
         HookStatus.clear();
         StoryTrayOrder.refreshed();
+        StoryTrayOrder.forgetWatchedForTests();
     }
 
     private static StoryTrayOrder.Seen seenAre(String... names) {
@@ -241,9 +242,12 @@ public class StoryTrayOrderTest {
     @Test
     public void onlyATrayAfterAWatchOrTheNextPageKeepsTheRowsPlaces() {
         List<Object> tray = Arrays.<Object>asList("a", "b", "c");
-        for (String reason : StoryTrayOrder.KEEPS_PLACES) {
+        List<String> keeping = new ArrayList<>(StoryTrayOrder.AFTER_A_WATCH);
+        keeping.add(StoryTrayOrder.NEXT_PAGE);
+        for (String reason : keeping) {
             assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
-            StoryTrayOrder.responded("Request{mReason=" + reason + ", mInstanceNumber=3}");
+            StoryTrayOrder.watchedAt(1_000L);
+            StoryTrayOrder.respondedAt("Request{mReason=" + reason + ", mInstanceNumber=3}", 5_000L);
             assertSame(reason, tray, StoryTrayOrder.order(tray, ON, seenAre("a")));
             StoryTrayOrder.refreshed();
         }
@@ -265,6 +269,39 @@ public class StoryTrayOrderTest {
                     StoryTrayOrder.order(tray, ON, seenAre("a")));
             StoryTrayOrder.refreshed();
         }
+    }
+
+    /**
+     * Home's return fetches a tray "after a watch" whenever stories were watched since the last
+     * one, so opening the app hours later did too, and the stories watched the time before sat
+     * ahead of the new ones, different ones each time (#241). Long after the last story the viewer
+     * showed, or with none shown, that fetch starts the row over. The next page still keeps it.
+     */
+    @Test
+    public void aFetchAfterAWatchLongAgoStartsTheRowOver() {
+        List<Object> tray = Arrays.<Object>asList("a", "b", "c", "d");
+        long watch = 10_000L;
+        for (String reason : StoryTrayOrder.AFTER_A_WATCH) {
+            String request = "Request{mReason=" + reason + ", mInstanceNumber=7}";
+            assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+            StoryTrayOrder.watchedAt(watch);
+            StoryTrayOrder.respondedAt(request, watch + StoryTrayOrder.JUST_WATCHED_MS);
+            assertSame(reason + " right after the watch", tray, StoryTrayOrder.order(tray, ON, seenAre("a", "b")));
+            StoryTrayOrder.respondedAt(request, watch + StoryTrayOrder.JUST_WATCHED_MS + 1);
+            assertEquals(reason + " long after the watch", Arrays.<Object>asList("c", "d", "a", "b"),
+                    StoryTrayOrder.order(tray, ON, seenAre("a", "b")));
+            StoryTrayOrder.refreshed();
+
+            StoryTrayOrder.forgetWatchedForTests();
+            assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+            StoryTrayOrder.respondedAt(request, watch);
+            assertEquals(reason + " with no watch", Arrays.<Object>asList("c", "d", "a", "b"),
+                    StoryTrayOrder.order(tray, ON, seenAre("a", "b")));
+            StoryTrayOrder.refreshed();
+        }
+        assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+        StoryTrayOrder.respondedAt("Request{mReason=pagination, mInstanceNumber=8}", Long.MAX_VALUE);
+        assertSame("the next page keeps the places", tray, StoryTrayOrder.order(tray, ON, seenAre("a", "b")));
     }
 
     /**

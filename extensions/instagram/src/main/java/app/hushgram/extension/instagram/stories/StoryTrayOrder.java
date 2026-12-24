@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.stories;
 
+import android.os.SystemClock;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -41,11 +43,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * store has it in and whether it's been watched since. A reel new to the row goes in beside the reel
  * the store has it behind, or after every reel with a place when nothing behind it has one, so a page
  * of reels loaded later never lands among watched ones held in place. Watched reels that never had a
- * place stay behind the rest. The places last only through a tray fetched after a watch or one adding
- * the row's next page ({@link #KEEPS_PLACES}). A tray fetched for any other reason starts the row
- * over, and so does a restart. The patch tells of a tray before the store takes it in, since the store
- * hands Home the new tray on the way: told after, Home drew a reloaded row from the old places, with
- * the stories you'd watched still ahead of the new ones (#241).
+ * place stay behind the rest. The places last only through a tray adding the row's next page
+ * ({@link #NEXT_PAGE}) or one fetched after a watch ({@link #AFTER_A_WATCH}) while the watch is recent
+ * ({@link #JUST_WATCHED_MS}). Instagram also fetches that second kind each time Home comes back after
+ * stories were watched, hours later included, and holding the places through it left the stories you
+ * watched the last time ahead of the new ones when you opened the app again (#241). A tray fetched for
+ * any other reason starts the row over, and so does a restart. The patch tells of a tray before the
+ * store takes it in, since the store hands Home the new tray on the way: told after, Home drew a
+ * reloaded row from the old places, with the stories you'd watched still ahead of the new ones (#241).
  *
  * <p>Either switch off, a pause or settings that aren't ready give the list back as it came and
  * forget the places, and any failure deciding gives the list back as it came.
@@ -61,13 +66,25 @@ public final class StoryTrayOrder {
     static final int OWN = -2;
     static final String OWN_FIRST = "own story put first";
 
+    /** Instagram's name for fetching the row's next page, which always keeps the row's places. */
+    static final String NEXT_PAGE = "pagination";
+
     /**
-     * The reasons for fetching a tray that keep the row's places, by Instagram's names for them: the
-     * fetches after a watch, and the row's next page. Any other reason, or one that can't be read,
-     * starts the row over (#241).
+     * Instagram's names for the fetches after a watch. They keep the row's places only while a story
+     * was watched within {@link #JUST_WATCHED_MS}: Home's return sends one whenever stories were
+     * watched since the last, so coming back to the app hours later sent one too (#241). Any other
+     * reason, or one that can't be read, starts the row over.
      */
-    static final List<String> KEEPS_PLACES =
-            Arrays.asList("consumption_based_refresh", "reset_to_home_after_story_consumption", "pagination");
+    static final List<String> AFTER_A_WATCH =
+            Arrays.asList("consumption_based_refresh", "reset_to_home_after_story_consumption");
+
+    /** How long after the story viewer last showed a story a fetch after a watch still keeps the places. */
+    static final long JUST_WATCHED_MS = 2 * 60 * 1000L;
+
+    private static final long NEVER = Long.MIN_VALUE;
+
+    /** When the story viewer last showed a story, on {@link SystemClock#elapsedRealtime}, or {@link #NEVER}. */
+    private static volatile long lastWatched = NEVER;
 
     /** What comes before the reason in a request's text: Request{mReason=name, mInstanceNumber=n}. */
     private static final String REASON = "mReason=";
@@ -108,6 +125,11 @@ public final class StoryTrayOrder {
      * Never throws.
      */
     public static void responded(Object request) {
+        respondedAt(request, SystemClock.elapsedRealtime());
+    }
+
+    /** {@link #responded} at [now], on {@link SystemClock#elapsedRealtime}. */
+    static void respondedAt(Object request, long now) {
         try {
             if (Utils.settingsReady() && HushgramPause.isPaused()) {
                 refreshed();
@@ -115,11 +137,37 @@ public final class StoryTrayOrder {
             }
             String reason = reason(String.valueOf(request));
             Logger.printDebug(() -> "Story tray: a tray came for " + reason);
-            if (!KEEPS_PLACES.contains(reason)) refreshed();
+            if (!keepsPlaces(reason, now)) refreshed();
         } catch (Throwable failure) {
             refreshed();
             report(RESPONSE_HOOK, failure);
         }
+    }
+
+    /** Whether a tray fetched for [reason] at [now] keeps the row's places. */
+    static boolean keepsPlaces(String reason, long now) {
+        if (NEXT_PAGE.equals(reason)) return true;
+        if (!AFTER_A_WATCH.contains(reason)) return false;
+        long at = lastWatched;
+        return at != NEVER && now >= at && now - at <= JUST_WATCHED_MS;
+    }
+
+    /**
+     * Called by {@link StorySeenRings#seen} each time the story viewer writes down a story it shows,
+     * so a fetch after a watch can tell a watch just now from one long ago.
+     */
+    static void watched() {
+        watchedAt(SystemClock.elapsedRealtime());
+    }
+
+    /** {@link #watched} at [at], on {@link SystemClock#elapsedRealtime}. */
+    static void watchedAt(long at) {
+        lastWatched = at;
+    }
+
+    /** Forgets when a story was last watched. For tests. */
+    static void forgetWatchedForTests() {
+        lastWatched = NEVER;
     }
 
     /** The reason in a request's [text], or nothing when it doesn't read as one. */
