@@ -177,6 +177,7 @@ Every HushGram release, newest first.
 * `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
 * `Tab icon size` also sizes the heart and the other buttons in Home's top bar now. Asked for in #1258.
 * `Glass reply box on stories` now says to turn on `Stories fill the screen`, so the story runs on behind the frosted box. Reported in #1110.
+* `Your font on shared posts` now asks for a font file of its own, so changing your story fonts leaves the name alone. The name is drawn at the iOS size with a tighter shadow. From PR #1180 by AdityaAndra, thanks! Asked for in #968.
 
 ## 0.0.27 (2026-12-24)
 
