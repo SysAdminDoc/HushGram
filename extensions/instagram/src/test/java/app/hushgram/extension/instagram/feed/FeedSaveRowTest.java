@@ -536,6 +536,29 @@ public class FeedSaveRowTest {
     }
 
     /**
+     * #1138: the Compose look of the row gets null for its Save button while Hide the Save button is
+     * on, so it lays the row out without it, and the button otherwise.
+     */
+    @Test
+    public void theComposeRowLeavesSaveOutWhileItsSwitchIsOn() {
+        Object save = new Object();
+        assertSame("off to start", save, FeedSaveRow.saveButton(save));
+
+        Settings.HIDE_FEED_LIKE_BUTTON.save(true);
+        assertSame("only its own switch takes it out", save, FeedSaveRow.saveButton(save));
+
+        Settings.HIDE_FEED_SAVE_BUTTON.save(true);
+        assertNull(FeedSaveRow.saveButton(save));
+        assertNull("no button stays no button", FeedSaveRow.saveButton(null));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FeedSaveRow.COUNT_SAVE_LEFT_OUT));
+
+        assertSame("a switch that throws", save, FeedSaveRow.saveButton(save, () -> {
+            throw new IllegalStateException("broken switch");
+        }));
+    }
+
+    /**
      * Hide the Like button (D#877): the row's builder gets null for the heart while the switch is on,
      * so it skips adding it and the Comment button moves into its place, and the heart otherwise.
      */

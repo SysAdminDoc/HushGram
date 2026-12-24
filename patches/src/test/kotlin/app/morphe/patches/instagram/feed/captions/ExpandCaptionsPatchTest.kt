@@ -369,6 +369,34 @@ class ExpandCaptionsPatchTest {
         assertHooked("reused", context.builder(found).code(), stock, found, 6)
     }
 
+    /**
+     * #1138: 460's builder reads the count on the way to the cut and cuts some captions with a helper
+     * of its own, so the question goes where the count's paths meet, and the branch onto that place
+     * lands on the question.
+     */
+    @Test
+    fun aCountReadBeforeTheCutIsAskedWhereItSettles() {
+        val context = PatchContexts.of(classes(variant = "settled"))
+        val found = context.findCaptionTrim()
+        val stock = context.builder(found).code()
+
+        assertEquals("where the one-line and two-line counts meet", 6, found.settle)
+        assertEquals("the count's own register, before the copy into the range", 7, found.count)
+        assertEquals("the props still in parameter 1", 31, found.settledProps)
+
+        found.write(context)
+
+        val code = context.builder(found).code()
+        assertHooked("settled", code, stock, found, 31)
+        assertTrue("the branch onto the meeting lands on the question", 6 in branchTargets(code))
+    }
+
+    /** A count nothing but the cut reads is still asked for right before the cut. */
+    @Test
+    fun aCountOnlyTheCutReadsIsAskedAtTheCut() {
+        assertEquals(null, PatchContexts.of(classes()).findCaptionTrim().settle)
+    }
+
     @Test
     fun propsWithoutASurfaceFailThePatch() = refused("found 0", classes(surfaces = 0))
 
@@ -382,7 +410,7 @@ class ExpandCaptionsPatchTest {
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                asksBeforeTheCut(bundle, bundle.name)
+                asksBeforeTheCut(bundle, bundle.name, settles = true)
                 checked += version
             }
         }
@@ -404,7 +432,7 @@ class ExpandCaptionsPatchTest {
      * helper its onMeasure cuts with, the props those callers take and the enums the props hold,
      * with their string pools. The whole patch then runs, and only the one builder is hooked.
      */
-    private fun asksBeforeTheCut(bundle: File, label: String) {
+    private fun asksBeforeTheCut(bundle: File, label: String, settles: Boolean = false) {
         val view = FixtureDex.classes(bundle, setOf(EXPANDING_TEXT_VIEW)).values.singleOrNull()
             ?: throw AssertionError("$label: no $EXPANDING_TEXT_VIEW")
         val measure = view.methods.single { it.name == "onMeasure" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I") }
@@ -432,8 +460,10 @@ class ExpandCaptionsPatchTest {
         val sliced = (callers.values + propsClasses + enums + reelHolders).distinctBy { it.type }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + FixtureDex.withStringPools(bundle, sliced))
         val found = context.findCaptionTrim()
+        // #1138: 460 reads the count before the cut, so the question goes where it settles.
+        if (settles) assertTrue("$label: the count settles before the cut", found.settle != null)
         val stock = context.builder(found).code()
-        val propsRegister = found.props
+        val propsRegister = if (found.settle == null) found.props else found.settledProps
         // #771: the caption builder and the open caption's builder each read the caption's
         // translation and then its text out of the post's comment, and each is the one method of its
         // shape in the slice holding itas-android, the way the contracts' rules pick them.
@@ -573,7 +603,9 @@ class ExpandCaptionsPatchTest {
     /**
      * Six instructions in front of the cut: the props into a borrowed local, its surface field, the
      * count beside it, the call, its answer, and the answer back in the count's register. Instagram's
-     * own code is all still there, and the cut comes right after.
+     * own code is all still there, and the cut comes right after. Where the count settles before the
+     * cut (#1138) the six are at that place instead, Instagram's instruction from there follows, and
+     * nothing lands past them.
      */
     private fun assertHooked(what: String, code: List<Instruction>, stock: List<Instruction>, found: CaptionTrim, props: Int) {
         val calls = code.indices.filter { code[it].method()?.toString() == CAPTION_MAX_LINES }
@@ -591,7 +623,8 @@ class ExpandCaptionsPatchTest {
         val copy = code[start + 2] as TwoRegisterInstruction
         assertEquals("$what: the count", Opcode.MOVE_FROM16, code[start + 2].opcode)
         val count = copy.registerA
-        assertEquals("$what: from the range", found.lines, copy.registerB)
+        val counted = if (found.settle == null) found.lines else found.count
+        assertEquals("$what: from the range, or where the count settles", counted, copy.registerB)
         val call = code[start + 3] as FiveRegisterInstruction
         assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[start + 3].opcode)
         assertEquals("$what: two arguments", 2, call.registerCount)
@@ -600,11 +633,19 @@ class ExpandCaptionsPatchTest {
         assertEquals("$what: in the count's local", count, (code[start + 4] as OneRegisterInstruction).registerA)
         val back = code[start + 5] as TwoRegisterInstruction
         assertEquals("$what: written back", Opcode.MOVE_FROM16, code[start + 5].opcode)
-        assertEquals("$what: over the range's count", found.lines, back.registerA)
+        assertEquals("$what: over the count", counted, back.registerA)
         assertEquals("$what: from the answer", count, back.registerB)
-        // 460's cut is a method of a single instance, 459's a static one.
-        assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
-        assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
+        val settle = found.settle
+        if (settle == null) {
+            // 460's cut is a method of a single instance, 459's a static one.
+            assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
+            assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
+        } else {
+            // On the real builds the hashtag hooks (#771) above it move the place down by theirs.
+            assertEquals("$what: at the place the count settles", settle, start - (0 until start).count { isHashtagHook(code, it) })
+            assertEquals("$what: Instagram's instruction from there follows", stock[settle].opcode.kind(), code[start + 6].opcode.kind())
+            assertTrue("$what: nothing lands past the question", (start + 1..start + 6).none { it in branchTargets(code) })
+        }
         assertTrue("$what: low locals, as the invoke and the iget need", holder <= 15 && count <= 15 && holder != count)
         // The hashtag hooks (#771) sit in the same builder once the whole patch ran; assertTextHooked holds them to their places.
         assertStockKept(what, stock, code.filterIndexed { index, _ -> index !in start..start + 5 && !isHashtagHook(code, index) })
@@ -805,6 +846,13 @@ class ExpandCaptionsPatchTest {
          */
         fun builder(owner: String, variant: String, text: String = "ok"): Method {
             val jump = if (variant == "jump") "if-eqz v6, :cut" else ""
+            // #1138: one line or two meet, and a cut of Instagram's own reads the count first.
+            val settled = if (variant == "settled") {
+                "iget-boolean v1, v6, $PROPS->translated:Z\nif-eqz v1, :counted\nconst/4 v7, 0x1\n:counted\nconst/4 v2, 0x2\nif-eq v7, v2, :ownCut"
+            } else {
+                ""
+            }
+            val ownCut = if (variant == "settled") ":ownCut\nconst/4 v0, 0x0\nreturn-object v0" else ""
             val spoil = when (variant) {
                 "reused" -> "move-object/from16 v31, v0"
                 "spoiled" -> "move-object/from16 v31, v0\nmove-object v6, v0"
@@ -829,6 +877,7 @@ class ExpandCaptionsPatchTest {
                 const/4 v0, 0x0
                 $spoil
                 $jump
+                $settled
                 move-object/from16 v24, v0
                 move-object/from16 v25, v32
                 move-object/from16 v26, v32
@@ -877,6 +926,7 @@ class ExpandCaptionsPatchTest {
                 move-result-object v0
                 $second
                 goto :merge
+                $ownCut
             """.trimIndent())
         }
 

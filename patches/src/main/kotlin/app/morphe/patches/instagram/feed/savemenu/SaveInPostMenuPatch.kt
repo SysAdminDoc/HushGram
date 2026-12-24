@@ -36,6 +36,7 @@ import app.morphe.patches.instagram.feed.printedFlag
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingBooleans
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.classesTouching
@@ -77,6 +78,7 @@ internal const val LIKE_COUNT_STATE = "$SAVE_ROW->likeCountState(I)Z"
 internal const val COUNT_STATE = "$SAVE_ROW->countState(I)Z"
 internal const val LIKES_ROW = "$SAVE_ROW->likesRow(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val LIKE_BUTTON = "$SAVE_ROW->likeButton(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val SAVE_BUTTON = "$SAVE_ROW->saveButton(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val COMMENT_SPACING = "$SAVE_ROW->commentSpacing(I)I"
 
 /** The extension's stub the patch fills with the dimen the Like button is built with (D#877). */
@@ -603,6 +605,93 @@ private const val WRAP_REACH = 8
 /** How many instructions after a made Like button's `new-instance` its constructor may come, its arguments copied in between. */
 private const val MADE_REACH = 32
 
+/**
+ * The newer, Compose look of a feed post's row of buttons (#1138), which some accounts get in place of
+ * the one [findFeedLikeButton] hooks, so the heart and Save stayed there with their switches on. A
+ * static render taking Feed's action-row state (the class printing [LIKE_COUNT_LABEL]) makes the five
+ * buttons, Like, Comment, Share, Repost and Save in that order, as one class ([type]) and hands them to
+ * one static call that lays the row out, at [at] (`LX/05Bx->A00` calling `LX/05Cf->A03` on 460's
+ * 386614099). That call leaves out any button handed over as null, the way it does a Repost button a
+ * post doesn't offer. The Like button is in register [like] there and Save in [save]. Nothing is
+ * changed until [write].
+ */
+internal class ComposeFeedButtons(val method: MutableMethod, val at: Int, val like: Int, val save: Int, val type: String) {
+    /** Hands the Like and Save buttons through [LIKE_BUTTON] and [SAVE_BUTTON] right before the row is laid out. */
+    fun write() {
+        method.addInstructions(at, """
+            invoke-static/range { v$like .. v$like }, $LIKE_BUTTON
+            move-result-object v$like
+            check-cast v$like, $type
+            invoke-static/range { v$save .. v$save }, $SAVE_BUTTON
+            move-result-object v$save
+            check-cast v$save, $type
+        """.trimIndent())
+    }
+}
+
+/** How many buttons the Compose row's layout call takes, Like first and Save last. */
+private const val COMPOSE_BUTTONS = 5
+
+internal fun BytecodePatchContext.findComposeFeedButtons(): ComposeFeedButtons {
+    val state = feedRowState(PATCH, LIKE_COUNT_LABEL).type
+    val renders = classesReadingBooleans(state).flatMap { owner ->
+        owner.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.any { it.toString() == state }
+        }.mapNotNull { method -> composeRowCall(method)?.let { Triple(owner, method, it) } }
+    }
+    val (owner, render, call) = renders.singleOrNull()
+        ?: refuse("expected one Compose render of $state handing $COMPOSE_BUTTONS buttons to its row, found ${renders.size}")
+    val (at, like, type) = call
+    val save = like + COMPOSE_BUTTONS - 1
+    val where = "${owner.type}->${render.name}"
+    if (save > 255) refuse("$where keeps its Save button in v$save, past what the hook can write back")
+    branchesOnto(render.code(), at).takeIf { it.isNotEmpty() }?.let { refuse("$where jumps onto its row's layout call from $it") }
+    val method = mutableClassDefBy(owner.type).methods.single {
+        it.name == render.name && it.returnType == render.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
+    }
+    return ComposeFeedButtons(method, at, like, save, type)
+}
+
+/**
+ * The one static range call in [method] taking [COMPOSE_BUTTONS] arguments of one class in a row, a
+ * class [method] makes at least that many times: the call's index, the first button's register and
+ * the class. Null for anything else.
+ */
+private fun composeRowCall(method: Method): Triple<Int, Int, String>? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val made = code.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.NEW_INSTANCE) null else ((instruction as ReferenceInstruction).reference as TypeReference).type
+    }
+    val sites = code.indices.mapNotNull { at ->
+        val call = code[at]
+        if (call.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+        val reference = (call as ReferenceInstruction).reference as MethodReference
+        if (reference.returnType != "V") return@mapNotNull null
+        val parameters = reference.parameterTypes.map(CharSequence::toString)
+        val starts = (0..parameters.size - COMPOSE_BUTTONS).filter { start ->
+            val type = parameters[start]
+            type.startsWith("L") && (start until start + COMPOSE_BUTTONS).all { parameters[it] == type } &&
+                parameters.getOrNull(start - 1) != type && parameters.getOrNull(start + COMPOSE_BUTTONS) != type &&
+                made.count { it == type } >= COMPOSE_BUTTONS
+        }
+        val start = starts.singleOrNull() ?: return@mapNotNull null
+        // A static call takes no this, and a wide argument before the buttons takes two registers.
+        val offset = parameters.take(start).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+        Triple(at, (call as RegisterRangeInstruction).startRegister + offset, parameters[start])
+    }
+    return sites.singleOrNull()
+}
+
+/** [findComposeFeedButtons], or null with a warning, so the older row and the other switches still go in. */
+internal fun BytecodePatchContext.findComposeFeedButtonsOrWarn(): ComposeFeedButtons? = try {
+    findComposeFeedButtons()
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in leaving the Like and Save buttons on posts drawn in the newer look.")
+    null
+}
+
 /** [findFeedLikeButton], or null with a warning, so Save and the other switches still go in. */
 internal fun BytecodePatchContext.findFeedLikeButtonOrWarn(): FeedLikeButton? = try {
     findFeedLikeButton()
@@ -867,7 +956,8 @@ private fun Instruction.firstArgument(): Int? = when (this) {
  * Instagram's own options, which its menu already handles, added where anyone else's rows start and
  * kept by the short menu. The same patch lets the extension take the Save button off feed posts,
  * and the Like button with its count (#668), the count through the row's own state and the button
- * through the row's builder (D#877), so the row is laid out without them. Hide counts on posts takes the like, comment, share and repost counts off
+ * through the row's builder (D#877), so the row is laid out without them, and the newer, Compose look
+ * of the row leaves both out the same way (#1138). Hide counts on posts takes the like, comment, share and repost counts off
  * with the buttons kept, and Hide Liked by the likes row under a post (#762). In the default
  * selection with every switch off.
  */
@@ -889,11 +979,13 @@ val saveInPostMenuPatch = bytecodePatch(
         val likesRows = findLikesRowsOrWarn()
         val likeButton = findFeedLikeButtonOrWarn()
         val commentSpacing = findFeedCommentSpacingOrWarn(likeButton)
+        val composeButtons = findComposeFeedButtonsOrWarn()
         row.write()
         likeCount?.write()
         // The comment comes after the heart in the builder, so its hook goes in first.
         commentSpacing?.write()
         likeButton?.write()
+        composeButtons?.write()
         hideFeedCounts()
         likesRows?.write()
         enableStatus(FEED_SAVE_STATUS)

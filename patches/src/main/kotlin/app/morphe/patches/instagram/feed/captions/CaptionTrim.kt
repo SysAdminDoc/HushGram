@@ -13,14 +13,20 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterHeldAt
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.namedRegisters
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.util.BitSet
 
 private const val TRIM_PATCH = "Expand captions"
 
@@ -44,6 +50,12 @@ private const val ENUM = "Ljava/lang/Enum;"
  * parameter 1 and are still in register [props] at the call (459 copies them to a local first thing
  * and reuses the parameter's register), and [surface] is their field naming the surface the post
  * shows on.
+ *
+ * Where the builder also reads the count on the way to the cut (#1138), [settle] is the instruction
+ * every path to the cut goes through once the count is settled, the count is in register [count]
+ * there and the props in [settledProps]. 460 reads it to cut a caption that has a line after it with
+ * a helper of its own, never reaching the trim call, so the question goes where the count settles
+ * and every read sees the answer. Null where nothing but the cut reads the count.
  */
 internal class CaptionTrim(
     val type: String,
@@ -54,27 +66,32 @@ internal class CaptionTrim(
     val lines: Int,
     val props: Int,
     val surface: String,
+    val settle: Int? = null,
+    val count: Int = lines,
+    val settledProps: Int = props,
 ) {
     /**
-     * Puts the extension's question in front of the cut: the surface and Instagram's count go in, and
-     * the answer replaces the count. Two low locals nothing reads after the call carry them.
+     * Puts the extension's question where the count settles, the branches onto that instruction moved
+     * onto the question, or else in front of the cut: the surface and Instagram's count go in, and the
+     * answer replaces the count. Two low locals nothing reads after the question carry them.
      */
     fun write(context: BytecodePatchContext) {
         val method = context.mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
-        val (holder, count) = method.freeLocalsAt(TRIM_PATCH, call, 2)
-        method.addInstructions(
-            call,
-            """
-                move-object/from16 v$holder, v$props
-                iget-object v$holder, v$holder, $surface
-                move/from16 v$count, v$lines
-                invoke-static { v$holder, v$count }, $CAPTION_MAX_LINES
-                move-result v$count
-                move/from16 v$lines, v$count
-            """,
-        )
+        val at = settle ?: call
+        val register = if (settle == null) lines else count
+        val from = if (settle == null) props else settledProps
+        val (holder, answer) = method.freeLocalsAt(TRIM_PATCH, at, 2)
+        val ask = """
+            move-object/from16 v$holder, v$from
+            iget-object v$holder, v$holder, $surface
+            move/from16 v$answer, v$register
+            invoke-static { v$holder, v$answer }, $CAPTION_MAX_LINES
+            move-result v$answer
+            move/from16 v$register, v$answer
+        """
+        if (settle == null) method.addInstructions(call, ask) else method.addInstructionsAtControlFlowLabel(settle, ask)
     }
 }
 
@@ -124,8 +141,104 @@ internal fun BytecodePatchContext.findCaptionTrim(): CaptionTrim {
         ?: refuseTrim("expected $props to hold one surface, found ${surfaces.size}")
     val held = builder.parameterHeldAt(TRIM_PATCH, 1, call)
     val field = "${surface.definingClass}->${surface.name}:${surface.type}"
+    val settled = builder.countSettle(code, call, lines)?.let { (at, register) ->
+        // The props must be sure to be in a register there too, or the question stays at the cut.
+        runCatching { Triple(at, register, builder.parameterHeldAt(TRIM_PATCH, 1, at)) }.getOrNull()
+    }
     return CaptionTrim(builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString),
-        builder.returnType, call, lines, held, field)
+        builder.returnType, call, lines, held, field, settled?.first, settled?.second ?: lines, settled?.third ?: held)
+}
+
+/**
+ * Where the count handed to the cut at [call] in register [lines] settles, and the register it's in
+ * there (#1138), when something besides the cut reads it. The count is copied into the call's range
+ * right before it (460's `move/from16 v23, v2`), so it's followed back to the register it came from.
+ * The place is the first instruction every path to the copy goes through after which nothing on the
+ * way writes that register, and some instruction reached from there before the copy reads it, as 460's
+ * two-line cut and its cut for a caption with a line after it do. Null otherwise, and the question
+ * stays in front of the cut.
+ */
+private fun Method.countSettle(code: List<Instruction>, call: Int, lines: Int): Pair<Int, Int>? {
+    val targets = jumpTargets()
+    var anchor = call
+    var register = lines
+    for (at in call - 1 downTo 0) {
+        val instruction = code[at]
+        if (instruction.writes(lines)) {
+            if (instruction.opcode in INT_COPIES) {
+                anchor = at
+                register = (instruction as TwoRegisterInstruction).registerB
+            }
+            break
+        }
+        if (at in targets) break
+    }
+    if (register > 255) return null
+    val flow = ControlFlow.of(this)
+    val size = flow.instructions.size
+    val predecessors = Array(size) { mutableListOf<Int>() }
+    for (at in 0 until size) (flow.normal[at] + flow.exceptional[at]).forEach { predecessors[it] += at }
+    // The instructions every path from the top to each instruction goes through.
+    val through = Array(size) { at -> BitSet(size).apply { if (at == 0) set(0) else set(0, size) } }
+    var changed = true
+    while (changed) {
+        changed = false
+        for (at in 1 until size) {
+            val from = predecessors[at]
+            val next = BitSet(size)
+            if (from.isNotEmpty()) {
+                next.or(through[from[0]])
+                for (other in from.drop(1)) next.and(through[other])
+            }
+            next.set(at)
+            if (next != through[at]) {
+                through[at] = next
+                changed = true
+            }
+        }
+    }
+    val leadsToAnchor = BitSet(size).apply { set(anchor) }
+    val back = ArrayDeque<Int>().apply { add(anchor) }
+    while (back.isNotEmpty()) predecessors[back.removeFirst()].forEach { if (!leadsToAnchor[it]) { leadsToAnchor.set(it); back += it } }
+    // From the top down, the first place no write of the count on the way to the copy follows.
+    val candidates = (0 until size).filter { it != anchor && through[anchor][it] }.sortedBy { through[it].cardinality() }
+    for (candidate in candidates) {
+        val reached = BitSet(size)
+        val pending = ArrayDeque<Int>()
+        fun visit(at: Int) { if (!reached[at]) { reached.set(at); pending += at } }
+        visit(candidate)
+        var read = false
+        while (pending.isNotEmpty()) {
+            val at = pending.removeFirst()
+            if (at == anchor) continue
+            val instruction = flow.instructions[at]
+            if (instruction.reads(register)) read = true
+            flow.exceptional[at].forEach(::visit)
+            if (!instruction.writes(register)) flow.normal[at].forEach(::visit)
+        }
+        val written = (0 until size).any { it != anchor && reached[it] && leadsToAnchor[it] && flow.instructions[it].writes(register) }
+        if (written) continue
+        if (!read || flow.instructions[candidate].opcode in UNSPLITTABLE) return null
+        return candidate to register
+    }
+    return null
+}
+
+private val INT_COPIES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/** Instructions nothing may go in front of: each belongs to the one before it. */
+private val UNSPLITTABLE = setOf(
+    Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_EXCEPTION,
+)
+
+private fun Instruction.writes(register: Int): Boolean =
+    opcode.setsRegister() && (this as? OneRegisterInstruction)?.registerA == register
+
+/** Whether this reads [register]: names it anywhere but as the plain destination of a write. */
+private fun Instruction.reads(register: Int): Boolean {
+    val name = opcode.name.lowercase()
+    val plainWrite = opcode.setsRegister() && !name.endsWith("/2addr") && !name.endsWith("_2addr") && opcode != Opcode.CHECK_CAST
+    return namedRegisters().withIndex().any { (position, named) -> named == register && !(position == 0 && plainWrite) }
 }
 
 /** Whether [type] is an enum whose static initializer loads every one of [SURFACE_NAMES]. */

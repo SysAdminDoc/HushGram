@@ -182,6 +182,13 @@ internal fun BytecodePatchContext.classesReadingWide(definingClass: String): Lis
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, opcode = Opcode.IGET_WIDE))))
 
 /**
+ * The classes outside the extension whose code reads a boolean field of [definingClass], in the app's
+ * order, by the same index.
+ */
+internal fun BytecodePatchContext.classesReadingBooleans(definingClass: String): List<ClassDef> =
+    classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, opcode = Opcode.IGET_BOOLEAN))))
+
+/**
  * The classes outside the extension whose code reads a field of [definingClass] holding a [type]
  * (iget-object), in the app's order, by the same index.
  */

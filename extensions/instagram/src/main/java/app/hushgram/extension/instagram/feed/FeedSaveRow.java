@@ -86,6 +86,8 @@ public final class FeedSaveRow {
     static final String COUNT_LIKE_LEFT_OUT = "feed like buttons left out";
     /** Comment buttons built on the heart's spacing while the heart is left out (D#877). */
     static final String COUNT_COMMENT_MOVED = "feed comment buttons moved into the heart's place";
+    /** Save buttons left out of the newer, Compose look of a feed post's row (#1138). */
+    static final String COUNT_SAVE_LEFT_OUT = "feed save buttons left out";
 
     private FeedSaveRow() {
     }
@@ -208,6 +210,30 @@ public final class FeedSaveRow {
             HookStatus.invoked(FamilyNames.FEED_SAVE);
             if (button == null || !hide.getAsBoolean()) return button;
             HookStatus.counted(FamilyNames.FEED_SAVE, COUNT_LIKE_LEFT_OUT);
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
+            return button;
+        }
+    }
+
+    /**
+     * Injected where the newer, Compose look of a feed post's row of buttons hands its Save button to
+     * the call laying the row out (#1138). Answers null while Hide the Save button is on, so the row
+     * leaves it out the way it leaves out a button a post doesn't offer, and the button it was handed
+     * otherwise. The older row's Save button goes as a view, through the hider. Never throws.
+     */
+    @Nullable
+    public static Object saveButton(@Nullable Object button) {
+        return saveButton(button, () -> Utils.settingsReady() && Settings.HIDE_FEED_SAVE_BUTTON.get());
+    }
+
+    @Nullable
+    static Object saveButton(@Nullable Object button, BooleanSupplier hide) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_SAVE);
+            if (button == null || !hide.getAsBoolean()) return button;
+            HookStatus.counted(FamilyNames.FEED_SAVE, COUNT_SAVE_LEFT_OUT);
             return null;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);

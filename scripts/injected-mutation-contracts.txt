@@ -3528,6 +3528,13 @@ shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljav
 # with LIKE_LINK) and adds it with no check, so the call, answer and cast come right before the add
 # and the hook's own null check skips it. LikeButtonHookTest checks either shape on every build.
 once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->likeButton(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; pooled holding getCommentComponent getShareComponent
+# Hide the Like button and Hide the Save button (#1138) on posts drawn in the newer, Compose look: the
+# render of that row of buttons (05Bx.A00 on 460's 386614099, the static method taking the feed row's
+# state that makes Like, Comment, Share, Repost and Save as one class) hands the Like button through
+# FeedSaveRow.likeButton and the Save button through FeedSaveRow.saveButton right before the call that
+# lays the five out, which drops a null one. ComposeFeedButtonsTest checks that on every build.
+once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->likeButton(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;LX/*;IIZ)V calling static LX/*;->*(LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;IIZ)V holding Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->saveButton(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;LX/*;IIZ)V calling static LX/*;->*(LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;IIZ)V holding Landroid/content/Context;->getResources()Landroid/content/res/Resources;
 # Hide Reply on comments (#619), under Hide comments: the composable drawing the line under a
 # comment (0IEk.A04 on 454, the static one of the two methods holding the Reply button's tag below)
 # asks CommentReply.hidden in front of the Reply button and in front of the reply icon newer
@@ -6302,10 +6309,12 @@ once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption(
 # Instagram's. Left out, a reel's comments never start with the caption; elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->captionAsComment(Landroid/os/BaseBundle;)I in static (Landroid/os/Bundle;)L*; pooled holding show_caption_as_comment is_reels_viewer
 # Expand captions asks CaptionLength.maxLines for the line count right before the feed caption's
-# builder cuts the caption with ExpandingTextView's trim helper (#771). The builder is the static
-# method taking a Context, the caption's props and a SearchContext and answering a
-# SpannableStringBuilder, holding the itas-android schema name and " [...]". Left out, a feed
-# caption keeps Instagram's count; twice or elsewhere, it isn't the hook the patch wrote.
+# builder cuts the caption with ExpandingTextView's trim helper (#771), or, where the builder reads
+# the count before that (460 cuts a caption with a line after it by a helper of its own), where the
+# count settles (#1138). The builder is the static method taking a Context, the caption's props and
+# a SearchContext and answering a SpannableStringBuilder, holding the itas-android schema name and
+# " [...]". Left out, a feed caption keeps Instagram's count; twice or elsewhere, it isn't the hook
+# the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->maxLines(Ljava/lang/Object;I)I in static (Landroid/content/Context;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/String;Ljava/lang/String;Z)Landroid/text/SpannableStringBuilder; pooled holding itas-android \s[...]
 # Hide hashtags in captions hands CaptionHashtags.caption the props' surface and the caption right
 # after each place the caption is read out of the post's comment (#771): its "text" field, looked up
