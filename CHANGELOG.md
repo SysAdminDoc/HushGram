@@ -31,6 +31,7 @@ Every HushGram release, newest first.
 * `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses or plays it. Watch full reel still works. Starts off. Asked for in #1067.
 
 ### Bug Fixes
+- `Hide AI labels under names` now takes Translated with AI off the line under a reel's name again, and `What to hide under names` on reels tells a song, a place or a suggestion apart again when it's the only label. Reported in #787.
 
 * `Date button on search results` now also shows when your results have the search box at the bottom, a layout Instagram is trying on some accounts. The calendar sits in that bottom bar, next to its other buttons. Reported in #898.
 * The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.

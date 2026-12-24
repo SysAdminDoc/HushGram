@@ -277,6 +277,16 @@ public class HeaderLineTest {
         }
     }
 
+    /** 460's Translated with AI label: no toString of its own, as Redex left it. */
+    static final class TranslatedLine implements ReelLine {
+        final Object state = "translated state";
+    }
+
+    /** 460's Music label, with no toString either. */
+    static final class BareMusicLine implements ReelLine {
+        final Object state = "song state";
+    }
+
     static final class Turn {
         final ReelKind kind;
         final Object line;
@@ -413,6 +423,37 @@ public class HeaderLineTest {
         assertSame(song, HeaderLine.reelLine(song, noLine));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(HeaderLine.COUNT_AI_HIDDEN));
+    }
+
+    /**
+     * #787: 460's reel labels have no toString, so a single label's kind comes from the table the patch writes. A
+     * Translated with AI label goes with the AI switch, and a song stays while the reel pick leaves songs out. A class
+     * named for kinds that disagree is told by its shape again.
+     */
+    @Test
+    public void aReelsLabelIsToldByTheKindThePatchNamedForItsClass() {
+        HeaderLine.kindsForTests(TranslatedLine.class.getName() + "=TRANSLATED_WITH_AI;" + BareMusicLine.class.getName()
+                + "=MUSIC;" + Song.class.getName() + "=TRANSLATED_WITH_AI;" + Song.class.getName() + "=MUSIC");
+        try {
+            TranslatedLine translated = new TranslatedLine();
+            assertSame("off to start", translated, HeaderLine.reelLine(translated, noLine));
+            Settings.HIDE_AI_HEADER_LABELS.save(true);
+            assertSame(noLine, HeaderLine.reelLine(translated, noLine));
+            BareMusicLine song = new BareMusicLine();
+            assertSame("a song isn't an AI label", song, HeaderLine.reelLine(song, noLine));
+            Song unsure = new Song();
+            assertSame("kinds that disagree name nothing", unsure, HeaderLine.reelLine(unsure, noLine));
+
+            Settings.HIDE_AI_HEADER_LABELS.save(false);
+            reelOn();
+            Settings.REEL_HEADER_LINE_HIDDEN.save("SUGGESTED,OTHER");
+            assertSame("a song stays when songs aren't picked", song, HeaderLine.reelLine(song, noLine));
+            assertSame("Translated with AI is Other", noLine, HeaderLine.reelLine(translated, noLine));
+            Settings.REEL_HEADER_LINE_HIDDEN.save(HeaderLine.SONG);
+            assertSame(noLine, HeaderLine.reelLine(song, noLine));
+        } finally {
+            HeaderLine.kindsForTests(null);
+        }
     }
 
     /** #787: a sliding line with an AI turn keeps its first other turn, on its own; one without stays as it came. */

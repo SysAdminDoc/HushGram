@@ -47,6 +47,9 @@ internal const val FEED_HEADER_BUILDER = "MediaHeaderInvalidUiState"
 
 internal const val REEL_LINE = "$EXTENSION_PACKAGE/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 
+/** The extension's stub answering each reel line class with its kind, which [fillReelKinds] fills (#787). */
+internal const val REEL_KINDS = "$EXTENSION_PACKAGE/feed/HeaderLine;->reelKinds()Ljava/lang/String;"
+
 /** The analytics name of the Follow button, which the Reels viewer's author row builder loads. */
 internal const val REEL_LINE_BUILDER = "clips_viewer_follow_button"
 
@@ -200,6 +203,7 @@ internal fun BytecodePatchContext.hideHeaderLine(site: HeaderLineSite) {
  * Where a reel's author row takes its line: [owner]'s constructor [constructor] gets the line in
  * v[line], with v[scratch] a local not yet set. [lineType] is the line's interface, [none] the static
  * field holding Instagram's empty line, and [kept] the Sponsored and Paid partnership line classes.
+ * [kinds] pairs each line class the factory makes for one kind with that kind's name.
  */
 internal class ReelLineSite(
     val owner: String,
@@ -209,6 +213,7 @@ internal class ReelLineSite(
     val lineType: String,
     val none: String,
     val kept: List<String>,
+    val kinds: List<Pair<String, String>> = emptyList(),
 )
 
 /**
@@ -271,7 +276,41 @@ internal fun BytecodePatchContext.findReelLine(): ReelLineSite {
     val line = locals + 1 + types.take(types.indexOf(lineType)).sumOf { size(it) }
     if (line > 15) refuse("the line's register v$line needs a wide form")
     if (branchesOnto(constructor.code(), 0).isNotEmpty()) refuse("a branch lands on the first instruction of ${props.definingClass}'s constructor")
-    return ReelLineSite(props.definingClass, "<init>(${types.joinToString("")})V", line, 0, lineType, none, kept)
+    return ReelLineSite(props.definingClass, "<init>(${types.joinToString("")})V", line, 0, lineType, none, kept, lineKinds(factory, lineType, kind))
+}
+
+/**
+ * Each line class [factory] makes for one constant of [enumType], with the constant's name (#787). 460's build drops
+ * the line classes' toString, so the extension tells a single label's kind by its class. A constant whose case
+ * makes no line, or more than one, is left out.
+ */
+private fun BytecodePatchContext.lineKinds(factory: MethodReference, lineType: String, enumType: String): List<Pair<String, String>> {
+    val clinit = classDefByOrNull(enumType)?.methods?.singleOrNull { it.name == "<clinit>" } ?: return emptyList()
+    val names = clinit.code().mapNotNull { (it.reference() as? StringReference)?.string }.distinct()
+    return names.mapNotNull { name ->
+        try {
+            lineMadeFor(factory, lineType, ordinalOf(enumType, name), name) to name
+        } catch (_: PatchException) {
+            null
+        }
+    }
+}
+
+/** Fills the extension's [REEL_KINDS] stub with [site]'s line classes and their kinds, by the names Class.getName gives. */
+internal fun BytecodePatchContext.fillReelKinds(site: ReelLineSite) {
+    val table = site.kinds.joinToString(";") { (type, kind) -> "${type.removePrefix("L").removeSuffix(";").replace('/', '.')}=$kind" }
+    if (table.any { it == '"' || it == '\\' }) refuse("a reel line class or kind name can't be written as a string: $table")
+    val stub = mutableClassDefBy(REEL_KINDS.substringBefore("->")).methods.singleOrNull {
+        "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_KINDS.substringAfter("->") &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the extension has no static $REEL_KINDS")
+    stub.addInstructions(
+        0,
+        """
+            const-string v0, "$table"
+            return-object v0
+        """,
+    )
 }
 
 /**
@@ -495,6 +534,7 @@ val hideHeaderLinePatch = bytecodePatch(
         }
         hideHeaderLine(feed)
         hideReelLine(reels)
+        fillReelKinds(reels)
         pill?.let { hideTranslatePill(it) }
         enableStatus(HEADER_LINE_STATUS)
     }

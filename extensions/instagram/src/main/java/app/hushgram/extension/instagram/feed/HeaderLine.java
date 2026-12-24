@@ -51,7 +51,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>Hide AI labels under names (#787) takes only the AI labels off both lines: AI info, the
  * AI-generated profile label, Translated with AI and Meta AI's credits. On a post that's its kinds
- * by name. On a reel it's a single label by its shape, or a sliding line's AI turns, where the first
+ * by name. On a reel it's a single label by the kind the patch read for its class (its shape on builds that keep
+ * toString), or a sliding line's AI turns, where the first
  * other turn stays on its own. The same switch takes the "Translate with AI" offer off captions: the
  * caption's pill builder asks {@link #dropsPill} with the pill's kind before it switches on it, and a
  * yes gets Instagram's own empty pill.
@@ -132,7 +133,68 @@ public final class HeaderLine {
     /** The instance fields of each class a reel line's parts have been read from. */
     private static final Map<Class<?>, Field[]> FIELDS = new ConcurrentHashMap<>();
 
+    /** The reel line classes by name with the kind each is made for, read once from {@link #reelKinds}. */
+    @Nullable
+    private static volatile Map<String, String> kindsByClass;
+
     private HeaderLine() {
+    }
+
+    /**
+     * Filled by the patch with every line class Instagram's reel line factory makes, by class name, then "=" and the
+     * kind it makes it for, entries split by ";" (#787). 460's build drops those classes' toString, so a single
+     * label's kind is told by its class. Null unpatched.
+     */
+    @Nullable
+    public static String reelKinds() {
+        return null;
+    }
+
+    /**
+     * [table] as {@link #reelKinds} writes it: class name to kind. A class made for kinds that don't agree on being
+     * an AI label or on their group is kept with no kind, so it's told by its shape as before.
+     */
+    static Map<String, String> parseKinds(@Nullable String table) {
+        Map<String, String> kinds = new HashMap<>();
+        if (table == null) return kinds;
+        for (String entry : table.split(";")) {
+            int is = entry.indexOf('=');
+            if (is <= 0 || is == entry.length() - 1) continue;
+            String type = entry.substring(0, is);
+            String kind = entry.substring(is + 1);
+            String before = kinds.get(type);
+            if (before == null) kinds.put(type, kind);
+            else if (!before.isEmpty() && !category(before).equals(category(kind))) kinds.put(type, "");
+        }
+        return kinds;
+    }
+
+    /** "AI" for an AI label's kind, otherwise the reel group it's in. */
+    private static String category(String kind) {
+        return AI_KINDS.contains(kind) ? "AI" : group(REEL_GROUPS, kind);
+    }
+
+    static void kindsForTests(@Nullable String table) {
+        kindsByClass = table == null ? null : parseKinds(table);
+    }
+
+    /** The kind Instagram made the reel line [line] for, by its class, or null when the patch didn't name it. */
+    @Nullable
+    static String kindOf(@Nullable Object line) {
+        if (line == null) return null;
+        Map<String, String> kinds = kindsByClass;
+        if (kinds == null) {
+            kinds = parseKinds(reelKinds());
+            kindsByClass = kinds;
+        }
+        String kind = kinds.get(line.getClass().getName());
+        return kind == null || kind.isEmpty() ? null : kind;
+    }
+
+    /** [line]'s kind when the patch named its class, or else how its toString opens, for the log. */
+    private static String label(Object line) {
+        String kind = kindOf(line);
+        return kind != null ? kind : shape(line);
     }
 
     /** [pairs]: a group, then the names in it, then the next group and its names. */
@@ -303,13 +365,15 @@ public final class HeaderLine {
                 if (!aiOn) return line;
                 Object kept = withoutAi(line, none);
                 if (kept != line) HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_AI_HIDDEN);
+                Logger.printDebug(() -> "Line under a reel's name, AI labels only: " + label(line) + " shows "
+                        + (kept == none ? "nothing" : label(kept)));
                 return kept;
             }
             Object kept = picked(line, none, picks.get(), aiOn);
             HookStatus.counted(FamilyNames.FEED_HEADER_LINE,
                     kept == none ? COUNT_REEL_HIDDEN : kept == line ? COUNT_REEL_LEFT : COUNT_REEL_KEPT);
-            Logger.printDebug(() -> "Line under a reel's name: " + shape(line) + " shows "
-                    + (kept == none ? "nothing" : shape(kept)));
+            Logger.printDebug(() -> "Line under a reel's name: " + label(line) + " shows "
+                    + (kept == none ? "nothing" : label(kept)));
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_HEADER_LINE, REEL_HOOK, failure);
@@ -325,7 +389,9 @@ public final class HeaderLine {
     static Object picked(Object line, Object none, Set<String> hidden, boolean ai) throws IllegalAccessException {
         List<?> turns = turns(line);
         if (turns == null) {
-            boolean left = !hidden.contains(group(REEL_SHAPE_GROUPS, shape(line))) && !(ai && aiShape(line));
+            String kind = kindOf(line);
+            String group = kind != null ? group(REEL_GROUPS, kind) : group(REEL_SHAPE_GROUPS, shape(line));
+            boolean left = !hidden.contains(group) && !(ai && aiShape(line));
             return left ? line : none;
         }
         Object disclosure = disclosureTurn(line, none);
@@ -403,9 +469,11 @@ public final class HeaderLine {
         return first != null ? first : none;
     }
 
-    /** Whether [line] is one of {@link #AI_SHAPES}. */
+    /** Whether [line] is an AI label: by the kind its class is made for, or else one of {@link #AI_SHAPES}. */
     static boolean aiShape(@Nullable Object line) {
-        return line != null && AI_SHAPES.contains(shape(line));
+        if (line == null) return false;
+        String kind = kindOf(line);
+        return kind != null ? AI_KINDS.contains(kind) : AI_SHAPES.contains(shape(line));
     }
 
     /** How [line]'s toString opens, up to its parenthesis or whole without one, read once for its class. */
