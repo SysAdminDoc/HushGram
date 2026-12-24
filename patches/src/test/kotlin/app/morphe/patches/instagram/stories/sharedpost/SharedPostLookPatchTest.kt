@@ -90,7 +90,10 @@ class SharedPostLookPatchTest {
             .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString).containsAll(stickerParameters) }
             .map { it.definingClass }.toSet()
         val stickers = withSupers(bundle, stickerTypes)
-        val classes = (composers + stickers).distinctBy { it.type }
+        // The text drawables the sticker keeps in its fields, where the patch finds the name's own size setter.
+        val held = stickers.filter { it.type in stickerTypes }.flatMap { it.fields }.map { it.type }
+            .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        val classes = (composers + stickers + FixtureDex.classes(bundle, held).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
         val sites = context.findSharedPostSites()
@@ -186,7 +189,9 @@ class SharedPostLookPatchTest {
         assertEquals("$label: the name is finished at each return", returns, finish.returns)
         assertEquals("$label: one size and one shadow per return", returns.size, build.count { it.method() == NAME_SIZE })
         assertEquals("$label: one shadow per return", returns.size, build.count { it.method() == NAME_BUILT })
-        assertEquals("$label: through the name's own setter", returns.size, build.count { it.method() == finish.sizeSetter })
+        // Instagram calls the setter itself as it builds the sticker; the finish adds one per return.
+        val stockSizings = stockBuild.count { it.method() == finish.sizeSetter }
+        assertEquals("$label: through the name's own setter", stockSizings + returns.size, build.count { it.method() == finish.sizeSetter })
         assertEquals("$label: the constructor otherwise as it was", stockBuild.unpadded(), build.withoutNameFinish(finish).withoutHooks().unpadded())
 
         val draw = patched.methods.single { it.key() == drawKey }.code()

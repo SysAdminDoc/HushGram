@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
@@ -205,10 +206,13 @@ internal fun BytecodePatchContext.findSharedPostSites(): SharedPostSites {
     }
     if (cardDraws.size != CARD_DRAWS) refuse("found ${cardDraws.size} flat card draws in $sticker's draw, needs $CARD_DRAWS")
 
+    val nameFinish = findNameFinish(build, builder, nameAt)
+    if (nameFinish == null) {
+        patchLog.warning("$PATCH: no single place to finish the name before the sticker is built. It keeps Instagram's size and shadow.")
+    }
     return SharedPostSites(
         composer, sizer.reference(), widthAt, widthRegister,
-        sticker, constructor, radiusAt, radiusRegister, nameAt, nameRegister, cardDraws,
-        findNameFinish(build, builder, nameAt),
+        sticker, constructor, radiusAt, radiusRegister, nameAt, nameRegister, cardDraws, nameFinish,
     )
 }
 
@@ -226,7 +230,8 @@ private fun BytecodePatchContext.findNameFinish(build: Method, builder: List<Ins
     } ?: return null
     val paintField = builder[read].field() ?: return null
     val nameField = builder[read - 1].field() ?: return null
-    if (paintField.definingClass != nameField.type) return null
+    // The finish reads the name drawable off this, so it must be a field of the sticker's own.
+    if (nameField.definingClass != build.definingClass || paintField.definingClass != nameField.type) return null
     val drawable = classDefByOrNull(nameField.type) ?: return null
     val setters = drawable.methods.filter { method ->
         method.name != "<init>" && method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf("F") &&
