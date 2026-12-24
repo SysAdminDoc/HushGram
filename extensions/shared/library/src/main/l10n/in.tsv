@@ -1817,6 +1817,8 @@ Date in backup file names	Tanggal pada nama file cadangan
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Tambahkan tanggal dan waktu saat ini saat mengekspor pengaturan. Jika mati, nama tetap HushGram-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s adalah kode singkat postingan. Cerita dan postingan yang tidak diketahui mengosongkannya.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Foto juga memakai nama ini jika berisi %1$s, %2$s, kode singkat, atau keterangan.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s adalah nama yang ditampilkan profil pengunggah, atau nama akun jika tidak ada. Foto juga memakainya.
 Videos and photos use %1$s. Unknown codes are left out.	Video dan foto memakai %1$s. Kode yang tidak diketahui dihilangkan.
 Videos and photos use %1$s.	Video dan foto memakai %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar. Cerita memberi kata-kata yang dibaca Instagram di dalamnya.

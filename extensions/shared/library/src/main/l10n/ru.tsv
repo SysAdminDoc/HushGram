@@ -57,6 +57,8 @@
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов. Для истории берутся слова, которые Instagram в ней распознал.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s это короткий код публикации. Для историй и неизвестных публикаций он пропускается.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото тоже получают это имя, если в нём есть %1$s, %2$s, короткий код или подпись.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s показывает имя из профиля автора, а если его нет, имя аккаунта. Фото тоже его получают.
 %1$s is unlocked	Чат с %1$s разблокирован
 %1$s is unpinned	Чат с %1$s откреплён
 %1$s of %2$s	%1$s из %2$s

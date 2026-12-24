@@ -1817,6 +1817,8 @@ Date in backup file names	Fecha en los nombres de las copias
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Añade la fecha y hora actuales al exportar los ajustes. Desactivado mantiene HushGram-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s es el código corto de la publicación. Se omite en historias y publicaciones desconocidas.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Las fotos también llevan el nombre cuando usa %1$s, %2$s, el código corto o un texto.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s es el nombre que muestra el perfil de quien lo publicó, o el nombre de la cuenta si no tiene uno. Las fotos también lo llevan.
 Videos and photos use %1$s. Unknown codes are left out.	Los videos y las fotos usan %1$s. Los códigos desconocidos se omiten.
 Videos and photos use %1$s.	Los videos y las fotos usan %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s es el texto de la publicación en una sola línea, acortado para que quepa, y %2$s es el mismo texto sin hashtags. Una historia da las palabras que Instagram lee en ella.

@@ -54,6 +54,8 @@ Matched as plain words: %1$s	تُطابَق ككلمات عادية: %1$s
 %1$s is shown again	تم إظهار %1$s من جديد
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s هو المعرّف المختصر للمنشور. تتركه القصص والمنشورات غير المعروفة.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	تأخذ الصور الاسم أيضًا عندما يستخدم %1$s أو %2$s أو المعرّف المختصر أو الوصف.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s هو الاسم الذي يظهر في الملف الشخصي لصاحب المنشور، أو اسم الحساب إذا لم يكن هناك اسم. تأخذه الصور أيضًا.
 %1$s is unlocked	تم فتح قفل %1$s
 %1$s is unpinned	تم إلغاء تثبيت %1$s
 %1$s of %2$s	%1$s من %2$s

@@ -1760,6 +1760,8 @@ Date in backup file names	Ngày trong tên tệp sao lưu
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Thêm ngày giờ hiện tại khi xuất cài đặt. Khi tắt giữ HushGram-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s là mã rút gọn của bài viết. Tin và bài viết không rõ sẽ bỏ qua.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Ảnh cũng lấy tên này khi nó dùng %1$s, %2$s, mã rút gọn hoặc chú thích.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s là tên hiển thị trên hồ sơ của người đăng, hoặc tên tài khoản khi không có. Ảnh cũng lấy tên này.
 Videos and photos use %1$s. Unknown codes are left out.	Video và ảnh dùng %1$s. Mã không rõ sẽ bị bỏ qua.
 Videos and photos use %1$s.	Video và ảnh dùng %1$s.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Tin sẽ dùng những từ Instagram đọc được trong đó.

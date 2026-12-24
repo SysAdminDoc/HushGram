@@ -62,6 +62,13 @@ public final class PostDetails {
      */
     public final boolean comment;
 
+    /**
+     * The poster's display name, the one their profile shows over the bio, cleaned the way a
+     * folder name is, braces taken out and bounded like {@link #owner}, or null when unknown or
+     * blank (#1103).
+     */
+    public final String displayName;
+
     PostDetails(String videoId, String owner, Date posted) {
         this(videoId, owner, posted, 0);
     }
@@ -75,12 +82,15 @@ public final class PostDetails {
     }
 
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode) {
-        this(videoId, owner, posted, page, profile, shortcode, null, false);
+        this(videoId, owner, posted, page, profile, shortcode, null, false, null);
     }
 
-    /** Every field. [caption] is taken as it is: only {@link #withCaption} cleans one. */
+    /**
+     * Every field. [caption] and [displayName] are taken as they are: only {@link #withCaption}
+     * and {@link #withDisplayName} clean them.
+     */
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode,
-            String caption, boolean comment) {
+            String caption, boolean comment, String displayName) {
         this.videoId = videoId;
         this.shortcode = shortcode;
         String clean = owner == null ? "" : SaveFolder.clean(owner, FileNameTemplate.MAX_OWNER_CODE_POINTS);
@@ -90,6 +100,7 @@ public final class PostDetails {
         this.profile = profile;
         this.caption = caption;
         this.comment = comment;
+        this.displayName = displayName;
     }
 
     /**
@@ -100,14 +111,14 @@ public final class PostDetails {
         int known = page > 0 && page <= MAX_PAGE ? page : 0;
         if (known == this.page) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), known, profile, shortcode,
-                caption, comment);
+                caption, comment, displayName);
     }
 
     /** These details for media saved from a comment, which Comment media folder can keep apart (#959). */
     public PostDetails fromComment() {
         if (comment) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                caption, true);
+                caption, true, displayName);
     }
 
     /**
@@ -119,11 +130,29 @@ public final class PostDetails {
         String known = clean.isEmpty() ? null : clean;
         if (known == null ? caption == null : known.equals(caption)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                known, comment);
+                known, comment, displayName);
     }
 
     public boolean hasCaption() {
         return caption != null;
+    }
+
+    /**
+     * These details with [name], the poster's display name as their profile shows it, cleaned for
+     * a file name and bounded like the account name. Its braces go, so nothing in it reads as a
+     * token. Null or blank is no display name (#1103).
+     */
+    public PostDetails withDisplayName(String name) {
+        String clean = name == null ? ""
+                : SaveFolder.clean(name.replace("{", "").replace("}", ""), FileNameTemplate.MAX_OWNER_CODE_POINTS);
+        String known = clean.isEmpty() ? null : clean;
+        if (known == null ? displayName == null : known.equals(displayName)) return this;
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
+                caption, comment, known);
+    }
+
+    public boolean hasDisplayName() {
+        return displayName != null;
     }
 
     /**
@@ -140,15 +169,16 @@ public final class PostDetails {
         String code = positive ? PostMetadata.shortcode(id) : null;
         if (code == null ? shortcode == null : code.equals(shortcode)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, code, caption,
-                comment);
+                comment, displayName);
     }
 
     /** A worker-owned snapshot of the mutable date and all known post identity. */
     PostDetails snapshot() {
         if (this == NONE) return this;
         PostDetails copy = of(videoId, owner, posted == null ? null : new Date(posted.getTime())).onPage(page);
-        if (shortcode == null && !profile && caption == null && !comment) return copy;
-        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment);
+        if (shortcode == null && !profile && caption == null && !comment && displayName == null) return copy;
+        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment,
+                displayName);
     }
 
     public boolean hasShortcode() {

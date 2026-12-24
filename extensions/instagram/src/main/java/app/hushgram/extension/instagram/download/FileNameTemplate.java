@@ -23,7 +23,9 @@ import app.hushgram.extension.shared.Utils;
  * {@code yyyyMMdd_HHmmss}; {@link #VIDEO_ID} is the media's number on Instagram; {@link #OWNER} is
  * the name of whoever posted it, cleaned the way the folder name is; and {@link #POSTED} is the day
  * the post went up, as {@code yyyyMMdd} in the phone's time zone. {@link #SHORTCODE} is the public
- * parent post's shortcode, never a carousel child's id or a story id. These fill in when the save knows them
+ * parent post's shortcode, never a carousel child's id or a story id. {@link #DISPLAY_NAME} is the
+ * name the poster's profile shows over the bio, cleaned the same way, or the account name when the
+ * save knows no display name (#1103). These fill in when the save knows them
  * ({@link PostDetails}) and as nothing when it doesn't. Anything else in braces stays as written.
  *
  * <p>A template is typed by a person or read from a settings file, and MediaStore takes the name
@@ -82,6 +84,12 @@ public final class FileNameTemplate {
     /** Fills in as the name of whoever posted the video, or nothing when the save doesn't know it. */
     public static final String OWNER = "{owner}";
 
+    /**
+     * Fills in as the poster's display name, the one their profile shows over the bio, or as
+     * {@link #OWNER} does when the save knows none (#1103).
+     */
+    public static final String DISPLAY_NAME = "{display_name}";
+
     /** Fills in as the day the post went up, {@code yyyyMMdd} in the phone's time zone, or nothing when unknown. */
     public static final String POSTED = "{posted}";
 
@@ -95,7 +103,7 @@ public final class FileNameTemplate {
     public static final String CAPTION_NO_HASHTAGS = "{caption_no_hashtags}";
 
     /** Every token, in the order the dialog names them. */
-    static final String[] TOKENS = {DATE, VIDEO_ID, OWNER, POSTED, SHORTCODE, CAPTION, CAPTION_NO_HASHTAGS};
+    static final String[] TOKENS = {DATE, VIDEO_ID, OWNER, POSTED, SHORTCODE, CAPTION, CAPTION_NO_HASHTAGS, DISPLAY_NAME};
 
     /** The most of a caption one token takes, in code points, before the name's own bound cuts it further. */
     static final int MAX_CAPTION_CODE_POINTS = 80;
@@ -231,6 +239,11 @@ public final class FileNameTemplate {
         return template != null && template.contains(OWNER);
     }
 
+    /** Whether [template] asks for the poster's display name. */
+    public static boolean usesDisplayName(String template) {
+        return template != null && template.contains(DISPLAY_NAME);
+    }
+
     /** Whether [template] asks for the day the post went up. */
     public static boolean usesPosted(String template) {
         return template != null && template.contains(POSTED);
@@ -246,12 +259,13 @@ public final class FileNameTemplate {
     }
 
     /**
-     * Whether [template] names photos too: it asks for the poster, the day, the shortcode or the
-     * caption, which say what post a photo is (#1213). Any other template, the video's number among
-     * them, leaves photos their {@link #PHOTO_PREFIX} names.
+     * Whether [template] names photos too: it asks for the poster (by account or display name), the
+     * day, the shortcode or the caption, which say what post a photo is (#1213). Any other
+     * template, the video's number among them, leaves photos their {@link #PHOTO_PREFIX} names.
      */
     public static boolean namesPhotos(String template) {
-        return usesOwner(template) || usesPosted(template) || usesShortcode(template) || usesCaption(template);
+        return usesOwner(template) || usesDisplayName(template) || usesPosted(template) || usesShortcode(template)
+                || usesCaption(template);
     }
 
     /** Whether [template] has any token at all. Without one it names every video the same. */
@@ -276,7 +290,7 @@ public final class FileNameTemplate {
         if (usesDate(template)) return true;
         if (usesVideoId(template) && hasId) return true;
         if (usesShortcode(template) && hasShortcode) return true;
-        boolean owner = usesOwner(template);
+        boolean owner = usesOwner(template) || usesDisplayName(template);
         boolean posted = usesPosted(template);
         if (!owner && !posted) return false;
         return (!owner || hasOwner) && (!posted || hasPosted);
@@ -334,18 +348,21 @@ public final class FileNameTemplate {
             .replace(VIDEO_ID, hasId ? details.videoId : "")
             .replace(SHORTCODE, details.hasShortcode() ? details.shortcode : "")
             .replace(POSTED, details.hasPosted() ? postedStamp(details.posted) : "");
+        // No display name known: the account name stands in for it (#1103).
+        if (!details.hasDisplayName()) rest = rest.replace(DISPLAY_NAME, OWNER);
         String owner = ownerFor(rest, details, MAX_NAME_BYTES);
-        String name = filledIn(rest, owner, details, MAX_NAME_BYTES);
+        String display = displayFor(rest, details, MAX_NAME_BYTES);
+        String name = filledIn(rest, owner, display, details, MAX_NAME_BYTES);
         // Nothing left but the separators typed between tokens the save didn't know ({owner}_{posted}
         // with neither) is nothing.
         if (!hasLetterOrDigit(name)) return taken ? null : fallbackPrefix + stamp;
 
-        if (!keepsApart(clean, hasId, !owner.isEmpty(), details.hasPosted(), details.hasShortcode())) {
+        if (!keepsApart(clean, hasId, !owner.isEmpty() || !display.isEmpty(), details.hasPosted(), details.hasShortcode())) {
             // Something this template counts on is missing, so the date and time keep the name apart.
             // A caption is cut to the room the date leaves; any other name is the same one, cut.
             if (taken) return null;
             int room = MAX_NAME_BYTES - 1 - stamp.length();
-            return joined(cut(filledIn(rest, owner, details, room), room), stamp);
+            return joined(cut(filledIn(rest, owner, display, details, room), room), stamp);
         }
         if (!taken) return cut(name, MAX_NAME_BYTES);
         if (usesDate(clean)) return null;
@@ -353,17 +370,19 @@ public final class FileNameTemplate {
         // Already in the folder: the time of the save goes on the end, and the poster's name makes room.
         String time = clock(when);
         int room = MAX_NAME_BYTES - 1 - time.length();
-        return joined(cut(filledIn(rest, ownerFor(rest, details, room), details, room), room), time);
+        return joined(cut(filledIn(rest, ownerFor(rest, details, room), displayFor(rest, details, room), details, room),
+                room), time);
     }
 
     /**
-     * [rest] with [owner] where {@link #OWNER} stands and the caption where its tokens stand,
+     * [rest] with [owner] where {@link #OWNER} stands, [display] where {@link #DISPLAY_NAME} stands
+     * and the caption where its tokens stand,
      * cleaned the way the whole name is. The caption goes in last, in one pass, so nothing it says
      * is read as a token, and it takes only the bytes up to [budget] that the rest leaves, shared
      * between the places its tokens stand. A template without a caption token ignores [budget].
      */
-    private static String filledIn(String rest, String owner, PostDetails details, int budget) {
-        String name = rest.replace(OWNER, owner);
+    private static String filledIn(String rest, String owner, String display, PostDetails details, int budget) {
+        String name = rest.replace(OWNER, owner).replace(DISPLAY_NAME, display);
         if (!usesCaption(name)) return asVideo(SaveFolder.clean(name, Integer.MAX_VALUE));
 
         int places = count(name, CAPTION) + count(name, CAPTION_NO_HASHTAGS);
@@ -449,16 +468,34 @@ public final class FileNameTemplate {
 
     /**
      * The poster's name as [rest], the name with every other token filled in and {@link #OWNER}
-     * still in it, leaves room for: the bytes up to [budget] that the rest doesn't take, shared
-     * between the places the token stands. So the poster's name is what gets cut, never a date at
-     * the end of the template. A caption token takes no room here: the caption gets what's left.
+     * still in it, leaves room for ({@link #nameRoom}). So the poster's name is what gets cut,
+     * never a date at the end of the template.
      */
     private static String ownerFor(String rest, PostDetails details, int budget) {
         if (!details.hasOwner() || !rest.contains(OWNER)) return "";
+        return cut(details.owner, nameRoom(rest, budget));
+    }
+
+    /** The poster's display name as [rest] leaves room for, the way {@link #ownerFor} cuts the account name. */
+    private static String displayFor(String rest, PostDetails details, int budget) {
+        if (!details.hasDisplayName() || !rest.contains(DISPLAY_NAME)) return "";
+        return cut(details.displayName, nameRoom(rest, budget));
+    }
+
+    /**
+     * The bytes each poster's name in [rest] may take: those up to [budget] that the rest doesn't
+     * take, shared between the places {@link #OWNER} and {@link #DISPLAY_NAME} stand. A caption
+     * token takes no room here: the caption gets what's left.
+     */
+    private static int nameRoom(String rest, int budget) {
         if (usesCaption(rest)) rest = withCaptions(rest, "", "");
-        int places = count(rest, OWNER);
-        int room = budget - (rest.getBytes(StandardCharsets.UTF_8).length - places * OWNER.length());
-        return cut(details.owner, Math.max(0, room / places));
+        int owners = count(rest, OWNER);
+        int displays = count(rest, DISPLAY_NAME);
+        int places = owners + displays;
+        if (places == 0) return 0;
+        int room = budget - (rest.getBytes(StandardCharsets.UTF_8).length - owners * OWNER.length()
+                - displays * DISPLAY_NAME.length());
+        return Math.max(0, room / places);
     }
 
     /** Whether [text] says anything at all: a letter or a digit, not only separators. */

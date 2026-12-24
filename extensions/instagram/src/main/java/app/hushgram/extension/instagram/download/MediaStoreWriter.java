@@ -670,13 +670,17 @@ final class MediaStoreWriter implements Downloader.Sink {
         List<String> missing = new ArrayList<>();
         if (FileNameTemplate.usesVideoId(template) && !details.hasVideoId()) missing.add("the video id");
         if (FileNameTemplate.usesOwner(template) && !details.hasOwner()) missing.add("the poster");
+        // A display name the save doesn't know falls back to the account name, so only both missing counts.
+        if (FileNameTemplate.usesDisplayName(template) && !details.hasDisplayName() && !details.hasOwner()) {
+            missing.add("the poster's display name");
+        }
         if (FileNameTemplate.usesPosted(template) && !details.hasPosted()) missing.add("the post date");
         if (FileNameTemplate.usesShortcode(template) && !details.hasShortcode()) missing.add("the post shortcode");
         if (FileNameTemplate.usesCaption(template) && !details.hasCaption()) missing.add("the caption");
         if (missing.isEmpty()) return;
 
-        boolean apart = FileNameTemplate.keepsApart(template, details.hasVideoId(), details.hasOwner(), details.hasPosted(),
-                details.hasShortcode());
+        boolean apart = FileNameTemplate.keepsApart(template, details.hasVideoId(),
+                details.hasOwner() || details.hasDisplayName(), details.hasPosted(), details.hasShortcode());
         String asked = missing.size() == 1 ? missing.get(0)
             : String.join(", ", missing.subList(0, missing.size() - 1)) + " and " + missing.get(missing.size() - 1);
         String has = missing.size() == 1 ? "none" : missing.size() == 2 ? "neither" : "none of them";

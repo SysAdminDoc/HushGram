@@ -1820,6 +1820,8 @@ Date in backup file names	在備份檔名加入日期
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	匯出設定時加入目前的日期與時間。關閉時保留 HushGram-settings.json。
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s 是貼文網址中的短代碼。限時動態和未知貼文會省略。
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	名稱含有 %1$s、%2$s、短代碼或說明文字時，相片也會使用。
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s 是發布者個人檔案顯示的名稱，沒有時則用帳號名稱。相片也會使用。
 Videos and photos use %1$s. Unknown codes are left out.	影片和相片使用 %1$s。未知的代碼會省略。
 Videos and photos use %1$s.	影片和相片使用 %1$s。
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s 是貼文的說明文字，合併為一行並縮短到放得下，%2$s 則是移除主題標籤的同一段說明文字。限時動態則使用 Instagram 在其中辨識出的文字。

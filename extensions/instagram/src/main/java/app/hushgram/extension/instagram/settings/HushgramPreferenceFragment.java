@@ -10403,7 +10403,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         + "hashtags. A story gives the words Instagram reads in it.",
                 L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)) + " "
                 + L10n.f("Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.",
-                L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED)));
+                L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED)) + " "
+                + L10n.f("%1$s is the name the poster's profile shows, or the account name when there's none. "
+                        + "Photos take it too.", L10n.isolate(FileNameTemplate.DISPLAY_NAME)));
         row.setPositiveButtonText(L10n.t("Save"));
         // Android's own Cancel follows the activity's language, as the folder row's did.
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -11823,7 +11825,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         static String previewName(String text, java.util.Date when) {
             return FileNameTemplate.videoName(FileNameTemplate.sanitize(text), when,
                     PostDetails.of("123456", "username", when).withPostId("123456")
-                            .withCaption(L10n.t("Post caption") + " #hashtag")) + ".mp4";
+                            .withCaption(L10n.t("Post caption") + " #hashtag")
+                            .withDisplayName(L10n.t("Full name"))) + ".mp4";
         }
 
         @Override protected View onCreateDialogView() {

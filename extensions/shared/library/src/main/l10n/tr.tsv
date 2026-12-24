@@ -1817,6 +1817,8 @@ Date in backup file names	Yedek dosyası adlarında tarih
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Ayarları dışa aktarırken geçerli tarih ve saati ekler. Kapalıyken HushGram-settings.json korunur.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s gönderinin kısa kodudur. Hikâyelerde ve bilinmeyen gönderilerde boş bırakılır.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Ad %1$s, %2$s, kısa kod veya açıklama içerdiğinde fotoğraflar da bu adı alır.
+# context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
+%1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s, paylaşanın profilinde görünen addır, yoksa hesap adıdır. Fotoğraflar da bunu alır.
 Videos and photos use %1$s. Unknown codes are left out.	Videolar ve fotoğraflar %1$s kullanır. Bilinmeyen kodlar atlanır.
 Videos and photos use %1$s.	Videolar ve fotoğraflar %1$s kullanır.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s gönderinin tek satıra alınıp sığacak kadar kısaltılmış açıklamasıdır, %2$s ise hashtag'ler olmadan aynı açıklamadır. Bir hikâye, Instagram'ın içinde okuduğu kelimeleri verir.

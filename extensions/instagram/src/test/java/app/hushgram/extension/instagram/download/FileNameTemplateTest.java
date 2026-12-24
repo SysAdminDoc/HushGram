@@ -289,6 +289,44 @@ public class FileNameTemplateTest {
     }
 
     /**
+     * #1103: {display_name} is the name the poster's profile shows, cleaned like the account name
+     * with its braces taken out, or the account name when the save knows none. It names photos too,
+     * keeps saves apart as the account name does, and survives page and worker copies.
+     */
+    @Test
+    public void aDisplayNameIsATokenThatFallsBackToTheAccountName() {
+        assertEquals("{display_name}_{posted}", FileNameTemplate.sanitize("{display_name}_{posted}"));
+        assertTrue(FileNameTemplate.isImportable("{display_name}"));
+        assertTrue(FileNameTemplate.namesPhotos("{display_name}"));
+
+        PostDetails details = full().withDisplayName("Daily {owner}: News / Weather\n");
+        assertEquals("Daily owner_ News _ Weather", details.displayName);
+        assertEquals("Daily owner_ News _ Weather_Stevi Ous_" + DAY,
+                FileNameTemplate.videoName("{display_name}_{owner}_{posted}", when(), details));
+        assertEquals("IG_IMG_Daily owner_ News _ Weather_" + DAY,
+                FileNameTemplate.photoName("IG_IMG_{display_name}_{posted}", when(), details, false));
+
+        // No display name, or a blank one: the account name stands in, and with neither it's left out.
+        assertEquals("Stevi Ous_" + DAY, FileNameTemplate.videoName("{display_name}_{posted}", when(), full()));
+        assertEquals("Stevi Ous_" + DAY, FileNameTemplate.videoName("{display_name}_{posted}", when(),
+                full().withDisplayName(" \n ")));
+        assertEquals("IG_VID_" + STAMP, FileNameTemplate.videoName("{display_name}", when(), PostDetails.NONE));
+
+        // A long display name is what gets cut, never the day after it.
+        String name = FileNameTemplate.videoName("{display_name}_{posted}", when(),
+                full().withDisplayName(repeat("Long name ", 40)));
+        assertTrue(name, name.endsWith("_" + DAY));
+        assertTrue(name, name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= FileNameTemplate.MAX_NAME_BYTES);
+
+        PostDetails page = details.withPostId("3549837394260045367").withCaption("Pier").onPage(2);
+        assertEquals(details.displayName, page.displayName);
+        assertEquals(details.displayName, new MediaSave.Item(false, null, null, page).details.displayName);
+        assertEquals(details.displayName, page.fromComment().displayName);
+        assertSame(page, page.withDisplayName("Daily {owner}: News / Weather"));
+        assertFalse("a report never shows the display name", details.toString().contains("Daily"));
+    }
+
+    /**
      * A name's 255 bytes are bytes, and captions carry emoji and every script: the caption is cut
      * by UTF-8 bytes to what the rest of the name leaves, never inside a character, after its first
      * {@link FileNameTemplate#MAX_CAPTION_CODE_POINTS}, and the poster and the date stay whole.

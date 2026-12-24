@@ -1672,6 +1672,7 @@ public class DownloadSettingsTest {
             assertEquals("the file name row isn't next to the folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 1, nameAt);
             assertEquals("Download file name", String.valueOf(name.getTitle()));
             assertTrue(String.valueOf(name.getDialogMessage()).contains("{shortcode}"));
+            assertTrue(String.valueOf(name.getDialogMessage()).contains(L10n.isolate("{display_name}")));
             // The photo prefix is HushGram's own, so the summary doesn't call it Instagram's.
             assertEquals("Videos are named " + L10n.isolate("IG_VID_{date}") + ". Photos are named "
                     + L10n.isolate("IG_IMG_") + " followed by the date and time.", String.valueOf(name.getSummary()));
@@ -1774,6 +1775,8 @@ public class DownloadSettingsTest {
                 HushgramPreferenceFragment.FileNameRow.previewName("{shortcode}", new java.util.Date(0)));
         assertEquals("the example left the poster and the caption out (#1213)", "username_Post caption #hashtag.mp4",
                 HushgramPreferenceFragment.FileNameRow.previewName("{owner}_{caption}", new java.util.Date(0)));
+        assertEquals("the example names the poster by the profile's name (#1103)", "Full name_username.mp4",
+                HushgramPreferenceFragment.FileNameRow.previewName("{display_name}_{owner}", new java.util.Date(0)));
         assertEquals("Videos and photos use " + L10n.isolate("{owner}_{date}") + ".",
                 HushgramPreferenceFragment.fileNameSummary("{owner}_{date}", false));
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);

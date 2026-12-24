@@ -6991,9 +6991,10 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_viewers_search", FALSE, parent(STORY_VIEWERS));
 
     /**
-     * The name a saved video gets: {date}, {video_id}, {owner} and {posted} fill in per save, the
-     * last three only when the save knows them, and the default is IG_VID_ and the date and time.
-     * Photos keep their IG_IMG_ names. Cleaned like the folder wherever it's read
+     * The name a saved video gets: {date} and the other tokens {@link FileNameTemplate} lists fill in
+     * per save, each but the date only when the save knows it, and the default is IG_VID_ and the
+     * date and time. Photos keep their IG_IMG_ names unless it asks for something of the post
+     * ({@link FileNameTemplate#namesPhotos}). Cleaned like the folder wherever it's read
      * ({@link FileNameTemplate#sanitize}), and like the folder, it isn't a switch.
      */
     public static final StringSetting FILENAME_TEMPLATE =
