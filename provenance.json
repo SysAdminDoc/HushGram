@@ -847,6 +847,7 @@
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/SaveLog.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/SaveLogTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/DownloadLogPage.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/ValueHelp.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/DownloadLogPageForTests.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/SavedTiles.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/SavedTilesTest.java",
