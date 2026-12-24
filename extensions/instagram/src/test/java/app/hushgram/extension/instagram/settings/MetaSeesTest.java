@@ -225,14 +225,16 @@ public class MetaSeesTest {
             assertTrue("it heads its page the way a category does", section.hero);
             assertEquals("Settings Meta can see", String.valueOf(section.getTitle()));
             Map<String, Integer> seen = new HashMap<>();
-            for (int i = 0; i < section.getPreferenceCount(); i++) {
+            assertEquals("Turn all of these off first", HushgramPreferenceFragment.META_OFF_KEY, section.getPreference(0).getKey());
+            for (int i = 1; i < section.getPreferenceCount(); i++) {
                 Preference row = section.getPreference(i);
                 assertTrue(row.getTitle() + " is marked", MetaSees.marked(row));
                 assertNotNull(row.getTitle() + " names its category", MetaSees.where(row));
                 if (row.getKey() != null) seen.merge(row.getKey(), 1, Integer::sum);
             }
             for (String key : MetaSees.KEYS) assertEquals(key, Integer.valueOf(1), seen.get(key));
-            assertEquals("the listed switches and Ghost mode", MetaSees.KEYS.size() + 1, section.getPreferenceCount());
+            assertEquals("Turn all of these off, the listed switches and Ghost mode", MetaSees.KEYS.size() + 2,
+                    section.getPreferenceCount());
             assertSame("Ghost mode's own row", section, page.ghostMode.getParent());
             assertSame("the same row, not a copy", typing, section.findPreference(Settings.HIDE_TYPING.key));
             assertEquals(String.valueOf(own.getTitle()), String.valueOf(MetaSees.where(typing)));
@@ -278,6 +280,42 @@ public class MetaSeesTest {
             assertTrue("its own row shows it", ((TwoStatePreference) page.findPreference(Settings.HIDE_TYPING.key)).isChecked());
         } finally {
             Settings.HIDE_TYPING.resetToDefault();
+        }
+    }
+
+    /**
+     * Turn all of these off (#1094), first on Settings Meta can see: every marked switch that's on goes
+     * off as one batch and says so, switches Meta can't see stay, and a second tap says there's nothing left.
+     */
+    @Test public void turnAllOfTheseOffTurnsOffOnlyTheMarkedSwitches() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        try {
+            Settings.HIDE_TYPING.save(true);
+            Settings.HIDE_ADS.save(true);
+            assertFalse("Hide ads isn't one Meta can see", MetaSees.KEYS.contains(Settings.HIDE_ADS.key));
+            HushgramPreferenceFragment page = opened();
+            Preference entry = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.META_PAGE_KEY);
+            assertTrue(entry.getOnPreferenceClickListener().onPreferenceClick(entry));
+            ShadowLooper.idleMainLooper();
+            Preference off = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.META_OFF_KEY);
+            assertNotNull("on the page", off);
+            assertEquals("Turn all of these off", String.valueOf(off.getTitle()));
+            assertFalse("its own row isn't one Meta can see", MetaSees.marked(off));
+
+            assertTrue(off.getOnPreferenceClickListener().onPreferenceClick(off));
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertFalse("a marked switch goes off", Settings.HIDE_TYPING.savedValue());
+            assertTrue("one Meta can't see stays", Settings.HIDE_ADS.savedValue());
+            assertFalse("its row shows it", ((TwoStatePreference) page.findPreference(Settings.HIDE_TYPING.key)).isChecked());
+            assertEquals("Every switch Meta can see is off.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+
+            assertTrue(off.getOnPreferenceClickListener().onPreferenceClick(off));
+            ShadowLooper.idleMainLooper();
+            assertEquals("Every switch here is already off.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        } finally {
+            Settings.HIDE_TYPING.resetToDefault();
+            Settings.HIDE_ADS.resetToDefault();
         }
     }
 

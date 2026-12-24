@@ -3857,5 +3857,10 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	Cài đặt mà Meta có thể thấy
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	Mọi công tắc có dấu ! màu đỏ trong một danh sách, kèm danh mục chứa nó.
+See them	Xem
+Turn all of these off	Tắt tất cả
+Every switch on this page that's on goes off at once. Undo puts them back.	Mọi công tắc đang bật trên trang này sẽ tắt cùng lúc. Hoàn tác sẽ bật lại.
+Every switch here is already off.	Mọi công tắc ở đây đã tắt.
+Every switch Meta can see is off.	Mọi công tắc Meta thấy được đã tắt.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Khoảng cách trên thanh tab

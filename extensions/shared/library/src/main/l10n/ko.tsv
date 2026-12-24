@@ -3940,5 +3940,10 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	Meta가 볼 수 있는 설정
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	빨간 ! 표시가 있는 모든 스위치를 한 목록에 모으고, 각각 속한 카테고리를 함께 보여 줍니다.
+See them	보기
+Turn all of these off	모두 끄기
+Every switch on this page that's on goes off at once. Undo puts them back.	이 페이지에서 켜져 있는 스위치를 한 번에 모두 끕니다. 실행 취소하면 다시 켜집니다.
+Every switch here is already off.	여기 있는 스위치는 이미 모두 꺼져 있습니다.
+Every switch Meta can see is off.	Meta가 볼 수 있는 스위치를 모두 껐습니다.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	탭 바 위 간격

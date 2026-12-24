@@ -3481,5 +3481,10 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	إعدادات يمكن لـ Meta رؤيتها
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	كل مفتاح عليه علامة ! الحمراء في قائمة واحدة، مع الفئة التي يوجد فيها.
+See them	عرضها
+Turn all of these off	إيقاف كل هذه
+Every switch on this page that's on goes off at once. Undo puts them back.	يتوقف كل مفتاح مُفعّل في هذه الصفحة دفعة واحدة. التراجع يعيدها.
+Every switch here is already off.	كل المفاتيح هنا متوقفة بالفعل.
+Every switch Meta can see is off.	كل مفتاح تراه Meta متوقف الآن.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	المسافة فوق شريط التبويبات

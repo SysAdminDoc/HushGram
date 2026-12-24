@@ -268,6 +268,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     static final String META_PAGE_KEY = "hushgram_meta_sees_page";
     static final String META_SECTION_KEY = "hushgram_meta_sees_section";
+    /** Turn all of these off, the first row of Settings Meta can see (#1094). */
+    static final String META_OFF_KEY = "hushgram_meta_sees_off";
     /** Instagram's help page on a suspended or disabled account and how to appeal. */
     static final String SUSPENDED_HELP_URL = "https://help.instagram.com/366993040048856";
     static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
@@ -468,6 +470,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     @Nullable private Row metaEntry;
     @Nullable private Heading metaSection;
+    @Nullable private Row metaOff;
     /** Whether that page shows. */
     private boolean metaShown;
     /** The orders the rows on that page had in their own categories, put back as they leave it. */
@@ -825,7 +828,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // switch; recovery follows them. Got it takes the notice off for good.
         riskNotice = null;
         if (!riskNoticeOffForTests && !Settings.RISK_NOTICE_DISMISSED.savedValue()) {
-            Preference notice = riskNotice = riskNotice(context, this::dismissRiskNotice);
+            Preference notice = riskNotice = riskNotice(context, this::dismissRiskNotice, this::openMeta,
+                    () -> metaSection != null && anyMetaRow());
             notice.setOrder(-55);
             screen.addPreference(notice);
         }
@@ -1655,7 +1659,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             Utils.showToastShort(L10n.t("This page is already at its defaults."));
             return;
         }
-        saveForReset(defaults, page, false, 0);
+        saveForReset(defaults, page, false, 0, L10n.t("This page is back to its defaults."));
     }
 
     /** Undo after Reset to defaults: each setting back to [before], unless it was changed again since. */
@@ -1672,11 +1676,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             Utils.showToastShort(L10n.t("Restored. Your newer changes stay."));
             return;
         }
-        saveForReset(back, page, true, kept);
+        saveForReset(back, page, true, kept, null);
     }
 
     /** Saves [values] off the main thread as one batch, then shows them and what comes next. */
-    private void saveForReset(Map<Setting<?>, Object> values, PreferenceCategory page, boolean undo, int kept) {
+    private void saveForReset(Map<Setting<?>, Object> values, PreferenceCategory page, boolean undo, int kept,
+                              @Nullable String done) {
         Map<Setting<?>, Object> before = new LinkedHashMap<>();
         for (Setting<?> setting : values.keySet()) before.put(setting, setting.savedValue());
         resetting = true;
@@ -1696,7 +1701,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 failure = L10n.t("Couldn't finish that change. Showing what's saved.");
             }
             String outcome = failure;
-            Utils.runOnMainThread(() -> resetSaved(page, before, values, undo, kept, outcome));
+            Utils.runOnMainThread(() -> resetSaved(page, before, values, undo, kept, outcome, done));
         })) {
             resetting = false;
             Utils.showToastLong(L10n.t("Couldn't start that. Try again."));
@@ -1704,7 +1709,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     private void resetSaved(PreferenceCategory page, Map<Setting<?>, Object> before, Map<Setting<?>, Object> saved,
-                            boolean undo, int kept, @Nullable String failure) {
+                            boolean undo, int kept, @Nullable String failure, @Nullable String done) {
         resetting = false;
         for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) noteRestartPending(entry.getKey(), entry.getValue());
         if (!isAdded()) return;
@@ -1727,7 +1732,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             // Two lines at most in every language, so the count of kept choices stays out.
             Utils.showToastShort(kept == 0 ? L10n.t("Settings restored.") : L10n.t("Restored. Your newer changes stay."));
         } else {
-            String message = L10n.t("This page is back to its defaults.");
+            String message = done != null ? done : L10n.t("This page is back to its defaults.");
             if (screen == null) {
                 Utils.showToastShort(message);
                 return;
@@ -5239,8 +5244,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * can see. Plain text, and Got it at its end takes it off for good (Matt, 2026-12-03). The "!"
      * is {@link MetaSees}' red one.
      */
-    private static Preference riskNotice(Context context, Runnable gotIt) {
-        RiskNotice notice = new RiskNotice(context, gotIt);
+    private static Preference riskNotice(Context context, Runnable gotIt, Runnable seeThem,
+                                         java.util.function.BooleanSupplier offered) {
+        RiskNotice notice = new RiskNotice(context, gotIt, seeThem, offered);
         notice.setPersistent(false);
         notice.setKey(RISK_NOTICE_KEY);
         notice.setSelectable(false);
@@ -5360,6 +5366,39 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         section.setTitle(L10n.t("Settings Meta can see"));
         section.icon = SettingsIcons.PRIVACY;
         section.setOrder(META_ORDER);
+        // First on the page: every switch on it that's on goes off at once, and Undo puts them back.
+        Row off = metaOff = new Row(context);
+        off.setKey(META_OFF_KEY);
+        off.setTitle(L10n.t("Turn all of these off"));
+        off.setSummary(L10n.t("Every switch on this page that's on goes off at once. Undo puts them back."));
+        off.setPersistent(false);
+        off.setOrder(0);
+        mark(off, SettingsIcons.BLOCK);
+        off.setOnPreferenceClickListener(tapped -> {
+            turnMetaOff();
+            return true;
+        });
+    }
+
+    /**
+     * Turn all of these off (#1094): every marked switch on Settings Meta can see that's on goes off,
+     * saved as one batch the way Reset to defaults saves, with Undo under the page to put them back.
+     */
+    void turnMetaOff() {
+        Heading section = metaSection;
+        if (section == null || resetting || getContext() == null || !allowMutation()) return;
+        Map<Setting<?>, Object> off = new LinkedHashMap<>();
+        for (int i = 0; i < section.getPreferenceCount(); i++) {
+            Preference row = section.getPreference(i);
+            if (!(row instanceof TwoStatePreference) || !MetaSees.marked(row) || row.getKey() == null) continue;
+            Setting<?> setting = Setting.getSettingFromPath(row.getKey());
+            if (setting != null && Boolean.TRUE.equals(setting.savedValue())) off.put(setting, Boolean.FALSE);
+        }
+        if (off.isEmpty()) {
+            Utils.showToastShort(L10n.t("Every switch here is already off."));
+            return;
+        }
+        saveForReset(off, section, false, 0, L10n.t("Every switch Meta can see is off."));
     }
 
     /** Whether any row the page builds is one {@link MetaSees} marks, so Settings Meta can see has something to list. */
@@ -5419,7 +5458,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * the category it comes from. A row already in its place stays, so nothing binds again for it.
      */
     private void fillMetaPage(Heading section) {
-        int at = 0;
+        Row off = metaOff;
+        if (off != null && off.getParent() != section) section.addPreference(off);
+        int at = 1;
         for (Map.Entry<PreferenceCategory, List<Preference>> category : searchableRows.entrySet()) {
             CharSequence where = category.getKey().getTitle();
             for (Preference row : category.getValue()) {
@@ -10665,11 +10706,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     static final class RiskNotice extends Row {
         static final String GOT_IT = "hushgram_risk_notice_got_it";
+        /** See them, beside Got it: opens Settings Meta can see (#1094). */
+        static final String SEE_THEM = "hushgram_risk_notice_see_them";
         private final Runnable gotIt;
+        private final Runnable seeThem;
+        private final java.util.function.BooleanSupplier offered;
 
-        RiskNotice(Context context, Runnable gotIt) {
+        RiskNotice(Context context, Runnable gotIt, Runnable seeThem, java.util.function.BooleanSupplier offered) {
             super(context);
             this.gotIt = gotIt;
+            this.seeThem = seeThem;
+            this.offered = offered;
         }
 
         @Override
@@ -10699,6 +10746,29 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
             PageHero.paintLink(button, ScreenColors.current());
             button.setOnClickListener(tapped -> gotIt.run());
+            // See them, just before Got it, while the build has a switch for the page to list.
+            TextView see = texts.findViewWithTag(SEE_THEM);
+            if (see == null) {
+                see = PageHero.link(view.getContext(), L10n.t("See them"), SEE_THEM);
+                android.view.ViewGroup.LayoutParams place;
+                if (texts instanceof RelativeLayout) {
+                    if (button.getId() == View.NO_ID) button.setId(View.generateViewId());
+                    RelativeLayout.LayoutParams beside = new RelativeLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    beside.addRule(RelativeLayout.BELOW, android.R.id.summary);
+                    beside.addRule(RelativeLayout.START_OF, button.getId());
+                    place = beside;
+                } else {
+                    LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    under.gravity = android.view.Gravity.END;
+                    place = under;
+                }
+                texts.addView(see, texts.indexOfChild(button), place);
+            }
+            PageHero.paintLink(see, ScreenColors.current());
+            see.setVisibility(offered.getAsBoolean() ? View.VISIBLE : View.GONE);
+            see.setOnClickListener(tapped -> seeThem.run());
         }
     }
 

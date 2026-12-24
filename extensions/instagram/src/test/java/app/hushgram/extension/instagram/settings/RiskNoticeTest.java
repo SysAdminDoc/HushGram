@@ -132,6 +132,30 @@ public class RiskNoticeTest {
         }
     }
 
+    /** See them, beside Got it, opens Settings Meta can see (#1094). */
+    @Test
+    public void seeThemOpensTheSwitchesMetaCanSee() throws Exception {
+        PatchFamily.inBuildForTests = java.util.EnumSet.allOf(PatchFamily.class);
+        Settings.CATEGORY_PAGES.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference notice = screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY);
+            View row = render(controller, page, notice);
+            android.widget.TextView see = row.findViewWithTag(HushgramPreferenceFragment.RiskNotice.SEE_THEM);
+            assertNotNull("See them on the card", see);
+            assertEquals("See them", see.getText().toString());
+            assertEquals(View.VISIBLE, see.getVisibility());
+            assertEquals("one See them however often it binds", 1, tagged(row, HushgramPreferenceFragment.RiskNotice.SEE_THEM));
+            assertNull(screen.findPreference(HushgramPreferenceFragment.META_SECTION_KEY));
+
+            assertTrue(see.performClick());
+            ShadowLooper.idleMainLooper();
+            assertNotNull("the page opens", screen.findPreference(HushgramPreferenceFragment.META_SECTION_KEY));
+            assertFalse("the notice stays until Got it", Settings.RISK_NOTICE_DISMISSED.savedValue());
+        }
+    }
+
     /**
      * D#966: after Got it, About still has the notice. A tap shows the same words again, and the notice stays off
      * the top. About has the row while the notice still shows too.

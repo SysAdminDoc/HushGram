@@ -3100,5 +3100,10 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	Налаштування, які бачить Meta
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	Усі перемикачі з червоним знаком ! в одному списку, біля кожного вказано його розділ.
+See them	Показати
+Turn all of these off	Вимкнути всі
+Every switch on this page that's on goes off at once. Undo puts them back.	Усі ввімкнені перемикачі на цій сторінці вимкнуться разом. «Скасувати» ввімкне їх знову.
+Every switch here is already off.	Усі перемикачі тут уже вимкнено.
+Every switch Meta can see is off.	Усі перемикачі, які бачить Meta, вимкнено.
 # context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
 Space above the tab bar	Відступ над панеллю вкладок
