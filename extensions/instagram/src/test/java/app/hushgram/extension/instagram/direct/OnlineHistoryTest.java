@@ -141,6 +141,24 @@ public class OnlineHistoryTest {
         assertFalse("the call was counted", HookStatus.snapshot().isEmpty());
     }
 
+    /** #1105: the live stream's updates go one person at a time into Instagram's cache, and they're noted too. */
+    @Test public void anUpdateForOnePersonIsNotedLikeTheMergedOnes() throws Exception {
+        Settings.ONLINE_HISTORY.save(true);
+        names.put("8", "bo");
+        OnlineHistory.updated(new Object(), state("{\"user_id\":\"8\",\"is_active\":true}"));
+        OnlineHistory.updated(new Object(), null);
+        Utils.awaitBackgroundTasksForTests();
+        OnlineHistory.updated(new Object(), state("{\"user_id\":\"8\",\"is_active\":false,\"lastActivityAtMs\":3000}"));
+        Utils.awaitBackgroundTasksForTests();
+
+        List<OnlineHistory.Event> events = OnlineHistory.events(context);
+        assertEquals(2, events.size());
+        assertEquals("bo", events.get(0).username);
+        assertTrue("came online when it came in", events.get(0).online);
+        assertFalse(events.get(1).online);
+        assertEquals("offline since their last activity", 3000L, events.get(1).time);
+    }
+
     @Test public void aThrowingReadLeavesInstagramAloneAndIsReported() throws Exception {
         Settings.ONLINE_HISTORY.save(true);
         presenceThrows = new IllegalStateException("broken");

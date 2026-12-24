@@ -6284,6 +6284,12 @@ once-call Lapp/hushgram/extension/instagram/direct/MarkReadButton;->closed(Ljava
 # anywhere else, it isn't the store every presence update goes through.
 start-call Lapp/hushgram/extension/instagram/direct/OnlineHistory;->received(Ljava/lang/Object;Ljava/util/Map;)V in static (L*;Ljava/util/Map;ZZ)V pooled class-holding direct_v2/get_presence_active_now/
 once-call Lapp/hushgram/extension/instagram/direct/OnlineHistory;->received(Ljava/lang/Object;Ljava/util/Map;)V in static (L*;Ljava/util/Map;ZZ)V pooled class-holding direct_v2/get_presence_active_now/
+# The live presence stream's updates go one person at a time straight into the presence cache, past the
+# merge (#1105). The cache's update of one person, the one instance method taking one Redex object in
+# the class logging "notify new presence state", hands the cache's session and the update to
+# OnlineHistory.updated before anything else. Left out, the list stops filling once the stream is up.
+start-call Lapp/hushgram/extension/instagram/direct/OnlineHistory;->updated(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)V pooled class-holding notify\snew\spresence\sstate
+once-call Lapp/hushgram/extension/instagram/direct/OnlineHistory;->updated(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)V pooled class-holding notify\snew\spresence\sstate
 # Keep story viewers (#710). The success method of the callback for who viewed a story, the one taking the
 # answer that logs fetched_ig_viewers_count and total_viewer_count, hands the callback and the answer to
 # StoryViewers.listed before anything else. Left out, the list never fills; anywhere else, it isn't the

@@ -59,6 +59,7 @@ class KeepOnlineHistoryHookTest {
             it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters.toList()
         }.also { assertTrue(name, AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)) }
         assertEquals("V", one("received", "Ljava/lang/Object;", "Ljava/util/Map;").returnType)
+        assertEquals("V", one("updated", "Ljava/lang/Object;", "Ljava/lang/Object;").returnType)
         assertEquals("Ljava/lang/String;", one("presence", "Ljava/lang/Object;").returnType)
         assertEquals("Ljava/lang/Object;", one("user", "Ljava/lang/Object;", "Ljava/lang/String;").returnType)
         assertEquals("$ONLINE_HISTORY->received(Ljava/lang/Object;Ljava/util/Map;)V", ONLINE_HISTORY_RECEIVED)
@@ -73,6 +74,9 @@ class KeepOnlineHistoryHookTest {
         assertEquals("$STORE->A10:$ONLINE_SESSION", site.session)
         assertEquals(MODEL, site.model)
         assertEquals("A00", site.describe.name)
+        assertEquals(CACHE, site.cache)
+        assertEquals("A03", site.update.name)
+        assertEquals("$CACHE->A0C:$ONLINE_SESSION", site.cacheSession)
         assertEquals("the lookup by Instagram id, not by Messenger id or username", "B08", assertHooked(context, "stand-in", site))
     }
 
@@ -89,6 +93,12 @@ class KeepOnlineHistoryHookTest {
         refuses("account by id", standIns(byIds = 2))
         refuses("account by id", standIns(byIds = 0))
         refuses("get-or-put by id", standIns(getOrPut = false))
+        refuses("presence cache telling of new presence, found none", standIns(presenceCaches = 0))
+        refuses("presence cache telling of new presence, found $CACHE, ", standIns(presenceCaches = 2))
+        refuses("update of one person on $CACHE, found 0", standIns(updates = 0))
+        refuses("update of one person on $CACHE, found 2", standIns(updates = 2))
+        refuses("session field on the cache $CACHE, found 0", standIns(cacheSessions = 0))
+        refuses("$CACHE->A03 jumps back to its start", standIns(cacheLoops = true))
     }
 
     /** In each declared build: the one merge, asking the extension first, and both bridges written. */
@@ -114,14 +124,21 @@ class KeepOnlineHistoryHookTest {
     private fun builds(bundle: File, label: String) {
         val models = FixtureDex.models(bundle)
         val USER_CACHE = models.userCache
-        val sliced = (FixtureDex.classesLoading(bundle, PRESENCE_MODEL_KEYS.last()) + FixtureDex.classesLoading(bundle, PRESENCE_POLL))
-            .distinctBy { it.type }
+        val sliced = (FixtureDex.classesLoading(bundle, PRESENCE_MODEL_KEYS.last()) + FixtureDex.classesLoading(bundle, PRESENCE_POLL) +
+            FixtureDex.classesLoading(bundle, PRESENCE_NOTIFY)).distinctBy { it.type }
         val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, setOf(USER_CACHE, models.user)).values +
             ExtensionDex.classDef(ONLINE_HISTORY)
         val context = PatchContexts.of(classes.distinctBy { it.type })
         val site = context.findOnlineHistory()
         assertEquals("$label: the merge takes the store and a map", listOf(site.store, "Ljava/util/Map;"),
             site.merge.parameterTypes.map(Any::toString).take(2))
+        // What scripts/injected-mutation-contracts.txt picks for the update hook: the instance (LX/*;)V
+        // in the class logging that it tells of new presence.
+        val picked = FixtureDex.classesLoading(bundle, PRESENCE_NOTIFY).flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 1 &&
+                method.parameterTypes.single().toString().startsWith("LX/")
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$label: the contract rule picks the cache's update alone", listOf("${site.cache}->${site.update.name}"), picked)
         val lookup = assertHooked(context, label, site, USER_CACHE, models.user)
         val cache = classes.single { it.type == USER_CACHE }
         val read = cache.methods.single { it.name == lookup && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") }
@@ -161,6 +178,8 @@ class KeepOnlineHistoryHookTest {
     ): String {
         val stock = site.merge.code().kept()
         val registers = site.merge.implementation!!.registerCount
+        val stockUpdate = site.update.code().kept()
+        val self = site.update.implementation!!.registerCount - site.update.parameterTypes.size - 1
         context.keepOnlineHistory(site)
         val merge = context.mutableClassDefBy(site.store).methods.single {
             it.name == site.merge.name && it.parameterTypes.map(Any::toString) == site.merge.parameterTypes.map(Any::toString)
@@ -179,6 +198,22 @@ class KeepOnlineHistoryHookTest {
         val call = code[3] as FiveRegisterInstruction
         assertEquals("$what: the call takes both", listOf(0, 1), listOf(call.registerC, call.registerD).take(call.registerCount))
         assertEquals("$what: the rest stays", stock, code.drop(4).kept())
+
+        val update = context.mutableClassDefBy(site.cache).methods.single {
+            it.name == site.update.name && it.parameterTypes.map(Any::toString) == listOf(site.model)
+        }.code()
+        assertEquals("$what: the cache into v0", Opcode.MOVE_OBJECT_FROM16, update[0].opcode)
+        assertEquals("$what: the cache into v0", listOf(0, self), update[0].twoRegisters())
+        assertEquals("$what: the cache's session", Opcode.IGET_OBJECT, update[1].opcode)
+        assertEquals("$what: the cache's session", site.cacheSession, (update[1] as ReferenceInstruction).reference.toString())
+        assertEquals("$what: the cache's session", listOf(0, 0), update[1].twoRegisters())
+        assertEquals("$what: the one update into v1", Opcode.MOVE_OBJECT_FROM16, update[2].opcode)
+        assertEquals("$what: the one update into v1", listOf(1, self + 1), update[2].twoRegisters())
+        assertEquals("$what: the update call", Opcode.INVOKE_STATIC, update[3].opcode)
+        assertEquals("$what: the update call", ONLINE_HISTORY_UPDATED, (update[3] as ReferenceInstruction).reference.toString())
+        val updated = update[3] as FiveRegisterInstruction
+        assertEquals("$what: the update call takes both", listOf(0, 1), listOf(updated.registerC, updated.registerD).take(updated.registerCount))
+        assertEquals("$what: the rest of the update stays", stockUpdate, update.drop(4).kept())
 
         val stubs = context.mutableClassDefBy(ONLINE_HISTORY).methods
         val presence = stubs.single { it.name == "presence" }.code()
@@ -233,6 +268,7 @@ class KeepOnlineHistoryHookTest {
 
     private companion object {
         const val STORE = "Lfixture/PresenceStore;"
+        const val CACHE = "Lfixture/PresenceCache;"
         const val MODEL = "Lfixture/Presence;"
         const val MAPS = "Ljava/util/concurrent/ConcurrentMap;"
         const val GET_OR_PUT = "UserCache getOrPut called with empty String"
@@ -252,8 +288,37 @@ class KeepOnlineHistoryHookTest {
             caches: Int = 1,
             byIds: Int = 1,
             getOrPut: Boolean = true,
+            presenceCaches: Int = 1,
+            updates: Int = 1,
+            cacheSessions: Int = 1,
+            cacheLoops: Boolean = false,
         ): List<ClassDef> = listOf(model(describes), store(merges, sessions, loops, locals), cache(caches, byIds, getOrPut),
-            ExtensionDex.classDef(ONLINE_HISTORY))
+            ExtensionDex.classDef(ONLINE_HISTORY)) + presenceCaches(presenceCaches, updates, cacheSessions, cacheLoops)
+
+        /**
+         * Shaped like 460's presence cache: a static method of (cache, Map) logging that it tells of
+         * new presence, [updates] instance methods taking one model, and [sessions] session fields.
+         */
+        fun presenceCaches(caches: Int, updates: Int, sessions: Int, loops: Boolean): List<ClassDef> = List(caches) { n ->
+            val type = if (n == 0) CACHE else "Lfixture/PresenceCache$n;"
+            val notify = ImmutableMethod(type, "A02", listOf(type, "Ljava/util/Map;").map { ImmutableMethodParameter(it, null, null) }, "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(3, listOf(
+                    ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(PRESENCE_NOTIFY)),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ), null, null))
+            val code = mutableListOf<ImmutableInstruction>(ImmutableInstruction11n(Opcode.CONST_4, 0, 0))
+            if (loops) code += ImmutableInstruction21t(Opcode.IF_EQZ, 0, -1)
+            code += ImmutableInstruction10x(Opcode.RETURN_VOID)
+            val update = List(updates) { m ->
+                ImmutableMethod(type, "A0${3 + 2 * m}", listOf(ImmutableMethodParameter(MODEL, null, null)), "V", AccessFlags.PUBLIC.value,
+                    null, null, ImmutableMethodImplementation(6, code, null, null))
+            }
+            val fields = List(sessions) { m ->
+                ImmutableField(type, "A0C" + "x".repeat(m), ONLINE_SESSION, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)
+            }
+            ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, update + notify)
+        }
 
         fun model(describes: Boolean): ClassDef {
             val keys = if (describes) PRESENCE_MODEL_KEYS else PRESENCE_MODEL_KEYS.drop(1)
