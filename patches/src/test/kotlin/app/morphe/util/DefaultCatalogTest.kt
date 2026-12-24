@@ -58,6 +58,7 @@ import app.morphe.patches.instagram.explore.recent.showAllRecentSearchesPatch
 import app.morphe.patches.instagram.feed.back.backLeavesHomePatch
 import app.morphe.patches.instagram.feed.place.keepHomePlacePatch
 import app.morphe.patches.instagram.feed.commentkeyboard.commentKeyboardPatch
+import app.morphe.patches.instagram.feed.commentlinebreaks.commentLineBreaksPatch
 import app.morphe.patches.instagram.feed.commentphotoback.commentPhotoBackPatch
 import app.morphe.patches.instagram.feed.commentphotoback.commentPhotoZoomPatch
 import app.morphe.patches.instagram.feed.commenttap.commentGifFullScreenPatch
@@ -253,6 +254,7 @@ class DefaultCatalogTest {
         cleanUpReelsPatch,
         clearMediaCachePatch,
         commentKeyboardPatch,
+        commentLineBreaksPatch,
         commentPhotoBackPatch,
         commentPhotoZoomPatch,
         commentTapReplyPatch,
@@ -479,7 +481,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 217, all.size)
+        assertEquals("every named patch needs one reviewed decision", 218, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")
