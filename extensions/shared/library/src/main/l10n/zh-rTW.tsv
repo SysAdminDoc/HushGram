@@ -1122,6 +1122,9 @@ Takes the Suggested people off the New message and new group screens. Search sti
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	在點擊或滑動切換畫面時，標示每滑過一個分頁就會輕震一次，讓觸覺回饋跟隨分頁列。
 Blur behind the tab bar	模糊分頁列後方內容
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	在 Android 12 以上版本模糊膠囊後方的內容。關閉時，膠囊使用霧面色調。
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	在玻璃下保留 Reels 的 HDR
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels 會在 Instagram 自己的影片畫面上播放，讓 HDR Reels 保持明亮。在 Reels 上方，膠囊會變成沒有模糊的霧面色調。關閉 HDR 亮度增強、Reels 霧面邊緣、模糊 Reels 周圍的黑邊和環境光仍然優先。變更後請重新開啟 Reels。
 Slide across the tabs	滑動選擇分頁
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	將手指放在分頁列上左右滑動，標示會跟隨手指，放開後開啟下方的分頁。點擊與長按分頁的操作不變，無論是否啟用「玻璃分頁列」都可使用。變更後請重新啟動 Instagram。
 Liquid glass look	液態玻璃外觀

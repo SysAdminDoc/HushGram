@@ -1141,6 +1141,9 @@ Takes the Suggested people off the New message and new group screens. Search sti
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	하이라이트가 탭을 지날 때마다 가벼운 진동이 울려, 탭하거나 화면 사이를 넘길 때 막대를 따라갑니다.
 Blur behind the tab bar	탭 바 뒤 흐림 효과
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Android 12 이상에서 알약 모양 뒤에 있는 화면을 흐리게 합니다. 끄면 알약은 불투명한 색조가 됩니다.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	유리 아래에서도 릴스 HDR 유지
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	릴스가 Instagram 자체 동영상 보기에서 재생되어 HDR 릴스가 밝게 유지됩니다. 릴스 위에서는 알약이 흐림 없이 반투명한 색조를 띱니다. HDR 밝기 부스트 끄기, 릴스 가장자리 반투명 효과, 릴스 주변 막대 흐리게, 주변광은 계속 우선합니다. 변경한 뒤에는 릴스를 다시 여세요.
 Slide across the tabs	탭 사이 밀어서 이동
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	탭 바에 손가락을 대고 옆으로 미세요. 하이라이트가 손가락을 따라가고, 손을 떼면 그 아래의 탭이 열립니다. 탭을 누르거나 길게 누르는 동작은 그대로입니다. 유리 탭 바를 켜든 끄든 작동합니다. 변경한 뒤에는 Instagram을 다시 시작하세요.
 Liquid glass look	리퀴드 글래스 스타일

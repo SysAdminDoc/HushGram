@@ -3880,6 +3880,21 @@ public final class GlassTabBar {
             return null;
         }
 
+        /**
+         * Whether the pill sits over Reels while Keep HDR on reels under glass is on (#1209): the Reels tab picked,
+         * or a Reels viewer shown over the bar's screen. The reel plays on Instagram's own view there, which the
+         * blur can't read, so the pill takes the firmer frosted tint it has with the blur off.
+         */
+        boolean overHdrReel() {
+            if (!Settings.GLASS_KEEP_REEL_HDR.get() || HushgramPause.isPaused()) return false;
+            View selected = selectedTab();
+            if (selected != null && selected.getId() == id(bar.getContext(), REELS_TAB)) return true;
+            for (View viewer : viewers) {
+                if (viewer != null && viewer.isShown()) return true;
+            }
+            return false;
+        }
+
         @Override public void onViewAttachedToWindow(@NonNull View view) {
             bar.getViewTreeObserver().addOnPreDrawListener(this);
         }
@@ -4048,7 +4063,7 @@ public final class GlassTabBar {
                 underlay(canvas);
                 // Light glass has nothing under it to stand out against, so it gets a soft shadow.
                 if (!dark) shadow(canvas, rect, radius);
-                boolean blurred = blurWanted && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
+                boolean blurred = blurWanted && !overHdrReel() && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
                 // The standard pill's rim bends too, round its own corners (#391). Paused, it's the plain pill.
                 if (blurred && refract && !HushgramPause.isPaused()) paintRim(canvas, rect, radius);
                 fill.setColor(glassFill(glassDrawn, amoledDrawn, blurred, opacityScale()));
@@ -4090,7 +4105,7 @@ public final class GlassTabBar {
                 shapes.addRoundRect(shrunk, round, round, Path.Direction.CW);
                 if (apart) shapes.addOval(circle, Path.Direction.CW);
                 boolean blurred = false;
-                if (blurWanted && !tries.resting(SystemClock.uptimeMillis())) {
+                if (blurWanted && !overHdrReel() && !tries.resting(SystemClock.uptimeMillis())) {
                     int saved = canvas.save();
                     canvas.clipPath(shapes);
                     blurred = drawBackdrop(canvas);

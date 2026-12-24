@@ -1127,6 +1127,9 @@ Takes the Suggested people off the New message and new group screens. Search sti
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Một rung nhẹ mỗi lần vùng sáng trượt qua một tab, để nó đi theo thanh khi bạn nhấn hoặc vuốt giữa các màn hình.
 Blur behind the tab bar	Làm mờ phía sau thanh tab
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Làm mờ nội dung phía sau thanh trên Android 12 trở lên. Khi tắt, thanh là một lớp màu mờ đục.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	Giữ HDR trên reel dưới lớp kính
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reel phát trên khung xem video riêng của Instagram nên reel HDR vẫn sáng. Trên Reels, viên thanh có màu mờ đục không làm mờ nền. Tắt tăng độ sáng HDR, Viền mờ trên reel, Làm mờ các thanh quanh reel và Ánh sáng xung quanh vẫn được ưu tiên. Hãy mở lại Reels sau khi thay đổi.
 Slide across the tabs	Trượt qua các tab
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Đặt ngón tay lên thanh tab và trượt sang ngang. Vùng sáng đi theo ngón tay, thả ra sẽ mở tab bên dưới. Nhấn và nhấn giữ trên tab vẫn như trước. Dùng được dù có hay không có Thanh tab kính. Hãy khởi động lại Instagram sau khi thay đổi.
 Liquid glass look	Kiểu kính lỏng

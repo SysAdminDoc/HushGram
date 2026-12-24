@@ -390,6 +390,9 @@ Blur behind the tab bar	ضبابية خلف شريط التبويبات
 Blur strength	قوة الضبابية
 Blur the bars around a reel	ضبابية الأشرطة حول Reel
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	يموّه ما خلف الكبسولة على Android 12 وأحدث. عند الإيقاف تكون الكبسولة بلون مصنفر.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	إبقاء HDR في المقاطع تحت الزجاج
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	تُعرض المقاطع في عارض الفيديو الخاص بـ Instagram، فتبقى مقاطع HDR ساطعة. وفوق Reels تأخذ الحبة لونًا مصقولًا بلا تمويه. وتظل الأولوية لإيقاف تعزيزات سطوع HDR وحواف ضبابية على المقاطع وتمويه الأشرطة حول المقطع والإضاءة المحيطة. افتح Reels مجددًا بعد تغييره.
 Bold	عريض
 Both bars	كلا الشريطين
 Break length	مدة الاستراحة

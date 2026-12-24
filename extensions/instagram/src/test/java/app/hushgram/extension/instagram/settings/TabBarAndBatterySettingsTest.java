@@ -166,8 +166,11 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
                 Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS,
-                Settings.TOASTS_ABOVE_TAB_BAR),
+                Settings.TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR),
                 PatchFamily.GLASS_TAB_BAR.switches);
+        // Keep HDR on reels under glass (#1209) starts off.
+        assertNotNull(row(Settings.GLASS_KEEP_REEL_HDR.key));
+        assertFalse(((SwitchPreference) row(Settings.GLASS_KEEP_REEL_HDR.key)).isChecked());
         for (String key : List.of(Settings.GLASS_TAB_BAR_BLUR.key, Settings.GLASS_TAB_BAR_HAPTICS.key, Settings.GLASS_TAB_BAR_FLOAT.key,
                 Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.key, Settings.GLASS_TAB_BAR_SLIDE.key, Settings.GLASS_TAB_BAR_LIQUID.key,
                 Settings.GLASS_TAB_BAR_KEEP_SIZE.key, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.key, Settings.GLASS_TAB_BAR_MATERIAL.key,

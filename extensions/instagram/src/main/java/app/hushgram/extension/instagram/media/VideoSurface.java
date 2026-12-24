@@ -63,6 +63,9 @@ public final class VideoSurface {
      */
     static final String CHAT_LEFT = "Chat reel videos left on Instagram's view";
 
+    /** How the report counts a reel left on Instagram's view for its HDR, the glass giving way there (#1209). */
+    static final String REEL_HDR_LEFT = "Reels left on Instagram's view for HDR";
+
     /** How the report counts a reel or feed video Smoother video playback put on a SurfaceView (#868). */
     static final String SURFACE = "Videos put on a SurfaceView";
 
@@ -94,6 +97,16 @@ public final class VideoSurface {
             if (!Utils.settingsReady()) return false;
             String family = asking();
             if (family == null) return false;
+            if (!ViewerChat.fromChat(module) && reelHdrKept(module)) {
+                String onReel = askingOnReels();
+                if (onReel == null) {
+                    HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
+                    HookStatus.counted(FamilyNames.GLASS_TAB_BAR, REEL_HDR_LEFT);
+                    log(module, "a reel, left on Instagram's view for its HDR: " + family + " gives way");
+                    return false;
+                }
+                family = onReel;
+            }
             if (!ViewerChat.fromChat(module)) {
                 HookStatus.invoked(family);
                 HookStatus.counted(family, KEPT);
@@ -130,7 +143,8 @@ public final class VideoSurface {
     public static boolean surfaceOnly(@Nullable String module) {
         try {
             if (!smoothing(module)) return false;
-            if ((ViewerChat.fromChat(module) ? askingInChat() : asking()) != null) return false;
+            String needing = ViewerChat.fromChat(module) ? askingInChat() : reelHdrKept(module) ? askingOnReels() : asking();
+            if (needing != null) return false;
             String needs = needsTexture(module);
             if (needs != null) {
                 leftForSmooth(module, needs);
@@ -196,6 +210,28 @@ public final class VideoSurface {
         if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return FamilyNames.HOME_TOP_BAR;
         if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
         if (Settings.AMBIENT_LIGHT.get() || Settings.AMBIENT_LIGHT_STORIES.get()) return FamilyNames.AMBIENT_LIGHT;
+        return null;
+    }
+
+    /**
+     * Whether [module] is a Reels viewer while Keep HDR on reels under glass is on (#1209): the glass gives way
+     * there and only {@link #askingOnReels} can keep the reel on a TextureView.
+     */
+    private static boolean reelHdrKept(@Nullable String module) {
+        return module != null && module.startsWith("clips_viewer") && Settings.GLASS_KEEP_REEL_HDR.get();
+    }
+
+    /**
+     * The switch that needs a reel on a TextureView while Keep HDR on reels under glass is on, or null (#1209):
+     * the ones acting on the reel itself, holding HDR back, the reel edges' and bars' blur and ambient light. The
+     * glass bars, sheets, chats and Home's top bar give way, and the bar takes its frosted tint over Reels.
+     */
+    @Nullable
+    private static String askingOnReels() {
+        if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
+        if (Settings.GLASS_REEL_EDGES.get()) return FamilyNames.GLASS_TAB_BAR;
+        if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
+        if (Settings.AMBIENT_LIGHT.get()) return FamilyNames.AMBIENT_LIGHT;
         return null;
     }
 

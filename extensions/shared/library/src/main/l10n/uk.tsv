@@ -392,6 +392,9 @@ Blur strength	Сила розмиття
 Blur the bars around a reel	Розмивати смуги навколо Reels
 Blur the chat behind a held message	Розмивати чат за затиснутим повідомленням
 Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint.	Розмиває фон за капсулою на Android 12 і новіших. Коли вимкнено, капсула має матовий відтінок.
+# context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
+Keep HDR on reels under glass	Зберігати HDR у Reels під склом
+Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels відтворюються у власному переглядачі відео Instagram, тож HDR-ролики лишаються яскравими. Над Reels капсула має матовий відтінок без розмиття. «Вимкнути підсилення яскравості HDR», «Матові краї у Reels», «Розмивати смуги навколо Reels» і «Навколишнє світло» мають перевагу. Відкрийте Reels знову після зміни.
 Bold	Жирний
 Both bars	Обидві смуги
 Both sides	З обох боків

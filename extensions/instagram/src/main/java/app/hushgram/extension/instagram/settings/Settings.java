@@ -2787,6 +2787,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_glass_tab_bar_blur", TRUE, true, parent(GLASS_TAB_BAR));
 
     /**
+     * Reels keep Instagram's own choice of video view while the glass is on, so an HDR reel stays on the
+     * SurfaceView that's the only view HDR renders on (#1209). The glass can't read that view, so over Reels
+     * the pill takes the firmer frosted tint it has with the blur off. Feed and stories keep the live blur.
+     * The switches that act on the reel itself (holding HDR back, the reel edges and bars' blur, ambient light)
+     * still keep it on a TextureView ({@link app.hushgram.extension.instagram.media.VideoSurface}). Off to start.
+     */
+    public static final BooleanSetting GLASS_KEEP_REEL_HDR =
+            new BooleanSetting("hushgram_glass_keep_reel_hdr", FALSE);
+
+    /**
      * Under {@link #GLASS_TAB_BAR_BLUR}: how far the pill blurs what's behind it, in dp, from a slider
      * (#289, #391). Starts at {@link app.hushgram.extension.instagram.misc.GlassTabBar#BLUR_DP}. Read as each frame records the backdrop,
      * so a change shows on the bar without a restart.
