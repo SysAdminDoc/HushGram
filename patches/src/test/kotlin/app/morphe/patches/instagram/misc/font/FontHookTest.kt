@@ -386,7 +386,13 @@ class FontHookTest {
             val textTypes = (stickers + rows).flatMap { c -> c.methods.flatMap { it.code() } }.mapNotNull { it.reference() }
                 .filter { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && it.returnType.startsWith("LX/") }
                 .map { it.returnType }.toSet()
-            val loaded = withSupers(bundle, stickers.mapTo(HashSet()) { it.type }) + rows + withSupers(bundle, textTypes)
+            // 460's x86 video sticker makes its paint with a static taking nothing, whose body the patch reads.
+            val makers = FixtureDex.classes(
+                bundle,
+                (stickers + rows).flatMap { it.methods }.flatMap { it.code() }.mapNotNull { it.reference() }
+                    .filter { it.returnType == TEXT_PAINT && it.parameterTypes.isEmpty() }.map { it.definingClass }.toSet(),
+            ).values
+            val loaded = withSupers(bundle, stickers.mapTo(HashSet()) { it.type }) + rows + withSupers(bundle, textTypes) + makers
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loaded.distinctBy { it.type }) + extension())
             val card = stickers.single { sticker ->
                 sticker.methods.any { it.name == "<init>" && it.parameterTypes.map(Any::toString).containsAll(CARD_STICKER_PARAMETERS) }

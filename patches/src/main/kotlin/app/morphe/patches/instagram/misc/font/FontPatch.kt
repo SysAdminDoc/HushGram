@@ -107,6 +107,7 @@ internal const val RESOURCES_UPDATE =
 internal const val EVICT_ALL = "Landroid/util/LruCache;->evictAll()V"
 
 private const val TYPEFACE = "Landroid/graphics/Typeface;"
+private const val TYPEFACE_REPOSITORY = "Lcom/instagram/common/util/typeface/TypefaceRepository;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 private const val INTEGER = "Ljava/lang/Integer;"
@@ -715,7 +716,7 @@ internal fun BytecodePatchContext.findSharedMediaTextSites(card: Set<String>): C
 
 /**
  * Each Typeface [method] sets on a paint (Paint.setTypeface, as [first]) or on a text drawable (its
- * one-Typeface setter answering nothing, as [second]), read right after the call, or right after the
+ * one-Typeface setter answering nothing, or a static helper setting one on it, as [second]), read right after the call, or right after the
  * move-result taking in setTypeface's answer, with the paint's or drawable's register, refusing one
  * something jumps right past or whose move-result writes over that register.
  */
@@ -725,6 +726,12 @@ private fun BytecodePatchContext.facesSetIn(method: Method, drawables: HashMap<S
     val texts = mutableListOf<MadeText>()
     var targets: Set<Int>? = null
     for (at in code.indices) {
+        if (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) {
+            val drawable = faceHelperDrawable(code[at], drawables) ?: continue
+            if (at + 1 in (targets ?: method.jumpTargets().also { targets = it })) refuse("something jumps right past ${method.key()} setting a Typeface at $at")
+            texts += MadeText(method, at, drawable)
+            continue
+        }
         if (code[at].opcode != Opcode.INVOKE_VIRTUAL && code[at].opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
         val call = code[at].callee() ?: continue
         if (call.parameterTypes.map(Any::toString) != listOf(TYPEFACE)) continue
@@ -738,6 +745,24 @@ private fun BytecodePatchContext.facesSetIn(method: Method, drawables: HashMap<S
         (if (paint) paints else texts) += MadeText(method, after, owner)
     }
     return paints to texts
+}
+
+/**
+ * The register of the text drawable a static helper answering nothing sets a Typeface on, or null
+ * for any other call: one taking a Typeface or a TypefaceRepository and exactly one text drawable,
+ * as 460's x86 reel sticker hands its name to 0BUB.A1U (08Xa, TypefaceRepository, 0JoY) on 386614100,
+ * where arm64 calls the drawable's own Typeface setter.
+ */
+private fun BytecodePatchContext.faceHelperDrawable(call: Instruction, drawables: HashMap<String, Boolean>): Int? {
+    val helper = call.callee() ?: return null
+    val parameters = helper.parameterTypes.map(Any::toString)
+    if (helper.returnType != "V" || parameters.none { it == TYPEFACE || it == TYPEFACE_REPOSITORY }) return null
+    val drawable = parameters.indices.filter { at ->
+        parameters[at].startsWith("LX/") && drawables.getOrPut(parameters[at]) { isTextDrawable(parameters[at]) }
+    }.singleOrNull() ?: return null
+    val slot = parameters.take(drawable).sumOf { if (it == "J" || it == "D") 2 else 1 }
+    return (call as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG)[slot] }
+        ?: ((call as RegisterRangeInstruction).startRegister + slot)
 }
 
 /** Each static call [maker] accepts in [method] whose answer a move-result takes in, refusing one something jumps right past. */
