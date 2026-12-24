@@ -1047,6 +1047,35 @@ public final class GlassScreens {
                 break;
             }
         }
+        if (screenEdgesOn() && firstOnScreen(decor, INBOX_BAR) != null) {
+            View box = inboxSearchBox(decor);
+            if (box != null) offer(painted(box), night(box), GlassScreens::screenEdgesOn);
+        }
+    }
+
+    /** Instagram's search box widget, which the Messages inbox shows under its top bar (#1158). */
+    static final String SEARCH_BOX_CLASS = "com.instagram.igds.components.search.IgdsInlineSearchBox";
+
+    /**
+     * The Messages inbox's search box while the inbox shows (#1158): the first of Instagram's search box widgets on
+     * screen, found by its class since the inbox builds it in code with no id of its own, or null.
+     */
+    @Nullable
+    static View inboxSearchBox(View decor) {
+        return firstOfClassOnScreen(decor, SEARCH_BOX_CLASS, 0);
+    }
+
+    @Nullable
+    private static View firstOfClassOnScreen(View view, String className, int depth) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (className.equals(view.getClass().getName())) return onScreen(view) ? view : null;
+        if (!(view instanceof ViewGroup) || depth >= ROOT_DEPTH) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            View found = firstOfClassOnScreen(group.getChildAt(i), className, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** [box], or the view right round it when that's the one painting the box's shape and [box] paints nothing. */

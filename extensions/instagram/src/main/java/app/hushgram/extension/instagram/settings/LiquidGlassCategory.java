@@ -188,7 +188,7 @@ final class LiquidGlassCategory {
                 L10n.t("Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.")));
         glass.addPreference(toggle(context, Settings.GLASS_SCREEN_EDGES, L10n.t("Frosted edges on Home and Search"),
                 slowsOlderPhones(L10n.t("Home, Search and Explore blur softly at the top and bottom of the screen, and "
-                        + "Search's box turns to glass. Needs Android 12 or newer for the blur."))));
+                        + "the search boxes in Search and Messages turn to glass. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_REEL_EDGES, L10n.t("Frosted edges on reels"),
                 slowsOlderPhones(L10n.t("A reel blurs softly along its top and bottom without being zoomed or cut, "
                         + "and the comment box under it turns to glass. Reels opened from your feed or a profile "

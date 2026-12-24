@@ -274,6 +274,44 @@ public class GlassScreensTest {
     }
 
     /**
+     * #1158: with Frosted edges on Home and Search on, the Messages inbox's search box, Instagram's search box widget
+     * with no id of its own, takes the glass pill Search's box takes. Off, or with no inbox on screen, it's left be.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theInboxSearchBoxTurnsToGlassWithFrostedEdges() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        screen.setId(0x7f0c00f1);
+        View inboxBar = new View(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        screen.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        screen.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        com.instagram.igds.components.search.IgdsInlineSearchBox box =
+                new com.instagram.igds.components.search.IgdsInlineSearchBox(activity);
+        box.setBackground(new android.graphics.drawable.ColorDrawable(Color.GRAY));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, 120);
+        under.topMargin = 170;
+        screen.addView(box, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        assertSame("found by its class", box, GlassScreens.inboxSearchBox(decor()));
+        GlassScreens.check(decor());
+        assertFalse("off", HookStatus.report().toString().contains("message boxes glazed 1"));
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("message boxes glazed 1"));
+    }
+
+    /**
      * #1160: a profile's top bar moves as its page scrolls, and the band under it follows on every frame, not only on
      * each search 400 ms apart, which made it jump after the bar in steps.
      */
