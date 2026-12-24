@@ -6,6 +6,9 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Keep HDR on reels under glass` is new, next to the other Reels rows. With glass on, HDR reels stay on Instagram's own video view, so they still play in HDR. Asked for in #1209.
+* `Docked tab bar` is new. On accounts Instagram gives the floating tab bar, it keeps Instagram's own bar flat along the bottom. Asked for in #1134.
+* `Side margin` goes up to 500% now, so four tabs pinned to the pill still fit. Asked for in #1141.
 * `Download quality` has a `Best, even above 1080p` choice. For a public post or reel it asks Instagram's website once for its 1440p or 2160p copy when the app's own tops out at 1080p. Asked for in #1159.
 * `{display_name}` is new in `Download file name`. It puts in the name the poster's profile shows, or the account name when there isn't one. Asked for in #1103.
 * `{caption}` in `Download file name` uses the words on a story, since a story has no caption of its own. Asked for in #1172.
@@ -43,6 +46,13 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* `Shrink the pill as you scroll` works with `Liquid glass look` again. The whole pill shrinks with every tab. Reported in #1228.
+* The frosted band under a profile's top bar no longer jumps as you scroll. Reported in #1160.
+* With `Frosted edges on Home and Search` on, the search box at the top of Messages turns to glass too. Reported in #1158.
+* `Tall` and `Extra tall` take again on the newer tab bar with a floating pill, and keep their height after Reels and other screens. Reported in #1062.
+* The tab bar steps aside over a story again when Instagram leaves an empty view behind it. Reported in #1236.
+* Reels reach the bottom again under the floating glass pill with `Run Reels behind the tab bar` on, with no black band under them. Reported in #1063.
+* With `Accent color` on, the profile Follow button keeps your color when pressed or greyed out, and more links on Instagram 460 take it too. Reported in #1238.
 * Chat history tools (Jump, Export chat, Select messages) work again in chats Instagram draws with its newer message list. Reported in #1151.
 * `Glass in chats` and `Blur the chat behind a held message` work in chats Instagram 460 draws with its newer message list. Messages run under the glass top bar again and a held message blurs the rest. Reported in #1210.
 * `Glass in chats` covers chats with the floating header too, its top bar and its message bar. Reported in #1249 and #1205.
@@ -115,6 +125,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* Diagnostics say why a photo upload kept HDR or went up flat. From discussion #532.
 * A save that waited its turn starts quietly, so a burst of taps no longer stacks three toasts for every save. Reported in #792.
 * Diagnostics says why a chat's messages stop at the glass top bar. Reported in discussion #1204.
 * `Hide the speed lock message` covers live replays too, `Translate comments automatically` covers the caption at the top of a post's comments again, and the people suggested under a profile's Followed by list are hidden with the other suggestions.
