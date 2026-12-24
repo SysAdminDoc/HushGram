@@ -32,7 +32,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -41,7 +40,7 @@ internal const val HOLD_SPEED = "$EXTENSION_PACKAGE/stories/StoryHoldSpeed;"
 internal const val HOLD_SPEED_READER = "$EXTENSION_PACKAGE/stories/StoryHoldSpeedReader;"
 internal const val HOLD_SPEED_STORY = "$HOLD_SPEED->story(Ljava/lang/Object;)V"
 internal const val HOLD_SPEED_SPEEDS = "$HOLD_SPEED->speeds(Ljava/lang/Object;)Z"
-internal const val HOLD_SPEED_SCRUBBER = "$HOLD_SPEED->scrubber(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val HOLD_SPEED_SCRUBBER = "$HOLD_SPEED->scrubber(Z)Z"
 internal const val HOLD_SPEED_RELEASED = "$HOLD_SPEED->released()V"
 internal const val HOLD_SPEED_TOUCHED = "$HOLD_SPEED->touched(F)V"
 
@@ -56,7 +55,6 @@ internal const val HOLD_PAUSE_REASON = "long_pressed"
 
 private const val HOLD_PATCH = "Speed button on stories"
 private const val HOLD_STRING = "Ljava/lang/String;"
-private const val HOLD_INTEGER = "Ljava/lang/Integer;"
 private const val HOLD_OBJECT = "Ljava/lang/Object;"
 private const val HOLD_VIEW = "Landroid/view/View;"
 private const val HOLD_MEDIA_TYPE = "Lcom/instagram/model/mediatype/MediaType;"
@@ -70,7 +68,8 @@ private fun refuseHold(detail: String): Nothing = throw PatchException("$HOLD_PA
 /**
  * Hold for 2x on video stories (#967): the story viewer's hold handler [press] and its finger-up
  * method [release], both on the story's item delegate; the story's item kind field [typeField],
- * which the handler compares with a constant before it sets up its scrubber, and [mediaType], the
+ * which the check it asks before it sets up its scrubber compares with a constant (ReelItem.A1E on
+ * 460's 386614099; 459's handler compared it in place), and [mediaType], the
  * story's own method that turns that kind into a MediaType (ReelItem.A0J on 457), which the reader
  * tells a video by: on 457 the kind the scrubber is set up for is a live one (MediaType LIVE), and
  * every posted story, a video or a reel shared to a story included, is kind 1, whose MediaType comes
@@ -93,8 +92,8 @@ internal class HoldSpeedSites(
  * Where in the hold handler the hooks go: [hold], the viewer's pause for [HOLD_PAUSE_REASON] with the
  * viewer in [viewer]; [ask], where the hooks ask, with the viewer in [askViewer]: the call of the
  * viewer's check [guard] when the handler skips its pause on that check's answer, else the pause;
- * [typeRead], the read of the story's media type, with the story in [item] and the type put in
- * [type]; [skip], where the handler goes when the story isn't a video.
+ * [typeRead], the answer of the story's check on its kind, with the story in [item] and the answer
+ * put in [type]; [skip], where the handler goes when the story isn't of that kind.
  */
 private class HoldSpots(
     val hold: Int,
@@ -144,8 +143,9 @@ private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Tripl
  * The hold handler's pause and its media type read: an invoke-virtual of one of the viewer's
  * (String)V methods, its reason [HOLD_PAUSE_REASON] written right before, by a const-string or, as
  * on 459's 386513489, by the move-result of a string pool's call, then within [TYPE_READ_REACH]
- * instructions the story's Integer read, compared with a static Integer by an if-ne. The viewer's
- * check in front of the pause ([holdGuard]) when there is one. Null when the method has no such pair.
+ * instructions the story's own check on its kind ([holdKind]), whose no an if-eqz takes past the
+ * scrubber. The viewer's check in front of the pause ([holdGuard]) when there is one. Null when the
+ * method has no such pair.
  */
 private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
     val code = method.holdCode()
@@ -159,25 +159,40 @@ private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
         val load = (at - 1 downTo maxOf(0, at - 3)).firstOrNull { code[it].holdWrites(reason) } ?: continue
         val loaded = if (code[load].opcode == Opcode.MOVE_RESULT_OBJECT && load > 0) stringLoadedAt(code, load - 1) else code[load].holdString()
         if (loaded != HOLD_PAUSE_REASON) continue
-        val read = (at + 1 until minOf(code.size - 2, at + TYPE_READ_REACH)).firstOrNull { index ->
-            val field = code[index].holdField()
-            code[index].opcode == Opcode.IGET_OBJECT && field?.definingClass == STORY_ITEM && field.type == HOLD_INTEGER
+        val asked = (at + 1 until minOf(code.size - 2, at + TYPE_READ_REACH)).firstNotNullOfOrNull { index ->
+            holdKind(code[index])?.let { index to it }
         } ?: continue
-        val typeRead = code[read] as TwoRegisterInstruction
-        val video = code[read + 1].holdField()
-        if (code[read + 1].opcode != Opcode.SGET_OBJECT || video?.type != HOLD_INTEGER) continue
-        val compare = code[read + 2]
-        if (compare.opcode != Opcode.IF_NE) continue
-        val compared = (compare as TwoRegisterInstruction).let { setOf(it.registerA, it.registerB) }
-        if (compared != setOf(typeRead.registerA, (code[read + 1] as OneRegisterInstruction).registerA)) continue
-        val skip = ControlFlow.of(method).normal[read + 2].first()
+        val (check, kind) = asked
+        val read = check + 1
+        if (code[read].opcode != Opcode.MOVE_RESULT || code[read + 1].opcode != Opcode.IF_EQZ) continue
+        val answer = (code[read] as OneRegisterInstruction).registerA
+        if ((code[read + 1] as OneRegisterInstruction).registerA != answer) continue
+        val skip = ControlFlow.of(method).normal[read + 1].first()
         val guard = holdGuard(method, code, at)
         return HoldSpots(
             at, invoke.registerC, call, guard?.first ?: at, guard?.second ?: invoke.registerC, guard?.third,
-            read, typeRead.registerB, typeRead.registerA, code[read].holdField()!!, skip,
+            read, code[check].holdFirstRegister(), answer, kind, skip,
         )
     }
     return null
+}
+
+/**
+ * The kind field [instruction] asks the story about: it calls a check of the story's own that does
+ * nothing but compare that field, one of an enum's values, with one of them (ReelItem.A1E on 460's
+ * 386614099, A1F against 0CgW.A07). Null for any other call.
+ */
+private fun BytecodePatchContext.holdKind(instruction: Instruction): FieldReference? {
+    val call = instruction.holdCall() ?: return null
+    if (instruction.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != STORY_ITEM || call.returnType != "Z" || call.parameterTypes.isNotEmpty()) return null
+    val body = classDefByOrNull(STORY_ITEM)?.methods?.firstOrNull {
+        it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }?.holdCode() ?: return null
+    if (body.map { it.opcode }.take(3) != listOf(Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_NE) || body.any { it.holdCall() != null }) return null
+    val kind = body[0].holdField()!!
+    val value = body[1].holdField()!!
+    val alone = body.count { it.holdField() != null } == 2
+    return kind.takeIf { alone && it.definingClass == STORY_ITEM && it.type == value.type && value.definingClass == value.type }
 }
 
 /**
@@ -193,6 +208,7 @@ private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
 internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
     val playback = findViewerPlayback(HOLD_PATCH)
     val pause = playback.pause
+    val item = classDefByOrNull(STORY_ITEM) ?: refuseHold("this build has no $STORY_ITEM")
     // Each class as it is now, so a second run sees the calls the first one put in.
     val candidates = classesLoadingString(HOLD_PAUSE_REASON).mapNotNull { classDefByOrNull(it.type) }
     candidates.flatMap { it.methods }.firstOrNull { method -> method.holdCode().any { it.holdCall()?.definingClass == HOLD_SPEED } }
@@ -236,7 +252,7 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
     if (written.isNotEmpty()) refuseHold("$where writes the story's v${spots.item} at ${written.joinToString()} between where the hold is asked and its media type read")
     press.freeLocalsAt(HOLD_PATCH, spots.ask, 1, listOf(spots.hold + 1), highest = 255)
 
-    val flags = (spots.typeRead + 3 until spots.skip).filter { code[it].opcode == Opcode.IPUT_BOOLEAN }
+    val flags = (spots.typeRead + 2 until spots.skip).filter { code[it].opcode == Opcode.IPUT_BOOLEAN }
         .mapNotNull { code[it].holdField()?.holdDescriptor() }.distinct()
     val flag = flags.singleOrNull()
         ?: refuseHold("expected $where to set one flag on its video scrubber, found ${flags.size}")
@@ -251,7 +267,6 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
 
     // The story's MediaType: its one public no-argument method answering one, by a switch on the
     // kind field the handler reads (#967).
-    val item = classDefByOrNull(STORY_ITEM) ?: refuseHold("this build has no $STORY_ITEM")
     val mediaTypes = item.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) &&
             method.parameterTypes.isEmpty() && method.returnType == HOLD_MEDIA_TYPE &&
@@ -308,7 +323,7 @@ internal fun BytecodePatchContext.findHoldSpeedOrWarn(): HoldSpeedSites? = try {
 /**
  * Fills the reader's stubs, then hands the story and the viewer to the extension right before the
  * hold handler's viewer check that can skip its pause, or before the pause on a build without one;
- * a yes skips both. Hands the story's media type to the extension right after the handler reads it,
+ * a yes skips both. Hands the answer on the story's kind to the extension right after the handler asks for it,
  * so a hold playing fast sets up no scrubber, hands the finger's place to the extension first thing
  * in the handler, before anything can reuse its parameter's register, and tells the extension first
  * thing in the finger-up method. The ask goes in at the check's own place, so the handler's jumps
@@ -364,8 +379,7 @@ internal fun BytecodePatchContext.hookHoldSpeed(found: HoldSpeedSites) {
         spots.typeRead + 1,
         """
             invoke-static/range { v${spots.type} .. v${spots.type} }, $HOLD_SPEED_SCRUBBER
-            move-result-object v${spots.type}
-            check-cast v${spots.type}, $HOLD_INTEGER
+            move-result v${spots.type}
         """,
     )
     // In front of the viewer's check (#967), taking its label: 457 jumps onto that check from two

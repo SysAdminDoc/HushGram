@@ -488,7 +488,7 @@ class StoryMentionsHookTest {
                 val models = FixtureDex.classes(bundle, pages + setOf(STORY_ITEM, MEDIA, USER, PROFILE_PICTURE_INFO, IMAGE_URL, FRAGMENT_ACTIVITY))
                 val key = REEL_MENTIONS.hashCode()
                 // 458 holds the list, and names its type in the refresh's case asking the tree for it.
-                val held = heldFieldIn(models.getValue(MEDIA), REEL_MENTIONS)
+                val held = heldFieldIn(models.getValue(MEDIA), REEL_MENTIONS, FixtureDex.holders(bundle))
                 val mentionCode = held?.let { it.refresh.instructions().subList(it.keyIndex, it.writeIndex) }
                     ?: models.getValue(MEDIA).methods
                         .filter { method -> method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key } }

@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.reachingWrites
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -180,6 +181,25 @@ class StoryMidcardsHookTest {
         assertEquals(listOf(hasNext, "Lfixture/Viewer;->next(Ljava/util/List;I)V"), landings)
         // The fixture's v0 holds the type, and neither the add nor the way around reads it again.
         assertEquals(listOf(0, 0), builds.map { (code[it + 2] as OneRegisterInstruction).registerA })
+    }
+
+    /**
+     * 460 loads the Instants card's type over a constant the reel setup reads on from where the card is
+     * skipped (`ReelViewerFragment.A1R` on 386614099). A yes puts that constant back before going there.
+     */
+    @Test
+    fun aConstantTheCardWritesOverIsPutBack() {
+        val context = PatchContexts.of(classes(
+            inline = true, inlineBeforeBuild = "sget-object v3, $types->A1P:$integer",
+            inlineAround = "invoke-static {v5, v3}, Lfixture/Viewer;->next(Ljava/util/List;I)V",
+        ))
+        context.hideStoryMidcards(context.findStoryMidcards())
+
+        val method = context.mutableClassDefBy(viewerSetup).methods.single()
+        assertEquals(2, assertGoesAround("inline", method))
+        val code = method.implementation!!.instructions
+        val build = code.indices.last { code[it].referenceText() == reelInit }
+        assertEquals("the constant", 3 to 3, (code[build + 6] as OneRegisterInstruction).registerA to (code[build + 6] as NarrowLiteralInstruction).narrowLiteral)
     }
 
     /**
@@ -409,10 +429,24 @@ class StoryMidcardsHookTest {
             assertEquals("$what: what it's handed", free, (code[build + 3] as RegisterRangeInstruction).startRegister)
             assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[build + 4].opcode)
             assertEquals("$what: the answer's register", free, (code[build + 4] as OneRegisterInstruction).registerA)
-            assertEquals("$what: the check", Opcode.IF_NEZ, code[build + 5].opcode)
             assertEquals("$what: the check's register", free, (code[build + 5] as OneRegisterInstruction).registerA)
-            val around = (code[build + 5] as BuilderOffsetInstruction).target.location.index
-            val guarded = { (code[(build - 1 downTo 0).first { code[it].opcode in branches }] as BuilderOffsetInstruction).target.location.index }
+            val guard = (build - 1 downTo 0).first { code[it].opcode in branches }
+            var jump = build + 5
+            if (code[jump].opcode == Opcode.IF_EQZ) {
+                // Constants the card's code wrote over go back first, each the one its register holds at the branch.
+                while (code[++jump].opcode == Opcode.CONST) {
+                    val register = (code[jump] as OneRegisterInstruction).registerA
+                    val load = reachingWrites(method, code, register, guard).single()
+                    assertEquals("$what: v$register", (code[load] as NarrowLiteralInstruction).narrowLiteral, (code[jump] as NarrowLiteralInstruction).narrowLiteral)
+                }
+                assertTrue("$what: puts something back", jump > build + 6)
+                assertTrue("$what: then goes around", code[jump].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+                assertEquals("$what: a no goes on", jump + 1, (code[build + 5] as BuilderOffsetInstruction).target.location.index)
+            } else {
+                assertEquals("$what: the check", Opcode.IF_NEZ, code[jump].opcode)
+            }
+            val around = (code[jump] as BuilderOffsetInstruction).target.location.index
+            val guarded = { (code[guard] as BuilderOffsetInstruction).target.location.index }
             // Or the return right before where that branch goes, when it jumps to the card instead.
             val returned = { code[around].opcode in returns && around + 1 == guarded() }
             assertTrue(
@@ -467,6 +501,7 @@ class StoryMidcardsHookTest {
         inline: Boolean = false,
         inlineGuard: String = "if-lt v2, v3, :next",
         inlineBeforeBuild: String = "",
+        inlineAround: String = "",
         instantsCard: Boolean = false,
         instantsExit: String = "return v1",
         instantsBeforeBuild: String = "",
@@ -627,6 +662,7 @@ class StoryMidcardsHookTest {
                 goto :done
                 :next
                 invoke-static {v5, v7}, Lfixture/Viewer;->next(Ljava/util/List;I)V
+            """ + "\n$inlineAround\n" + """
                 :done
                 return-void
             """,

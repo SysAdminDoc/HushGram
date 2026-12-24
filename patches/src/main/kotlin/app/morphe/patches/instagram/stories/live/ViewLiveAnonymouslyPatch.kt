@@ -46,12 +46,13 @@ internal const val BIND_LIVE_SEEN_BUTTON = "$LIVE_SEEN_BUTTON->bind(Landroid/vie
 
 /**
  * The live header's three-dot menu and close button (`id/iglive_header_options` and
- * `id/iglive_header_close`) on 459, the same in all three of its builds (aapt2; 458 had 0x7f0b1f7f and 0x7f0b1f77,
+ * `id/iglive_header_close`) on 460, the same in all three of its builds (aapt2; 459 had 0x7f0b1f83 and 0x7f0b1f7a,
+ * 458 0x7f0b1f7f and 0x7f0b1f77,
  * every 456 and 457 build 0x7f0b1f6c and 0x7f0b1f64, 455 0x7f0b1f77 and 0x7f0b1f6f, 454 0x7f0b1f45 and 0x7f0b1f3d).
  * The live viewer's header holds both; the host's own header has only the close button.
  */
-internal const val LIVE_HEADER_OPTIONS = 0x7f0b1f83
-internal const val LIVE_HEADER_CLOSE = 0x7f0b1f7a
+internal const val LIVE_HEADER_OPTIONS = 0x7f0b1f8c
+internal const val LIVE_HEADER_CLOSE = 0x7f0b1f83
 internal const val VIEW = "Landroid/view/View;"
 
 /**
@@ -63,22 +64,24 @@ internal const val LIVE_HEARTBEAT_MANAGER = "Lcom/instagram/video/live/mvvm/mode
 /** What a viewer's or guest's heartbeat adds to its request, which the host's doesn't. */
 internal const val LIVE_WITH_ELIGIBILITY = "live_with_eligibility"
 
-/** (tick, role, broadcast id, continuation): how the viewer's and guest's heartbeat is asked for. */
-internal const val INTEGER = "Ljava/lang/Integer;"
+/** (tick, role, broadcast id, continuation): how the viewer's and guest's heartbeat is asked for, the role an enum. */
+private const val ENUM = "Ljava/lang/Enum;"
 internal const val STRING = "Ljava/lang/String;"
 internal const val OBJECT = "Ljava/lang/Object;"
 
 /**
  * The heartbeat a viewer or guest sends: the one instance (tick, role, broadcast id, continuation)
  * method answering an Object and loading [LIVE_WITH_ELIGIBILITY], held or from 457 asked of a Redex
- * string pool (`LX/0Ahq;->A00` on 386314341). Fails when there isn't exactly one.
+ * string pool (`LX/0Ahq;->A00` on 386314341). The role was an Integer up to 459; 460 keeps its enum of
+ * viewer and guest (`0MG8` on 386614099) and the class's name, `IgLiveHeartbeatApi`. Fails when there
+ * isn't exactly one.
  */
 internal fun BytecodePatchContext.findHeartbeatRequest(): Method {
     val found = classesLoadingString(LIVE_WITH_ELIGIBILITY).flatMap { classDef ->
         classDef.methods.filter { method ->
             val parameters = method.parameterTypes.map(CharSequence::toString)
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == OBJECT && parameters.size == 4 &&
-                parameters[1] == INTEGER && parameters[2] == STRING && loadsString(method, LIVE_WITH_ELIGIBILITY)
+                parameters[2] == STRING && classDefByOrNull(parameters[1])?.superclass == ENUM && loadsString(method, LIVE_WITH_ELIGIBILITY)
         }
     }
     return found.singleOrNull() ?: refuse(

@@ -31,9 +31,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the same setter the speed button uses and the story was played again through the viewer's own
  * resume. A story is a video when the story's own media type says VIDEO. On 457 a reel shared to a
  * story is a posted story like any other, whose media is a video played by the viewer's video player,
- * so it plays at 2x too and its debug line says video (#967: the kind the handler compares before its
+ * so it plays at 2x too and its debug line says video (#967: the kind the handler checks before its
  * scrubber is a live story's, so the old check read every posted video as not a video). The handler
- * sets up its scrubber for a live story only; {@link #scrubber} answers no kind while a hold plays
+ * sets up its scrubber for a live story only; {@link #scrubber} answers no while a hold plays
  * fast, so the handler skips it then. The handler's finger-up method calls {@link #released} first,
  * which puts back the speed the story played at before: the speed button's kept speed while that's
  * on, else normal speed. The controls hide and come back as they do for any hold.
@@ -254,18 +254,12 @@ public final class StoryHoldSpeed {
     }
 
     /**
-     * Injected where the hold handler reads the story's kind to set up its scrubber (a live story's on
-     * 457): no kind while a hold plays fast, so no scrubber is set up and letting go doesn't seek back,
-     * else [type] as it was. Never throws.
+     * Injected where the hold handler asks whether the story is of the kind its scrubber is for (a live
+     * story's on 457): no while a hold plays fast, so no scrubber is set up and letting go doesn't seek
+     * back, else [ofKind] as it was.
      */
-    @Nullable
-    public static Object scrubber(@Nullable Object type) {
-        try {
-            return fast ? null : type;
-        } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "story hold scrubber", failure);
-            return type;
-        }
+    public static boolean scrubber(boolean ofKind) {
+        return ofKind && !fast;
     }
 
     /** Injected first thing when a finger lifts off a story: a hold playing fast gets its speed back. Never throws. */

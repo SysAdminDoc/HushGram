@@ -57,8 +57,8 @@ internal class WatchedTrayRead(val at: Int, val list: Int)
  * What Hide stories you've watched works on (#940), found before anything changes.
  *
  * Home's stories tray controller [controller] hands its adapter every list of reels it shows
- * through its one static [push], taking the controller and the list, and keeps the account in
- * [controllerSession]. The story viewer opened from the tray reloads the tray in [viewerMethod]:
+ * through its one static [push], taking [pushParameters] (the controller and the list, then from 460
+ * a flag for the adapter), and keeps the account in [controllerSession]. The story viewer opened from the tray reloads the tray in [viewerMethod]:
  * one read of the reel store's list appends the reels it wasn't opened with, the other hands the
  * tray's adapter a fresh list, at [reads]. The viewer itself is in register [viewer] there, and its
  * account comes from [viewerSession]. [broadcast] is the reel's live broadcast, null for stories.
@@ -67,6 +67,7 @@ internal class WatchedTraySites(
     val tray: StoryTrayTargets,
     val controller: String,
     val push: String,
+    val pushParameters: List<String>,
     val controllerSession: FieldReference,
     val viewerMethod: String,
     val viewerParameters: List<String>,
@@ -107,7 +108,8 @@ private fun List<Instruction>.handsOn(result: Int): Boolean {
  *
  * The reel, its seen check and its identity readers are the ones Stories priority and View stories
  * anonymously find. The tray controller is the one class tracing [WATCHED_TRAY_REFRESH], and its
- * push is the static (controller, List) method that trace calls. The viewer's reload is the static
+ * push is the static (controller, List) method that trace calls; 460's also takes a flag it hands
+ * the adapter with the list (`LX/04mU;->A0N(LX/04mU;List;Z)V` on 386614099). The viewer's reload is the static
  * method of the story viewer holding [WATCHED_VIEWER_SELECTED] that reads the store's list for
  * Home's top row and hands each list it reads on to another call (the viewer's onCreate reads it
  * only to log). Each read's list goes past the extension right after its move-result-object,
@@ -122,12 +124,12 @@ internal fun BytecodePatchContext.findWatchedTray(): WatchedTraySites {
     val (controllerDef, refresh) = refreshes.singleOrNull()
         ?: refuseWatched("expected one method tracing \"$WATCHED_TRAY_REFRESH\", found ${refreshes.size}")
     val controller = controllerDef.type
-    val pushShape = listOf(controller, WATCHED_LIST)
+    val pushShapes = listOf(listOf(controller, WATCHED_LIST), listOf(controller, WATCHED_LIST, "Z"))
     val pushes = refresh.watchedCode().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .mapNotNull { it.watchedCall() }
-        .filter { it.definingClass == controller && it.returnType == "V" && it.parameterTypes.map(Any::toString) == pushShape }
-        .map { it.name }.distinct()
-    val pushName = pushes.singleOrNull()
+        .filter { it.definingClass == controller && it.returnType == "V" && it.parameterTypes.map(Any::toString) in pushShapes }
+        .map { it.name to it.parameterTypes.map(Any::toString) }.distinct()
+    val (pushName, pushShape) = pushes.singleOrNull()
         ?: refuseWatched("expected $controller->${refresh.name} to hand one static (controller, List) method the tray, found ${pushes.size}")
     val push = controllerDef.methods.singleOrNull {
         it.name == pushName && AccessFlags.STATIC.isSet(it.accessFlags) && it.watchedParameters() == pushShape && it.returnType == "V"
@@ -135,7 +137,7 @@ internal fun BytecodePatchContext.findWatchedTray(): WatchedTraySites {
     if (push.implementation == null) refuseWatched("$controller->$pushName has no body")
     if (push.watchedCode().none { instruction ->
             val call = instruction.watchedCall()
-            call != null && call.returnType == "V" && call.parameterTypes.map(Any::toString) == listOf(WATCHED_LIST)
+            call != null && call.returnType == "V" && call.parameterTypes.map(Any::toString) == pushShape.drop(1)
         }
     ) refuseWatched("$controller->$pushName doesn't hand its list on")
     if (0 in push.jumpTargets()) refuseWatched("something jumps back to $controller->$pushName's first instruction")
@@ -196,6 +198,7 @@ internal fun BytecodePatchContext.findWatchedTray(): WatchedTraySites {
         tray = tray,
         controller = controller,
         push = pushName,
+        pushParameters = pushShape,
         controllerSession = ImmutableFieldReference(controller, session.name, session.type),
         viewerMethod = reload.name,
         viewerParameters = reload.watchedParameters(),
@@ -347,7 +350,7 @@ internal fun BytecodePatchContext.hideWatchedStories(found: WatchedTraySites) {
 
     // Every list the tray's adapter gets, at the push's first instruction, which nothing jumps back to.
     mutableClassDefBy(found.controller).methods.single {
-        it.name == found.push && it.watchedParameters() == listOf(found.controller, WATCHED_LIST)
+        it.name == found.push && it.watchedParameters() == found.pushParameters
     }.addInstructions(
         0,
         """

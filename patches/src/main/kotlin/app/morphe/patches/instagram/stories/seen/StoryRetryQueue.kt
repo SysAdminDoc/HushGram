@@ -93,6 +93,8 @@ private const val CLAIM_TAG = "null cannot be cast to non-null type T of com.ins
 /** How a claim loads the number it asks the string pool for its marker by. */
 private val POOL_NUMBER_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 private const val DISK_PREFIX = "pending_reel_seen_states_"
+private const val UNSUPPORTED = "Ljava/lang/UnsupportedOperationException;"
+private val THROWS_ITS_REASON = listOf(Opcode.CONST_STRING, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.THROW)
 
 private fun refuseQueue(detail: String): Nothing = throw PatchException("$PATCH: story retry queue $detail")
 
@@ -117,7 +119,7 @@ internal fun BytecodePatchContext.findStoryRetryQueue(store: ClassDef, retry: St
         suffix.drop(1).dropLast(1).any { it.opcode != Opcode.NOP }) refuseQueue("bridge has cleanup or other work after its build")
     val build = base.methods.singleOrNull {
         it.name == bridge.name && it.parameterTypes.map(Any::toString) == retry.parameters && it.returnType == bridge.returnType &&
-            AccessFlags.ABSTRACT.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+            it.leftToEachStore() && !AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuseQueue("bridge doesn't override its owner's request builder")
     if (retry.parameters != listOf(OBJECT) || !bridge.returnType.startsWith("L") ||
         !AccessFlags.PUBLIC.isSet(bridge.accessFlags) || !AccessFlags.PUBLIC.isSet(build.accessFlags)) refuseQueue("bridge has an unsupported type")
@@ -1125,6 +1127,26 @@ private fun Method.nativeMethod(parameters: List<String>, result: String) {
 private fun ClassDef.method(reference: MethodReference): Method = methods.singleOrNull { it.same(reference) }
     ?: refuseQueue("can't resolve ${reference.name} in the owner")
 private fun Method.code(): List<Instruction> = executableBody()?.instructions?.toList() ?: emptyList()
+
+/**
+ * Whether the stores' owner leaves this method to each store: it's abstract, or, once Redex merged
+ * one store's class into the owner, that store's own refusal. 460's owner LX/01HM; took in
+ * PendingRepostStore, whose request builder (A0P on 386614099) only throws an
+ * UnsupportedOperationException saying reposts are sent another way, so the owner still builds
+ * nothing itself.
+ */
+internal fun Method.leftToEachStore(): Boolean {
+    if (AccessFlags.ABSTRACT.isSet(accessFlags)) return true
+    val body = implementation ?: return false
+    val code = body.instructions.toList()
+    if (body.tryBlocks.isNotEmpty() || code.map { it.opcode } != THROWS_ITS_REASON) return false
+    val (reason, made, built, thrown) = code
+    val constructor = (built as ReferenceInstruction).reference as? MethodReference ?: return false
+    return (made as ReferenceInstruction).reference.toString() == UNSUPPORTED && constructor.definingClass == UNSUPPORTED &&
+        constructor.name == "<init>" && constructor.parameterTypes.map(CharSequence::toString) == listOf(STRING) &&
+        built.namedRegisters() == made.namedRegisters() + reason.namedRegisters() &&
+        thrown.namedRegisters() == made.namedRegisters()
+}
 
 /** This method's body, refusing one a native or abstract method carries, which never runs. */
 private fun Method.executableBody(): MethodImplementation? {

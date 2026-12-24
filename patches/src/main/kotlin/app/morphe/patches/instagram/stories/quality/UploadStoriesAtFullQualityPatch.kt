@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -666,9 +667,8 @@ internal fun BytecodePatchContext.raisePhotoSize(step: PhotoSizeStep) {
 /**
  * Where Instagram builds the encode from the server's upload settings (`0K64.A01` on 454): the method,
  * the index of its call to the transcode builder, the registers that call hands the upload, size,
- * frame rate, expand flag and short side flag in, the fields from the upload to its share type (the
- * upload's network settings, `0Wqj.A0L:0Wua` on 454, and their share type), and two registers free at
- * the call.
+ * frame rate, expand flag and short side flag in, the route from the upload to its share type ([PostRoute]),
+ * and two registers free at the call.
  */
 internal class UploadSettings(
     val method: MethodReference,
@@ -678,21 +678,25 @@ internal class UploadSettings(
     val frameRate: Int,
     val expand: Int,
     val shortSide: Int,
-    val holder: FieldReference,
-    val shareType: FieldReference,
+    val route: PostRoute,
     val scratch: Int,
     val answer: Int,
 )
 
 /**
+ * How an upload gets to its share type: the upload's own field [holder], the class [carrier] of the
+ * object the upload's builder puts there, that object's one field [post], and the post's share type.
+ */
+internal class PostRoute(val holder: FieldReference, val carrier: String, val post: FieldReference, val shareType: FieldReference)
+
+/**
  * The one instance method loading [TRANSCODE_DIMENSION], reading the server's reply with
  * JSONObject.optInt and calling a transcode builder (457 adds a second reader that only keeps the
  * settings, `JarvisVideoQualityProvider.H7v`, which calls none), that one call ([isTranscodeBuilderShape]) handed a size read
- * from that reply, and the route from the upload that call is handed to its share type: the upload's
- * one field of a class declaring a share type field, and that field. Builds differ in how the method
- * reaches the upload (a field of `this` on most, a field of `this` cast to a merged class on some) and
- * in whether the builder tests its media source for a share type at all, so the route starts at the
- * call. Fails before anything changes when any of it isn't so.
+ * from that reply, and the route from the upload that call is handed to its share type ([postRoute]).
+ * Builds differ in how the method reaches the upload (a field of `this` on most, a field of `this` cast
+ * to a merged class on some) and in whether the builder tests its media source for a share type at all,
+ * so the route starts at the call. Fails before anything changes when any of it isn't so.
  */
 internal fun BytecodePatchContext.findUploadSettings(): UploadSettings {
     val readers = classesLoadingString(TRANSCODE_DIMENSION).flatMap { classDef ->
@@ -721,17 +725,34 @@ internal fun BytecodePatchContext.findUploadSettings(): UploadSettings {
     if (!code.readsOptIntInto(at, size)) refuse("the size $where hands the transcode builder in v$size isn't read from the server's reply")
     if (at in method.jumpTargets()) refuse("something jumps to the transcode builder call in $where")
 
-    val uploadType = call.parameterTypes[2].toString()
-    val uploadClass = classDefByOrNull(uploadType) ?: refuse("the upload $uploadType isn't in this build")
-    val routes = uploadClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { holder ->
-        val shareTypes = classDefByOrNull(holder.type)?.fields?.filter { it.type == SHARE_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        shareTypes?.singleOrNull()?.let { holder to it }
-    }
-    val (holder, shareType) = routes.singleOrNull()
-        ?: refuse("$uploadType holds ${routes.size} fields of a class holding a share type, expected one")
-
+    val route = postRoute(call.parameterTypes[2].toString())
     val (scratch, answer) = method.freeLocalsAt("the transcode builder call in $where", at, 2)
-    return UploadSettings(method, at, upload, size, frameRate, expand, shortSide, holder, shareType, scratch, answer)
+    return UploadSettings(method, at, upload, size, frameRate, expand, shortSide, route, scratch, answer)
+}
+
+/**
+ * Up to 459 the upload's network settings held the share type (`0eVn.A0L:0egB`). 460's (`0lCx`) hold
+ * none, and no other field's class does. What's left is the object the ingestion step hands the upload
+ * to keep the clip's render state on the post (`0ckL` on 386614099, `0cbR` on 386614098): its one field
+ * is the post, the same post 459 read the share type from. So this takes the methods that build an
+ * upload, and among what they create the one class whose only field is of a class with a share type
+ * field and that goes in one field of the upload, by the interface that field takes. An upload built
+ * anywhere else holds something else there, or nothing, and has no share type, as on 459.
+ */
+private fun BytecodePatchContext.postRoute(uploadType: String): PostRoute {
+    fun ClassDef.own() = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val uploadClass = classDefByOrNull(uploadType) ?: refuse("the upload $uploadType isn't in this build")
+    val created = classesCreating(uploadType).flatMap { it.methods }
+        .filter { method -> method.calls { it.definingClass == uploadType && it.name == "<init>" } }
+        .flatMap { method -> method.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE } }
+        .mapTo(LinkedHashSet()) { ((it as ReferenceInstruction).reference as TypeReference).type }
+    val routes = created.mapNotNull { classDefByOrNull(it) }.flatMap { carrier ->
+        val post = carrier.own().singleOrNull() ?: return@flatMap emptyList()
+        val shareType = classDefByOrNull(post.type)?.own()?.singleOrNull { it.type == SHARE_TYPE } ?: return@flatMap emptyList()
+        uploadClass.own().filter { it.type in carrier.interfaces }.map { PostRoute(it, carrier.type, post, shareType) }
+    }
+    return routes.singleOrNull()
+        ?: refuse("$uploadType has ${routes.size} fields its builders put an object holding only the post in, expected one")
 }
 
 /**
@@ -760,8 +781,8 @@ private fun Instruction.writes(register: Int): Boolean {
 }
 
 /**
- * Right before the transcode builder call, reads the upload's share type (null when the upload has no
- * network settings) and hands [UPLOAD_SIZE_HOOK] that, the size and the short side flag. A different
+ * Right before the transcode builder call, reads the upload's share type (null when the upload holds no
+ * post) and hands [UPLOAD_SIZE_HOOK] that, the size and the short side flag. A different
  * answer replaces the size and turns the scale-up off, so a smaller clip keeps its own size. Then hands
  * [FRAME_RATE_HOOK] the share type and the frame rate and takes its answer. Nothing else of the method
  * changes.
@@ -770,13 +791,21 @@ internal fun BytecodePatchContext.raiseUploadSize(settings: UploadSettings) {
     val method = mutableClassDefBy(settings.method.definingClass).methods.single { it.sameAs(settings.method) }
     val share = settings.scratch
     val answer = settings.answer
+    val route = settings.route
     method.addInstructionsWithLabels(
         settings.at,
         """
             move-object/from16 v$share, v${settings.upload}
-            iget-object v$share, v$share, ${settings.holder.definingClass}->${settings.holder.name}:${settings.holder.type}
+            iget-object v$share, v$share, ${route.holder.definingClass}->${route.holder.name}:${route.holder.type}
+            instance-of v$answer, v$share, ${route.carrier}
+            if-nez v$answer, :carried
+            const/4 v$share, 0x0
+            goto :ask
+            :carried
+            check-cast v$share, ${route.carrier}
+            iget-object v$share, v$share, ${route.post.definingClass}->${route.post.name}:${route.post.type}
             if-eqz v$share, :ask
-            iget-object v$share, v$share, ${settings.shareType.definingClass}->${settings.shareType.name}:$SHARE_TYPE
+            iget-object v$share, v$share, ${route.shareType.definingClass}->${route.shareType.name}:$SHARE_TYPE
             :ask
             invoke-static { v$share, v${settings.size}, v${settings.shortSide} }, $UPLOAD_SIZE_HOOK
             move-result v$answer

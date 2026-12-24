@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.reachingWrites
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -59,6 +60,7 @@ private val POSITIONAL_LISTS = LISTS + "Ljava/util/AbstractList;"
 private const val INLINE_REACH = 40
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
 private val BRANCHES = setOf(
     Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
@@ -151,9 +153,15 @@ internal fun BytecodePatchContext.findStoryMidcards(): StoryMidcards {
 
 /**
  * One check for a midcard built inline: put in front of instruction [at], right after the build,
- * naming the type in [type] and borrowing [free], with [around] the instruction a yes goes on with.
+ * naming the type in [type] and borrowing [free], with [around] the instruction a yes goes on with,
+ * [restored] first, and [instagram] the one a no does.
  */
-private class InlineCheck(val at: Int, val type: Int, val free: Int, val around: Instruction)
+private class InlineCheck(
+    val at: Int, val type: Int, val free: Int, val around: Instruction, val restored: Map<Int, Int>, val instagram: Instruction,
+)
+
+/** Where Instagram goes on without a midcard ([at]), and the constants the card's code wrote over that are read there ([restored]). */
+private class Around(val at: Int, val restored: Map<Int, Int>)
 
 /**
  * Right after each midcard build in each adder, or right before each call to a helper that builds
@@ -196,9 +204,11 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
             if (build + 1 in entered) refuse("$where jumps to right after its midcard build at $build, so a check there could be skipped")
             val around = method.aroundInlineMidcard(build, method.reelBuilds(midcards.reel))
                 ?: refuse("$where adds the midcard it builds at $build with no way around it this patch can read")
-            val free = method.freeLocalsAt(PATCH, build + 1, 1, targets = listOf(around), highest = 255).single()
-            val instagram = method.getInstruction(around)
-            InlineCheck(build + 1, method.typeRegister(method.getInstruction(build)), free, instagram)
+            val free = method.freeLocalsAt(PATCH, build + 1, 1, targets = listOf(around.at), highest = 255).single()
+            InlineCheck(
+                build + 1, method.typeRegister(method.getInstruction(build)), free, method.getInstruction(around.at),
+                around.restored, method.getInstruction(build + 1),
+            )
         }
     }
     plans.forEach { (method, checks) ->
@@ -230,9 +240,13 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
                     move-result-object v${check.free}
                     invoke-static/range { v${check.free} .. v${check.free} }, $STORY_MIDCARD
                     move-result v${check.free}
-                    if-nez v${check.free}, :around
+                """ + if (check.restored.isEmpty()) "if-nez v${check.free}, :around" else """
+                    if-eqz v${check.free}, :instagram
+                    ${check.restored.entries.joinToString("\n") { (register, value) -> "const v$register, $value" }}
+                    goto :around
                 """,
                 ExternalLabel("around", check.around),
+                ExternalLabel("instagram", check.instagram),
             )
         }
     }
@@ -282,9 +296,11 @@ private fun ControlFlow.straightPath(from: Int, stops: Collection<Int>): List<In
  * return comes right before it, it's that return ([exitBefore], 459's armeabi-v7a build outlining the
  * Instants card into a static answering an int). Null when it's none of them, or when a register
  * written between that loop's head, that branch or that return and the build is read on from there:
- * going around the card would hand it a value Instagram's own way there never does.
+ * going around the card would hand it a value Instagram's own way there never does. The exception is
+ * a constant the branch always finds in that register, which a yes puts back first: 460 loads the
+ * Instants card's type over the 1 the reel setup keeps (ReelViewerFragment.A1R on 386614099).
  */
-private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Int? {
+private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Around? {
     val flow = ControlFlow.of(this)
     val code = flow.instructions
     val add = flow.straightPath(build + 1, builds).firstOrNull { code[it].addsAtAPosition() } ?: return null
@@ -304,8 +320,16 @@ private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Int
         }
     }
     val written = (from + 1..build).flatMap { code[it].written() }.toSet()
-    if (RegisterLiveness.of(this).liveInto(around).any { it in written }) return null
-    return around
+    val lost = RegisterLiveness.of(this).liveInto(around).filter { it in written }
+    if (lost.isNotEmpty() && code[from].opcode !in BRANCHES) return null
+    return Around(around, lost.associateWith { constantAt(code, it, from) ?: return null })
+}
+
+/** The constant every way to [at] leaves in [register], from one instruction loading it. Null when it holds anything else. */
+private fun Method.constantAt(code: List<Instruction>, register: Int, at: Int): Int? {
+    if (code.any { it.opcode.setsWideRegister() && (it as? OneRegisterInstruction)?.registerA == register - 1 }) return null
+    val load = code[reachingWrites(this, code, register, at).singleOrNull() ?: return null]
+    return (load as? NarrowLiteralInstruction)?.takeIf { it.opcode in CONSTANTS }?.narrowLiteral
 }
 
 /**

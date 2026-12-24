@@ -73,7 +73,8 @@ class HideWatchedStoriesHookTest {
         val classes = watchedClasses(bundle)
         val context = PatchContexts.of(classes)
         val found = context.findWatchedTray()
-        fun ofPush(method: Method) = method.name == found.push && method.parameterTypes.map(Any::toString) == listOf(found.controller, LIST)
+        assertEquals("$label: the push takes the controller and its list first", listOf(found.controller, LIST), found.pushParameters.take(2))
+        fun ofPush(method: Method) = method.name == found.push && method.parameterTypes.map(Any::toString) == found.pushParameters
         fun ofReload(method: Method) = method.name == found.viewerMethod && method.parameterTypes.map(Any::toString) == found.viewerParameters
         val pushBefore = classes.single { it.type == found.controller }.methods.single(::ofPush)
         val reloadBefore = classes.single { it.type == STORY_VIEWER }.methods.single(::ofReload)
@@ -86,13 +87,13 @@ class HideWatchedStoriesHookTest {
 
         context.hideWatchedStories(found)
 
-        val pushRegisters = pushBefore.implementation!!.registerCount
+        val firstParameter = pushBefore.implementation!!.registerCount - found.pushParameters.size
         val pushAfter = context.mutableClassDefBy(found.controller).methods.single(::ofPush).code()
         val first = pushAfter[0] as RegisterRangeInstruction
         assertEquals("$label: the push asks the extension first", WATCHED_HIDE, pushAfter[0].referenceText())
-        assertEquals("$label: with the controller and its list", listOf(pushRegisters - 2, 2), listOf(first.startRegister, first.registerCount))
+        assertEquals("$label: with the controller and its list", listOf(firstParameter, 2), listOf(first.startRegister, first.registerCount))
         assertEquals("$label: and takes the answer as its list", Opcode.MOVE_RESULT_OBJECT, pushAfter[1].opcode)
-        assertEquals("$label: in the list's register", pushRegisters - 1, (pushAfter[1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: in the list's register", firstParameter + 1, (pushAfter[1] as OneRegisterInstruction).registerA)
         assertEquals("$label: the rest of the push", shape(pushBefore.code()), shape(pushAfter).drop(2))
 
         val reloadAfter = context.mutableClassDefBy(STORY_VIEWER).methods.single(::ofReload).code()

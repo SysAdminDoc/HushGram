@@ -67,8 +67,8 @@ class StorySeekBarHookTest {
                     assertEquals("${bundle.name}: the resume", "F8S", sites.resume)
                 }
                 if (version == "460.0.0.45.74") {
-                    // The viewer's one method taking a story first that sets the player's speed, HQt(F)V on 386513489.
-                    assertEquals("${bundle.name}: the callback for a story's video starting", "GZ0", sites.started)
+                    // The viewer's one method taking a story first that sets the player's speed, Hb5(F)V on 386614099.
+                    assertEquals("${bundle.name}: the callback for a story's video starting", "GiB", sites.started)
                 }
                 checked += version
             }

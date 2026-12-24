@@ -165,8 +165,8 @@ public class StoryHoldSpeedTest {
         assertFalse(hold(video));
         StoryHoldSpeed.released();
         assertEquals(Collections.emptyList(), set);
-        Integer type = 7;
-        assertSame(type, StoryHoldSpeed.scrubber(type));
+        assertTrue(StoryHoldSpeed.scrubber(true));
+        assertFalse("a story of another kind still gets none", StoryHoldSpeed.scrubber(false));
     }
 
     @Test
@@ -175,10 +175,10 @@ public class StoryHoldSpeedTest {
         assertTrue(hold(video));
         assertEquals(Arrays.asList(2f), set);
         // While it plays fast the handler sets up no scrubber, so letting go doesn't seek back.
-        assertNull(StoryHoldSpeed.scrubber(7));
+        assertFalse(StoryHoldSpeed.scrubber(true));
         StoryHoldSpeed.released();
         assertEquals(Arrays.asList(2f, 1f), set);
-        assertEquals(7, StoryHoldSpeed.scrubber(7));
+        assertTrue(StoryHoldSpeed.scrubber(true));
         // A second finger-up changes nothing.
         StoryHoldSpeed.released();
         assertEquals(Arrays.asList(2f, 1f), set);
@@ -203,7 +203,7 @@ public class StoryHoldSpeedTest {
         assertFalse(hold(ad));
         StoryHoldSpeed.released();
         assertEquals(Collections.emptyList(), set);
-        assertEquals(7, StoryHoldSpeed.scrubber(7));
+        assertTrue(StoryHoldSpeed.scrubber(true));
     }
 
     @Test
@@ -211,7 +211,7 @@ public class StoryHoldSpeedTest {
         Settings.HOLD_STORY_FAST.save(true);
         refuse = true;
         assertFalse(hold(video));
-        assertEquals(7, StoryHoldSpeed.scrubber(7));
+        assertTrue(StoryHoldSpeed.scrubber(true));
     }
 
     @Test
@@ -241,7 +241,7 @@ public class StoryHoldSpeedTest {
         assertTrue(hold(video));
         assertFalse(hold(photo));
         assertEquals(Arrays.asList(2f, 1f), set);
-        assertEquals(7, StoryHoldSpeed.scrubber(7));
+        assertTrue(StoryHoldSpeed.scrubber(true));
     }
 
     /** A reader that throws pauses the story and is reported, never thrown into Instagram. */
@@ -287,7 +287,7 @@ public class StoryHoldSpeedTest {
 
         assertTrue("a reel shared to a story plays at 2x", hold(reshare));
         assertEquals(2, resumed);
-        assertNull("and sets up no scrubber", StoryHoldSpeed.scrubber(7));
+        assertFalse("and sets up no scrubber", StoryHoldSpeed.scrubber(true));
         StoryHoldSpeed.released();
         assertEquals(Arrays.asList(2f, 1f, 2f, 1f), set);
         assertTrue(logged("Story held: playing at 2.0x until it's let go (video)"));
@@ -391,7 +391,7 @@ public class StoryHoldSpeedTest {
 
         for (float x : new float[]{WIDTH / 3f, WIDTH / 2f, WIDTH * 2f / 3f}) {
             assertFalse("x " + x + " pauses", holdAt(video, x));
-            assertEquals("x " + x + " keeps Instagram's scrubber", 7, StoryHoldSpeed.scrubber(7));
+            assertTrue("x " + x + " keeps Instagram's scrubber", StoryHoldSpeed.scrubber(true));
             StoryHoldSpeed.released();
         }
         assertEquals("nothing reached the player", Collections.emptyList(), set);
@@ -401,7 +401,7 @@ public class StoryHoldSpeedTest {
         for (float x : new float[]{0f, WIDTH / 3f - 1, WIDTH * 2f / 3f + 1, WIDTH - 1}) {
             set.clear();
             assertTrue("x " + x + " plays at 2x", holdAt(video, x));
-            assertNull("x " + x + " sets up no scrubber", StoryHoldSpeed.scrubber(7));
+            assertFalse("x " + x + " sets up no scrubber", StoryHoldSpeed.scrubber(true));
             StoryHoldSpeed.released();
             assertEquals("x " + x, Arrays.asList(2f, 1f), set);
         }

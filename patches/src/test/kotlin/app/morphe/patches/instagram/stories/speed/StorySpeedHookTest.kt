@@ -47,8 +47,8 @@ class StorySpeedHookTest {
     }
 
     /**
-     * On 459.0.0.47.68's arm64 build the patch finds the player's speed setter (HQt on 0RBg; 458's HWg
-     * on 0RWm) and the viewer's callback for a story's video starting (GZ0; 458's Gex), puts the hook in front of its return,
+     * On 460.0.0.45.74's arm64 build the patch finds the player's speed setter (Hb5 on 0OrQ; 459's HQt
+     * on 0RBg) and the viewer's callback for a story's video starting (GiB; 459's GZ0), puts the hook in front of its return,
      * fills every stub and tells the extension after each binder's put.
      */
     @Test
@@ -58,10 +58,10 @@ class StorySpeedHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "459.0.0.47.68") {
+                if (version == "460.0.0.45.74") {
                     assertEquals(
                         "${bundle.name}: the player, the speed setter and the callback",
-                        listOf("LX/0RBg;", "HQt", "GZ0"),
+                        listOf("LX/0OrQ;", "Hb5", "GiB"),
                         listOf(sites.playerInterface, sites.setter, sites.playing),
                     )
                     assertEquals("${bundle.name}: the one binder", 1, sites.pages.binds.size)

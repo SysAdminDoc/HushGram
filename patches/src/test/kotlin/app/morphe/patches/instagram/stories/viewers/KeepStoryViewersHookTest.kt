@@ -128,7 +128,7 @@ class KeepStoryViewersHookTest {
             .filter { it.opcode == Opcode.CHECK_CAST || it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
             .filter { it.startsWith("LX/") && it !in have }.toSet()
-        val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, named + setOf(USER, MEDIA)).values +
+        val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, named + setOf(USER, MEDIA) + FixtureDex.models(bundle).holders).values +
             ExtensionDex.classDef(STORY_VIEWERS)
         val context = PatchContexts.of(classes.distinctBy { it.type })
         val site = context.findStoryViewers()

@@ -655,7 +655,7 @@ private fun BytecodePatchContext.requireEveryRouteToTheRequest(
 ): StoreRetry? {
     val storeClass = classDefBy(store)
     val owner = storeClass.superclass?.let { classDefByOrNull(it) }
-    val builders = owner?.methods?.filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+    val builders = owner?.methods?.filter { it.leftToEachStore() &&
         it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType.startsWith("L") }.orEmpty()
     if (storeClass.methods.any { method ->
             (AccessFlags.NATIVE.isSet(method.accessFlags) || AccessFlags.ABSTRACT.isSet(method.accessFlags)) && builders.any {

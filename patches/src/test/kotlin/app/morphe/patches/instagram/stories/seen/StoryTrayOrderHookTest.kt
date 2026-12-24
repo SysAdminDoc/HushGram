@@ -96,9 +96,17 @@ class StoryTrayOrderHookTest {
                     assertEquals("$at: the hook sits after the monitor-exit", Opcode.MONITOR_EXIT, after[hooked - 1].opcode)
                     assertEquals("$at: the answer is taken back", Opcode.MOVE_RESULT_OBJECT, after[hooked + 1].opcode)
                     assertEquals("$at: the answer goes to the register returned", site.result, (after[hooked + 1] as OneRegisterInstruction).registerA)
-                    assertEquals("$at: the answer is returned", Opcode.RETURN_OBJECT, after[hooked + 2].opcode)
+                    // 460's list for the feed's stories unit says it returns an ArrayList, so the answer is one there.
+                    val cast = if (site.returns == ARRAY_LIST) 1 else 0
+                    assertEquals("$at: the return type", befores[found.sites.indexOf(site)].returnType, site.returns)
+                    if (cast == 1) {
+                        assertEquals("$at: the answer is cast", Opcode.CHECK_CAST, after[hooked + 2].opcode)
+                        assertEquals("$at: to what the method returns", ARRAY_LIST, after[hooked + 2].referenceText())
+                        assertEquals("$at: in its own register", site.result, (after[hooked + 2] as OneRegisterInstruction).registerA)
+                    }
+                    assertEquals("$at: the answer is returned", Opcode.RETURN_OBJECT, after[hooked + 2 + cast].opcode)
                     assertEquals("$at: the hook's registers", listOf(site.result, site.self), (after[hooked] as FiveRegisterInstruction).registers())
-                    assertEquals("$at: the rest of the method", shape(before), shape(after).filterIndexed { i, _ -> i !in hooked..hooked + 1 })
+                    assertEquals("$at: the rest of the method", shape(before), shape(after).filterIndexed { i, _ -> i !in hooked..hooked + 1 + cast })
                 }
                 assertEquals("${bundle.name}: one call of the hook per list", 2, context.calls(TRAY_ORDER))
 
@@ -301,10 +309,10 @@ class StoryTrayOrderHookTest {
             ).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
 
-    /** A cheap look for the store's list method: public, a list in and out, with a monitor and a call of the reel's seen check somewhere in its class. */
+    /** A cheap look for the store's list method: public, a list in and a list or an ArrayList out, with a monitor and a call of the reel's seen check somewhere in its class. */
     private fun isListMethod(method: Method, reel: String): Boolean {
         if (AccessFlags.STATIC.isSet(method.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) return false
-        if (method.returnType != "Ljava/util/List;" || method.parameterTypes.map(Any::toString) != listOf("Ljava/util/List;")) return false
+        if (method.returnType !in setOf(LIST, ARRAY_LIST) || method.parameterTypes.map(Any::toString) != listOf(LIST)) return false
         val code = method.code()
         if (code.none { it.opcode == Opcode.MONITOR_ENTER }) return false
         return code.any {
@@ -348,6 +356,7 @@ class StoryTrayOrderHookTest {
         const val OBJECT = "Ljava/lang/Object;"
         const val STRING = "Ljava/lang/String;"
         const val LIST = "Ljava/util/List;"
+        const val ARRAY_LIST = "Ljava/util/ArrayList;"
         const val MAIN_TRAY_EMPTY = "main feed tray reels is empty"
     }
 }

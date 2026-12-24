@@ -116,6 +116,27 @@ class StoryRetryQueueTest {
         refused(replace(classes, owner, methods = owner.methods.map { if (it == loop) open else it }), "request step isn't called by its owner's synchronized loop")
     }
 
+    /** 460 merged one store into the owner, so the owner's request builder throws instead of being abstract. */
+    @Test fun anOwnersBuilderThatOnlyThrowsIsLeftToEachStore() = verify(withOwnersBuilder("""
+        const-string v1, "Pending reposts are sent by retryPendingActions"
+        new-instance v0, Ljava/lang/UnsupportedOperationException;
+        invoke-direct { v0, v1 }, Ljava/lang/UnsupportedOperationException;-><init>(Ljava/lang/String;)V
+        throw v0
+    """))
+
+    @Test fun anOwnersBuilderThatAnswersRefusesUntouched() = refused(withOwnersBuilder("""
+        const/4 v0, 0x0
+        return-object v0
+    """), "bridge doesn't override its owner's request builder")
+
+    private fun withOwnersBuilder(body: String): List<ClassDef> {
+        val classes = fixtures.standIns()
+        val owner = owner(classes, PatchContexts.of(classes).findStorySeen())
+        val abstract = owner.methods.single { AccessFlags.ABSTRACT.isSet(it.accessFlags) }
+        val written = storyQueueMethod(owner.type, abstract.name, abstract.parameterTypes.map(Any::toString), abstract.returnType, 4, body)
+        return replace(classes, owner, methods = owner.methods.map { if (it === abstract) written else it })
+    }
+
     @Test fun aStockNullRequestStaysOnTheOriginalNativePath() {
         val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).findStorySeen()
@@ -715,8 +736,8 @@ class StoryRetryQueueTest {
     }
 
     private fun proofInputs(): List<List<ClassDef>> {
-        val declared = Fixtures.files { it.name == "instagram-459.0.0.47.68-386513489.apks" }
-        assertTrue("the authoritative declared 458 build (386513489) is required", declared.isNotEmpty())
+        val declared = Fixtures.files { it.name == "instagram-460.0.0.45.74-386614099.apks" }
+        assertTrue("the declared arm64 build (386614099) is required", declared.isNotEmpty())
         return declared.map { fixtures.keptFixtureClasses(it) } + listOf(fixtures.standIns(), fixtures.standIns(splitQueue = true))
     }
 

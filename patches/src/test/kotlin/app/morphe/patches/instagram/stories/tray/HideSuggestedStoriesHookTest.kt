@@ -369,7 +369,7 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val read = storedTrayFiltered(bundle, bundle.name)
-                if (version == "459.0.0.47.68") assertEquals("${bundle.name}: the read", "A00", read.site.name)
+                if (version == "460.0.0.45.74") assertEquals("${bundle.name}: the read", "A00", read.site.name)
                 checked += version
             }
         }
@@ -492,10 +492,10 @@ class HideSuggestedStoriesHookTest {
     }
 
     /**
-     * On 459.0.0.47.68 (386513489) the story viewer's next-page step is ReelViewerFragment.EuF: it
-     * reads the next reel from its list (A2G's D2k) and, when that's missing or a suggested account's
-     * with no stories (03s4.A0b's A1P), closes with next_reel_suggested_user_forward. 458 named them
-     * F13, A2H, D7X and 06hU.A0b's A1K. The ask lands where both checks
+     * On 460.0.0.45.74 (386614099) the story viewer's next-page step is ReelViewerFragment.F0y: it
+     * reads the next reel from its list (A2C's D7z) and, when that's missing or a suggested account's
+     * with no stories (03h0.A0b's A1R), closes with next_reel_suggested_user_forward. 459 named them
+     * EuF, A2G, D2k and 03s4.A0b's A1P. The ask lands where both checks
      * jump, and an index back goes on through Instagram's own step to that reel (#991).
      */
     @Test
@@ -505,10 +505,10 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val found = viewerStepHooked(bundle, bundle.name)
-                if (version == "459.0.0.47.68") {
+                if (version == "460.0.0.45.74") {
                     assertEquals(
                         "${bundle.name}: the step, the list, its read, the reel's model and its check",
-                        listOf("$REEL_VIEWER->EuF", "$REEL_VIEWER->A2G", "D2k", "A0b", "A1P"),
+                        listOf("$REEL_VIEWER->F0y", "$REEL_VIEWER->A2C", "D7z", "A0b", "A1R"),
                         listOf("${found.site.type}->${found.site.name}", "${found.list.definingClass}->${found.list.name}",
                             found.reelAt.name, found.model.name, found.empty.name),
                     )

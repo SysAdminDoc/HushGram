@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -60,6 +61,7 @@ public class StoryTrayOrderTest {
         assertEquals(Arrays.<Object>asList("b", "e", "f", "a", "c", "d"), ordered);
         assertEquals("nothing added or dropped", new HashSet<>(tray), new HashSet<>(ordered));
         assertEquals(tray.size(), ordered.size());
+        assertEquals("460's store casts the answer to an ArrayList", ArrayList.class, ordered.getClass());
     }
 
     @Test
@@ -92,6 +94,7 @@ public class StoryTrayOrderTest {
         List<Object> tray = Arrays.<Object>asList("watched1", "new1", "own", "watched2", "new2");
         List<Object> ordered = StoryTrayOrder.order(tray, ON, seen);
         assertEquals(Arrays.<Object>asList("own", "new1", "new2", "watched1", "watched2"), ordered);
+        assertEquals("460's store casts the answer to an ArrayList", ArrayList.class, ordered.getClass());
         assertEquals("nothing added or dropped", new HashSet<>(tray), new HashSet<>(ordered));
         assertEquals("Instagram's own list is not touched",
                 Arrays.<Object>asList("watched1", "new1", "own", "watched2", "new2"), tray);

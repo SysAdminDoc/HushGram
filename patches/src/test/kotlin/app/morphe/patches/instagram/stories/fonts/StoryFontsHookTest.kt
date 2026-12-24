@@ -343,15 +343,14 @@ class StoryFontsHookTest {
         }
         val session = "Lcom/instagram/common/session/UserSession;"
         val context0 = "Landroid/content/Context;"
-        // The build's User: com.instagram.user.model.User up to 457, LX/05lX; on 458.
-        val user = FixtureDex.models(bundle).user
         assertEquals(label, mapOf(
             "stickerText in ($context0${session}LX/*;)LX/*;" to 4,
             "stickerText in ($context0${session}LX/*;$string)LX/*;" to 2,
             // 459's hashtag maker takes one more switch, which it hands its builder (LX/0uqP;->A01 on 386513489).
             "stickerText in ($context0$session$string${string}FIZ)LX/*;" to 6,
             "stickerFace in <init>($context0${session}LX/*;[IIIII)V" to 1,
-            "stickerFace in <init>(${context0}${user}Ljava/lang/Integer;$string${string}I)V".replace(redex, "LX/*;") to 2,
+            // 460's newer mention style takes a real enum where 459 had an Integer, before the User on 386614099 (0Gou.<init>).
+            "stickerFace in <init>(${context0}LX/*;LX/*;$string${string}I)V" to 2,
         ), hooked)
 
         val faced = found.faces.map { it.method.toString() }.distinct()
@@ -360,7 +359,7 @@ class StoryFontsHookTest {
         val sweep = "Landroid/graphics/SweepGradient;-><init>(FF[I[F)V"
         val rules = listOf(
             Regex(Regex.escape("$context0$session") + "LX/[^;]+;" + Regex.escape("[IIIII")) to listOf(setTypeface, xfermode, locale),
-            Regex(Regex.escape("${context0}${user}Ljava/lang/Integer;$string${string}I")) to listOf(setTypeface, sweep),
+            Regex(Regex.escape(context0) + "LX/[^;]+;LX/[^;]+;" + Regex.escape("$string${string}I")) to listOf(setTypeface, sweep),
         )
         for ((shape, holding) in rules) {
             val type = holding[1].substringBefore("->")

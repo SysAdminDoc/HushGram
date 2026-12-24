@@ -68,7 +68,8 @@ private const val SHARED_REEL_WEAK = "Ljava/lang/ref/WeakReference;"
  * View, ReelItem, x, String, float, float, on 386513489), which loads [REEL_SHARE_MARK] too. The tap
  * hands the reel on to it in one direct call, and so does the controller's newer sticker tap (Exg),
  * with the same source. When the tap has no listener call of its own, the guard goes in front of the
- * helper's, so a tap down either path asks.
+ * helper's, so a tap down either path asks. 460 hands the tap one more object, right before its flag
+ * (0504.A02 on 386614099, 0Ao3 on 386614098, 05MW on 386614100), and its helper is A04.
  *
  * The extension reaches the story viewer through StoryReelShareReader's stubs, which the patch fills:
  * the fragment the controller keeps in its one WeakReference field (A0D, ReelViewerFragment while a
@@ -113,7 +114,7 @@ internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
         classDef.methods.filter { it.isStickerTap() && loadsString(it, REEL_SHARE_MARK) }
     }
     val tap = taps.singleOrNull()
-        ?: return skip("expected one sticker tap, an instance (View, object, Interactive, boolean)V method loading \"$REEL_SHARE_MARK\", found ${taps.size}")
+        ?: return skip("expected one sticker tap, an instance (View, object, Interactive, boolean)V method, or 460's with an object before the boolean, loading \"$REEL_SHARE_MARK\", found ${taps.size}")
     val opener = if (tap.sharedReelCode().any { it.opensSharedReel() }) tap else {
         val helpers = helpersOpeningSharedReels(tap)
         helpers.singleOrNull() ?: return skip(
@@ -204,11 +205,12 @@ internal fun BytecodePatchContext.pauseOnSharedReelTap(site: ReelShareSite) {
     )
 }
 
-/** The sticker controller's tap: an instance (View, object, Interactive, boolean)V method. */
+/** The sticker controller's tap: an instance (View, object, Interactive, boolean)V method, or 460's with one more object before the boolean. */
 private fun Method.isStickerTap(): Boolean {
     val parameters = parameterTypes.map(CharSequence::toString)
-    return !AccessFlags.STATIC.isSet(accessFlags) && implementation != null && returnType == "V" && parameters.size == 4 &&
-        parameters[0] == "Landroid/view/View;" && parameters[1].startsWith("L") && parameters[2] == SHARED_REEL_INTERACTIVE && parameters[3] == "Z"
+    return !AccessFlags.STATIC.isSet(accessFlags) && implementation != null && returnType == "V" && parameters.size in 4..5 &&
+        parameters[0] == "Landroid/view/View;" && parameters[1].startsWith("L") && parameters[2] == SHARED_REEL_INTERACTIVE &&
+        (parameters.size == 4 || parameters[3].startsWith("L")) && parameters.last() == "Z"
 }
 
 /** An interface call handing a listener the reel, its model, where the tap was and where it came from. */

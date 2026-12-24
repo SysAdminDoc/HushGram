@@ -51,12 +51,14 @@ private fun refuseTray(detail: String): Nothing = throw PatchException("$PATCH: 
 
 /**
  * One of the reel store's methods that hands out the tray's reels: [lister], taking [parameters]
- * and returning [JAVA_LIST]. It has one return, [at], of the list in register [result], after the
- * monitor-exit that lets go of the store (register [self] is the store).
+ * and returning [returns], a [JAVA_LIST] or from 460 for the feed's stories unit an [ARRAY_LIST]. It
+ * has one return, [at], of the list in register [result], after the monitor-exit that lets go of the
+ * store (register [self] is the store).
  */
 internal class TraySite(
     val lister: String,
     val parameters: List<String>,
+    val returns: String,
     val at: Int,
     val result: Int,
     val self: Int,
@@ -189,6 +191,7 @@ internal fun hashedIdGetters(methods: Iterable<Method>, hash: Method): List<Stri
  * server's order. That method is public and synchronized, takes a list and returns a list, calls the
  * sort and a static filter of `(account, list)` in its own class, and has one return, after the
  * monitor-exit. Other methods of the store that take no list, or sort alone, don't have the shape.
+ * From 460 it says it returns an ArrayList (04sh.A0Y on 386614099), with the same body.
  *
  * That list only feeds the stories unit inside the feed and a short preview. Home's top story row
  * (StoriesTrayControllerImpl), the main feed and the story viewer read the store through another of
@@ -266,7 +269,7 @@ private class TrayShape(
 
 private fun trayLister(store: String, methods: Iterable<Method>, reelClass: String, method: Method): TrayShape? {
     if (AccessFlags.STATIC.isSet(method.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) return null
-    if (method.returnType != JAVA_LIST || method.parameterTypes.map(Any::toString) != listOf(JAVA_LIST)) return null
+    if (method.returnType !in setOf(JAVA_LIST, ARRAY_LIST) || method.parameterTypes.map(Any::toString) != listOf(JAVA_LIST)) return null
     val code = method.implementation?.instructions?.toList() ?: return null
     if (code.none { it.opcode == Opcode.MONITOR_ENTER }) return null
     val calls = code.mapNotNull { it.trayCall() }
@@ -306,20 +309,24 @@ private fun mainTraySite(method: Method): TraySite? {
 
 /**
  * [method]'s one return of a list, right after the monitor-exit that lets go of the store, or null.
- * Calls of the extension's story hooks (an invoke-static and its move-result-object, as the tray
- * patches put them) may sit between the two, so the patches find the site in either order.
+ * Calls of the extension's story hooks (an invoke-static, its move-result-object and in a method
+ * returning an ArrayList a check-cast, as the tray patches put them) may sit between the two, so the
+ * patches find the site in either order.
  */
 private fun returnSite(method: Method, code: List<Instruction>): TraySite? {
     val at = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.singleOrNull() ?: return null
     var exit = at - 1
-    while (exit >= 2 && code[exit].opcode == Opcode.MOVE_RESULT_OBJECT && code[exit - 1].isStoryHook()) exit -= 2
+    val taken = if (method.returnType == ARRAY_LIST) listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST) else listOf(Opcode.MOVE_RESULT_OBJECT)
+    while (exit >= taken.size && code.subList(exit - taken.size + 1, exit + 1).map { it.opcode } == taken && code[exit - taken.size].isStoryHook()) {
+        exit -= taken.size + 1
+    }
     if (exit < 0 || code[exit].opcode != Opcode.MONITOR_EXIT) return null
     val result = (code[at] as OneRegisterInstruction).registerA
     val self = method.implementation!!.registerCount - 1 - method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
     // The monitor-exit lets go of the store itself, so its register still holds the store at the return.
     if ((code[exit] as OneRegisterInstruction).registerA != self) return null
     if (result > 15 || self > 15 || result == self) return null
-    return TraySite(method.name, method.parameterTypes.map(Any::toString), at, result, self, exit)
+    return TraySite(method.name, method.parameterTypes.map(Any::toString), method.returnType, at, result, self, exit)
 }
 
 /** Whether this is a static call into one of the extension's stories classes. */
@@ -346,13 +353,15 @@ private fun BytecodePatchContext.trayStub(extension: String, hook: String): Muta
 /**
  * Hands each list the reel store gives out for the tray, just before it returns, to the extension,
  * which moves the reels the account has watched behind the ones it hasn't while views are held back
- * and watched stories are grayed (#241). The stub asks Instagram's own check.
+ * and watched stories are grayed (#241). The stub asks Instagram's own check. Where the method says it
+ * returns an ArrayList the answer is cast to one: the hooks answer the list they were handed, or a new
+ * ArrayList.
  */
 internal fun BytecodePatchContext.orderStoryTray(found: StoryTrayTargets) {
     val store = mutableClassDefBy(found.store)
     val listers = found.sites.map { site ->
         site to store.methods.single {
-            it.name == site.lister && it.parameterTypes.map(Any::toString) == site.parameters && it.returnType == JAVA_LIST
+            it.name == site.lister && it.parameterTypes.map(Any::toString) == site.parameters && it.returnType == site.returns
         }
     }
     // Every site is checked before any changes, so a moved one leaves the store as it was.
@@ -370,6 +379,7 @@ internal fun BytecodePatchContext.orderStoryTray(found: StoryTrayTargets) {
             """
                 invoke-static { v${site.result}, v${site.self} }, ${found.hook}
                 move-result-object v${site.result}
+                ${if (site.returns == ARRAY_LIST) "check-cast v${site.result}, $ARRAY_LIST" else ""}
             """,
         )
     }

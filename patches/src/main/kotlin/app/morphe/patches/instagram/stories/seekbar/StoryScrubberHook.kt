@@ -53,6 +53,10 @@ internal class StoryScrubberSite(val field: String, val constructors: List<List<
  * the field found here: the iget-boolean of a ReelViewerConfig field that last writes the register the
  * state's first boolean is passed in (A06 on 386314341).
  *
+ * 460's reader (040s.A00 on 386614099) takes the Bundle alone and gets the options out of it itself, and
+ * builds a bigger state, so it's told by its cast to ReelViewerConfig, and the flag is moved to the range
+ * the state's constructor is called with. The options' booleans still go in the same order, the flag first.
+ *
  * Every constructor of the options but the Parcel one stores the flag once, from a register nothing
  * else in it names (on 386314341 only the nine parameter one, from its last boolean). Right before
  * that store, the flag goes through StoryScrubber.scrubber, whose answer is stored instead. Rebuilt
@@ -69,12 +73,11 @@ internal fun BytecodePatchContext.findStoryScrubber(): StoryScrubberSite {
     val readers = classesLoadingString(VIEWER_SOURCE_MODULE).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
-                method.scrubberParameters() == listOf(SCRUBBER_BUNDLE, REEL_VIEWER_CONFIG) &&
-                loadsString(method, VIEWER_SOURCE_MODULE)
+                method.readsViewerOptions() && loadsString(method, VIEWER_SOURCE_MODULE)
         }
     }
     val reader = readers.singleOrNull()
-        ?: refuseScrubber("expected one static (Bundle, ReelViewerConfig) method loading $VIEWER_SOURCE_MODULE, found ${readers.size}")
+        ?: refuseScrubber("expected one static (Bundle) reader of the ReelViewerConfig loading $VIEWER_SOURCE_MODULE, found ${readers.size}")
     val code = reader.scrubberCode()
     val builds = code.indices.filter { at ->
         val called = code[at].scrubberMethod()
@@ -88,9 +91,13 @@ internal fun BytecodePatchContext.findStoryScrubber(): StoryScrubberSite {
     val parameters = called.parameterTypes.map(Any::toString)
     val first = parameters.indexOf("Z")
     val register = code[build].scrubberRegisters()[1 + parameters.take(first).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()]
-    val writer = (build - 1 downTo 0).firstOrNull { at ->
+    fun writerOf(register: Int, before: Int) = (before - 1 downTo 0).firstOrNull { at ->
         code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == register
     } ?: refuseScrubber("nothing in ${reader.definingClass}->${reader.name} writes v$register before its state is built")
+    var writer = writerOf(register, build)
+    if (code[writer].opcode == Opcode.MOVE || code[writer].opcode == Opcode.MOVE_FROM16 || code[writer].opcode == Opcode.MOVE_16) {
+        writer = writerOf((code[writer] as TwoRegisterInstruction).registerB, writer)
+    }
     val field = (code[writer] as? ReferenceInstruction)?.reference as? FieldReference
     if (code[writer].opcode != Opcode.IGET_BOOLEAN || field == null || field.definingClass != REEL_VIEWER_CONFIG) {
         refuseScrubber("the state's first boolean in ${reader.definingClass}->${reader.name} isn't read from a $REEL_VIEWER_CONFIG field")
@@ -103,6 +110,15 @@ internal fun BytecodePatchContext.findStoryScrubber(): StoryScrubberSite {
     if (constructors.isEmpty()) refuseScrubber("no constructor of $REEL_VIEWER_CONFIG stores ${field.name}")
     constructors.forEach { it.scrubberStore(field.name) }
     return StoryScrubberSite(field.name, constructors.map { it.scrubberParameters() })
+}
+
+/** Whether this takes the viewer's Bundle and its options, or the Bundle alone and casts something to the options. */
+private fun Method.readsViewerOptions(): Boolean = when (scrubberParameters()) {
+    listOf(SCRUBBER_BUNDLE, REEL_VIEWER_CONFIG) -> true
+    listOf(SCRUBBER_BUNDLE) -> scrubberCode().any {
+        it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == REEL_VIEWER_CONFIG
+    }
+    else -> false
 }
 
 /** Passes the flag through StoryScrubber.scrubber right before each constructor [findStoryScrubber] found stores it. */

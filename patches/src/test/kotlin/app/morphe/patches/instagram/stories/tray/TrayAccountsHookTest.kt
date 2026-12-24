@@ -179,7 +179,7 @@ class TrayAccountsHookTest {
         val USER = FixtureDex.models(bundle).user
         val tray = StoryTrayOrderHookTest().trayClasses(bundle)
         val writers = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, REEL_MUTED_KEY))
-        val models = FixtureDex.classes(bundle, setOf(REEL_RESPONSE, TRAY_ITEM_INTF, USER)).values
+        val models = FixtureDex.classes(bundle, setOf(REEL_RESPONSE, TRAY_ITEM_INTF, USER) + FixtureDex.models(bundle).holders).values
         val extension = listOf(WATCHED_STORIES, TRAY_ACCOUNTS, SETTINGS_STATUS).map { ExtensionDex.classDef(it) }
         return (tray + writers + models + extension).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
