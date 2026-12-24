@@ -469,7 +469,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(194, neutral.size)
+        assertEquals(195, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 

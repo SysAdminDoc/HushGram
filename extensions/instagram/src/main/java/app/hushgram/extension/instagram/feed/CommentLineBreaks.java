@@ -43,8 +43,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * read the field again. Android's own TextView then puts a line break in where Return is pressed.
  * The field keeps the number of lines Instagram gave it, so the box grows as it did.
  *
- * <p>Instagram 459's comment field fills in Send again in its own onCreateInputConnection, after
- * anything set on the field, so the patch hands each EditorInfo such an override fills in to
+ * <p>From 459 Instagram's comment field fills in Send again in its own onCreateInputConnection, after
+ * anything set on the field, so the patch hands the EditorInfo that override fills in to
  * {@link #editorInfo} before it goes to the keyboard, and the comment box's gets Return there too.
  *
  * <p>Besides that hook, no Instagram code changes. An activity gets one focus listener while it's resumed, which looks
@@ -157,7 +157,7 @@ public final class CommentLineBreaks {
     }
 
     /**
-     * Injected before every onCreateInputConnection in Instagram returns, with the EditorInfo it
+     * Injected before the comment field's onCreateInputConnection returns, with the EditorInfo it
      * filled in for the keyboard. Instagram's comment field asks for Send there whatever the field
      * itself says, so for the comment box alone, while the switch is on, the info gets the
      * multi-line type and the flag that shows Return instead. Every other field's info is left as
