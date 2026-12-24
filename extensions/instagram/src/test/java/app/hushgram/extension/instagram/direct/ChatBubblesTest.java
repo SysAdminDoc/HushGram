@@ -12,11 +12,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.Person;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Parcelable;
 
 import org.junit.After;
@@ -24,6 +27,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -150,6 +154,40 @@ public class ChatBubblesTest {
         String report = HookStatus.report().toString();
         assertTrue("a chat without a shortcut is counted once, the summary isn't: " + report,
                 report.contains(ChatBubbles.NO_SHORTCUT + " 1"));
+    }
+
+    /** The chat a bubble opens lands in the bubble's own task, and every other start keeps its flags (#1072, #1242). */
+    @Test
+    public void aChatOpenedByItsBubbleStaysInTheBubble() {
+        int away = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP;
+        int document = Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
+        String shortcut = "ig://direct_v2?id=" + ALICE + "&conversation_shortcut=true&shortcut_id=thread_shortcut_" + ME;
+
+        Context bubble = started(shortcut, document | away);
+        assertEquals("the bubble's chat", Intent.FLAG_ACTIVITY_SINGLE_TOP, handed(bubble, away | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        assertEquals("wrapped", 0, handed(new ContextWrapper(bubble), away));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ChatBubbles.STAYED));
+
+        assertEquals("the shortcut on the home screen", away, handed(started(shortcut, away), away));
+        assertEquals("another document", away, handed(started("ig://direct_v2?id=" + ALICE, document), away));
+        assertEquals("no link", away, handed(started(null, document), away));
+        assertEquals("no activity", away, handed(RuntimeEnvironment.getApplication(), away));
+        Settings.CHAT_BUBBLES.save(false);
+        assertEquals("switch off", away, handed(bubble, away));
+        ChatBubbles.stay(null, null);
+    }
+
+    private static Activity started(String link, int flags) {
+        Intent start = new Intent(Intent.ACTION_VIEW).addFlags(flags);
+        if (link != null) start.setData(Uri.parse(link));
+        return Robolectric.buildActivity(Activity.class, start).get();
+    }
+
+    private static int handed(Context from, int flags) {
+        Intent screen = new Intent().setFlags(flags);
+        ChatBubbles.stay(from, screen);
+        return screen.getFlags();
     }
 
     @Test

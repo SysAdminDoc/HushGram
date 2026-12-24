@@ -29,7 +29,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -54,7 +56,9 @@ class ChatBubblesHookTest {
         val declared = ExtensionDex.classDef(CHAT_BUBBLES).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        assertTrue("$CHAT_BUBBLE is not in the extension: $declared", CHAT_BUBBLE.substringAfter("->") in declared)
+        for (hook in listOf(CHAT_BUBBLE, BUBBLE_STAY)) {
+            assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        }
     }
 
     @Test
@@ -63,6 +67,35 @@ class ChatBubblesHookTest {
     @Test
     fun eachOtherBuildDoesToo() {
         for (bundle in Fixtures.otherBuilds()) check(bundle.parentFile.name, pushClasses(bundle))
+    }
+
+    /** Every screen's finished intent goes past the extension once, whichever branch got it there (#1072, #1242). */
+    @Test
+    fun eachBuildHandsTheExtensionAScreensFinishedIntent() {
+        fixtures { bundle -> screens(bundle.name, bundle) }
+        for (bundle in Fixtures.otherBuilds()) screens(bundle.parentFile.name, bundle)
+    }
+
+    private fun screens(name: String, bundle: File) {
+        val classes = FixtureDex.classesHolding(bundle, SCREEN_BACKSTACK) + ExtensionDex.classDef(CHAT_BUBBLES)
+        val context = PatchContexts.of(classes)
+        val screen = context.findScreenIntent()
+        val before = screen.method.visualCode().map(::text)
+        context.keepScreensInBubbles(screen)
+        val method = context.mutableClassDefBy(screen.method.definingClass).methods.single {
+            it.name == screen.method.name && it.parameterTypes == screen.method.parameterTypes
+        }
+        val code = method.visualCode()
+        val call = code.indices.single { code[it].calls(BUBBLE_STAY) }
+        assertEquals("$name: the call sits right before the return", Opcode.RETURN_OBJECT, code[call + 1].opcode)
+        val handed = code[call] as FiveRegisterInstruction
+        assertEquals("$name: the context, then the intent", listOf(screen.context, screen.intent), listOf(handed.registerC, handed.registerD))
+        assertEquals("$name: the intent handed over is the one returned", (code[call + 1] as OneRegisterInstruction).registerA, handed.registerD)
+        assertTrue(
+            "$name: no branch goes round the call",
+            method.implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>().none { it.target.location.index == call + 1 },
+        )
+        assertEquals("$name: Instagram's own code stays", before.size, code.size - 1)
     }
 
     @Test
