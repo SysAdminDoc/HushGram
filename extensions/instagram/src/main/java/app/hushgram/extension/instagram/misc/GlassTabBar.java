@@ -3614,9 +3614,14 @@ public final class GlassTabBar {
             ViewGroup.LayoutParams params = bar.getLayoutParams();
             if (params != null && params.height > 0 && params.height != lastBarHeight) {
                 // What the bar counts of the navigation bar is the answer it had when it took this height, kept
-                // while it takes the same height again under a 0 answer (#1062).
-                if (navGiven > 0 || params.height != originalBarHeight) {
-                    barNav = navGiven > 0 && originalBottom >= navGiven && params.height > navGiven ? navGiven : 0;
+                // while it takes the same height again under a 0 answer (#1062). The 0 goes back in as the activity
+                // resumes, before the bar's next pass shows the height it took behind another screen, so a bar that
+                // grew by just the navigation bar over its height without it took the answer it had back there.
+                if (navGiven > 0) {
+                    barNav = originalBottom >= navGiven && params.height > navGiven ? navGiven : 0;
+                } else if (params.height != originalBarHeight) {
+                    int grown = params.height - (originalBarHeight - barNav);
+                    barNav = originalBarHeight > 0 && nav > 0 && grown == nav && originalBottom >= nav ? nav : 0;
                 }
                 originalBarHeight = params.height;
             }
