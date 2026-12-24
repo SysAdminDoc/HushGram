@@ -57,8 +57,9 @@
 %1$s is now %2$d of %3$d	%1$s тепер на позиції %2$d із %3$d
 %1$s is pinned	%1$s закріплено
 %1$s is shown again	%1$s знову показується
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів. Будь-який із них також застосовується до назв фото.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається. Якщо його вказати, фото теж отримуватимуть це ім'я.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото теж отримують це ім'я, якщо в ньому є %1$s, %2$s, короткий код або підпис.
 %1$s is unlocked	%1$s розблоковано
 %1$s is unpinned	%1$s відкріплено
 %1$s of %2$s	%1$s з %2$s
@@ -719,6 +720,8 @@ Everywhere but Explore	Усюди, крім «Цікавого»
 Everywhere but Reels	Усюди, крім Reels
 Everywhere but Reels and Explore	Усюди, крім Reels і «Цікавого»
 Example file name	Приклад назви файлу
+# context: Stands in for a post's caption in the example file name.
+Post caption	Підпис до допису
 Expand captions	Розгортати підписи
 Expand captions on reels	Розгортати підписи в Reels
 Expandable categories	Розгортувані категорії
@@ -2818,6 +2821,7 @@ Video resolution	Роздільна здатність відео
 Video stories you post are sent at 1080p and a higher bitrate, as with Instagram's own Upload at highest quality setting on. Instagram still shrinks story videos to 720p on its servers, so the difference viewers see is small. Photo stories already go up larger than Instagram keeps.	Опубліковані вами відеоісторії надсилаються в 1080p і з вищим бітрейтом, як за ввімкненого власного налаштування Instagram «Завантажувати в найвищій якості». Instagram усе одно стискає відео в історіях до 720p на своїх серверах, тому різниця для глядачів невелика. Фотоісторії вже завантажуються більшими, ніж зберігає Instagram.
 Videos and photos use %1$s. A post without a caption leaves it out.	Відео та фото використовують %1$s. У дописах без підпису це пропускається.
 Videos and photos use %1$s. Unknown codes are left out.	Відео та фото використовують %1$s. Невідомі коди пропускаються.
+Videos and photos use %1$s.	Відео та фото використовують %1$s.
 Videos and reels over two minutes pick up where you left off. Seek to start elsewhere. Live videos and ads start as usual.	Відео та Reels довші за дві хвилини продовжуються з того місця, де ви зупинилися. Перемотайте, щоб почати з іншого місця. Прямі трансляції та реклама починаються як завжди.
 Videos are named %1$s. Photos are named %2$s followed by the date and time.	Відео називаються %1$s. Фото називаються %2$s із датою та часом після нього.
 Videos go to %1$s and photos to %2$s.	Відео зберігаються в %1$s, а фото в %2$s.

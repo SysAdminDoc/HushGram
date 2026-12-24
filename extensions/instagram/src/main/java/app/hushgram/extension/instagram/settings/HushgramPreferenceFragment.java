@@ -10332,11 +10332,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.isolate(FileNameTemplate.DATE), L10n.isolate(FileNameTemplate.VIDEO_ID),
                 L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED),
                 L10n.isolate(FileNameTemplate.DEFAULT)) + " "
-                + L10n.f("%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.",
+                + L10n.f("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                 L10n.isolate(FileNameTemplate.SHORTCODE)) + " "
                 + L10n.f("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without "
-                        + "hashtags. Using either also names photos.",
-                L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)));
+                        + "hashtags.",
+                L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)) + " "
+                + L10n.f("Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.",
+                L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED)));
         row.setPositiveButtonText(L10n.t("Save"));
         // Android's own Cancel follows the activity's language, as the folder row's did.
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -10367,6 +10369,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 ? L10n.f("Videos and photos use %1$s. Unknown codes are left out.", L10n.isolate(template))
                 : FileNameTemplate.usesCaption(template)
                 ? L10n.f("Videos and photos use %1$s. A post without a caption leaves it out.", L10n.isolate(template))
+                : FileNameTemplate.namesPhotos(template)
+                ? L10n.f("Videos and photos use %1$s.", L10n.isolate(template))
                 : L10n.f("Videos are named %1$s. Photos are named %2$s followed by the date and time.",
                         L10n.isolate(template), L10n.isolate(FileNameTemplate.PHOTO_PREFIX));
         return byPost ? names + " " + L10n.t("With Name saves by account and post time on, only a save that "
@@ -11748,9 +11752,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             });
         }
 
+        /** The name a video of a made-up post gets, with something for every token to fill in (#1213). */
         static String previewName(String text, java.util.Date when) {
             return FileNameTemplate.videoName(FileNameTemplate.sanitize(text), when,
-                    PostDetails.of("123456").withPostId("123456")) + ".mp4";
+                    PostDetails.of("123456", "username", when).withPostId("123456")
+                            .withCaption(L10n.t("Post caption") + " #hashtag")) + ".mp4";
         }
 
         @Override protected View onCreateDialogView() {

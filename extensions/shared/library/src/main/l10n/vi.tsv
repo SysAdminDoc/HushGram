@@ -239,6 +239,8 @@ File name	Tên tệp
 File name set to %1$s.	Đã đặt tên tệp là %1$s.
 Videos go to %1$s and photos to %2$s.	Video lưu vào %1$s và ảnh lưu vào %2$s.
 Example file name	Tên tệp mẫu
+# context: Stands in for a post's caption in the example file name.
+Post caption	Chú thích bài viết
 Cancel saving this video	Hủy lưu video này
 Cancel saving this photo	Hủy lưu ảnh này
 Download on reels	Tải xuống trên reel
@@ -1747,9 +1749,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Hãy mở Cài đặt và hoạt động trong Instagram một lần rồi quay lại đây. Các hàng của nó sẽ hiện trong danh sách này để bỏ tích.
 Date in backup file names	Ngày trong tên tệp sao lưu
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Thêm ngày giờ hiện tại khi xuất cài đặt. Khi tắt giữ HushGram-settings.json.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s là mã rút gọn của bài viết. Tin và bài viết không rõ sẽ bỏ qua. Dùng nó cũng đặt tên cho ảnh.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s là mã rút gọn của bài viết. Tin và bài viết không rõ sẽ bỏ qua.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Ảnh cũng lấy tên này khi nó dùng %1$s, %2$s, mã rút gọn hoặc chú thích.
 Videos and photos use %1$s. Unknown codes are left out.	Video và ảnh dùng %1$s. Mã không rõ sẽ bị bỏ qua.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Dùng một trong hai cũng đặt tên cho ảnh.
+Videos and photos use %1$s.	Video và ảnh dùng %1$s.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag.
 Videos and photos use %1$s. A post without a caption leaves it out.	Video và ảnh dùng %1$s. Bài viết không có chú thích sẽ bỏ qua phần này.
 Tab bar layout	Bố cục thanh tab
 Swipe between tabs	Vuốt giữa các tab

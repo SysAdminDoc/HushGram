@@ -254,7 +254,6 @@ public class FileNameTemplateTest {
         assertTrue(FileNameTemplate.isImportable("{posted} {caption_no_hashtags}"));
         assertTrue(FileNameTemplate.namesPhotos("{caption}"));
         assertTrue(FileNameTemplate.namesPhotos("{caption_no_hashtags}"));
-        assertFalse(FileNameTemplate.namesPhotos("{owner}_{posted}"));
 
         PostDetails details = full().withCaption("Sunset at the pier\nwith: friends / family?  #travel #sun_set");
         String name = FileNameTemplate.videoName("{owner}_{caption}", when(), details);
@@ -709,6 +708,24 @@ public class FileNameTemplateTest {
         assertTrue(nameOf(gallery.rows.get(2L)), nameOf(gallery.rows.get(2L)).matches("IG_IMG_\\d{8}_\\d{6}\\.webp"));
         video.abandon();
         photo.abandon();
+    }
+
+    /**
+     * #1213: the poster and the day name a photo as they name a video, with a photo's own prefix, and
+     * a template of the date or the video's number still leaves photos alone.
+     */
+    @Test
+    public void thePosterAndTheDayNamePhotosToo() throws Exception {
+        assertTrue(FileNameTemplate.namesPhotos("{posted}"));
+        assertFalse(FileNameTemplate.namesPhotos("Clip {date}"));
+        assertFalse(FileNameTemplate.namesPhotos("{video_id}"));
+        assertEquals("IG_IMG_Stevi Ous_" + STAMP, FileNameTemplate.photoName("IG_VID_{owner}_{date}", when(), full(), false));
+
+        Settings.FILENAME_TEMPLATE.save("{owner}_{date}");
+        SaveProgressTest.Gallery gallery = gallery();
+        writable(gallery, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 1);
+        new MediaStoreWriter(context, false, full()).open("image/jpeg").close();
+        assertTrue(nameOf(gallery.rows.get(1L)), nameOf(gallery.rows.get(1L)).matches("Stevi Ous_\\d{8}_\\d{6}\\.jpg"));
     }
 
     /** A template names videos and leaves photos alone; the id fills in when the save has one. */

@@ -242,6 +242,8 @@ File name	ชื่อไฟล์
 File name set to %1$s.	ตั้งค่าชื่อไฟล์เป็น %1$s แล้ว
 Videos go to %1$s and photos to %2$s.	วิดีโอจะถูกบันทึกไปที่ %1$s และรูปภาพจะไปที่ %2$s
 Example file name	ตัวอย่างชื่อไฟล์
+# context: Stands in for a post's caption in the example file name.
+Post caption	คำบรรยายโพสต์
 Cancel saving this video	ยกเลิกการบันทึกวิดีโอนี้
 Cancel saving this photo	ยกเลิกการบันทึกรูปภาพนี้
 Download on reels	ดาวน์โหลดบนรีลส์
@@ -1790,9 +1792,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	เปิด "การตั้งค่าและกิจกรรม" ใน Instagram สักหนึ่งครั้ง แล้วกลับมาที่นี่ แถวต่างๆ จะปรากฏในรายการนี้เพื่อให้คุณยกเลิกการเลือก
 Date in backup file names	ใส่วันที่ในชื่อไฟล์สำรองข้อมูล
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	เพิ่มวันที่และเวลาปัจจุบันเมื่อส่งออกการตั้งค่า หากปิดไว้จะใช้ชื่อ HushGram-settings.json ตามเดิม
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s คือชอร์ตโค้ดของโพสต์ สำหรับสตอรี่และโพสต์ที่ไม่รู้จักจะละเว้นส่วนนี้ไว้ การใช้ตัวเลือกนี้จะนำไปใช้ตั้งชื่อรูปภาพด้วยเช่นกัน
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s คือชอร์ตโค้ดของโพสต์ สำหรับสตอรี่และโพสต์ที่ไม่รู้จักจะละเว้นส่วนนี้ไว้
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	รูปภาพจะใช้ชื่อนี้ด้วยเมื่อมี %1$s, %2$s, ชอร์ตโค้ด หรือคำบรรยาย
 Videos and photos use %1$s. Unknown codes are left out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนรหัสที่ไม่รู้จักจะถูกละเว้นไว้
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก การใช้ตัวใดตัวหนึ่งจะนำไปใช้ตั้งชื่อรูปภาพด้วย
+Videos and photos use %1$s.	วิดีโอและรูปภาพใช้ %1$s
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก
 Videos and photos use %1$s. A post without a caption leaves it out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนโพสต์ที่ไม่มีคำบรรยายจะละเว้นไว้
 Tab bar layout	เค้าโครงแถบแท็บ
 Swipe between tabs	ปัดระหว่างแท็บ

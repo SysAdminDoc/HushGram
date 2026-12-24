@@ -53,8 +53,9 @@
 %1$s is now %2$d of %3$d	%1$s теперь на позиции %2$d из %3$d
 %1$s is pinned	Чат с %1$s закреплён
 %1$s is shown again	Чат с %1$s снова отображается
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов. Оба варианта также задают имена для фото.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s это короткий код публикации. Для историй и неизвестных публикаций он пропускается. При использовании также применяется к названиям фото.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s это короткий код публикации. Для историй и неизвестных публикаций он пропускается.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото тоже получают это имя, если в нём есть %1$s, %2$s, короткий код или подпись.
 %1$s is unlocked	Чат с %1$s разблокирован
 %1$s is unpinned	Чат с %1$s откреплён
 %1$s of %2$s	%1$s из %2$s
@@ -712,6 +713,8 @@ Everywhere but Explore	Везде, кроме «Интересного»
 Everywhere but Reels	Везде, кроме Reels
 Everywhere but Reels and Explore	Везде, кроме Reels и «Интересного»
 Example file name	Пример имени файла
+# context: Stands in for a post's caption in the example file name.
+Post caption	Подпись публикации
 Expand captions	Разворачивать подписи
 Expand captions on reels	Разворачивать подписи в Reels
 Expandable categories	Раскрывающиеся категории
@@ -2808,6 +2811,7 @@ Video resolution	Разрешение видео
 Video stories you post are sent at 1080p and a higher bitrate, as with Instagram's own Upload at highest quality setting on. Instagram still shrinks story videos to 720p on its servers, so the difference viewers see is small. Photo stories already go up larger than Instagram keeps.	Видеоистории отправляются в 1080p с повышенным битрейтом, как при включённой настройке Instagram «Загружать в самом высоком качестве». Серверы Instagram всё равно сжимают видеоистории до 720p, поэтому разница для зрителей невелика. Фотоистории уже загружаются в большем разрешении, чем сохраняет Instagram.
 Videos and photos use %1$s. A post without a caption leaves it out.	Видео и фото используют %1$s. Для публикаций без подписи этот элемент пропускается.
 Videos and photos use %1$s. Unknown codes are left out.	Для видео и фото используется шаблон %1$s. Неизвестные коды пропускаются.
+Videos and photos use %1$s.	Видео и фото используют %1$s.
 Videos and reels over two minutes pick up where you left off. Seek to start elsewhere. Live videos and ads start as usual.	Видео и Reels длиннее двух минут продолжаются с места остановки. Перемотайте в начало при необходимости. Прямые эфиры и реклама начинаются как обычно.
 Videos are named %1$s. Photos are named %2$s followed by the date and time.	Видео именуются %1$s. Фото именуются %2$s с датой и временем.
 Videos go to %1$s and photos to %2$s.	Видео сохраняются в %1$s, а фото в %2$s.

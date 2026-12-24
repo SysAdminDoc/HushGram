@@ -1744,6 +1744,10 @@ public class DownloadSettingsTest {
                 HushgramPreferenceFragment.FileNameRow.previewName("Example_{video_id}", new java.util.Date(0)));
         assertEquals("eJA.mp4",
                 HushgramPreferenceFragment.FileNameRow.previewName("{shortcode}", new java.util.Date(0)));
+        assertEquals("the example left the poster and the caption out (#1213)", "username_Post caption #hashtag.mp4",
+                HushgramPreferenceFragment.FileNameRow.previewName("{owner}_{caption}", new java.util.Date(0)));
+        assertEquals("Videos and photos use " + L10n.isolate("{owner}_{date}") + ".",
+                HushgramPreferenceFragment.fileNameSummary("{owner}_{date}", false));
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment.FileNameRow name = (HushgramPreferenceFragment.FileNameRow)

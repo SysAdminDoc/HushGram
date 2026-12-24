@@ -241,6 +241,8 @@ File name	Nome do arquivo
 File name set to %1$s.	Nome do arquivo definido como %1$s.
 Videos go to %1$s and photos to %2$s.	Os vídeos vão para %1$s e as fotos para %2$s.
 Example file name	Exemplo de nome de arquivo
+# context: Stands in for a post's caption in the example file name.
+Post caption	Legenda da publicação
 Cancel saving this video	Cancelar o salvamento deste vídeo
 Cancel saving this photo	Cancelar o salvamento desta foto
 Download on reels	Baixar nos reels
@@ -1804,9 +1806,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Abra Configurações e atividade no Instagram uma vez e depois volte aqui. As linhas dessa tela aparecem nesta lista para desmarcar.
 Date in backup file names	Data nos nomes dos arquivos de backup
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Adiciona a data e a hora atuais ao exportar as configurações. Desativado mantém HushGram-settings.json.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s é o código curto da publicação. Stories e publicações desconhecidas deixam esse campo vazio. Com ele, o modelo também dá nome às fotos.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s é o código curto da publicação. Stories e publicações desconhecidas deixam esse campo vazio.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	As fotos também recebem o nome quando ele usa %1$s, %2$s, o código curto ou uma legenda.
 Videos and photos use %1$s. Unknown codes are left out.	Vídeos e fotos usam %1$s. Códigos desconhecidos são omitidos.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s é a legenda da publicação em uma linha, encurtada para caber, e %2$s é a mesma legenda sem hashtags. Com qualquer um deles, o modelo também dá nome às fotos.
+Videos and photos use %1$s.	Vídeos e fotos usam %1$s.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s é a legenda da publicação em uma linha, encurtada para caber, e %2$s é a mesma legenda sem hashtags.
 Videos and photos use %1$s. A post without a caption leaves it out.	Vídeos e fotos usam %1$s. Publicações sem legenda deixam esse campo vazio.
 Tab bar layout	Layout da barra de abas
 Swipe between tabs	Deslizar entre abas

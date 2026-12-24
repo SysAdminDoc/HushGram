@@ -241,6 +241,8 @@ File name	Nome del file
 File name set to %1$s.	Nome del file impostato su %1$s.
 Videos go to %1$s and photos to %2$s.	I video vanno in %1$s e le foto in %2$s.
 Example file name	Nome file di esempio
+# context: Stands in for a post's caption in the example file name.
+Post caption	Didascalia del post
 Cancel saving this video	Annulla il salvataggio di questo video
 Cancel saving this photo	Annulla il salvataggio di questa foto
 Download on reels	Scarica sui reel
@@ -1804,9 +1806,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Apri una volta Impostazioni e attività in Instagram, poi torna qui. Le sue righe compaiono in questo elenco per togliere la spunta.
 Date in backup file names	Data nei nomi dei file di backup
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Aggiunge la data e l’ora attuali quando esporti le impostazioni. Se disattivato, resta HushGram-settings.json.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s è il codice breve del post. Viene omesso per storie e post sconosciuti. Usandolo, il modello vale anche per le foto.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s è il codice breve del post. Viene omesso per storie e post sconosciuti.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Anche le foto prendono il nome quando usa %1$s, %2$s, il codice breve o una didascalia.
 Videos and photos use %1$s. Unknown codes are left out.	Video e foto usano %1$s. I codici sconosciuti vengono omessi.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s è la didascalia del post su una riga, accorciata per starci, e %2$s è la stessa senza hashtag. Usandone uno, il modello vale anche per le foto.
+Videos and photos use %1$s.	Video e foto usano %1$s.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s è la didascalia del post su una riga, accorciata per starci, e %2$s è la stessa senza hashtag.
 Videos and photos use %1$s. A post without a caption leaves it out.	Video e foto usano %1$s. Viene omessa per i post senza didascalia.
 Tab bar layout	Layout della barra delle schede
 Swipe between tabs	Scorri tra le schede

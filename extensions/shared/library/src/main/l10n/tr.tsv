@@ -241,6 +241,8 @@ File name	Dosya adı
 File name set to %1$s.	Dosya adı %1$s olarak ayarlandı.
 Videos go to %1$s and photos to %2$s.	Videolar %1$s klasörüne, fotoğraflar %2$s klasörüne kaydedilir.
 Example file name	Örnek dosya adı
+# context: Stands in for a post's caption in the example file name.
+Post caption	Gönderi açıklaması
 Cancel saving this video	Bu videonun kaydedilmesini iptal et
 Cancel saving this photo	Bu fotoğrafın kaydedilmesini iptal et
 Download on reels	Reels'te indir
@@ -1804,9 +1806,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Instagram'da Ayarlar ve hareketler ekranını bir kez aç, sonra buraya dön. O ekranın satırları işaretini kaldırman için bu listede görünür.
 Date in backup file names	Yedek dosyası adlarında tarih
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Ayarları dışa aktarırken geçerli tarih ve saati ekler. Kapalıyken HushGram-settings.json korunur.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s gönderinin kısa kodudur. Hikâyelerde ve bilinmeyen gönderilerde boş bırakılır. Bu alan kullanıldığında şablon fotoğrafları da adlandırır.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s gönderinin kısa kodudur. Hikâyelerde ve bilinmeyen gönderilerde boş bırakılır.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Ad %1$s, %2$s, kısa kod veya açıklama içerdiğinde fotoğraflar da bu adı alır.
 Videos and photos use %1$s. Unknown codes are left out.	Videolar ve fotoğraflar %1$s kullanır. Bilinmeyen kodlar atlanır.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s gönderinin tek satıra alınıp sığacak kadar kısaltılmış açıklamasıdır, %2$s ise hashtag'ler olmadan aynı açıklamadır. İkisinden biri kullanıldığında şablon fotoğrafları da adlandırır.
+Videos and photos use %1$s.	Videolar ve fotoğraflar %1$s kullanır.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s gönderinin tek satıra alınıp sığacak kadar kısaltılmış açıklamasıdır, %2$s ise hashtag'ler olmadan aynı açıklamadır.
 Videos and photos use %1$s. A post without a caption leaves it out.	Videolar ve fotoğraflar %1$s kullanır. Açıklaması olmayan gönderilerde atlanır.
 Tab bar layout	Sekme çubuğu düzeni
 Swipe between tabs	Sekmeler arasında kaydır

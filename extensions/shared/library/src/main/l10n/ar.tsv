@@ -51,7 +51,8 @@ Matched as plain words: %1$s	تُطابَق ككلمات عادية: %1$s
 %1$s is now %2$d of %3$d	%1$s الآن %2$d من %3$d
 %1$s is pinned	%1$s مثبت
 %1$s is shown again	تم إظهار %1$s من جديد
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s هو المعرّف المختصر للمنشور. تتركه القصص والمنشورات غير المعروفة. استخدامه يسمّي الصور أيضًا.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s هو المعرّف المختصر للمنشور. تتركه القصص والمنشورات غير المعروفة.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	تأخذ الصور الاسم أيضًا عندما يستخدم %1$s أو %2$s أو المعرّف المختصر أو الوصف.
 %1$s is unlocked	تم فتح قفل %1$s
 %1$s is unpinned	تم إلغاء تثبيت %1$s
 %1$s of %2$s	%1$s من %2$s
@@ -695,6 +696,8 @@ Everywhere but Explore	في كل مكان عدا Explore
 Everywhere but Reels	في كل مكان عدا Reels
 Everywhere but Reels and Explore	في كل مكان عدا Reels وExplore
 Example file name	اسم ملف توضيحي
+# context: Stands in for a post's caption in the example file name.
+Post caption	وصف المنشور
 Expand captions	توسيع التسميات التوضيحية
 Expand captions on reels	توسيع التسميات التوضيحية في Reels
 Expandable categories	فئات قابلة للتوسيع
@@ -2530,7 +2533,8 @@ Video frame rate	معدل إطارات الفيديو
 Video resolution	دقة الفيديو
 Video stories you post are sent at 1080p and a higher bitrate, as with Instagram's own Upload at highest quality setting on. Instagram still shrinks story videos to 720p on its servers, so the difference viewers see is small. Photo stories already go up larger than Instagram keeps.	تُرسل قصص الفيديو التي تنشرها بدقة 1080p وبمعدل بت أعلى، كما لو كانت إعدادة الرفع بأعلى جودة مفعلة في Instagram. مع ذلك، لا يزال Instagram يُصغّر فيديوهات القصص إلى 720p على خوادمه، لذا الفرق الذي يراه المشاهدون صغير. قصص الصور تُرفع بحجم أكبر مما يحتفظ به Instagram.
 Videos and photos use %1$s. Unknown codes are left out.	تستخدم الفيديوهات والصور %1$s. الأكواد غير المعروفة تُستبعد.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s هو وصف المنشور في سطر واحد، مختصرًا ليتسع، و%2$s هو الوصف نفسه بدون وسوم. استخدام أي منهما يسمّي الصور أيضًا.
+Videos and photos use %1$s.	تستخدم الفيديوهات والصور %1$s.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s هو وصف المنشور في سطر واحد، مختصرًا ليتسع، و%2$s هو الوصف نفسه بدون وسوم.
 Videos and photos use %1$s. A post without a caption leaves it out.	تستخدم الفيديوهات والصور %1$s. يُستبعد الوصف عندما لا يكون للمنشور وصف.
 Videos and reels over two minutes pick up where you left off. Seek to start elsewhere. Live videos and ads start as usual.	تستأنف الفيديوهات وReels التي تزيد عن دقيقتين من حيث توقفت. انتقل للبدء من مكان آخر. تبدأ الفيديوهات المباشرة والإعلانات كالمعتاد.
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.

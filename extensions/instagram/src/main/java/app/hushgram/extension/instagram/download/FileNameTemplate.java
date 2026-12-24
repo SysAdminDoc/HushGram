@@ -59,9 +59,10 @@ import app.hushgram.extension.shared.Utils;
  * after everything else and gets only the bytes the rest of the name leaves, so it's the caption
  * that gets cut, never the poster or a date. Captions repeat, so a caption doesn't keep saves apart.
  *
- * <p>Photos keep their {@code IG_IMG_} names unless the template explicitly includes
- * {@link #SHORTCODE} or a caption token ({@link #namesPhotos}). That choice applies the template
- * to photos too, with the photo's usual prefix when nothing known fills in.
+ * <p>Photos keep their {@code IG_IMG_} names unless the template asks for something of the post
+ * ({@link #namesPhotos}): who posted it, the day, {@link #SHORTCODE} or a caption token. Then it
+ * names photos too, with the photo's own prefix where the template has a video's and when nothing
+ * known fills in.
  *
  * <p>Name saves by account and post time ({@link #byPost}, #20) sets all of that aside for a save
  * that knows who posted and when: {@link #postName} names a photo and a video alike for the account
@@ -245,11 +246,12 @@ public final class FileNameTemplate {
     }
 
     /**
-     * Whether [template] names photos too: it asks for the shortcode or the caption, which say what
-     * post a photo is. Any other template leaves photos their {@link #PHOTO_PREFIX} names.
+     * Whether [template] names photos too: it asks for the poster, the day, the shortcode or the
+     * caption, which say what post a photo is (#1213). Any other template, the video's number among
+     * them, leaves photos their {@link #PHOTO_PREFIX} names.
      */
     public static boolean namesPhotos(String template) {
-        return usesShortcode(template) || usesCaption(template);
+        return usesOwner(template) || usesPosted(template) || usesShortcode(template) || usesCaption(template);
     }
 
     /** Whether [template] has any token at all. Without one it names every video the same. */
@@ -312,9 +314,10 @@ public final class FileNameTemplate {
         return videoName(template, when, details, true);
     }
 
-    /** The explicitly opted-in photo template, with its usual prefix when every token is unknown. */
+    /** A photo's name under a template that {@link #namesPhotos}, with a photo's prefix in place of a video's. */
     static String photoName(String template, Date when, PostDetails details, boolean taken) {
-        return name(template, when, details, taken, PHOTO_PREFIX);
+        String name = name(template, when, details, taken, PHOTO_PREFIX);
+        return name == null || !name.startsWith(VIDEO_PREFIX) ? name : PHOTO_PREFIX + name.substring(VIDEO_PREFIX.length());
     }
 
     /** {@link #videoName} or, when [taken], {@link #takenVideoName}. */

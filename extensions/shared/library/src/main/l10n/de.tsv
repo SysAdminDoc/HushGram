@@ -241,6 +241,8 @@ File name	Dateiname
 File name set to %1$s.	Dateiname auf %1$s gesetzt.
 Videos go to %1$s and photos to %2$s.	Videos landen in %1$s und Fotos in %2$s.
 Example file name	Beispieldateiname
+# context: Stands in for a post's caption in the example file name.
+Post caption	Bildunterschrift des Beitrags
 Cancel saving this video	Speichern dieses Videos abbrechen
 Cancel saving this photo	Speichern dieses Fotos abbrechen
 Download on reels	Herunterladen bei Reels
@@ -1804,9 +1806,11 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Öffne in Instagram einmal Einstellungen und Aktivitäten und komm dann hierher zurück. Die Zeilen erscheinen dann in dieser Liste zum Abhaken.
 Date in backup file names	Datum in Sicherungsdateinamen
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Fügt beim Export der Einstellungen das aktuelle Datum und die Uhrzeit hinzu. Aus behält HushGram-settings.json bei.
-%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s ist der Kurzcode des Beitrags. Bei Storys und unbekannten Beiträgen entfällt er. Mit diesem Platzhalter gilt die Vorlage auch für Fotos.
+%1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s ist der Kurzcode des Beitrags. Bei Storys und unbekannten Beiträgen entfällt er.
+Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Fotos bekommen den Namen auch, wenn er %1$s, %2$s, den Kurzcode oder eine Bildunterschrift enthält.
 Videos and photos use %1$s. Unknown codes are left out.	Videos und Fotos verwenden %1$s. Unbekannte Codes werden weggelassen.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gekürzt, und %2$s dieselbe ohne Hashtags. Mit einem der beiden gilt die Vorlage auch für Fotos.
+Videos and photos use %1$s.	Videos und Fotos verwenden %1$s.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gekürzt, und %2$s dieselbe ohne Hashtags.
 Videos and photos use %1$s. A post without a caption leaves it out.	Videos und Fotos verwenden %1$s. Bei Beiträgen ohne Bildunterschrift entfällt sie.
 Tab bar layout	Layout der Tab-Leiste
 Swipe between tabs	Zwischen Tabs wischen
