@@ -30,7 +30,9 @@ import android.widget.TextView;
 import android.widget.ViewAnimator;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
@@ -700,12 +702,22 @@ public final class ChatPager {
         else start(activity, root, 0, name);
     }
 
+    /**
+     * What the tools read in the chat under [root]: its RecyclerView, else Instagram 460's Compose list, whose
+     * rows aren't views (#1151). Null when neither is there.
+     */
+    static Source sourceFor(View root) {
+        View list = ListSource.find(root);
+        if (list != null) return new ListSource(list);
+        return ComposeSource.find(root, ChatHistory.LIVE);
+    }
+
     /** Opens the picker over the messages the chat has loaded (#778). Nothing older is asked for. */
     private static void select(Activity activity, View root, String name) {
-        View list = ListSource.find(root);
-        List<ChatHistory.Entry> entries = list == null ? null : new ListSource(list).entries();
+        Source source = sourceFor(root);
+        List<ChatHistory.Entry> entries = source == null ? null : source.entries();
         if (entries == null || entries.isEmpty()) {
-            log("no picker: " + (list == null ? "no list" : "no messages read"));
+            log("no picker: " + (source == null ? "no list" : "no messages read"));
             Utils.showToastShort(L10n.t("Couldn't find this chat's messages."));
             return;
         }
@@ -731,12 +743,12 @@ public final class ChatPager {
     private static void start(Activity activity, View root, long target, String exportName) {
         Run old = running;
         if (old != null) old.stop();
-        View list = ListSource.find(root);
-        if (list == null) {
+        Source source = sourceFor(root);
+        if (source == null) {
             Utils.showToastShort(L10n.t("Couldn't find this chat's messages."));
             return;
         }
-        Run run = new Run(activity, new ListSource(list), target, exportName);
+        Run run = new Run(activity, source, target, exportName);
         running = run;
         run.begin();
     }
@@ -865,6 +877,22 @@ public final class ChatPager {
     }
 
     /**
+     * Which end of a list the oldest message sits at, read from [entries]: 1 the first row, 2 the last, 0
+     * while two dated messages on known, different rows haven't shown it.
+     */
+    static int oldSideOf(List<ChatHistory.Entry> entries) {
+        ChatHistory.Entry oldest = null;
+        ChatHistory.Entry newest = null;
+        for (ChatHistory.Entry entry : entries) {
+            if (entry.position < 0 || entry.millis <= 0) continue;
+            if (oldest == null || entry.millis < oldest.millis) oldest = entry;
+            if (newest == null || entry.millis > newest.millis) newest = entry;
+        }
+        if (oldest == null || newest == null || oldest.position == newest.position) return 0;
+        return oldest.position < newest.position ? 1 : 2;
+    }
+
+    /**
      * The chat's RecyclerView, driven by reflection: the extension has no androidx dependency. The last
      * messages read are kept for the scroll that follows them, so a look reads every row once.
      */
@@ -911,11 +939,11 @@ public final class ChatPager {
                     return best;
                 }
             }
-            // Instagram 460 draws some chats' messages in a Compose list with no rows to read, and hides the old list:
-            // searching that one only ran ten seconds and ended on "Here it is." with nothing loaded (#1151).
+            // Instagram 460 draws some chats' messages in a Compose list and hides the old list: searching that one
+            // only ran ten seconds and ended on "Here it is." with nothing loaded. ComposeSource reads that list (#1151).
             View shown = GlassChat.shownList(root.getContext(), root);
             if (shown != null && GlassChat.lazy(root.getContext(), shown)) {
-                log("the chat's messages are in Instagram's Compose list, which has no rows to read");
+                log("the chat's messages are in Instagram's Compose list");
                 return null;
             }
             for (View candidate : found) {
@@ -1070,19 +1098,7 @@ public final class ChatPager {
          * it at. Read from the messages the last look found, and remembered once they show it.
          */
         private int oldestEnd(int count) throws Exception {
-            if (oldSide == 0) {
-                ChatHistory.Entry oldest = null;
-                ChatHistory.Entry newest = null;
-                List<ChatHistory.Entry> entries = lastEntries != null ? lastEntries : entries();
-                for (ChatHistory.Entry entry : entries) {
-                    if (entry.position < 0 || entry.millis <= 0) continue;
-                    if (oldest == null || entry.millis < oldest.millis) oldest = entry;
-                    if (newest == null || entry.millis > newest.millis) newest = entry;
-                }
-                if (oldest != null && newest != null && oldest.position != newest.position) {
-                    oldSide = oldest.position < newest.position ? 1 : 2;
-                }
-            }
+            if (oldSide == 0) oldSide = oldSideOf(lastEntries != null ? lastEntries : entries());
             if (oldSide != 0) return oldSide == 1 ? 0 : count - 1;
             Object manager = manager();
             if (manager != null) {
@@ -1182,6 +1198,197 @@ public final class ChatPager {
             } catch (Throwable t) {
                 HookStatus.threw(FamilyNames.CHAT_HISTORY, PAGER, t);
                 return false;
+            }
+        }
+    }
+
+    /**
+     * Instagram 460's Compose message list (#1151). Its rows are no views, but Instagram tags the list's host
+     * view with what it finds a message's row by: the list's scroll state and the rows it draws, in the list's
+     * order, beside the key of each. The rows are read from there, and the list is moved by asking that scroll
+     * state to show a row, as a jump to a replied message does. Nothing here is named by Instagram's changing
+     * names: the snapshot is the object holding two lists of one length, one of them the rows' keys as text
+     * (Instagram refuses to build one whose lists differ), and the scroll state keeps Compose's own class name.
+     */
+    static final class ComposeSource implements Source {
+        /** The tag Instagram keeps on the Compose list's host view, by its id's name. */
+        static final String ROW_ANCHORS = "direct_thread_row_anchor_lookup";
+        /** Compose's lazy list scroll state, a name Instagram's build keeps. */
+        static final String STATE = "androidx.compose.foundation.lazy.LazyListState";
+        /** On a list that runs up from the bottom, how far up the screen a found row is put, in quarters. */
+        static final int RAISE_QUARTERS = 3;
+        private final View host;
+        private final ChatHistory.Reader reader;
+        private List<ChatHistory.Entry> lastEntries;
+        private int oldSide;
+
+        ComposeSource(View host, ChatHistory.Reader reader) {
+            this.host = host;
+            this.reader = reader;
+        }
+
+        /** The Compose list showing under or around [root], when Instagram tagged it with its rows, else null. */
+        static ComposeSource find(View root, ChatHistory.Reader reader) {
+            View shown = GlassChat.shownList(root.getContext(), root);
+            if (shown == null || !GlassChat.lazy(root.getContext(), shown)) return null;
+            ComposeSource source = new ComposeSource(shown, reader);
+            if (source.anchors() == null) {
+                log("the Compose list has no row lookup on it");
+                return null;
+            }
+            return source;
+        }
+
+        private Object anchors() {
+            int id = GlassChat.id(host.getContext(), ROW_ANCHORS);
+            return id == 0 ? null : host.getTag(id);
+        }
+
+        /** The rows the list draws, in its own order, which is the order its scroll state counts in. Empty when not found. */
+        List<?> rows() {
+            Object anchors = anchors();
+            if (anchors != null) {
+                for (Object value : values(anchors)) {
+                    List<?> rows = rowsIn(value);
+                    if (rows != null) return rows;
+                }
+            }
+            return new ArrayList<>();
+        }
+
+        /** The rows in [snapshot] when it is the list's snapshot: two lists of one length, one of them text keys. Else null. */
+        static List<?> rowsIn(Object snapshot) {
+            if (snapshot == null || snapshot instanceof List || ChatHistory.skipped(snapshot.getClass())) return null;
+            List<List<?>> lists = new ArrayList<>();
+            for (Object value : values(snapshot)) {
+                if (value instanceof List) lists.add((List<?>) value);
+            }
+            if (lists.size() != 2 || lists.get(0).size() != lists.get(1).size()) return null;
+            boolean firstKeys = keys(lists.get(0));
+            boolean secondKeys = keys(lists.get(1));
+            if (firstKeys && secondKeys) return lists.get(0).isEmpty() ? lists.get(0) : null;
+            if (!firstKeys && !secondKeys) return null;
+            return firstKeys ? lists.get(1) : lists.get(0);
+        }
+
+        private static boolean keys(List<?> list) {
+            for (Object item : list) {
+                if (!(item instanceof String)) return false;
+            }
+            return true;
+        }
+
+        /** The values of [object]'s own fields, its superclasses' included, statics and primitives left out. */
+        private static List<Object> values(Object object) {
+            List<Object> values = new ArrayList<>();
+            for (Class<?> c = object.getClass(); c != null && c != Object.class && !ChatHistory.skipped(c); c = c.getSuperclass()) {
+                for (Field field : c.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                    try {
+                        field.setAccessible(true);
+                        values.add(field.get(object));
+                    } catch (Throwable ignored) {
+                        // Not readable.
+                    }
+                }
+            }
+            return values;
+        }
+
+        /** The list's scroll state, or null. */
+        private Object state() {
+            Object anchors = anchors();
+            if (anchors == null) return null;
+            for (Object value : values(anchors)) {
+                if (value != null && ListSource.is(value.getClass(), STATE)) return value;
+            }
+            return null;
+        }
+
+        /**
+         * Compose's requestScrollToItem(index, offset) on [type]: its one public method that takes two ints and
+         * gives nothing back. Null when there is none, or more than one to choose from.
+         */
+        static Method requestOf(Class<?> type) {
+            Method found = null;
+            for (Method method : type.getDeclaredMethods()) {
+                int flags = method.getModifiers();
+                if (!Modifier.isPublic(flags) || Modifier.isStatic(flags)
+                        || method.isSynthetic() || method.isBridge() || method.getReturnType() != void.class) {
+                    continue;
+                }
+                Class<?>[] parameters = method.getParameterTypes();
+                if (parameters.length != 2 || parameters[0] != int.class || parameters[1] != int.class) continue;
+                if (found != null) return null;
+                found = method;
+            }
+            return found;
+        }
+
+        /** Puts row [index] at the list's start, [offset] pixels past it. False when the list couldn't be moved. */
+        private boolean show(int index, int offset) {
+            try {
+                Object state = state();
+                Method request = state == null ? null : requestOf(state.getClass());
+                if (request == null) {
+                    log("the Compose list can't be moved: " + (state == null ? "no scroll state" : "no way to ask it for a row"));
+                    return false;
+                }
+                request.invoke(state, index, offset);
+                return true;
+            } catch (Throwable t) {
+                HookStatus.threw(FamilyNames.CHAT_HISTORY, PAGER, t);
+                return false;
+            }
+        }
+
+        @Override public int count() {
+            return rows().size();
+        }
+
+        @Override public List<ChatHistory.Entry> entries() {
+            List<?> rows = rows();
+            List<ChatHistory.Entry> entries = ChatHistory.readRows(rows, reader);
+            log("read " + entries.size() + " messages from " + rows.size() + " rows of the Compose list");
+            lastEntries = entries;
+            return entries;
+        }
+
+        /**
+         * The row at the old end. The rows tell it once two dated messages show it; before that it is the last
+         * row, since Instagram's Compose list runs up from the newest message at the bottom.
+         */
+        private int oldestEnd(int count) {
+            if (oldSide == 0) oldSide = oldSideOf(lastEntries != null ? lastEntries : entries());
+            return oldSide == 1 ? 0 : count - 1;
+        }
+
+        /** Shows the old end, which is where Instagram asks for an older page. */
+        @Override public void toOldest() {
+            int count = count();
+            if (count > 0) show(oldestEnd(count), 0);
+        }
+
+        @Override public void toNewest() {
+            int count = count();
+            if (count > 0) show(oldestEnd(count) == 0 ? count - 1 : 0, 0);
+        }
+
+        /**
+         * Puts a found row at the top, where reading down starts, with the rows right above it that hold no
+         * message (a date stamp). On a list that runs up from the bottom a row is shown at the bottom, so it is
+         * raised most of the way up the list instead (#246).
+         */
+        @Override public void scrollTo(int position) {
+            int count = count();
+            if (position < 0 || position >= count) return;
+            if (oldestEnd(count) == 0) {
+                Set<Integer> messages = ListSource.messageRows(lastEntries);
+                int top = position;
+                while (top > 0 && !messages.contains(top - 1)) top--;
+                show(top, 0);
+            } else {
+                show(position, -host.getHeight() * RAISE_QUARTERS / 4);
             }
         }
     }

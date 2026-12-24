@@ -150,6 +150,19 @@ public final class ChatHistory {
     }
 
     /**
+     * The messages in [rows], a list already known to be the chat's rows, oldest first, each on its row.
+     * Instagram 460's Compose list hands its rows over this way (#1151). Never throws.
+     */
+    static List<Entry> readRows(List<?> rows, Reader reader) {
+        try {
+            return ordered(fromRows(rows, reader));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_HISTORY, READ, failure);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
      * The messages in [rows], each on the row that holds it most directly. A row can lead to its
      * neighbour's message a few steps down, and it mustn't take that message's place.
      */

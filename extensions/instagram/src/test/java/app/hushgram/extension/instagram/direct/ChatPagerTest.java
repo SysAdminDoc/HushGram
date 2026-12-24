@@ -1100,6 +1100,88 @@ public class ChatPagerTest {
         assertNull(ChatPager.ListSource.find(chat));
     }
 
+    /** Instagram 460's snapshot of the Compose list's rows: the keys in A00, the rows in A01, as its dex has them. */
+    static final class RowSnapshot {
+        final List<String> A00;
+        final List<Object> A01;
+        final Object A02 = new Object();
+
+        RowSnapshot(List<String> keys, List<Object> rows) {
+            A00 = keys;
+            A01 = rows;
+        }
+    }
+
+    /** What Instagram 460 tags the Compose list's host with (direct_thread_row_anchor_lookup), as its dex lays it out. */
+    static final class RowAnchors {
+        androidx.compose.foundation.lazy.LazyListState A00 = new androidx.compose.foundation.lazy.LazyListState();
+        RowSnapshot A01;
+        final HashMap<Object, Object> A05 = new HashMap<>();
+        final View A06;
+        final int[] A08 = new int[2];
+
+        RowAnchors(View host) {
+            A06 = host;
+        }
+    }
+
+    /**
+     * #1151: a chat drawn in the Compose list is read from the rows Instagram tags the list with, each message on its
+     * row, and the tools move the list through its scroll state: the old end to load more, a found row raised up the
+     * screen since that list runs up from the bottom, and the new end after an export.
+     */
+    @Test public void aChatInTheComposeListIsReadAndMovedThroughItsRowLookup() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
+        int lazyId = View.generateViewId();
+        int anchorsId = 0x7f0b1325;
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put(GlassChat.MESSAGE_LIST, View.generateViewId());
+        ids.put(GlassChat.LAZY_LIST, lazyId);
+        ids.put(ChatPager.ComposeSource.ROW_ANCHORS, anchorsId);
+        GlassChat.idsForTests = ids;
+        FrameLayout chat = new FrameLayout(activity);
+        activity.setContentView(chat);
+        FrameLayout lazy = sized(chat, new FrameLayout(activity), 2000);
+        lazy.setId(lazyId);
+        assertNull("no row lookup, nothing to read", ChatPager.sourceFor(chat));
+
+        RowAnchors anchors = new RowAnchors(lazy);
+        lazy.setTag(anchorsId, anchors);
+        List<Object> rows = new ArrayList<>(Arrays.asList(
+                new ChatHistoryTest.Row(new ChatHistoryTest.Msg("3", "me", "newest", "1730000300000000", "TEXT", true)),
+                "a date stamp",
+                new ChatHistoryTest.Row(new ChatHistoryTest.Msg("2", "them", "middle", "1730000200000000", "TEXT", false)),
+                new ChatHistoryTest.Row(new ChatHistoryTest.Msg("1", "them", "oldest", "1730000100000000", "TEXT", false))));
+        anchors.A01 = new RowSnapshot(Arrays.asList("k3", "s", "k2", "k1"), rows);
+        ChatPager.ComposeSource source = ChatPager.ComposeSource.find(chat, ChatHistoryTest.READER);
+        assertNotNull(source);
+        assertTrue(ChatPager.sourceFor(chat) instanceof ChatPager.ComposeSource);
+
+        List<ChatHistory.Entry> entries = source.entries();
+        assertEquals(3, entries.size());
+        assertEquals("1", entries.get(0).id);
+        assertEquals(3, entries.get(0).position);
+        assertEquals(2, entries.get(1).position);
+        assertEquals(0, entries.get(2).position);
+        assertEquals(4, source.count());
+
+        source.toOldest();
+        assertEquals("the oldest row, at the top of a list running up", 3, anchors.A00.requestedIndex);
+        assertEquals(0, anchors.A00.requestedOffset);
+        source.scrollTo(2);
+        assertEquals(2, anchors.A00.requestedIndex);
+        assertEquals("raised three quarters up the list", -1500, anchors.A00.requestedOffset);
+
+        // An older page comes: Instagram builds a new snapshot, and the next look reads it.
+        List<Object> more = new ArrayList<>(rows);
+        more.add(new ChatHistoryTest.Row(new ChatHistoryTest.Msg("0", "them", "older", "1730000000000000", "TEXT", false)));
+        anchors.A01 = new RowSnapshot(Arrays.asList("k3", "s", "k2", "k1", "k0"), more);
+        assertEquals(5, source.count());
+        assertEquals("0", source.entries().get(0).id);
+        source.toNewest();
+        assertEquals(0, anchors.A00.requestedIndex);
+    }
+
     /** A list with Instagram's old-end row in it, the row inside a plain frame the way the adapter hands it over. */
     private static final class EndList {
         final FrameLayout list = new FrameLayout(RuntimeEnvironment.getApplication());

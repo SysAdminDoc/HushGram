@@ -352,12 +352,13 @@ public final class ChatReelsNotice {
     static void goTo(Note target, WeakReference<Activity> left, int tries) {
         try {
             View list = chatList(left.get());
-            if (list == null) {
+            // Instagram 460 draws some chats in a Compose list with no RecyclerView to scroll (#1151).
+            ChatPager.Source source = list != null ? new ChatPager.ListSource(list, READER) : composeList(left.get());
+            if (source == null) {
                 if (tries > 1) handler().postDelayed(() -> goTo(target, left, tries - 1), TRY_MS);
                 else HookStatus.counted(FamilyNames.CHAT_REELS, NO_LIST);
                 return;
             }
-            ChatPager.ListSource source = new ChatPager.ListSource(list, READER);
             int position = positionOf(source.entries(), target.id);
             if (position < 0) {
                 HookStatus.counted(FamilyNames.CHAT_REELS, NOT_ON_ROWS);
@@ -368,6 +369,13 @@ public final class ChatReelsNotice {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, FAILED, failure);
         }
+    }
+
+    /** Instagram's Compose message list in [left]'s window, when it shows, else null. */
+    @Nullable
+    private static ChatPager.Source composeList(@Nullable Activity left) {
+        View decor = left == null || left.getWindow() == null ? null : left.getWindow().peekDecorView();
+        return decor == null ? null : ChatPager.ComposeSource.find(decor, READER);
     }
 
     /** The row of the message with [id] among [entries], or -1 when none of them is on a known row. */
