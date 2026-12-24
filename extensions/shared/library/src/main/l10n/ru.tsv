@@ -3223,3 +3223,17 @@ Each account you switch to keeps its own HushGram settings, starting from the on
 Restart to use this account's settings.	Перезапустите для настроек этого аккаунта.
 # context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
 Switched to this account's settings.	Включены настройки этого аккаунта.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	Кнопка удаления в «Сохранённом»
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	Добавляет закладку в угол каждой публикации в «Сохранённом» и коллекциях. Нажмите, чтобы убрать только эту публикацию, и нажмите ещё раз, чтобы сохранить её снова.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	Убрано из сохранённого.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	Снова сохранено.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	Не удалось изменить сохранение.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	Убрать из сохранённого
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	Сохранить снова

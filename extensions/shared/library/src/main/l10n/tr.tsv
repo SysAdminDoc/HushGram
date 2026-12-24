@@ -4074,3 +4074,17 @@ Each account you switch to keeps its own HushGram settings, starting from the on
 Restart to use this account's settings.	Bu hesabın ayarları için yeniden başlat.
 # context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
 Switched to this account's settings.	Bu hesabın ayarlarına geçildi.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	Kaydedilenler'de kaydetmeyi kaldır düğmesi
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	Kaydedilenler'deki ve koleksiyonlarındaki her gönderinin köşesine bir yer imi ekler. Yalnızca o gönderiyi kaydedilenlerden çıkarmak için dokun, geri kaydetmek için yine dokun.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	Kaydedilenlerden çıkarıldı.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	Yeniden kaydedildi.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	Bu kayıt değiştirilemedi.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	Kaydedilenlerden çıkar
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	Yeniden kaydet

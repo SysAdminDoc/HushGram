@@ -405,6 +405,11 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 # Bloks launch Instagram's link handler calls the context, the link, the session and the handler's
 # own number, and that the launch makes the screen's data through the same maker Your activity's
 # hub hands the Likes screen's id.
+# The unsave button in Saved (SavedUnsave.tileBound at the top of each of Saved's tile binds, #1142)
+# has no rule: the patch leaves Saved's tiles alone with a warning when a build's save call or tile
+# binds have moved, so a required call would fail a build the patch handles. Its two bridges
+# (moduleName and unsave) are written into the extension's own stubs. SavedTileUnsaveHookTest proves
+# the hook lands first in each bind and hands over the picture, the session, the screen and the post.
 # Lock collection on a Saved collection's long press (CollectionLockMenu.tile, #678) has no rule: the
 # patch leaves the long press out with a warning when a build's tile makers have moved, so a required
 # call would fail a build the patch handles. CollectionTilesHookTest proves both makers (the See

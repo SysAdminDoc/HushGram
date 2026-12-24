@@ -137,6 +137,7 @@ public final class Sketches {
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
+        toggle("hushgram_saved_tile_unsave", Sketches::savedTileUnsave);
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
@@ -854,6 +855,25 @@ public final class Sketches {
         for (float row = top + 16; row < HEIGHT - NAVIGATION - 4; row += 12) {
             p.circle(10, row, 2.5f, p.block);
             p.text(18, row, 34, p.line);
+        }
+        p.navigationBar(false);
+    }
+
+    /** Saved's grid under its title. On, a small round bookmark sits in the bottom corner of each post. */
+    private static void savedTileUnsave(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 20, p.line);
+        float top = STATUS + 14;
+        float bottom = HEIGHT - NAVIGATION;
+        p.grid(top, bottom);
+        if (on) {
+            float tile = (WIDTH - 2) / 3f;
+            for (float row = top; row + tile <= bottom; row += tile + 1) {
+                for (int column = 0; column < 3; column++) {
+                    float right = column * (tile + 1) + tile;
+                    p.circle(right - 3.5f, row + tile - 3.5f, 2.4f, p.accent);
+                }
+            }
         }
         p.navigationBar(false);
     }

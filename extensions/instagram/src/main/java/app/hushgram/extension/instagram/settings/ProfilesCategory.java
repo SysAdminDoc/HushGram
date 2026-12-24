@@ -271,6 +271,11 @@ final class ProfilesCategory {
                             L10n.t("Adds Likes to the top of the screen the three lines on your profile open. It opens "
                                     + "the posts and reels you liked, the same screen Your activity shows.")));
                 }
+                if (PatchFamily.savedTileUnsaveInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.SAVED_TILE_UNSAVE, L10n.t("Unsave button in Saved"),
+                            L10n.t("Adds a bookmark to the corner of each post in Saved and your collections. Tap it to "
+                                    + "unsave that one post, and tap again to save it back.")));
+                }
             }
             if (build.contains(PatchFamily.THREADS_BUTTON)) {
                 profiles.addPreference(toggle(context, Settings.HIDE_THREADS_BUTTON, L10n.t("Hide the Threads button"),

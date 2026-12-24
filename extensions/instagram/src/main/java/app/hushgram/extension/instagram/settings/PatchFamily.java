@@ -233,7 +233,7 @@ public enum PatchFamily {
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED,
-            Settings.LIKES_SHORTCUT),
+            Settings.LIKES_SHORTCUT, Settings.SAVED_TILE_UNSAVE),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
@@ -940,6 +940,23 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likesShortcut();
     }
 
+    /** Whether a test says this build can put the unsave button on Saved's posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean savedTileUnsaveForTests;
+
+    /**
+     * Whether this build hands Saved's tiles to the unsave button (#1142). Saved on your profile goes in
+     * without it when Instagram's save call or Saved's tile binds didn't match, so its switch isn't
+     * offered then.
+     */
+    public static boolean savedTileUnsaveInBuild() {
+        Boolean forced = savedTileUnsaveForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SAVED_ON_PROFILE);
+        return SAVED_ON_PROFILE.inBuild() && SettingsStatus.savedTileUnsave();
+    }
+
     /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelHoldSlideForTests;
@@ -1119,6 +1136,9 @@ public enum PatchFamily {
                 }
                 if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
                     lines.add("  Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
+                }
+                if (family == SAVED_ON_PROFILE && !savedTileUnsaveInBuild()) {
+                    lines.add("  Unsave button in Saved: not in this build (the save call or Saved's tile binds didn't match)");
                 }
                 if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
                     lines.add("  Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");

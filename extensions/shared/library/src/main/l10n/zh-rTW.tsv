@@ -4077,3 +4077,17 @@ Each account you switch to keeps its own HushGram settings, starting from the on
 Restart to use this account's settings.	重新啟動以使用這個帳號的設定。
 # context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
 Switched to this account's settings.	已切換到這個帳號的設定。
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	「已儲存」中的取消儲存按鈕
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	在「已儲存」和你的珍藏分類中，每則貼文的角落加上書籤。點一下只取消儲存那則貼文，再點一下就重新儲存。
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	已取消儲存。
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	已重新儲存。
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	無法變更這則儲存。
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	取消儲存
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	重新儲存

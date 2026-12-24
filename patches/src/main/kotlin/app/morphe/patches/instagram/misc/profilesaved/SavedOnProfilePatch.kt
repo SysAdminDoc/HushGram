@@ -32,6 +32,12 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * patch reads the launch Instagram's link handler makes for a Bloks link and writes it into the
  * extension's stub, which the Likes row on Settings and activity calls with the Likes screen's app id.
  * A build whose handler has moved keeps the stub's false and the switch isn't offered.
+ *
+ * The unsave button in Saved (#1142, SavedUnsave and SavedTileUnsave) has each of Saved's tile binds
+ * hand its picture, session, screen and post to the extension first, and writes two stubs: the
+ * screen's name, and the save call Instagram's Clips template browser makes, which unsaves one post or
+ * saves it again. One tap is one post. A build where either side has moved keeps Instagram's own tiles,
+ * with a warning, and the switch isn't offered.
  */
 @Suppress("unused")
 val savedOnProfilePatch = bytecodePatch(
@@ -54,7 +60,9 @@ val savedOnProfilePatch = bytecodePatch(
         requireStatusMethod("savedReelsTab")
         requireStatusMethod("exploreSaved")
         requireStatusMethod("likesShortcut")
+        requireStatusMethod("savedTileUnsave")
         val likes = findLikesOpenerOrSkip()
+        val tiles = findSavedTileUnsaveOrSkip()
         val hooked = hookSavedHome()
         if (hooked.opensOnAll) enableStatus("savedOnAll")
         if (hooked.newCollectionScreens > 0) enableStatus("savedNewCollection")
@@ -63,6 +71,10 @@ val savedOnProfilePatch = bytecodePatch(
         if (likes != null) {
             writeLikesOpener(likes)
             enableStatus("likesShortcut")
+        }
+        if (tiles != null) {
+            hookSavedTileUnsave(tiles)
+            enableStatus("savedTileUnsave")
         }
         enableStatus("savedOnProfile")
     }

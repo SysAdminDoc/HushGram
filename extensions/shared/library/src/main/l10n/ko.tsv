@@ -4073,3 +4073,17 @@ Each account you switch to keeps its own HushGram settings, starting from the on
 Restart to use this account's settings.	이 계정의 설정을 쓰려면 다시 시작하세요.
 # context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
 Switched to this account's settings.	이 계정의 설정으로 바꿨습니다.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	저장됨의 저장 취소 버튼
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	저장됨과 내 컬렉션의 각 게시물 모서리에 북마크를 추가합니다. 누르면 그 게시물만 저장 취소되고, 다시 누르면 다시 저장됩니다.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	저장 취소됨.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	다시 저장됨.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	저장 상태를 바꾸지 못했습니다.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	저장 취소
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	다시 저장

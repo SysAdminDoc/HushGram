@@ -4074,3 +4074,17 @@ Each account you switch to keeps its own HushGram settings, starting from the on
 Restart to use this account's settings.	Reinicie para usar as configurações desta conta.
 # context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
 Switched to this account's settings.	Configurações desta conta ativadas.
+# context: Profiles > title of the switch that puts an unsave bookmark on each post in Saved (#1142); Saved is Instagram's Saved screen
+Unsave button in Saved	Botão de remover em Salvos
+# context: Profiles > summary of Unsave button in Saved (#1142): a bookmark on each post's corner, one tap unsaves that post, another tap saves it again
+Adds a bookmark to the corner of each post in Saved and your collections. Tap it to unsave that one post, and tap again to save it back.	Adiciona um marcador no canto de cada post em Salvos e nas suas coleções. Toque nele para remover só aquele post e toque de novo para salvá-lo outra vez.
+# context: Toast after the Saved bookmark unsaved a post (#1142)
+Unsaved.	Removido dos Salvos.
+# context: Toast after a second tap on the Saved bookmark saved the post again (#1142)
+Saved again.	Salvo de novo.
+# context: Toast when the Saved bookmark's unsave or save again didn't go through (#1142)
+Couldn't change this save.	Não deu para mudar o salvamento.
+# context: Screen reader label of the bookmark on a saved post in Saved, which unsaves it (#1142)
+Unsave	Remover dos Salvos
+# context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
+Save again	Salvar de novo

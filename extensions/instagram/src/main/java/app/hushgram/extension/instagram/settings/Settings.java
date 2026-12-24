@@ -3270,6 +3270,13 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LIKES_SHORTCUT = new BooleanSetting("hushgram_likes_shortcut", FALSE);
 
     /**
+     * A bookmark in the corner of each post in Saved, All and every collection, that unsaves that one
+     * post with a tap and saves it again with the next ({@link app.hushgram.extension.instagram.misc.SavedUnsave},
+     * #1142). One post a tap, never a batch. Read each time a tile binds, so it takes no restart. Off to start.
+     */
+    public static final BooleanSetting SAVED_TILE_UNSAVE = new BooleanSetting("hushgram_saved_tile_unsave", FALSE);
+
+    /**
      * Instagram stops waking itself with an alarm every minute or two to note that it is still running
      * ({@link app.hushgram.extension.instagram.misc.Heartbeat}). Read each time the next alarm would be set.
      * Off to start.

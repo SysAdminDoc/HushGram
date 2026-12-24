@@ -803,6 +803,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Saved on your profile patch once it has hooked Saved's tiles for the unsave button (#1142). */
+    public static boolean savedTileUnsave() {
+        return false;
+    }
+
     public static boolean stopHeartbeat() {
         return false;
     }
