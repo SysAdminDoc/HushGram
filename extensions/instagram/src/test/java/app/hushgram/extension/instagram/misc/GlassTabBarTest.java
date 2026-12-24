@@ -1326,6 +1326,7 @@ public class GlassTabBarTest {
 
             // A profile opened from the story goes after it in the container, and has the bar.
             View profile = new View(host.activity);
+            profile.setBackgroundColor(Color.WHITE);
             content.addView(profile, new FrameLayout.LayoutParams(full, full));
             host.frame();
             assertEquals("a screen over the story", View.VISIBLE, host.bar.getVisibility());
@@ -1333,6 +1334,18 @@ public class GlassTabBarTest {
             content.removeView(profile);
             host.frame();
             assertEquals("back on the story", View.INVISIBLE, host.bar.getVisibility());
+
+            // #1236: a clear, empty view or a strip left after the story is no screen over it.
+            FrameLayout clear = new FrameLayout(host.activity);
+            content.addView(clear, new FrameLayout.LayoutParams(full, full));
+            View strip = new View(host.activity);
+            strip.setBackgroundColor(Color.BLACK);
+            content.addView(strip, new FrameLayout.LayoutParams(full, host.dp(24)));
+            for (int i = 0; i < 4; i++) host.frame();
+            assertEquals("still hidden over the story", View.INVISIBLE, host.bar.getVisibility());
+            assertEquals(nav, GlassTabBar.navBarHeight(nav));
+            content.removeView(clear);
+            content.removeView(strip);
 
             content.removeView(story);
             host.frame();
@@ -1446,6 +1459,7 @@ public class GlassTabBarTest {
 
                     // A profile opened from the chat goes after it in the container, and has the bar.
                     View profile = new View(host.activity);
+                    profile.setBackgroundColor(Color.WHITE);
                     content.addView(profile, new FrameLayout.LayoutParams(full, full));
                     host.frame();
                     assertEquals("a screen over the chat", View.VISIBLE, host.bar.getVisibility());
@@ -1526,6 +1540,7 @@ public class GlassTabBarTest {
             // A view that shows after the viewer leaves the bar up, and the report says so once for each one.
             long before = HookStatus.count(FamilyNames.GLASS_TAB_BAR, GlassTabBar.COUNT_STORY_UNDER);
             FrameLayout over = new FrameLayout(host.activity);
+            over.setBackgroundColor(Color.WHITE);
             elsewhere.addView(over, new FrameLayout.LayoutParams(full, full));
             for (int i = 0; i < 40; i++) host.frame();
             assertEquals("a screen over the story has the bar", View.VISIBLE, host.bar.getVisibility());

@@ -1119,9 +1119,41 @@ public final class GlassTabBar {
         ViewGroup container = (ViewGroup) screen.getParent();
         for (int i = container.indexOfChild(screen) + 1, n = container.getChildCount(); i < n; i++) {
             View later = container.getChildAt(i);
-            if (later.getVisibility() == View.VISIBLE && later.getHeight() > 0) return later;
+            if (covers(later, screen)) return later;
         }
         return null;
+    }
+
+    /**
+     * Whether [later], after [screen] in its container, is a screen over it: shown, at least half of [screen]'s
+     * size each way, not slid off it, and drawing something. A clear or empty view, or a strip, left after a story
+     * viewer kept the bar up over its reply box and Like button (#1236).
+     */
+    static boolean covers(View later, View screen) {
+        if (later.getVisibility() != View.VISIBLE || later.getAlpha() <= 0f) return false;
+        int width = later.getWidth();
+        int height = later.getHeight();
+        if (height <= 0 || width * 2 < screen.getWidth() || height * 2 < screen.getHeight()) return false;
+        if (Math.abs(later.getTranslationX()) >= width || Math.abs(later.getTranslationY()) >= height) return false;
+        return drawsSomething(later, COVER_DEPTH);
+    }
+
+    /** How deep {@link #drawsSomething} looks for a view that draws before it takes a branch as drawing. */
+    private static final int COVER_DEPTH = 4;
+
+    /** Whether [view] draws anything: a background, a view of its own kind, or a child that draws, [depth] levels down. */
+    private static boolean drawsSomething(View view, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f || view.getWidth() <= 0 || view.getHeight() <= 0) {
+            return false;
+        }
+        if (view.getBackground() != null) return true;
+        if (!(view instanceof ViewGroup)) return view.getClass() != View.class;
+        if (depth <= 0) return true;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            if (drawsSomething(group.getChildAt(i), depth - 1)) return true;
+        }
+        return false;
     }
 
     /** The story viewer under [root] that {@link #onTop shows on top}, or null. */
