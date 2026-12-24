@@ -69,7 +69,9 @@ class SearchDateButtonFixtureTest {
 
     @Test
     fun noExtensionFailsTheFind() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(DECLARED.filter { it.type != SEARCH_DATE_BUTTON }).findSearchDateBar() }
+        // Read outside assertThrows, so a run without the fixtures skips here instead of failing.
+        val declared = DECLARED
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(declared.filter { it.type != SEARCH_DATE_BUTTON }).findSearchDateBar() }
         assertTrue(failure.message!!, failure.message!!.contains("the extension has no $SEARCH_DATE_BUTTON"))
     }
 

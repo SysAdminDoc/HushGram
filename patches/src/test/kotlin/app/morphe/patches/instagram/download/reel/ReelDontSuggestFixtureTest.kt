@@ -75,8 +75,10 @@ class ReelDontSuggestFixtureTest {
 
     @Test
     fun noExtensionFailsTheFind() {
+        // Read outside assertThrows, so a run without the fixtures skips here instead of failing.
+        val declared = DECLARED
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(DECLARED.filter { it.type != REEL_DONT_SUGGEST }).findDontSuggestSites()
+            PatchContexts.of(declared.filter { it.type != REEL_DONT_SUGGEST }).findDontSuggestSites()
         }
         assertTrue(failure.message!!, failure.message!!.contains("the extension has no $REEL_DONT_SUGGEST"))
     }

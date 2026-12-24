@@ -533,7 +533,8 @@ public class SettingsRedesignTest {
     @Test public void resetLeavesTheLocksAndTheFilesAlone() throws Exception {
         List<Setting<?>> kept = List.of(Settings.LOCK_MESSAGES, Settings.LOCK_APP, Settings.LOCK_SAVED,
                 Settings.LOCK_EACH_CHAT, Settings.LOCK_AGAIN, Settings.UNLOCK_WITH, Settings.FONT, Settings.EMOJI_FONT,
-                Settings.STORY_FONTS, Settings.STORY_EMOJI, Settings.NOTO_EMOJI, Settings.SETTINGS_HEADER_LOGO,
+                Settings.STORY_FONTS, Settings.STORY_EMOJI, Settings.IOS_SHARED_POST_FONT, Settings.NOTO_EMOJI,
+                Settings.SETTINGS_HEADER_LOGO,
                 Settings.CHAT_BACKGROUND_PICTURE, Settings.HEADER_PICTURE, Settings.VIEWING_HISTORY_DAYS,
                 BaseSettings.PAUSED, BaseSettings.DEBUG);
         openDialog();
