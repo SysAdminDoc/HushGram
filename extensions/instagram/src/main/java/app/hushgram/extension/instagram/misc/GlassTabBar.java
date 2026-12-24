@@ -1297,6 +1297,8 @@ public final class GlassTabBar {
     static final long HOLD_BACK_MS = 100;
     /** Counted in the glass family's Diagnostics line each time a Reels viewer's margin is set under the pill. */
     static final String COUNT_REELS_LIFTED = "Reels viewer kept above the pill's slot";
+    /** Counted each time Instagram asked for its solid bar on Reels and the floating one was kept (#1187). */
+    static final String COUNT_PLAIN_FLOATS = "Instagram's floating bar kept on Reels";
     /** Counted each time a reel's caption, buttons or seek bar is raised clear of a footer laid over the reel (#260). */
     static final String COUNT_REEL_RAISED = "Reel's caption or seek bar raised over its footer";
     /** What a reel's video or cover moved up to where the slot would put it, with the reel behind the pill, is counted under (#450). */
@@ -1665,6 +1667,38 @@ public final class GlassTabBar {
         WeakReference<Glass> held = bar == null ? null : applied.get(bar);
         Glass glass = held == null ? null : held.get();
         return glass != null && glass.floating;
+    }
+
+    /**
+     * Whether HushGram itself places the reels over [bar]: its glass pill floats, or the reels run on behind
+     * Instagram's own floating bar ({@link PlainReelRoom#behind}, #1187). What a reel's seek bar, glow or
+     * blurred bars would leave for the bar is left out then.
+     */
+    public static boolean placesReels(@Nullable View bar) {
+        return wearsFloatingGlass(bar) || PlainReelRoom.behind(bar);
+    }
+
+    /** Whether a reel runs behind Instagram's own floating bar as this is asked ({@link PlainReelRoom}, #1187). */
+    public static boolean reelsBehindThePlainBar() {
+        return PlainReelRoom.behindNow;
+    }
+
+    /**
+     * Called where Instagram's dark look for Reels asks for its solid tab bar ([asked]), and answers whether to
+     * go on. An account with Instagram's floating bar gets a solid one on Reels from 459, and every screen a
+     * bottom margin as tall as that bar, which leaves a black band under the reel. With Run Reels behind the tab
+     * bar or a Reels auto-hide on, the glass off and the layout left to Instagram, the bar keeps floating and
+     * {@link PlainReelRoom} keeps the reel's controls clear of it (#1187).
+     */
+    public static boolean solidBarForReels(boolean asked) {
+        try {
+            if (!asked || !PlainReelRoom.wantsBehind()) return asked;
+            HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_PLAIN_FLOATS);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "solid bar for Reels", failure);
+            return asked;
+        }
     }
 
     /** Whether any tab bar wears the glass now, whose icons {@link TabIcons} keeps inside its capsule (#987). Main thread only. */
@@ -2588,35 +2622,14 @@ public final class GlassTabBar {
         private boolean reelsBehind;
         /** The pill's slot at the last look ({@link #reelsMargin}). */
         private int reelsSlot;
-        /** Where {@link #navUnder} reads a viewer's place in its window. */
-        private final int[] viewerAt = new int[2];
         /** Every Reels viewer the last look met. */
         private final java.util.Set<View> viewers = java.util.Collections.newSetFromMap(new WeakHashMap<>());
-        /** The views raised over a reel to clear the pill (#221), each with the translation it was given. */
-        private final WeakHashMap<View, Float> raised = new WeakHashMap<>();
-        /** The bands whose content is scrolled up over a reel to clear the pill, each with the scroll it was given. */
-        private final WeakHashMap<View, Integer> scrolled = new WeakHashMap<>();
-        /**
-         * The view to raise for each caption or seek bar, found once per view Instagram mounts. The band holds its
-         * caption, so it's held weakly too: held strongly, no entry ever went, and every reel swiped past stayed in
-         * memory with its page and video for as long as the pill lived (#1065).
-         */
-        private final WeakHashMap<View, WeakReference<View>> bands = new WeakHashMap<>();
-        /** The footers laid over a reel's bottom (#260), each with the top margin it was given. */
-        private final WeakHashMap<View, Integer> overlapped = new WeakHashMap<>();
         /**
          * The layout params of the reel videos and covers moved up for a reel behind the pill (#450), each
          * with the margin it had before. A video and its cover share one (#763).
          */
         private final WeakHashMap<ViewGroup.LayoutParams, Integer> mediaMargins = new WeakHashMap<>();
         private final java.util.ArrayList<View> media = new java.util.ArrayList<>();
-        private final java.util.ArrayList<View> anchors = new java.util.ArrayList<>();
-        private final java.util.ArrayList<View> footerViews = new java.util.ArrayList<>();
-        /** Scratch space for {@link #seekBarUnderItsVideo}. */
-        private final java.util.ArrayList<View> videos = new java.util.ArrayList<>();
-        private final java.util.Set<View> raisedNow = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        /** Whether a footer's margin changed in this frame's look, so the frame is laid out again before it's drawn. */
-        private boolean footerMoved;
         private long footerRedrawAt = Long.MIN_VALUE / 2;
         /** When this bar, hidden, last looked for a shown bar with no glass (discussion #1050). */
         private long lateBarLookAt = Long.MIN_VALUE / 2;
@@ -2628,18 +2641,10 @@ public final class GlassTabBar {
         private final PillRoom pillRoom = new PillRoom();
         /** When a frame was last held back for a layout ({@link #HOLD_BACK_MS}). */
         private long heldBackAt = Long.MIN_VALUE / 2;
-        /**
-         * Puts back a raised view's translation and scroll as it comes off the window: Instagram mounts
-         * the same views again elsewhere, and one would carry the lift there.
-         */
-        private final View.OnAttachStateChangeListener putBack = new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(@NonNull View view) {
-            }
-
-            @Override public void onViewDetachedFromWindow(@NonNull View view) {
-                lower(view);
-            }
-        };
+        /** Raises each reel's caption, buttons and seek bar clear of the pill (#221). */
+        private final ReelLift reelLift = new ReelLift();
+        /** The slot every viewer keeps, {@link #reelsSlot}. */
+        private final java.util.function.ToIntFunction<View> slotUnder = viewer -> reelsSlot;
         private final Rect reelsRect = new Rect();
         /** The liquid look (#65): a round pill and highlight, Search in a circle of its own, and the compact row on a scroll. */
         private final boolean liquid;
@@ -3639,7 +3644,8 @@ public final class GlassTabBar {
                 if (content instanceof ViewGroup) keepScreensAboveTheBar((ViewGroup) content, params);
                 if (floating) {
                     keepReelsAboveTheSlot(parent, now);
-                    raiseReels(parent.getContext());
+                    reelLift.raise(parent.getContext(), viewers, reelsKept, reelsBehind, slotUnder, dp(REELS_GAP_DP),
+                            scrollHide == null ? 0f : scrollHide.awayShare());
                     keepTheStripOnTheReel(parent);
                 }
                 // Messages' selection bar stops above a floating pill, which drew over it and took its taps (D#838),
@@ -3713,217 +3719,6 @@ public final class GlassTabBar {
         }
 
         /**
-         * Raises the caption, buttons and seek bar of each reel in the viewers ({@link #reelBand}) by the
-         * height of any footer Instagram shows under that viewer, such as a paused reel's controls (#260).
-         * The footer is laid over the reel's bottom ({@link #overlapFooter}) rather than shrinking it. A
-         * view raised before and no longer met is put back. A band is raised by scrolling its content
-         * ({@link #lift}).
-         */
-        private void raiseReels(Context context) {
-            int info = id(context, REEL_INFO), scrubber = id(context, SCRUBBER);
-            int footers = id(context, REEL_FOOTERS), media = id(context, REEL_MEDIA);
-            raisedNow.clear();
-            float away = scrollHide == null ? 0f : scrollHide.awayShare();
-            for (View viewer : viewers) {
-                if (viewer == null || !viewer.isAttachedToWindow()) continue;
-                anchors.clear();
-                footerViews.clear();
-                reelAnchors(viewer, info, scrubber, footers, anchors, footerViews, 0);
-                int footer = 0;
-                for (View view : footerViews) footer += overlapFooter(view);
-                int nav = reelsKept && !(away > 0f) ? 0 : navUnder(viewer);
-                int withGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, dp(REELS_GAP_DP), away);
-                int noGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, 0, away);
-                for (View anchor : anchors) {
-                    WeakReference<View> known = bands.get(anchor);
-                    View band = known == null ? null : known.get();
-                    if (band == null || !holds(band, anchor)) {
-                        band = reelBand(anchor, media, viewer);
-                        if (band == null) continue;
-                        bands.put(anchor, new WeakReference<>(band));
-                    }
-                    if (!raisedNow.add(band)) continue;
-                    // A seek bar Instagram already put in its own strip under the video keeps clear of the
-                    // pill there; the gap would only lift it onto the video (#827).
-                    int by = withGap != noGap && seekBarUnderItsVideo(anchor, media, scrubber, viewer, noGap, videos)
-                            ? noGap : withGap;
-                    if (lift(band, -by)) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_RAISED);
-                    Float ours = raised.get(band);
-                    if (ours != null && ours == band.getTranslationY() && keepUnderTheLift(band, PUT_BACK_DEPTH) > 0) {
-                        HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LITHO_PUT_BACK);
-                    }
-                }
-            }
-            anchors.clear();
-            footerViews.clear();
-            if (!raisedNow.containsAll(raised.keySet()) || !raisedNow.containsAll(scrolled.keySet())) {
-                java.util.ArrayList<View> gone = new java.util.ArrayList<>(raised.keySet());
-                gone.addAll(scrolled.keySet());
-                for (View view : gone) {
-                    if (view != null && !raisedNow.contains(view)) lower(view);
-                }
-            }
-            raisedNow.clear();
-        }
-
-        /**
-         * How far [viewer] reaches into the navigation bar, or the taller gesture area, at its window's foot
-         * ({@link #intoTheSeekBarsStrip}). The bar counts at its full height whether it shows or Full screen Reels hides it, since a swipe up
-         * from that strip still leaves the app. Measured on the viewer, since what Instagram was last told
-         * about the bar says nothing once Full screen Reels hides it as the reel opens (#450). Without the
-         * window's insets, the height Instagram was answered 0 for ({@link #navUnpadded}), and where the phone
-         * reports no bar, as a Samsung with its gesture hint hidden does, the height it's taken to have
-         * ({@link FullScreenBars#unreportedNavHeight}, #633).
-         */
-        private int navUnder(View viewer) {
-            WindowInsets insets = viewer.getRootWindowInsets();
-            View root = viewer.getRootView();
-            if (insets == null || root == null) return navUnpadded();
-            boolean r = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
-            int nav = r ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
-                    : insets.getStableInsetBottom();
-            int gestures = r ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom : 0;
-            viewer.getLocationInWindow(viewerAt);
-            return intoTheSeekBarsStrip(viewerAt[1] + viewer.getHeight(), root.getHeight(), nav, gestures,
-                    FullScreenBars.unreportedNavHeight());
-        }
-
-        /**
-         * Raises [band], a reel's caption, buttons or seek bar, by [by] up the screen (negative): its content
-         * scrolls up as far as the room over its highest child allows ({@link #roomAbove}), and only the rest
-         * is a translation. Says whether that changed it.
-         *
-         * <p>The bands are Litho's views, inside the reel's LithoView. As Litho animates one of its views, after
-         * a sheet over the reel closes, say, it ends by putting it where its layout says inside the LithoView,
-         * adding up the translations of the views on the way and not their scrolls. A band moved by translation
-         * had each animated child pushed back down by the band's lift, so the caption and buttons dropped by the
-         * pill's height and stayed there (#221).
-         */
-        private boolean lift(View band, int by) {
-            int scroll = band instanceof ViewGroup ? Math.max(0, Math.min(-by, roomAbove((ViewGroup) band))) : 0;
-            boolean changed = scrollUp(band, scroll);
-            // A band Instagram scrolls itself is moved by translation alone.
-            if (!scrolled.containsKey(band)) scroll = 0;
-            return raise(band, by + scroll) | changed;
-        }
-
-        /**
-         * Scrolls [view]'s content [by] up and says whether that changed it. A scroll that is neither 0 nor the
-         * last one this gave is Instagram's: the view is left to it and taken up again once it's back at 0.
-         */
-        private boolean scrollUp(View view, int by) {
-            Integer ours = scrolled.get(view);
-            int now = view.getScrollY();
-            if (othersScroll(view, ours)) {
-                if (ours != null) {
-                    scrolled.remove(view);
-                    unwatch(view);
-                }
-                return false;
-            }
-            if (by == 0) {
-                if (ours != null) unscroll(view);
-                return false;
-            }
-            watch(view);
-            scrolled.put(view, by);
-            if (now == by) return false;
-            view.scrollTo(view.getScrollX(), by);
-            return true;
-        }
-
-        /** Whether [view] is [anchor] or holds it, a few levels up at most. */
-        private static boolean holds(View view, View anchor) {
-            View at = anchor;
-            for (int depth = 0; depth < 16 && at != null; depth++) {
-                if (at == view) return true;
-                at = at.getParent() instanceof View ? (View) at.getParent() : null;
-            }
-            return false;
-        }
-
-        /**
-         * Lays [footer], Instagram's container for what shows under a reel (a paused reel's controls, a
-         * comment box), over the reel's bottom by a top margin of minus its height, so the reel keeps its
-         * size. A top margin that is neither 0 nor one this gave is Instagram's, and that footer is left
-         * alone. Returns the footer's height when it's laid over the reel, or 0.
-         */
-        private int overlapFooter(View footer) {
-            if (!(footer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return 0;
-            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) footer.getLayoutParams();
-            Integer ours = overlapped.get(footer);
-            if (margins.topMargin != 0 && (ours == null || ours != margins.topMargin)) return 0;
-            int height = footer.getHeight();
-            if (margins.topMargin != -height) {
-                margins.topMargin = -height;
-                footer.setLayoutParams(margins);
-                footerMoved = true;
-                if (height > 0) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_FOOTER_OVERLAID);
-                Logger.printDebug(() -> "Glass tab bar: laid the Reels footer over the reel (top margin " + -height + ")");
-            }
-            if (height == 0) overlapped.remove(footer);
-            else overlapped.put(footer, -height);
-            return height;
-        }
-
-        /**
-         * Moves [view] by [lift] up the screen (a negative translation) and says whether that changed it.
-         * A translation that is neither 0 nor the last one this gave is Instagram's: the view is left to it
-         * and taken up again once Instagram puts it back to 0. The seek bar room's lift is taken over
-         * ({@link #othersTranslation}).
-         */
-        private boolean raise(View view, int lift) {
-            Float ours = raised.get(view);
-            float now = view.getTranslationY();
-            if (othersTranslation(view, ours)) {
-                if (ours != null) forget(view);
-                return false;
-            }
-            if (lift == 0) {
-                if (ours != null) unraise(view);
-                return false;
-            }
-            watch(view);
-            raised.put(view, (float) lift);
-            if (now == lift) return false;
-            view.setTranslationY(lift);
-            return true;
-        }
-
-        /** Puts back the translation and the scroll [view] was given, where it still has them, and forgets it. */
-        private void lower(View view) {
-            unraise(view);
-            unscroll(view);
-        }
-
-        private void unraise(View view) {
-            Float ours = raised.get(view);
-            forget(view);
-            if (ours != null && view.getTranslationY() == ours) view.setTranslationY(0f);
-        }
-
-        private void unscroll(View view) {
-            Integer ours = scrolled.remove(view);
-            unwatch(view);
-            if (ours != null && view.getScrollY() == ours) view.scrollTo(view.getScrollX(), 0);
-        }
-
-        private void forget(View view) {
-            raised.remove(view);
-            unwatch(view);
-        }
-
-        /** Has [view] put back as it comes off the window, before it's first raised or scrolled. */
-        private void watch(View view) {
-            if (!raised.containsKey(view) && !scrolled.containsKey(view)) view.addOnAttachStateChangeListener(putBack);
-        }
-
-        /** Stops watching [view] once it's neither raised nor scrolled. */
-        private void unwatch(View view) {
-            if (!raised.containsKey(view) && !scrolled.containsKey(view)) view.removeOnAttachStateChangeListener(putBack);
-        }
-
-        /**
          * Keeps Instagram's touch strip on the seek bar of the reel in front ({@link #stripOnTheReel}), or,
          * with no seek bar, on the viewer's bottom.
          */
@@ -3975,11 +3770,11 @@ public final class GlassTabBar {
                     glazeALateBar();
                 }
                 stepAside();
-                footerMoved = false;
+                reelLift.footerMoved = false;
                 reelsMoved = false;
                 screensMoved = false;
                 keep();
-                if (footerMoved) {
+                if (reelLift.footerMoved) {
                     // Instagram laid this frame out with the reel shrunk over the footer (#260). Hold the
                     // frame back for the layout the footer's new margin asks for, so the shrunk reel never shows.
                     if (now - footerRedrawAt >= FOOTER_REDRAW_MS) {

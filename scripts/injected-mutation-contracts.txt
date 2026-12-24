@@ -5851,6 +5851,12 @@ once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->keepsTabBarTh
 # the main window, where a floating pill had Instagram answered 0. Left out, the gallery button and
 # the mode picker sit under the navigation bar.
 once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeight(I)I in instance (Landroid/content/Context;ZZ)V holding Lcom/instagram/creation/capture/quickcapture/aspectratioutil/targetviewsizeprovider/NineSixteenLayoutConfigImpl;-><init>(IIIZZIII)V
+# Instagram's solid tab bar on Reels (#1187), under Glass tab bar: the static that turns the window dark
+# (A01 of 09QO on 460's 386614099) asks GlassTabBar.solidBarForReels about its last argument once, right
+# before that argument has it make a floating bar solid, which stops every screen above the bar. Left
+# out, Run Reels behind the tab bar does nothing with Instagram's own floating bar and the black band
+# stays under the reel. GlassTabBarHookTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(Z)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V holding LX/*;->*(Landroid/app/Activity;Lcom/instagram/common/session/UserSession;LX/*;)V
 # The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
 # constructor reads the status bar's height Instagram keeps once and asks
 # FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with

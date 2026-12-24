@@ -121,16 +121,16 @@ public final class ReelSeekRoom {
         int id = FullScreenBars.id(seekBar.getContext(), ReelProfileTabBar.TAB_BAR);
         View root = seekBar.getRootView();
         View tabBar = id == 0 ? null : root.findViewById(id);
-        return tabBar == null ? 0 : tabBarCover(tabBar, root.getHeight(), GlassTabBar.wearsFloatingGlass(tabBar));
+        return tabBar == null ? 0 : tabBarCover(tabBar, root.getHeight(), GlassTabBar.placesReels(tabBar));
     }
 
     /**
      * {@link #tabBarCover(View)} for [tabBar] in a window [window] tall: from the bar's top as it is now to the
-     * window's foot. Nothing for a bar that isn't showing, or one slid out of the window. Floating glass
-     * ([floatingGlass]) places a reel's controls over its pill itself ({@link GlassTabBar}), so it's left to that.
+     * window's foot. Nothing for a bar that isn't showing, or one slid out of the window. Where HushGram places a reel's
+     * controls over the bar itself ([placed], {@link GlassTabBar#placesReels}), it's left to that.
      */
-    static int tabBarCover(View tabBar, int window, boolean floatingGlass) {
-        if (floatingGlass || window <= 0 || !tabBar.isShown() || tabBar.getHeight() <= 0 || tabBar.getAlpha() <= 0f) return 0;
+    static int tabBarCover(View tabBar, int window, boolean placed) {
+        if (placed || window <= 0 || !tabBar.isShown() || tabBar.getHeight() <= 0 || tabBar.getAlpha() <= 0f) return 0;
         tabBar.getLocationInWindow(AT);
         return Math.max(0, Math.min(window, window - AT[1]));
     }

@@ -1136,7 +1136,7 @@ Home, Reels and the other tabs run down behind the pill, so the glass has real c
 Show content behind the tab bar	탭 바 뒤에 콘텐츠 표시
 # context: Layout: Glass tab bar's switch that runs the Reels video behind the pill and lifts its caption, buttons and seek bar above it (#372)
 Run Reels behind the tab bar	릴스를 탭 바 뒤에서 재생
-The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.	릴스 영상이 알약 뒤까지 화면을 가득 채웁니다. 설명, 버튼, 탐색 바는 알약 바로 위에 놓입니다.
+The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. With Glass tab bar off, it works with Instagram's own floating bar.	릴스 영상이 알약 뒤까지 화면을 가득 채웁니다. 설명, 버튼, 탐색 바는 알약 바로 위에 놓입니다. 유리 탭 바가 꺼져 있으면 Instagram 자체의 떠 있는 바에서 작동합니다.
 Tab bar	탭 바
 Saved	저장됨
 Saved tab on your profile	프로필의 저장됨 탭

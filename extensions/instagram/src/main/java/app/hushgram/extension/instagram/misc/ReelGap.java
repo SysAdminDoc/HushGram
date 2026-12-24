@@ -88,7 +88,7 @@ public final class ReelGap {
         if (bar == null || !GlassTabBar.reelsKeepTheSlot(bar, GlassTabBar.id(decor.getContext(), GlassTabBar.REELS_TAB))) {
             return 0;
         }
-        boolean behind = GlassTabBar.wearsFloatingGlass(bar) && Settings.GLASS_TAB_BAR_REELS_BEHIND.get();
+        boolean behind = GlassTabBar.placesReels(bar) && Settings.GLASS_TAB_BAR_REELS_BEHIND.get();
         if (GlassTabBar.reelsRunBehind(behind, Settings.GLASS_TAB_BAR_REELS_HIDE.get())) return 0;
         return Math.round(dp * decor.getResources().getDisplayMetrics().density);
     }

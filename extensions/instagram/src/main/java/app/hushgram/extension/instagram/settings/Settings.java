@@ -2789,12 +2789,25 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_glass_tab_bar_float", TRUE, true, parent(GLASS_TAB_BAR));
 
     /**
-     * Under {@link #GLASS_TAB_BAR_FLOAT}: the Reels tab's video runs full screen behind the pill, like Home,
-     * with the caption, buttons and seek bar raised clear of it (#372). Off, the reel stops above the pill's
-     * slot. Read each frame, so a change shows without a restart.
+     * The Reels tab's video runs full screen behind the tab bar, like Home, with the caption, buttons and seek
+     * bar raised clear of it. With {@link #GLASS_TAB_BAR} on it's under {@link #GLASS_TAB_BAR_FLOAT} (#372): off,
+     * the reel stops above the pill's slot, and it's read each frame, so a change shows without a restart. With
+     * the glass off it's for Instagram's own floating bar, so it needs {@link #TAB_BAR_LAYOUT} left to Instagram
+     * (#1187): off, Instagram's black band stays under the reel, and Instagram asks for its bar each time Reels
+     * opens, so a change shows the next time you go there.
      */
     public static final BooleanSetting GLASS_TAB_BAR_REELS_BEHIND =
-            new BooleanSetting("hushgram_glass_tab_bar_reels_behind", FALSE, false, parent(GLASS_TAB_BAR_FLOAT));
+            new BooleanSetting("hushgram_glass_tab_bar_reels_behind", FALSE, new Setting.Availability() {
+                @Override public boolean isAvailable() {
+                    if (GLASS_TAB_BAR.savedValue()) return GLASS_TAB_BAR_FLOAT.savedValue() && GLASS_TAB_BAR_FLOAT.isAvailable();
+                    return TAB_BAR_LAYOUT.savedValue() == app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;
+                }
+
+                // With the glass off nothing above it is a switch to turn on.
+                @Override public List<Setting<?>> getParentSettings() {
+                    return GLASS_TAB_BAR.savedValue() ? Collections.singletonList(GLASS_TAB_BAR_FLOAT) : Collections.emptyList();
+                }
+            });
 
     /**
      * Under {@link #GLASS_TAB_BAR}: a light tick each time the highlight slides across a tab, so the

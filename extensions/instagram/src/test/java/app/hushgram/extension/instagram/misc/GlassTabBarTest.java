@@ -1882,6 +1882,112 @@ public class GlassTabBarTest {
         }
     }
 
+    /** The names of Instagram's own bar styles, as its enum keeps them. */
+    private enum BarStyle { FLOATING, FIXED, FIXED_IN_FLOATING_POSITION }
+
+    /**
+     * #1187: on Instagram's choice with Glass tab bar off, Instagram trades its floating bar for a solid one on
+     * Reels and stops every screen above it, a black band under the reel. With Run Reels behind the tab bar on,
+     * the solid bar isn't asked for, the reel keeps the window's foot, and its caption sits above the bar with
+     * the pill's gap. It drops back over a reel opened from a post (bar hidden), with a bar of Instagram's that
+     * doesn't float, and with the switch off, where Instagram gets its solid bar too.
+     */
+    @Test
+    public void aReelRunsBehindInstagramsOwnFloatingBar() {
+        int barId = 0x7f0b0140, rootId = 0x7f0b0141, mediaId = 0x7f0b0143, infoId = 0x7f0b0144, styleId = 0x7f0b0145;
+        GlassTabBar.idForTests(GlassTabBar.TAB_BAR, barId);
+        GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, rootId);
+        GlassTabBar.idForTests(GlassTabBar.REELS_TAB, 0x7f0b0142);
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, 0);
+        GlassTabBar.idForTests(PlainReelRoom.STYLE_TAG, styleId);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            Settings.GLASS_TAB_BAR.save(false);
+            Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.save(false);
+            Settings.GLASS_TAB_BAR_SLIDE.save(false);
+            Settings.GLASS_TAB_BAR_REELS_HIDE.save(GlassReelsHide.NEVER);
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.save(false);
+            assertTrue("switch off: Instagram's solid bar", GlassTabBar.solidBarForReels(true));
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.save(true);
+            assertFalse("the bar keeps floating", GlassTabBar.solidBarForReels(true));
+            assertFalse("a bar nobody asked to be solid", GlassTabBar.solidBarForReels(false));
+            for (app.hushgram.extension.instagram.reels.TabBarLayoutChoice layout
+                    : app.hushgram.extension.instagram.reels.TabBarLayoutChoice.values()) {
+                Settings.TAB_BAR_LAYOUT.save(layout);
+                assertEquals(layout + " keeps its own bar",
+                        layout != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM, GlassTabBar.solidBarForReels(true));
+            }
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+
+            Activity activity = controller.get();
+            float density = activity.getResources().getDisplayMetrics().density;
+            FrameLayout root = new FrameLayout(activity);
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(rootId);
+            root.addView(viewer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout column = new FrameLayout(activity);
+            viewer.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            swipeToANewReel(column, mediaId, infoId);
+            LinearLayout bar = new LinearLayout(activity);
+            bar.setId(barId);
+            bar.setTag(styleId, BarStyle.FLOATING);
+            int tall = Math.round(64 * density);
+            root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall, Gravity.BOTTOM));
+            activity.setContentView(root);
+            ShadowLooper.idleMainLooper();
+            View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
+
+            GlassTabBar.apply(activity);
+            PlainReelRoom room = PlainReelRoom.of(bar);
+            assertNotNull("Instagram's floating bar isn't watched", room);
+            room.onPreDraw();
+            assertEquals("the reel runs to the window's foot", 0, ((ViewGroup.MarginLayoutParams) viewer.getLayoutParams()).bottomMargin);
+            int clear = PlainReelRoom.cover(bar) + Math.round(GlassTabBar.REELS_GAP_DP * density);
+            assertEquals("the caption clears the bar by the pill's gap", clear, raisedBy(band));
+            assertTrue("a seek bar, glow or blur leaves it to that", GlassTabBar.placesReels(bar));
+            assertTrue(GlassTabBar.reelsBehindThePlainBar());
+            room.onPreDraw();
+            assertEquals("once, not again each frame", clear, raisedBy(band));
+
+            bar.setVisibility(View.GONE);
+            room.onPreDraw();
+            assertEquals("a reel opened from a post is left as Instagram lays it out", 0, raisedBy(band));
+            bar.setVisibility(View.VISIBLE);
+            room.onPreDraw();
+            assertEquals(clear, raisedBy(band));
+
+            bar.setTag(styleId, BarStyle.FIXED_IN_FLOATING_POSITION);
+            room.onPreDraw();
+            assertEquals("a solid bar already has the reel stop above it", 0, raisedBy(band));
+            assertFalse(GlassTabBar.placesReels(bar));
+            bar.setTag(styleId, BarStyle.FLOATING);
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.save(false);
+            room.onPreDraw();
+            assertEquals("switch off", 0, raisedBy(band));
+            assertFalse(GlassTabBar.reelsBehindThePlainBar());
+        } finally {
+            Settings.TAB_BAR_LAYOUT.resetToDefault();
+            Settings.GLASS_TAB_BAR_REELS_HIDE.resetToDefault();
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.resetToDefault();
+            controller.pause().stop().destroy();
+            for (String name : new String[]{GlassTabBar.TAB_BAR, GlassTabBar.REELS_ROOT, GlassTabBar.REELS_TAB, GlassTabBar.REEL_MEDIA,
+                    GlassTabBar.REEL_INFO, GlassTabBar.SCRUBBER, GlassTabBar.REEL_FOOTERS, PlainReelRoom.STYLE_TAG}) {
+                GlassTabBar.idForTests(name, null);
+            }
+        }
+    }
+
+    /** How far up [band]'s content was moved: its scroll and its translation together. */
+    private static int raisedBy(View band) {
+        return band.getScrollY() - Math.round(band.getTranslationY());
+    }
+
     /**
      * Discussion #1050: the old account's bar, hidden, can stay ahead of the new one. The resume's restyle
      * picks the shown bar, and a hidden bar that wears the glass hands it on to a shown one that came later.
@@ -5567,7 +5673,7 @@ public class GlassTabBarTest {
                 swiped.add(swipeToANewReel(column, mediaId, infoId));
                 host.frame();
                 if (i == 0) {
-                    assertEquals("the caption's band was found", 1, ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size());
+                    assertEquals("the caption's band was found", 1, bandsRemembered(host));
                 }
             }
             swiped.remove(swiped.size() - 1);
@@ -5581,7 +5687,7 @@ public class GlassTabBarTest {
                 }
             }
             assertEquals("reels swiped past and still held, of " + swiped.size(), 0, held);
-            assertTrue("bands remembered", ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size() <= 1);
+            assertTrue("bands remembered", bandsRemembered(host) <= 1);
         } finally {
             GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, null);
             GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
@@ -5589,6 +5695,11 @@ public class GlassTabBarTest {
             GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
             GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
         }
+    }
+
+    private static int bandsRemembered(GlassHost host) {
+        Object lift = ReflectionHelpers.getField(host.glass(), "reelLift");
+        return ((Map<?, ?>) ReflectionHelpers.getField(lift, "bands")).size();
     }
 
     /**

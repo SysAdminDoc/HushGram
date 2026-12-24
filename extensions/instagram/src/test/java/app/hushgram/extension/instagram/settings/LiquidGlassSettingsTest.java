@@ -29,6 +29,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import app.hushgram.extension.instagram.reels.HomeButtonsSide;
+import app.hushgram.extension.instagram.reels.TabBarLayoutChoice;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -145,6 +146,30 @@ public class LiquidGlassSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_DIALOGS.key));
         toggle.setChecked(true);
         assertTrue(Settings.GLASS_DIALOGS.get());
+    }
+
+    /**
+     * #1187: Run Reels behind the tab bar waits on Show content behind the tab bar with the glass on. With it off
+     * the switch is for Instagram's own floating bar, so it only needs the layout left to Instagram.
+     */
+    @Test public void runReelsBehindWorksWithTheGlassOff() throws Exception {
+        try {
+            open(PatchFamily.GLASS_TAB_BAR, PatchFamily.TAB_BAR_LAYOUT);
+            assertFalse("the glass starts off", Settings.GLASS_TAB_BAR.savedValue());
+            assertTrue(row(Settings.GLASS_TAB_BAR_REELS_BEHIND.key).isEnabled());
+            assertTrue("no switch to turn on first", Settings.GLASS_TAB_BAR_REELS_BEHIND.getParentSettings().isEmpty());
+            for (TabBarLayoutChoice layout : TabBarLayoutChoice.values()) {
+                Settings.TAB_BAR_LAYOUT.save(layout);
+                assertEquals(layout.name(), layout == TabBarLayoutChoice.INSTAGRAM, Settings.GLASS_TAB_BAR_REELS_BEHIND.isAvailable());
+            }
+            Settings.GLASS_TAB_BAR.save(true);
+            assertTrue("the glass has its own floating pill under any layout", Settings.GLASS_TAB_BAR_REELS_BEHIND.isAvailable());
+            Settings.GLASS_TAB_BAR_FLOAT.save(false);
+            assertFalse(Settings.GLASS_TAB_BAR_REELS_BEHIND.isAvailable());
+        } finally {
+            Settings.TAB_BAR_LAYOUT.resetToDefault();
+            Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
+        }
     }
 
     /** Each new row sits beside the rows it goes with, and the rows that work on any bar stay under Tab bar. */

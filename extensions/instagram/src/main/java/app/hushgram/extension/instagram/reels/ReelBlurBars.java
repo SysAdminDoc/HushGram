@@ -153,9 +153,9 @@ public final class ReelBlurBars {
 
     static volatile FrameSource source = TEXTURE;
 
-    /** Whether a bar wears the glass, and whether that glass floats. Swapped in tests, since a test bar has none. */
+    /** Whether a bar wears the glass, and whether reels run behind it ({@link GlassTabBar#placesReels}). Swapped in tests, since a test bar has none. */
     static volatile Predicate<View> wearsGlass = GlassTabBar::wearsGlass;
-    static volatile Predicate<View> floatingGlass = GlassTabBar::wearsFloatingGlass;
+    static volatile Predicate<View> floatingGlass = GlassTabBar::placesReels;
 
     /** The system bars' insets on [decor]'s window, or null with none known. Swapped in tests, whose window has none. */
     static volatile Function<View, Rect> barInsets = ReelBlurBars::systemBars;
@@ -495,7 +495,7 @@ public final class ReelBlurBars {
         }
         source = TEXTURE;
         wearsGlass = GlassTabBar::wearsGlass;
-        floatingGlass = GlassTabBar::wearsFloatingGlass;
+        floatingGlass = GlassTabBar::placesReels;
         rounds = 0;
         logged = false;
         dropBands();

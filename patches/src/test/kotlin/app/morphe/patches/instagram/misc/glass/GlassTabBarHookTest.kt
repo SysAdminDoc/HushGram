@@ -25,6 +25,7 @@ import app.morphe.patches.instagram.reels.fullscreen.findBarHeights
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -60,7 +61,9 @@ class GlassTabBarHookTest {
     @Test
     fun theStatusMethodIsSwitchedOn() {
         val bundle = declaredBundles().first()
-        val context = PatchContexts.of(FixtureDex.classes(bundle, cameraTypes(bundle)).values + ExtensionDex.classDef(SETTINGS_STATUS))
+        val context = PatchContexts.of(
+            (FixtureDex.classes(bundle, cameraTypes(bundle)).values + solidBarClasses(bundle) + ExtensionDex.classDef(SETTINGS_STATUS)).distinctBy { it.type },
+        )
         glassTabBarPatch.execute(context)
         assertEquals(1, context.status("glassTabBar"))
         assertEquals("another patch's status is still off", 0, context.status("savedOnProfile"))
@@ -72,6 +75,81 @@ class GlassTabBarHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$CAMERA_NAV_BAR_HEIGHT_HOOK is not in the extension: $declared", CAMERA_NAV_BAR_HEIGHT_HOOK.substringAfter("->") in declared)
+        assertTrue("$SOLID_BAR_HOOK is not in the extension: $declared", SOLID_BAR_HOOK.substringAfter("->") in declared)
+    }
+
+    /**
+     * #1187: in each build, the helper that turns the window dark for Reels asks the extension about its
+     * last argument right before it checks it, and that check still guards nothing but the solid style's
+     * switch. The rest of the helper is as it was.
+     */
+    @Test
+    fun eachBuildAsksBeforeReelsMakesTheBarSolid() {
+        for (bundle in declaredBundles() + Fixtures.otherBuilds()) {
+            val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
+            val classes = solidBarClasses(bundle)
+            val context = PatchContexts.of(classes)
+            val stock = classes.flatMap { it.methods }.associate { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" to it.code().size }
+
+            context.askBeforeTheSolidBar()
+
+            val changed = classes.flatMap { context.mutableClassDefBy(it.type).methods }
+                .filter { it.code().size != stock["${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})"] }
+            val method = changed.single()
+            val what = "$label: ${method.definingClass}->${method.name}"
+            assertEquals("$what: the helper's own arguments", listOf("Landroid/app/Activity;", "Landroidx/fragment/app/Fragment;", "Lcom/instagram/common/session/UserSession;", "I", "Z", "Z", "Z", "Z"),
+                method.parameterTypes.map(Any::toString))
+            val code = method.code()
+            val at = code.indexOfFirst { it.reference()?.toString() == SOLID_BAR_HOOK }
+            val last = method.implementation!!.registerCount - 1
+            assertEquals("$what: asked once", 1, code.count { it.reference()?.toString() == SOLID_BAR_HOOK })
+            assertEquals("$what: about its last argument", listOf(last), code[at].arguments())
+            assertEquals("$what: the answer takes its place", Opcode.MOVE_RESULT to last, code[at + 1].opcode to (code[at + 1] as OneRegisterInstruction).registerA)
+            assertEquals("$what: then the check", Opcode.IF_EQZ to last, code[at + 2].opcode to (code[at + 2] as OneRegisterInstruction).registerA)
+            val style = (code[at + 3].reference() as FieldReference).type
+            assertEquals("$what: and the switch", listOf("Landroid/app/Activity;", "Lcom/instagram/common/session/UserSession;", style),
+                (code[at + 4].reference() as MethodReference).parameterTypes.map(Any::toString))
+            assertEquals("$what: nothing else added", stock.getValue("${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})") + 2, code.size)
+        }
+    }
+
+    /** A helper that jumps to its check for the solid bar, or a style with no floating bar, refuses rather than guess. */
+    @Test
+    fun aHelperThatMovedRefusesTheSolidBar() {
+        val classes = solidBarClasses(declaredBundles().first())
+        val jumped = PatchContexts.of(classes)
+        val helper = jumped.mutableClassDefBy(classes.single { it.names(DARK_WINDOW_THEME) }.type)
+        val method = helper.methods.single { it.parameterTypes.size == 8 && it.returnType == "V" }
+        val at = method.code().indices.single { index ->
+            val step = method.code()[index]
+            step.opcode == Opcode.IF_EQZ && (step as OneRegisterInstruction).registerA == method.implementation!!.registerCount - 1
+        }
+        method.addInstructionsWithLabels(at, "goto :check", ExternalLabel("check", method.getInstruction(at)))
+        refusesSolid("jumps", jumped)
+        refusesSolid("names no F", PatchContexts.of(classes.map { classDef ->
+            if (classDef.superclass != "Ljava/lang/Enum;") classDef else ImmutableClassDef(
+                classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile, classDef.annotations,
+                classDef.fields, classDef.methods.filter { it.name != "<clinit>" },
+            )
+        }))
+        refusesSolid("expected one method loading", PatchContexts.of(classes.filter { !it.names(APPLY_TAB_BAR_STYLE) }))
+        refusesSolid("expected one class loading", PatchContexts.of(classes.filter { !it.names(DARK_WINDOW_THEME) }))
+    }
+
+    private fun refusesSolid(why: String, context: BytecodePatchContext) {
+        val failure = assertThrows(PatchException::class.java) { context.askBeforeTheSolidBar() }
+        assertTrue(failure.message, failure.message!!.startsWith("Glass tab bar: ") && why in failure.message!!)
+    }
+
+    private fun ClassDef.names(string: String) = methods.any { method -> method.code().any { it.reference()?.toString() == string } }
+
+    /** The helper turning the window dark, the switch between the bar's styles and the styles themselves. */
+    private fun solidBarClasses(bundle: File): List<ClassDef> {
+        val loading = (FixtureDex.classesLoading(bundle, DARK_WINDOW_THEME) + FixtureDex.classesLoading(bundle, APPLY_TAB_BAR_STYLE)).distinctBy { it.type }
+        val styles = loading.flatMap { it.methods }.filter { method ->
+            method.code().any { it.reference()?.toString() == APPLY_TAB_BAR_STYLE }
+        }.map { it.parameterTypes.last().toString() }.toSet()
+        return loading + FixtureDex.classes(bundle, styles).values
     }
 
     /**

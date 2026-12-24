@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.misc.GlassReelsHide;
+import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.stories.StoryButtonsRoom;
@@ -624,12 +625,14 @@ public final class ReelFill {
 
     /**
      * Whether the Reels tab's viewer gets the tab bar's height: a Reels auto-hide, which slides the bar
-     * away (Instagram's own bar or the glass one), or reels run behind the floating glass bar.
+     * away (Instagram's own bar or the glass one), or reels run behind the floating glass bar or Instagram's
+     * own floating one (#1187).
      */
     static boolean tabBarRoom() {
         GlassReelsHide hide = Settings.GLASS_TAB_BAR_REELS_HIDE.get();
         return (hide != null && hide != GlassReelsHide.NEVER)
                 || (Settings.GLASS_TAB_BAR.get() && Settings.GLASS_TAB_BAR_FLOAT.get()
-                        && Settings.GLASS_TAB_BAR_REELS_BEHIND.get());
+                        && Settings.GLASS_TAB_BAR_REELS_BEHIND.get())
+                || GlassTabBar.reelsBehindThePlainBar();
     }
 }

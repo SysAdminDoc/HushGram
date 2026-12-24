@@ -81,6 +81,7 @@ Every HushGram release, newest first.
 * With `Stories fill the screen` on and three-button navigation, a story shown whole starts below its header instead of under the name and progress bar. Reported in #1076 and #618.
 * With `Hide the reply box on stories` on, a story's card takes the room the hidden box leaves. On a short phone it used to shrink. Reported in #1076.
 * `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
+* `Run Reels behind the tab bar` works with Instagram's own floating tab bar too, with `Glass tab bar` off. The reel fills the screen where a black band sat under it, and its caption, buttons and seek bar stay above the bar. Starts off. Reported in #1187.
 
 ### Improvements
 

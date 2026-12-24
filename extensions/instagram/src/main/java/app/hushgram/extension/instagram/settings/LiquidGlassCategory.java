@@ -174,7 +174,8 @@ final class LiquidGlassCategory {
                         + "to blur.")));
         glass.addPreference(glassLiftRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
-                L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
+                L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. "
+                        + "With Glass tab bar off, it works with Instagram's own floating bar.")));
     }
 
     /**
