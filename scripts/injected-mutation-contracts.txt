@@ -5501,6 +5501,12 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryReplyBox;->viewCreated(
 # over the story at a large font; twice or elsewhere, it isn't the call the patch wrote.
 # StoryButtonsRoomHookTest checks on the fixtures that the call sits right after the super call.
 once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->resumed(Ljava/lang/Object;)V in instance ()V holding ReelViewerFragment.onResume
+# It also tells StoryButtonsRoom in ReelViewerFragment's onViewCreated, once, first thing or right
+# after Hide the reply box's call there, since a story opened from a ring draws a few frames before
+# the viewer resumes and those frames showed the header on the story until it jumped up (#948,
+# #1076). Left out, the first story's header jumps; twice or elsewhere, it isn't the call the patch
+# wrote. StoryButtonsRoomHookTest checks on the fixtures where it lands, in either patch order.
+once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->viewCreated(Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V holding ReelViewerFragment.onViewCreated
 # Move story controls off the story (#902) shows a story's header above its card. Instagram's rounded
 # card (RoundedCornerFrameLayout, whose dispatchDraw is final) draws its children into a node clipped
 # to its rounded box, so first thing in that dispatchDraw StoryButtonsRoom.drawStart answers whether

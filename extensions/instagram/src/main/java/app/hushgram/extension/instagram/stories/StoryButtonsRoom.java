@@ -198,6 +198,17 @@ public final class StoryButtonsRoom {
         }
     }
 
+    /**
+     * Injected first thing in the story viewer's onViewCreated, with the viewer (#948, #1076). A story
+     * opened from a ring draws for a few frames before its viewer resumes, and with only {@link #resumed}
+     * those frames showed the header on the story and the card where Instagram put it, until the
+     * resume moved them and they jumped. The viewer's view exists by now and isn't on a window yet, so
+     * its keeper starts listening as it's attached, before the first frame. Never throws.
+     */
+    public static void viewCreated(Object viewer) {
+        resumed(viewer);
+    }
+
     @Nullable
     private static Activity activityOf(Context context) {
         for (int depth = 0; context instanceof ContextWrapper && depth < 8; depth++) {

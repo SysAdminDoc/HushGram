@@ -23,6 +23,7 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.replybox.REPLY_BOX_VIEW_CREATED
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -38,6 +39,7 @@ private const val PATCH = "Keep story buttons below the story"
 internal const val STORY_BUTTONS_ROOM = "$EXTENSION_PACKAGE/stories/StoryButtonsRoom;"
 internal const val STORY_BUTTONS_ROOM_READER = "$EXTENSION_PACKAGE/stories/StoryButtonsRoomReader;"
 internal const val BUTTONS_ROOM_RESUMED = "$STORY_BUTTONS_ROOM->resumed(Ljava/lang/Object;)V"
+internal const val BUTTONS_ROOM_VIEW_CREATED = "$STORY_BUTTONS_ROOM->viewCreated(Ljava/lang/Object;)V"
 
 /** Instagram's rounded card, the story card on a story's page among others, and the extension's calls in its dispatchDraw (#902). */
 internal const val ROUNDED_CARD = "Lcom/instagram/ui/widget/roundedcornerlayout/RoundedCornerFrameLayout;"
@@ -47,7 +49,9 @@ internal const val CARD_DRAWN = "$STORY_BUTTONS_ROOM->cardDrawn(Ljava/lang/Objec
 internal const val HEADER_TOUCH = "$STORY_BUTTONS_ROOM->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z"
 
 private const val LIFECYCLE = "onResume"
+private const val VIEW_CREATED = "onViewCreated"
 private const val VIEW = "Landroid/view/View;"
+private val VIEW_CREATED_PARAMS = listOf(VIEW, "Landroid/os/Bundle;")
 private const val VIEW_STUB = "(Ljava/lang/Object;)$VIEW"
 private const val DRAW = "dispatchDraw"
 private const val CANVAS = "Landroid/graphics/Canvas;"
@@ -60,8 +64,10 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  *
  * The patch fills the extension's one stub with the story viewer's (ReelViewerFragment's) own view
  * and, right after the viewer's onResume hands on to its superclass, tells the extension the viewer
- * came back. Everything else happens in the extension, on the viewer's window. Nothing of
- * Instagram's changes besides that one call.
+ * came back. It also tells it first thing in the viewer's onViewCreated (after Hide the reply box's
+ * call there), since Instagram draws a story opened from a ring for a few frames before the viewer
+ * resumes, and those frames showed the header on the story until it jumped up (#948, #1076).
+ * Everything else happens in the extension, on the viewer's window.
  *
  * Its second switch, Move story controls off the story (#902), rides on the same call: the extension
  * also moves each story's header up into the black space above the card and the reply box down to
@@ -106,6 +112,7 @@ internal fun BytecodePatchContext.findStoryButtonsRoom(): StoryButtonsRoomSites 
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT isn't public")
     viewer.resumeSite()
+    viewer.viewCreatedSite()
     val reader = classDefByOrNull(STORY_BUTTONS_ROOM_READER) ?: refuse("the extension has no $STORY_BUTTONS_ROOM_READER")
     reader.methods.singleOrNull { it.name == "view" && AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == VIEW_STUB }
         ?: refuse("$STORY_BUTTONS_ROOM_READER has no static view$VIEW_STUB")
@@ -190,6 +197,25 @@ private fun ClassDef.resumeSite(): Int {
     return at
 }
 
+/**
+ * The index in the viewer's own onViewCreated(View, Bundle) where the new call goes: first thing, or
+ * right after Hide the reply box's call when that one is already first, so the two land in the same
+ * order whichever patch runs first. Refused when it already tells the extension or when something
+ * jumps to that index.
+ */
+private fun ClassDef.viewCreatedSite(): Int {
+    val method = methods.singleOrNull {
+        it.name == VIEW_CREATED && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == VIEW_CREATED_PARAMS &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: refuse("$REEL_VIEWER_FRAGMENT has no $VIEW_CREATED(View, Bundle) of its own")
+    val code = method.code()
+    if (code.any { it.method()?.definingClass == STORY_BUTTONS_ROOM }) refuse("$REEL_VIEWER_FRAGMENT->$VIEW_CREATED already calls $STORY_BUTTONS_ROOM")
+    val at = if (code.firstOrNull()?.method()?.toString() == REPLY_BOX_VIEW_CREATED) 1 else 0
+    if (at >= code.size) refuse("$REEL_VIEWER_FRAGMENT->$VIEW_CREATED ends at Hide the reply box's call")
+    if (at in method.jumpTargets()) refuse("something in $REEL_VIEWER_FRAGMENT->$VIEW_CREATED jumps back to where the call goes")
+    return at
+}
+
 /** Fills the stub and puts the calls in, finding each site again on the classes as they are now. */
 internal fun BytecodePatchContext.hookStoryButtonsRoom(sites: StoryButtonsRoomSites) {
     val viewer = sites.viewer
@@ -207,6 +233,10 @@ internal fun BytecodePatchContext.hookStoryButtonsRoom(sites: StoryButtonsRoomSi
     val at = target.resumeSite()
     target.methods.single { it.name == LIFECYCLE && it.parameterTypes.isEmpty() && it.returnType == "V" }
         .addInstructions(at, "invoke-static { p0 }, $BUTTONS_ROOM_RESUMED")
+    val created = target.viewCreatedSite()
+    target.methods.single {
+        it.name == VIEW_CREATED && it.parameterTypes.map(CharSequence::toString) == VIEW_CREATED_PARAMS && it.returnType == "V"
+    }.addInstructions(created, "invoke-static/range { p0 .. p0 }, $BUTTONS_ROOM_VIEW_CREATED")
     hookCardDraw(mutableClassDefBy(ROUNDED_CARD).methods.single { isCardDraw(it) }, sites.cardSuper)
     hookHeaderTouch(mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single { isHeaderTouch(it) })
 }
