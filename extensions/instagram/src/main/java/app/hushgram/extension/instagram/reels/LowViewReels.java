@@ -116,8 +116,8 @@ public final class LowViewReels {
     static final String OPENING_KEPT = "opening reel kept";
 
     /**
-     * The kind counted for an add left whole because every reel in it matched while the viewer held only
-     * the reel it opened on; emptied, it leaves the tab on Instagram's loading placeholder (#921).
+     * The kind counted for an add that kept its most liked reel because every reel in it matched while the
+     * viewer held only the reel it opened on; emptied, it leaves the tab on Instagram's loading placeholder (#921).
      */
     static final String ADD_KEPT = "add kept behind the opening reel";
 
@@ -516,9 +516,11 @@ public final class LowViewReels {
      * loads before it adds, so the first add, which brings in the tab's head pages, comes while it
      * holds nothing; that add keeps its first reel, the one the tab opens on, and loses only the others
      * outside the numbers (#921). The next add comes while it holds that reel alone, and is judged
-     * whole, but an add that would lose every reel then stays as it came: emptied, it leaves the tab on
-     * Instagram's loading placeholder, which asks for no more pages until the user scrolls back to it.
-     * A later add that loses every reel has the viewer asked for its next page ({@link ReelsAdds#emptied}).
+     * whole, but an add that would lose every reel then keeps its most liked one: emptied, it leaves the tab
+     * on Instagram's loading placeholder, which asks for no more pages until the user scrolls back to it.
+     * A later add that loses every reel has the viewer asked for its next page ({@link ReelsAdds#emptied}),
+     * and once those asks are spent keeps its most liked reel too. Keeping either add whole let a batch of
+     * reels outside the numbers through (#921).
      * Reels from accounts the user follows stay. Answers [items] itself for any other
      * viewer, when nothing goes, when the switch is off or paused, or when anything goes wrong. Never
      * throws.
@@ -575,6 +577,8 @@ public final class LowViewReels {
             }
 
             boolean[] goes = new boolean[size];
+            String[] whyAt = new String[size];
+            Object[] posts = new Object[size];
             Map<String, Integer> reasons = new LinkedHashMap<>();
             int matched = 0;
             int reels = 0;
@@ -583,6 +587,7 @@ public final class LowViewReels {
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
+                posts[at] = media;
                 if (media != null) reels++;
                 String why = media == null ? null : rules.reason(reader, media, nowSeconds, route);
                 boolean followed = why != null && reader.followed(media);
@@ -602,20 +607,34 @@ public final class LowViewReels {
                     Integer before = reasons.get(why);
                     reasons.put(why, before == null ? 1 : before + 1);
                 }
+                whyAt[at] = why;
                 goes[at++] = why != null;
             }
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size || matched == 0) return items;
+            // An add that would lose every reel keeps one, the most liked, where it can't be emptied: behind the
+            // opening reel, or once the viewer's asks for more are spent. Keeping the whole add let a batch of
+            // reels outside the numbers through later in the tab (#921).
+            boolean keepOne = false;
             if (wholeBehindOpening && held == 1 && matched == reels) {
                 FeedFilterCounters.sawKind(route, ADD_KEPT);
-                int whole = reels;
-                Logger.printDebug(() -> "Low view reels: kept all " + whole + " " + label
-                        + " reels, the viewer holds only the reel it opened on");
-                return items;
-            }
-            if (matched == reels
+                Logger.printDebug(() -> "Low view reels: kept the most liked " + label
+                        + " reel, the viewer holds only the reel it opened on");
+                keepOne = true;
+            } else if (matched == reels
                     && ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.LOW_VIEW_REELS, "Low view reels")) {
-                return items;
+                Logger.printDebug(() -> "Low view reels: kept the most liked " + label + " reel of an add that lost every one");
+                keepOne = true;
+            }
+            if (keepOne) {
+                int spare = mostLiked(posts, goes, reader);
+                if (spare < 0) return items;
+                goes[spare] = false;
+                matched--;
+                Integer before = reasons.get(whyAt[spare]);
+                if (before != null && before > 1) reasons.put(whyAt[spare], before - 1);
+                else reasons.remove(whyAt[spare]);
+                if (matched == 0) return items;
             }
 
             List<Object> kept = new ArrayList<>(size - matched);
@@ -634,6 +653,27 @@ public final class LowViewReels {
             HookStatus.threw(FamilyNames.LOW_VIEW_REELS, where, failure);
             return items;
         }
+    }
+
+    /**
+     * The place of the reel that [goes] marks with the most likes, the most views breaking a tie and the first
+     * one a tie of both, or -1 with none marked.
+     */
+    static int mostLiked(Object[] posts, boolean[] goes, Reader reader) {
+        int best = -1;
+        long bestLikes = Long.MIN_VALUE;
+        long bestViews = Long.MIN_VALUE;
+        for (int at = 0; at < goes.length; at++) {
+            if (!goes[at] || posts[at] == null) continue;
+            long likes = reader.likes(posts[at]);
+            long views = reader.views(posts[at]);
+            if (best < 0 || likes > bestLikes || (likes == bestLikes && views > bestViews)) {
+                best = at;
+                bestLikes = likes;
+                bestViews = views;
+            }
+        }
+        return best;
     }
 
     /**

@@ -765,7 +765,7 @@ public class LowViewReelsTest {
      * Once the first add has lost every reel but the one the tab opens on, the viewer holds that reel
      * alone when the next add comes. That add is judged whole, its first reel too, unless it would lose
      * every reel: emptied, it leaves the tab on Instagram's loading placeholder, which asks for no more
-     * pages, so it stays as it came. A reel inserted on its own still goes, and later adds empty (#921).
+     * pages, so it keeps its most liked reel. A reel inserted on its own still goes, and later adds empty (#921).
      */
     @Test
     public void theAddBehindTheOpeningReelLosesItsMatchesUnlessNoneWouldStay() {
@@ -778,9 +778,13 @@ public class LowViewReelsTest {
         assertFalse(judged, judged.contains(LowViewReels.ADD_KEPT));
 
         List<?> matching = Arrays.asList(next, after, "placeholder");
-        assertSame("an add that would lose every reel stays", matching, added(matching, REELS_TAB, 1));
+        assertEquals("an add that would lose every reel keeps its most liked one, most views breaking a tie",
+                Arrays.asList(after, "placeholder"), added(matching, REELS_TAB, 1));
         List<?> bare = Arrays.asList(next, after);
-        assertSame(bare, added(bare, REELS_TAB, 1));
+        assertEquals(Arrays.asList(after), added(bare, REELS_TAB, 1));
+        Clip few = clip(5, 10, false);
+        Clip more = clip(5, 500, false);
+        assertEquals("the most liked of them stays (#921)", Arrays.asList(more), added(Arrays.asList(few, more), REELS_TAB, 1));
         String report = report();
         assertTrue(report, report.contains(LowViewReels.ADD_KEPT));
         assertFalse(report, report.contains(LowViewReels.OPENING_KEPT));
@@ -830,11 +834,11 @@ public class LowViewReelsTest {
 
     /**
      * #934: at a strict minimum, add after add loses every reel. Once the viewer's asks in a row are
-     * spent, the next such add stays whole so the tab never stands on the loading placeholder, and the
+     * spent, the next such add keeps its most liked reel so the tab never stands on the loading placeholder, and the
      * one after it asks again.
      */
     @Test
-    public void anAddLosingEveryReelAfterTheAsksRunOutStaysWhole() {
+    public void anAddLosingEveryReelAfterTheAsksRunOutKeepsOneReel() {
         List<String> asked = new ArrayList<>();
         ReelsAdds.pager = (module, family, name) -> asked.add(module);
         ReelsAdds.forgetAsks();
@@ -845,7 +849,8 @@ public class LowViewReelsTest {
             }
             assertEquals(ReelsAdds.MOST_ASKS, asked.size());
             List<?> spent = Arrays.asList(clip(2, false), clip(3, false), "placeholder");
-            assertSame("the add after the last ask stays whole", spent, added(spent, REELS_TAB, 2));
+            assertEquals("the add after the last ask keeps one reel, not the batch (#921): the most liked, then most viewed",
+                    Arrays.asList(spent.get(1), "placeholder"), added(spent, REELS_TAB, 2));
             assertEquals("and asks nothing", ReelsAdds.MOST_ASKS, asked.size());
             assertEquals("the next one asks again", Arrays.asList("placeholder"),
                     added(Arrays.asList(clip(2, false), clip(3, false), "placeholder"), REELS_TAB, 2));
