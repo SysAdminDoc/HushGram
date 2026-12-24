@@ -242,7 +242,7 @@ Pick any folder on your phone or SD card for the photos, GIFs and videos you sav
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยัง %1$s ภายในโฟลเดอร์ที่คุณเลือก
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	เลือกชื่อโฟลเดอร์ภายใต้ Movies และ Pictures อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อใช้โฟลเดอร์เริ่มต้น (%1$s) สำหรับการ์ด SD หรือตำแหน่งอื่น ให้ใช้ "เลือกโฟลเดอร์"
 Use Choose a folder for a path or an SD card.	ใช้ "เลือกโฟลเดอร์" สำหรับระบุเส้นทางหรือการ์ด SD
-Use Choose a comment media folder for a path.	ใช้ "เลือกโฟลเดอร์สื่อจากความคิดเห็น" สำหรับระบุเส้นทาง
+Use Choose a comment media folder for a path.	เส้นทาง: "เลือกโฟลเดอร์สื่อจากความคิดเห็น"
 Save	บันทึก
 Folder name	ชื่อโฟลเดอร์
 Folder set to %1$s.	ตั้งค่าโฟลเดอร์เป็น %1$s แล้ว

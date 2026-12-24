@@ -7660,7 +7660,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Ordner f\u00fcr Kommentarmedien");
             table.put("Comment media goes with your other saves again.",
-                    "Kommentarmedien landen wieder bei deinen anderen Speicherungen.");
+                    "Kommentarmedien landen wieder bei den anderen.");
             table.put("Comments",
                     "Kommentare");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -14198,7 +14198,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Carpeta de contenido de comentarios");
             table.put("Comment media goes with your other saves again.",
-                    "El contenido de los comentarios vuelve a ir con lo dem\u00e1s.");
+                    "Los medios de comentarios vuelven con lo dem\u00e1s.");
             table.put("Comments",
                     "Comentarios");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -19275,7 +19275,7 @@ public final class L10nTranslations {
             table.put("Use 4 to 8 digits.",
                     "Usa de 4 a 8 d\u00edgitos.");
             table.put("Use Choose a comment media folder for a path.",
-                    "Para una ruta: Elegir una carpeta para los comentarios.");
+                    "Ruta: Elegir una carpeta para los comentarios.");
             table.put("Use Choose a folder for a path or an SD card.",
                     "Para una ruta o tarjeta SD: Elegir una carpeta.");
             table.put("Use Movies and Pictures",
@@ -20736,7 +20736,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Folder media komentar");
             table.put("Comment media goes with your other saves again.",
-                    "Media komentar kembali masuk bersama simpananmu yang lain.");
+                    "Media komentar kembali bersama simpanan lain.");
             table.put("Comments",
                     "Komentar");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -27274,7 +27274,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Cartella dei media dei commenti");
             table.put("Comment media goes with your other saves again.",
-                    "I media dei commenti tornano insieme agli altri salvataggi.");
+                    "I media dei commenti tornano con gli altri salvataggi.");
             table.put("Comments",
                     "Commenti");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -40350,7 +40350,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Pasta de m\u00eddia dos coment\u00e1rios");
             table.put("Comment media goes with your other saves again.",
-                    "A m\u00eddia dos coment\u00e1rios volta a ir junto com o resto.");
+                    "A m\u00eddia dos coment\u00e1rios volta para junto do resto.");
             table.put("Comments",
                     "Coment\u00e1rios");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -45427,7 +45427,7 @@ public final class L10nTranslations {
             table.put("Use 4 to 8 digits.",
                     "Use de 4 a 8 d\u00edgitos.");
             table.put("Use Choose a comment media folder for a path.",
-                    "Para um caminho: Escolher uma pasta para os coment\u00e1rios.");
+                    "Caminho: Escolher uma pasta para os coment\u00e1rios.");
             table.put("Use Choose a folder for a path or an SD card.",
                     "Para caminho ou cart\u00e3o SD: Escolher uma pasta.");
             table.put("Use Movies and Pictures",
@@ -46892,7 +46892,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "\u041f\u0430\u043f\u043a\u0430 \u0434\u043b\u044f \u043c\u0435\u0434\u0438\u0430 \u0438\u0437 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432");
             table.put("Comment media goes with your other saves again.",
-                    "\u041c\u0435\u0434\u0438\u0430 \u0438\u0437 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432 \u0441\u043d\u043e\u0432\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442\u0441\u044f \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u043c\u0438.");
+                    "\u041c\u0435\u0434\u0438\u0430 \u0438\u0437 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0435\u0432 \u0441\u043d\u043e\u0432\u0430 \u0438\u0434\u0443\u0442 \u043a \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u043c.");
             table.put("Comments",
                     "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0438");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -58507,7 +58507,7 @@ public final class L10nTranslations {
             table.put("Use 4 to 8 digits.",
                     "\u0e43\u0e0a\u0e49\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02 4 \u0e16\u0e36\u0e07 8 \u0e2b\u0e25\u0e31\u0e01");
             table.put("Use Choose a comment media folder for a path.",
-                    "\u0e43\u0e0a\u0e49 \"\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e2a\u0e37\u0e48\u0e2d\u0e08\u0e32\u0e01\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\" \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e23\u0e30\u0e1a\u0e38\u0e40\u0e2a\u0e49\u0e19\u0e17\u0e32\u0e07");
+                    "\u0e40\u0e2a\u0e49\u0e19\u0e17\u0e32\u0e07: \"\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e2a\u0e37\u0e48\u0e2d\u0e08\u0e32\u0e01\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\"");
             table.put("Use Choose a folder for a path or an SD card.",
                     "\u0e43\u0e0a\u0e49 \"\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\" \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e23\u0e30\u0e1a\u0e38\u0e40\u0e2a\u0e49\u0e19\u0e17\u0e32\u0e07\u0e2b\u0e23\u0e37\u0e2d\u0e01\u0e32\u0e23\u0e4c\u0e14 SD");
             table.put("Use Movies and Pictures",
@@ -59968,7 +59968,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Yorum medyas\u0131 klas\u00f6r\u00fc");
             table.put("Comment media goes with your other saves again.",
-                    "Yorum medyas\u0131 yine di\u011fer kay\u0131tlar\u0131nla ayn\u0131 yere gider.");
+                    "Yorum medyas\u0131 yine di\u011fer kay\u0131tlar\u0131nla gider.");
             table.put("Comments",
                     "Yorumlar");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -73068,7 +73068,7 @@ public final class L10nTranslations {
             table.put("Comment media folder",
                     "Th\u01b0 m\u1ee5c ph\u01b0\u01a1ng ti\u1ec7n t\u1eeb b\u00ecnh lu\u1eadn");
             table.put("Comment media goes with your other saves again.",
-                    "Ph\u01b0\u01a1ng ti\u1ec7n t\u1eeb b\u00ecnh lu\u1eadn l\u1ea1i v\u00e0o c\u00f9ng ch\u1ed7 v\u1edbi c\u00e1c b\u1ea3n l\u01b0u kh\u00e1c.");
+                    "Ph\u01b0\u01a1ng ti\u1ec7n t\u1eeb b\u00ecnh lu\u1eadn l\u1ea1i l\u01b0u chung v\u1edbi c\u00e1c b\u1ea3n kh\u00e1c.");
             table.put("Comments",
                     "B\u00ecnh lu\u1eadn");
             table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
@@ -78145,7 +78145,7 @@ public final class L10nTranslations {
             table.put("Use 4 to 8 digits.",
                     "D\u00f9ng 4 \u0111\u1ebfn 8 ch\u1eef s\u1ed1.");
             table.put("Use Choose a comment media folder for a path.",
-                    "V\u1edbi \u0111\u01b0\u1eddng d\u1eabn, d\u00f9ng Ch\u1ecdn th\u01b0 m\u1ee5c ph\u01b0\u01a1ng ti\u1ec7n t\u1eeb b\u00ecnh lu\u1eadn.");
+                    "\u0110\u01b0\u1eddng d\u1eabn: Ch\u1ecdn th\u01b0 m\u1ee5c ph\u01b0\u01a1ng ti\u1ec7n t\u1eeb b\u00ecnh lu\u1eadn.");
             table.put("Use Choose a folder for a path or an SD card.",
                     "D\u00f9ng Ch\u1ecdn th\u01b0 m\u1ee5c cho m\u1ed9t \u0111\u01b0\u1eddng d\u1eabn ho\u1eb7c th\u1ebb SD.");
             table.put("Use Movies and Pictures",
