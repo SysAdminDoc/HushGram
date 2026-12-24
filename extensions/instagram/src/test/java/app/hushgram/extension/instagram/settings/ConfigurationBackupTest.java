@@ -231,7 +231,9 @@ public class ConfigurationBackupTest {
         original.edit().putString("private-session", "secret-token").commit();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
-        assertEquals(18, values.length());
+        // 19 with Pause shortcut on the app icon (#1171), which every build has.
+        assertEquals(19, values.length());
+        assertFalse(values.getJSONObject(Settings.PAUSE_SHORTCUT.key).getBoolean("value"));
         assertFalse("#930", values.getJSONObject(Settings.SETTINGS_FOLLOW_DARK_MODE.key).getBoolean("value"));
         assertEquals("#872: the settings page's own name goes in, blank by default", "",
                 values.getJSONObject(Settings.SETTINGS_HEADER_NAME.key).getString("value"));

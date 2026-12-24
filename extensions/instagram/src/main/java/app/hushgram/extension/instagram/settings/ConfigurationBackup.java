@@ -492,6 +492,7 @@ public final class ConfigurationBackup {
         // A backup with every way in off still leaves the menu row ({@link SettingsEntry#menuRowLeftOut}).
         settings.put(Settings.SETTINGS_SHORTCUT.key, Settings.SETTINGS_SHORTCUT);
         settings.put(Settings.SETTINGS_LOGO_PRESS.key, Settings.SETTINGS_LOGO_PRESS);
+        settings.put(Settings.PAUSE_SHORTCUT.key, Settings.PAUSE_SHORTCUT);
         settings.put(Settings.CATEGORY_PAGES.key, Settings.CATEGORY_PAGES);
         settings.put(Settings.CATEGORY_OWN_PAGE.key, Settings.CATEGORY_OWN_PAGE);
         settings.put(Settings.CATEGORY_GRID.key, Settings.CATEGORY_GRID);

@@ -141,10 +141,18 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SETTINGS_LOGO_PRESS =
             new BooleanSetting("hushgram_settings_logo_press", TRUE);
 
+    /**
+     * A second shortcut in the app icon's menu: Pause HushGram, or Turn HushGram back on while
+     * it's paused, each restarting Instagram ({@link SettingsEntry#EXTRA_TOGGLE_PAUSE}, #1171).
+     * Off to start, since a launcher shows only a few shortcuts and Instagram's own fill them.
+     */
+    public static final BooleanSetting PAUSE_SHORTCUT =
+            new BooleanSetting("hushgram_pause_shortcut", FALSE);
+
     static {
-        // Both are ways back to the switch that resumes HushGram, so a pause neither takes them
-        // away nor brings them back. Here, after both fields, since a static block runs in order.
-        Setting.keepWhenPaused(SETTINGS_SHORTCUT, SETTINGS_LOGO_PRESS);
+        // All three are ways back to the switch that resumes HushGram, so a pause neither takes
+        // them away nor brings them back. Here, after the fields, since a static block runs in order.
+        Setting.keepWhenPaused(SETTINGS_SHORTCUT, SETTINGS_LOGO_PRESS, PAUSE_SHORTCUT);
     }
 
     /**

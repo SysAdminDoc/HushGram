@@ -1727,7 +1727,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // What a flip of these rows does besides saving: the page's look, the app icon's shortcut,
         // the profile menu's long press.
         Context context = getContext();
-        if (context != null && before.containsKey(Settings.SETTINGS_SHORTCUT)) SettingsEntry.shortcutSwitchChanged(context);
+        if (context != null && (before.containsKey(Settings.SETTINGS_SHORTCUT) || before.containsKey(Settings.PAUSE_SHORTCUT))) {
+            SettingsEntry.shortcutSwitchChanged(context);
+        }
         if (before.containsKey(Settings.PROFILE_MENU_LONG_PRESS)) ProfileMenuPress.applyChoice();
         updateUIToSettingValues();
         applyLook();
@@ -4813,7 +4815,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             return;
         }
         Context context = getContext();
-        if (context != null && result.before.containsKey(Settings.SETTINGS_SHORTCUT)) SettingsEntry.shortcutSwitchChanged(context);
+        if (context != null && (result.before.containsKey(Settings.SETTINGS_SHORTCUT)
+                || result.before.containsKey(Settings.PAUSE_SHORTCUT))) {
+            SettingsEntry.shortcutSwitchChanged(context);
+        }
         if (result.before.containsKey(Settings.PROFILE_MENU_LONG_PRESS)) ProfileMenuPress.applyChoice();
         updateUIToSettingValues();
         applyLook();

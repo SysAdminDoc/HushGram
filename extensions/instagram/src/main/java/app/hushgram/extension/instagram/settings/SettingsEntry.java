@@ -99,6 +99,7 @@ import app.hushgram.extension.instagram.stories.StoryReplyBox;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.Setting;
 import app.hushgram.extension.shared.settings.preference.ReopenSettingsAfterRestart;
@@ -125,6 +126,9 @@ import app.hushgram.extension.shared.settings.preference.ReopenSettingsAfterRest
 public final class SettingsEntry {
     public static final String EXTRA_OPEN_SETTINGS = "app.hushgram.extension.instagram.OPEN_SETTINGS";
     static final String SHORTCUT_ID = "hushgram_settings";
+    /** The pause shortcut's: pause HushGram, or turn it back on, then restart Instagram (#1171). */
+    public static final String EXTRA_TOGGLE_PAUSE = "app.hushgram.extension.instagram.TOGGLE_PAUSE";
+    static final String PAUSE_SHORTCUT_ID = "hushgram_pause";
 
     /** Exported, and what every launcher alias of Instagram's targets. A manifest name is kept. */
     static final String MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity";
@@ -162,6 +166,8 @@ public final class SettingsEntry {
     private static volatile String publishedLabel;
     /** A check of the shortcut's place is waiting for the background thread. */
     private static final AtomicBoolean keepFirstQueued = new AtomicBoolean();
+    /** The pause shortcut was tapped, and the next screen to resume acts on it. */
+    private static volatile boolean pauseTogglePending;
 
     private SettingsEntry() {
     }
@@ -268,6 +274,7 @@ public final class SettingsEntry {
             if (!Utils.settingsReady()) return;
             ShortcutManager manager = app.getSystemService(ShortcutManager.class);
             if (manager == null) return;
+            syncPauseShortcut(app, manager);
             String longLabel = L10n.t(app, "HushGram settings");
             // Set before the attempt, so a shortcut that can't be pushed isn't tried on every screen.
             publishedLabel = longLabel;
@@ -299,6 +306,8 @@ public final class SettingsEntry {
             }
             ShortcutManager manager = app.getSystemService(ShortcutManager.class);
             if (manager == null) return;
+            // Instagram's setDynamicShortcuts takes the pause shortcut away with the rest.
+            syncPauseShortcut(app, manager);
             // Switched off, Instagram's calls neither bring it back nor rank it.
             if (!Settings.SETTINGS_SHORTCUT.get()) {
                 removeShortcut(manager);
@@ -322,14 +331,14 @@ public final class SettingsEntry {
     /**
      * pushDynamicShortcut where the phone has it, which is Android 11 and newer. Android 9 and 10
      * get the same result by hand: the old copy goes, and when the dynamic shortcuts already fill
-     * the limit the one ranked last goes too, before the shortcut is added at rank 0.
+     * the limit the one ranked last goes too, before the shortcut is added at its rank.
      */
     private static void push(ShortcutManager manager, ShortcutInfo shortcut) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             manager.pushDynamicShortcut(shortcut);
             return;
         }
-        manager.removeDynamicShortcuts(Collections.singletonList(SHORTCUT_ID));
+        manager.removeDynamicShortcuts(Collections.singletonList(shortcut.getId()));
         List<ShortcutInfo> others = manager.getDynamicShortcuts();
         if (!others.isEmpty() && others.size() >= manager.getMaxShortcutCountPerActivity()) {
             ShortcutInfo last = Collections.max(others, Comparator.comparingInt(ShortcutInfo::getRank));
@@ -357,10 +366,83 @@ public final class SettingsEntry {
 
     /** The HushGram shortcut among the dynamic ones, or null. */
     private static ShortcutInfo ours(ShortcutManager manager) {
+        return find(manager, SHORTCUT_ID);
+    }
+
+    private static ShortcutInfo find(ShortcutManager manager, String id) {
         for (ShortcutInfo existing : manager.getDynamicShortcuts()) {
-            if (SHORTCUT_ID.equals(existing.getId())) return existing;
+            if (id.equals(existing.getId())) return existing;
         }
         return null;
+    }
+
+    /**
+     * Puts the pause shortcut in the app icon's menu behind the settings one, labeled for what a
+     * tap does in this process, or takes it out while its switch is off (#1171).
+     */
+    static void syncPauseShortcut(Context app, ShortcutManager manager) {
+        try {
+            ShortcutInfo existing = find(manager, PAUSE_SHORTCUT_ID);
+            if (!Settings.PAUSE_SHORTCUT.get()) {
+                if (existing == null) return;
+                manager.removeDynamicShortcuts(Collections.singletonList(PAUSE_SHORTCUT_ID));
+                Logger.printInfo(() -> "Settings entry: pause shortcut removed, its switch is off");
+                return;
+            }
+            String label = L10n.t(app, HushgramPause.isPaused() ? "Turn HushGram back on" : "Pause HushGram");
+            if (existing != null && label.contentEquals(existing.getLongLabel())) return;
+            Intent intent = new Intent(Intent.ACTION_VIEW)
+                    .setComponent(new ComponentName(app.getPackageName(), MAIN_ACTIVITY))
+                    .putExtra(EXTRA_TOGGLE_PAUSE, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            push(manager, new ShortcutInfo.Builder(app, PAUSE_SHORTCUT_ID)
+                    .setShortLabel(label)
+                    .setLongLabel(label)
+                    .setIcon(Icon.createWithAdaptiveBitmap(shortcutIcon()))
+                    .setIntent(intent)
+                    .setRank(1)
+                    .build());
+            Logger.printInfo(() -> "Settings entry: pause shortcut published as " + label);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Settings entry: could not update the pause shortcut", ex);
+        }
+    }
+
+    /** Whether [intent] is the pause shortcut's, which the next screen to resume then acts on. */
+    private static boolean notePauseToggle(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_TOGGLE_PAUSE, false)) return false;
+        intent.removeExtra(EXTRA_TOGGLE_PAUSE);
+        pauseTogglePending = true;
+        Logger.printInfo(() -> "Pause shortcut tapped");
+        return true;
+    }
+
+    /**
+     * The pause shortcut was tapped: pauses HushGram, or turns it back on while it's paused, then
+     * restarts Instagram, since whether a process runs paused is decided as it starts (#1171).
+     * A save or an export that's running is left to finish and nothing changes.
+     */
+    static void togglePause(Activity activity) {
+        pauseTogglePending = false;
+        try {
+            if (RestartNow.busy()) {
+                Utils.showToastLong(L10n.t("Still saving. Try the shortcut again in a moment."));
+                return;
+            }
+            if (HushgramPause.isPaused()) {
+                if (HushgramPause.turnBackOn(activity) != HushgramPause.Reason.NONE) {
+                    Utils.showToastLong(L10n.t("Couldn't turn HushGram back on. Try again."));
+                    return;
+                }
+                Logger.printInfo(() -> "Pause shortcut: HushGram turns back on, restarting");
+            } else {
+                BaseSettings.PAUSED.save(true);
+                Logger.printInfo(() -> "Pause shortcut: HushGram pauses, restarting");
+            }
+            RestartNow.restart(activity);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Pause shortcut: could not change the pause", ex);
+        }
     }
 
     private static ShortcutInfo shortcut(Context app, CharSequence longLabel) {
@@ -438,6 +520,8 @@ public final class SettingsEntry {
     /** Injected at the start of the main activity's {@code onNewIntent}. */
     public static void onNewIntent(Activity activity, Intent intent) {
         try {
+            // The screen resumes next and acts on it.
+            if (notePauseToggle(intent)) return;
             if (noteIntent(intent)) {
                 ShortcutCover.show(activity);
             } else {
@@ -526,6 +610,7 @@ public final class SettingsEntry {
             try {
                 // A screen put back after the process died carries its old intent; the request it
                 // held was spent the first time.
+                if (state == null) notePauseToggle(activity.getIntent());
                 if (state == null && noteIntent(activity.getIntent())) ShortcutCover.show(activity);
                 if (activity.getFragmentManager().findFragmentByTag(DIALOG_TAG) instanceof SettingsDialog) {
                     host = new WeakReference<>(activity);
@@ -540,6 +625,10 @@ public final class SettingsEntry {
         @Override
         public void onActivityResumed(Activity activity) {
             resumed = new WeakReference<>(activity);
+            if (pauseTogglePending) {
+                togglePause(activity);
+                return;
+            }
             SaveLeftovers.showInterrupted(activity);
             sayWhyPaused();
             followToFront(activity);

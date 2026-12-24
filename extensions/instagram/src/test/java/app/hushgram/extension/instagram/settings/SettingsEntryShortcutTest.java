@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -17,6 +18,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
@@ -27,6 +29,9 @@ import java.util.List;
 
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * The launcher shortcut on every Android Instagram 449 runs on. Android 11 added
@@ -92,6 +97,60 @@ public class SettingsEntryShortcutTest {
     public void android11PushesThroughThePlatform() {
         SettingsEntry.publishShortcutNow(context);
         assertEquals(List.of(SettingsEntry.SHORTCUT_ID), ids());
+    }
+
+    @Config(sdk = 30)
+    @Test
+    public void thePauseShortcutFollowsItsSwitchAndSaysWhatATapDoes() {
+        try {
+            SettingsEntry.publishShortcutNow(context);
+            assertFalse("off to start", ids().contains(SettingsEntry.PAUSE_SHORTCUT_ID));
+
+            Settings.PAUSE_SHORTCUT.save(true);
+            SettingsEntry.publishShortcutNow(context);
+            ShortcutInfo pause = find(SettingsEntry.PAUSE_SHORTCUT_ID);
+            assertEquals("Pause HushGram", pause.getLongLabel().toString());
+            assertEquals(1, pause.getRank());
+            assertTrue(pause.getIntent().getBooleanExtra(SettingsEntry.EXTRA_TOGGLE_PAUSE, false));
+            assertEquals("the settings shortcut stays in front", 0, ours().getRank());
+
+            // Still there while paused, since it's the way back on, and labeled for that.
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            SettingsEntry.publishShortcutNow(context);
+            assertEquals("Turn HushGram back on", find(SettingsEntry.PAUSE_SHORTCUT_ID).getLongLabel().toString());
+
+            Settings.PAUSE_SHORTCUT.save(false);
+            SettingsEntry.publishShortcutNow(context);
+            assertEquals(List.of(SettingsEntry.SHORTCUT_ID), ids());
+        } finally {
+            PauseForTests.resume();
+            Settings.PAUSE_SHORTCUT.resetToDefault();
+        }
+    }
+
+    @Test
+    public void aTapOnThePauseShortcutPausesAndTheNextTurnsHushGramBackOn() {
+        RestartNow.endProcessForTests = () -> { };
+        try {
+            Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+            SettingsEntry.togglePause(activity);
+            assertTrue("paused from the next start", BaseSettings.PAUSED.savedValue());
+
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            SettingsEntry.togglePause(activity);
+            assertFalse("on again from the next start", BaseSettings.PAUSED.savedValue());
+        } finally {
+            RestartNow.endProcessForTests = null;
+            PauseForTests.resume();
+            BaseSettings.PAUSED.resetToDefault();
+        }
+    }
+
+    private ShortcutInfo find(String id) {
+        for (ShortcutInfo shortcut : manager.getDynamicShortcuts()) {
+            if (id.equals(shortcut.getId())) return shortcut;
+        }
+        throw new AssertionError("no " + id + " in " + ids());
     }
 
     private ShortcutInfo instagram(String id, int rank) {
