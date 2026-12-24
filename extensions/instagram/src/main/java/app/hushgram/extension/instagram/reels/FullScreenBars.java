@@ -594,13 +594,27 @@ public final class FullScreenBars {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private static boolean keyboardInFront() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
         Activity activity = resumed.get();
         if (activity == null) activity = GlassTabBar.activityInFront();
         Window window = activity == null ? null : activity.getWindow();
-        WindowInsets insets = window == null ? null : window.getDecorView().getRootWindowInsets();
-        return insets != null && insets.isVisible(WindowInsets.Type.ime());
+        View decor = window == null ? null : window.getDecorView();
+        WindowInsets insets = decor == null ? null : decor.getRootWindowInsets();
+        if (insets == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return insets.isVisible(WindowInsets.Type.ime());
+        return keyboardBelow(insets.getSystemWindowInsetBottom(), insets.getStableInsetBottom(), decor.getHeight());
+    }
+
+    /**
+     * Whether a keyboard takes the bottom of a window [height] tall, on Android 9 and 10, whose insets have no
+     * keyboard of their own: the window's bottom inset, [system], then holds the keyboard's height over the
+     * navigation bar's, which its stable inset, [stable], holds alone. Seen as never up there, the keyboard left
+     * the 0 answered for a hidden bar or a floating pill in place, and a message or reply box sat a navigation
+     * bar's height low, behind the keys (#1121). A gap of a seventh of the window or less isn't a keyboard.
+     */
+    static boolean keyboardBelow(int system, int stable, int height) {
+        return height > 0 && system - Math.max(0, stable) > height / 7;
     }
 
     /**

@@ -1315,6 +1315,19 @@ public class FullScreenBarsTest {
     }
 
     /**
+     * #1121: Android 9 and 10 have no keyboard in their insets, so the keyboard was never seen there and the 0 kept for a
+     * hidden bar or a floating pill left a message box behind the keys. The window's bottom inset holds the keyboard
+     * over the navigation bar's stable one: a gap that big is a keyboard, a bar's height or a sliver isn't.
+     */
+    @Test public void aKeyboardIsSeenOnAndroid9And10ByTheWindowsBottomInset() {
+        assertTrue("a keyboard over a gesture bar", FullScreenBars.keyboardBelow(980 + 63, 63, 2400));
+        assertTrue("a keyboard over three buttons", FullScreenBars.keyboardBelow(900 + 144, 144, 2400));
+        assertFalse("the bar alone", FullScreenBars.keyboardBelow(144, 144, 2400));
+        assertFalse("a bar's height more", FullScreenBars.keyboardBelow(144 + 144, 144, 2400));
+        assertFalse("no window yet", FullScreenBars.keyboardBelow(980, 63, 0));
+    }
+
+    /**
      * #196: a chat opens in an activity of its own and reads the bar heights Instagram kept before
      * that window's insets reach the listener, so each height answered 0 is owed back as the activity
      * pauses, at the height Instagram last offered for it, and only once.
