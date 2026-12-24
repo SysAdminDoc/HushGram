@@ -200,6 +200,8 @@ public final class GlassScreens {
     private static boolean onActivity;
     /** Whether the top band sits under the Messages, Explore or profile top bar now, counted once each time (#1070). */
     private static boolean onTopBar;
+    /** The Messages, Explore or profile top bar the top band sits under, followed each frame (#1160). */
+    private static WeakReference<View> topBarAnchor = new WeakReference<>(null);
     /** The sheet holder, the backgrounds thinned in the sheet showing in it, and the views blurred behind it. */
     private static WeakReference<View> sheetHolder = new WeakReference<>(null);
     private static final Map<View, Thinned> THINNED = new WeakHashMap<>();
@@ -680,6 +682,7 @@ public final class GlassScreens {
         boolean onPage = activity && screen != null && activityShown(decor);
         boolean edges = !onPage && screens && screen != null && onHomeOrSearch(decor);
         int underTopBar = !onPage && !edges && tops && screen != null ? topBarBandStart(decor, screen) : -1;
+        if (underTopBar < 0) topBarAnchor = new WeakReference<>(null);
         boolean shows = screen != null && (onPage || edges || underTopBar >= 0) && !reelOnScreen(decor)
                 && GlassTabBar.storyShownOnTop(decor) == null;
         if (!shows) {
@@ -716,8 +719,12 @@ public final class GlassScreens {
     static int topBarBandStart(View decor, View screen) {
         for (String name : TOP_BARS) {
             View bar = firstOnScreen(decor, name);
-            if (bar != null) return bottomOn(bar, screen);
+            if (bar != null) {
+                topBarAnchor = new WeakReference<>(bar);
+                return bottomOn(bar, screen);
+            }
         }
+        topBarAnchor = new WeakReference<>(null);
         return -1;
     }
 
@@ -817,7 +824,21 @@ public final class GlassScreens {
         View host = bandsHost.get();
         View bar = bandsBar.get();
         if (drawn == null || host == null || bar == null || host.getParent() != bar.getParent()) return;
+        followTopBar(drawn, host);
         drawn.record((ViewGroup) bar.getParent(), host, bar, now);
+    }
+
+    /**
+     * Keeps the top band under the Messages, Explore or profile top bar it was put under as that bar moves, every
+     * frame. A profile's bar moves as its page scrolls, and a band placed only on each search, 400 ms apart, jumped
+     * after it in steps (#1160). A bar that left the screen leaves the band where it was until the next search.
+     */
+    static void followTopBar(Bands drawn, View host) {
+        View anchor = topBarAnchor.get();
+        if (anchor == null || drawn.topFrom < 0 || !anchor.isAttachedToWindow() || !onScreen(anchor)) return;
+        int from = bottomOn(anchor, host);
+        if (from < 0 || from == drawn.topFrom) return;
+        drawn.place(from, from + (drawn.topTo - drawn.topFrom), drawn.bottomFrom, drawn.bottomTo);
     }
 
     private static void takeBandsOff() {
@@ -1354,6 +1375,7 @@ public final class GlassScreens {
         lookAgain = null;
         putOff = false;
         watched = new WeakReference<>(null);
+        topBarAnchor = new WeakReference<>(null);
         searchedAt = -SEARCH_EVERY_MS;
         try {
             takeAllOff();

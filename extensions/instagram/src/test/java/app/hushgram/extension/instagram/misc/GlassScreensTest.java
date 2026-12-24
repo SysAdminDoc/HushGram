@@ -274,6 +274,40 @@ public class GlassScreensTest {
     }
 
     /**
+     * #1160: a profile's top bar moves as its page scrolls, and the band under it follows on every frame, not only on
+     * each search 400 ms apart, which made it jump after the bar in steps.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderAProfilesTopBarFollowsItEveryFrame() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View profileBar = new View(activity);
+        profileBar.setId(PROFILE_BAR_ID);
+        screen.addView(profileBar, new FrameLayout.LayoutParams(MATCH, 160));
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+
+        GlassScreens.frame(activity);
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertEquals(160, bands.topFrom);
+        int length = bands.topTo - bands.topFrom;
+        profileBar.setTranslationY(-60);
+        GlassScreens.frame(activity);
+        assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
+        assertEquals("the band follows the bar at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+    }
+
+    /**
      * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
      * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
      * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.
