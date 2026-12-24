@@ -496,6 +496,38 @@ public class ReelTapAndVolumeTest {
         }
     }
 
+    /**
+     * A speaker sits above the pause button (#706): a tap on it turns the reel's sound through the speaker icon's
+     * toggle, keeps the reel playing and leaves the button up. A tap on the button still pauses.
+     */
+    @Test
+    public void aTapOnTheSpeakerAboveTheButtonTurnsTheSound() {
+        Settings.REEL_TAP_BUTTON_FIRST.save(true);
+        ReelTapAndVolume.resuming(new Object());
+        Screen screen = new Screen();
+        try {
+            assertTrue(tapReel(screen, screen.offIcon()));
+            float[] middle = screen.middle();
+            float density = screen.activity.getResources().getDisplayMetrics().density;
+            // The pause button's 64 dp backing and the 16 dp between them.
+            float[] speaker = {middle[0], middle[1] - 80 * density};
+            assertTrue("a speaker above the button", PausedIcon.speakerHas(speaker[0], speaker[1]));
+            assertFalse("the button isn't the speaker", PausedIcon.speakerHas(middle[0], middle[1]));
+            assertFalse(PausedIcon.buttonHas(speaker[0], speaker[1]));
+
+            assertTrue("a tap on the speaker keeps it playing", tapReel(screen, speaker));
+            assertTrue("with the button still up", PausedIcon.buttonShowing());
+            String report = report();
+            assertTrue(report, report.contains(ReelTapAndVolume.TAP_ON_SPEAKER + " 1"));
+            assertTrue(report, report.contains(ReelTapAndVolume.ICON_TOGGLED + " 1"));
+
+            assertFalse("the button still pauses", tapReel(screen, middle));
+            assertFalse(PausedIcon.speakerHas(speaker[0], speaker[1]));
+        } finally {
+            screen.close();
+        }
+    }
+
     /** A tap anywhere else while the button shows takes it away and the reel keeps playing; the next tap shows it again. */
     @Test
     public void aTapOffTheButtonTakesItAway() {

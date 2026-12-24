@@ -55,7 +55,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * frame for {@link #BUTTON_MS} while it keeps playing, the feed's button ({@link PausedIcon#showButton}). The button
  * is drawn, not a view, so a tap on it reaches the reel's tap too: {@link #touch} notes a finger that went down and
  * came up on it, and {@link #keepPlaying} lets that tap pause the reel. A tap anywhere else while it shows takes it
- * away and the reel keeps playing. With Mute picked a tap mutes, as before. Where no reel frame is under the tap, the
+ * away and the reel keeps playing. A speaker sits above the button, as a paused reel shows Instagram's own sound
+ * button, and a tap on it turns the sound off or on through {@link #toggle} while the reel plays on. With Mute picked
+ * a tap mutes, as before. Where no reel frame is under the tap, the
  * tap does what the choice says without a button.
  *
  * <p>Every answer is Instagram's own while the choice is Instagram's default, HushGram is paused,
@@ -79,6 +81,8 @@ public final class ReelTapAndVolume {
     /** What {@link HookStatus} counts with Show the pause button first on (#706): a tap that showed the button, and a tap on it that paused. */
     static final String TAP_BUTTON_SHOWN = "taps that showed the pause button";
     static final String TAP_ON_BUTTON = "taps on the pause button that paused";
+    /** What {@link HookStatus} counts for the speaker above the pause button (#706): a tap on it that turned the sound. */
+    static final String TAP_ON_SPEAKER = "taps on the speaker above the pause button";
 
     /** How long the pause button stays up, as long as the feed's. */
     static final long BUTTON_MS = 3000;
@@ -104,6 +108,10 @@ public final class ReelTapAndVolume {
 
     /** When the last finger came up on the pause button it went down on, in uptime, or {@link #NO_TAP}. Main thread. */
     private static long buttonTapUp = NO_TAP;
+
+    /** Whether the last finger went down on the speaker above the pause button, and when one came up on it (#706). Main thread. */
+    private static boolean speakerPressed;
+    private static long speakerTapUp = NO_TAP;
 
     /** Where the last finger went down on screen, and in which activity, for the reel frame the button goes on. Main thread. */
     private static float downX;
@@ -287,6 +295,8 @@ public final class ReelTapAndVolume {
                     pressed.setEmpty();
                     buttonTapUp = NO_TAP;
                     buttonPressed = false;
+                    speakerTapUp = NO_TAP;
+                    speakerPressed = false;
                     if (activity != null && keepPlayingPicked()) playIconUnder(activity, event.getRawX(), event.getRawY(), pressed);
                     if (activity != null && buttonFirstPicked()) {
                         WeakReference<Activity> held = downIn;
@@ -294,6 +304,7 @@ public final class ReelTapAndVolume {
                         downX = event.getRawX();
                         downY = event.getRawY();
                         buttonPressed = PausedIcon.buttonHas(downX, downY);
+                        speakerPressed = PausedIcon.speakerHas(downX, downY);
                     }
                     break;
                 case MotionEvent.ACTION_MOVE:
@@ -308,6 +319,8 @@ public final class ReelTapAndVolume {
                         buttonTapUp = event.getEventTime();
                     }
                     buttonPressed = false;
+                    if (speakerPressed && PausedIcon.speakerHas(event.getRawX(), event.getRawY())) speakerTapUp = event.getEventTime();
+                    speakerPressed = false;
                     // A tap on the reel or a hold may have paused or played it, so the play button looks again (#990).
                     ReelPlayPauseButton.settleSoon();
                     break;
@@ -317,6 +330,7 @@ public final class ReelTapAndVolume {
                     LongPressButtons.fingerCancelled();
                     pressed.setEmpty();
                     buttonPressed = false;
+                    speakerPressed = false;
                     if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) ReelPlayPauseButton.settleSoon();
                     break;
                 default:
@@ -347,10 +361,17 @@ public final class ReelTapAndVolume {
         return up != NO_TAP && now >= up && now - up <= TAP_FRESH_MS;
     }
 
+    /** Whether the reel's tap at [now] is the one that came up on the speaker above the pause button, which it uses up. */
+    private static boolean onSpeaker(long now) {
+        long up = speakerTapUp;
+        speakerTapUp = NO_TAP;
+        return up != NO_TAP && now >= up && now - up <= TAP_FRESH_MS;
+    }
+
     /**
      * Shows the pause button in the middle of the reel frame under where the last finger went down, over the
-     * activity's whole window, so it moves with the reel and goes once the reel is off the screen. False when there's
-     * no such frame.
+     * activity's whole window, so it moves with the reel and goes once the reel is off the screen, with a speaker
+     * above it (#706). False when there's no such frame.
      */
     private static boolean showButton() {
         WeakReference<Activity> held = downIn;
@@ -366,7 +387,8 @@ public final class ReelTapAndVolume {
         }
         View frame = find(root, id, downX, downY, new Rect(), new int[2]);
         if (frame == null) return false;
-        PausedIcon.showButton(root, new FrameSpot(root, frame), BUTTON_MS);
+        // A sound that can't be read shows as on, as the speaker icon beside a reel shows it (#608).
+        PausedIcon.showButton(root, new FrameSpot(root, frame), BUTTON_MS, soundOn() != 0);
         return PausedIcon.buttonShowing();
     }
 
@@ -513,6 +535,14 @@ public final class ReelTapAndVolume {
      */
     private static boolean buttonTap(ReelTapChoice choice) {
         long now = SystemClock.uptimeMillis();
+        if (onSpeaker(now)) {
+            // The speaker turns the sound and the reel keeps playing, with the button still up.
+            boolean was = soundOn() != 0;
+            if (toggle()) PausedIcon.speakerReads(!was);
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_ON_SPEAKER);
+            Logger.printDebug(() -> "Reel tap: on the speaker above the pause button, sound turned");
+            return true;
+        }
         boolean onIcon = onPlayIcon(now);
         if (onButton(now) || onIcon) {
             PausedIcon.hideButton();

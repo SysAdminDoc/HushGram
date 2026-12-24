@@ -67,6 +67,13 @@ public final class PausedIcon {
     /** Instagram's pause glyph, which {@link #showButton} draws over a video that plays. */
     static final String PAUSE_GLYPH = "instagram_pause_filled_24";
 
+    /** Instagram's sound on and sound off glyphs for the speaker above the pause button (#706), newest name first. */
+    static final String[] SOUND_ON_GLYPHS = {"basel_icons_svg_sound_on", "instagram_volume_filled_24"};
+    static final String[] SOUND_OFF_GLYPHS = {"basel_icons_svg_sound_off", "instagram_volume_off_filled_24"};
+
+    /** The room between the speaker's backing and the pause button's, in dp. */
+    static final int SPEAKER_GAP_DP = 16;
+
     /** Instagram's half black the Reels tab's backing is filled with, and its value where that's missing. */
     static final String BACKING_COLOR = "bds_black_50_transparent";
     static final int BACKING_FALLBACK = 0x80000000;
@@ -95,6 +102,73 @@ public final class PausedIcon {
         if (lasts > 0) show(host, spot, lasts);
     }
 
+    /**
+     * Shows the pause button as {@link #showButton(View, Spot, long)} does, with a speaker button above it reading
+     * [soundOn], the way a paused reel shows Instagram's own sound button (#706). Never throws.
+     */
+    public static void showButton(@Nullable View host, @Nullable Spot spot, long lasts, boolean soundOn) {
+        if (lasts <= 0) return;
+        show(host, spot, lasts);
+        Shown now = shown;
+        try {
+            if (now != null && now.lasts > 0) now.addSpeaker(soundOn);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Pause button: couldn't add the speaker", failure);
+        }
+    }
+
+    /**
+     * Whether a speaker shows with the pause button and the screen point [x], [y] is on it, with the pause button's
+     * slop (#706). Never throws.
+     */
+    public static boolean speakerHas(float x, float y) {
+        Shown now = shown;
+        return now != null && now.lasts > 0 && now.speaker != null && has(now, now.speaker, x, y);
+    }
+
+    /** Turns the speaker showing with the pause button to read [soundOn], when one shows. Never throws. */
+    public static void speakerReads(boolean soundOn) {
+        Shown now = shown;
+        try {
+            if (now != null && now.speaker != null) now.addSpeaker(soundOn);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Pause button: couldn't turn the speaker", failure);
+        }
+    }
+
+    /** Whether the screen point [x], [y] is on [icon] over [now]'s host, or no more than the slop past its edge. */
+    private static boolean has(Shown now, Drawable icon, float x, float y) {
+        try {
+            Rect bounds = icon.getBounds();
+            if (bounds.isEmpty()) return false;
+            int[] at = new int[2];
+            now.host.getLocationOnScreen(at);
+            float dx = x - (at[0] + bounds.exactCenterX());
+            float dy = y - (at[1] + bounds.exactCenterY());
+            float reach = bounds.width() / 2f + BUTTON_SLOP_DP * now.host.getResources().getDisplayMetrics().density;
+            return dx * dx + dy * dy <= reach * reach;
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** The first of [names] Instagram has as a drawable, or the first of them. */
+    static String glyphOf(Context context, String[] names) {
+        Resources resources = context.getResources();
+        String pkg = Utils.resourcePackage(context);
+        for (String name : names) {
+            if (resources.getIdentifier(name, "drawable", pkg) != 0) return name;
+        }
+        return names[0];
+    }
+
+    /** The speaker showing with the pause button, for tests. */
+    @Nullable
+    static Drawable speakerShowing() {
+        Shown now = shown;
+        return now == null ? null : now.speaker;
+    }
+
     /** Whether the icon showing is the pause button. */
     public static boolean buttonShowing() {
         Shown now = shown;
@@ -112,20 +186,8 @@ public final class PausedIcon {
      * Never throws.
      */
     public static boolean buttonHas(float x, float y) {
-        try {
-            Shown now = shown;
-            if (now == null || now.lasts <= 0) return false;
-            Rect bounds = now.icon.getBounds();
-            if (bounds.isEmpty()) return false;
-            int[] at = new int[2];
-            now.host.getLocationOnScreen(at);
-            float dx = x - (at[0] + bounds.exactCenterX());
-            float dy = y - (at[1] + bounds.exactCenterY());
-            float reach = bounds.width() / 2f + BUTTON_SLOP_DP * now.host.getResources().getDisplayMetrics().density;
-            return dx * dx + dy * dy <= reach * reach;
-        } catch (Throwable failure) {
-            return false;
-        }
+        Shown now = shown;
+        return now != null && now.lasts > 0 && has(now, now.icon, x, y);
     }
 
     /** The paused icon with no [lasts], the pause button for that long. */
@@ -178,6 +240,8 @@ public final class PausedIcon {
         final long since = SystemClock.uptimeMillis();
         @Nullable ViewTreeObserver observer;
         boolean seenPaused;
+        /** The speaker above the pause button, or null (#706). */
+        @Nullable Drawable speaker;
 
         Shown(ViewGroup host, Spot spot, Drawable icon, long lasts) {
             this.host = host;
@@ -195,8 +259,23 @@ public final class PausedIcon {
             host.invalidate();
         }
 
+        /** Puts a speaker reading [soundOn] above the pause button, in place of one showing. */
+        void addSpeaker(boolean soundOn) {
+            Drawable was = speaker;
+            Drawable now = new Icon(host.getContext(), glyphOf(host.getContext(), soundOn ? SOUND_ON_GLYPHS : SOUND_OFF_GLYPHS));
+            if (was != null) {
+                host.getOverlay().remove(was);
+                now.setBounds(was.getBounds());
+            }
+            speaker = now;
+            host.getOverlay().add(now);
+            place();
+            host.invalidate();
+        }
+
         void detach() {
             host.getOverlay().remove(icon);
+            if (speaker != null) host.getOverlay().remove(speaker);
             ViewTreeObserver registered = observer;
             if (registered != null && registered.isAlive()) registered.removeOnPreDrawListener(this);
             else host.getViewTreeObserver().removeOnPreDrawListener(this);
@@ -235,6 +314,18 @@ public final class PausedIcon {
             if (bounds.left != left || bounds.top != top || bounds.width() != side) {
                 icon.setBounds(left, top, left + side, top + side);
                 if (observer != null) host.invalidate();
+            }
+            Drawable sound = speaker;
+            if (sound != null) {
+                // Above the pause button, or below it where the box leaves no room above.
+                int gap = Math.round(SPEAKER_GAP_DP * host.getResources().getDisplayMetrics().density);
+                int above = top - gap - side;
+                int at = above >= box.top ? above : top + side + gap;
+                Rect was = sound.getBounds();
+                if (was.left != left || was.top != at || was.width() != side) {
+                    sound.setBounds(left, at, left + side, at + side);
+                    if (observer != null) host.invalidate();
+                }
             }
             return true;
         }
