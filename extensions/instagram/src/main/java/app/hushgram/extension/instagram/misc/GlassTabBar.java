@@ -2654,6 +2654,8 @@ public final class GlassTabBar {
         private int lastBarHeight = -1;
         /** The navigation bar Instagram's bar counted in {@link #originalBarHeight} as it took it (#1062). */
         private int barNav;
+        /** The part of {@link #barNav} the pill keeps room for under itself as well, as of the last layout (#1062). */
+        private int navTwice;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
         @Nullable private WeakReference<View> lastSelected;
         /** The line above the bar and the screens' container, found once: looking them up costs a walk of the whole screen. */
@@ -3610,12 +3612,15 @@ public final class GlassTabBar {
                 }
                 originalBarHeight = params.height;
             }
+            // A bar that counts the navigation bar in its height while the pill keeps that room too has it once.
+            navTwice = Math.min(barNav, ownNav);
             // Instagram's newer bar is taller than its tabs and keeps them at its bottom, with a little padding under
             // them, all room for its own pill. Left in ours, that room made the pill taller than the tabs and put their
             // icons below its middle, so the pill wraps the tabs instead, as it did on the bar before. The gaps above
             // and under the pill come out of that room, so the tabs still fill the pill.
             emptyUnder = Math.max(0, originalBottom - ownNav);
-            emptyAbove = Math.max(0, originalTop) + roomAboveTabs(originalBarHeight - originalTop - emptyUnder - 2 * gap());
+            emptyAbove = Math.max(0, originalTop)
+                    + roomAboveTabs(originalBarHeight - navTwice - originalTop - emptyUnder - 2 * gap());
             keptLeft = keptSidePadding(originalLeft, true);
             keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
@@ -3922,11 +3927,12 @@ public final class GlassTabBar {
 
         /**
          * The bar's height for the Tall and Extra tall picks: Instagram's own, with the extra on the part that
-         * isn't the navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062).
+         * isn't the navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062). The part
+         * the pill keeps room for under itself ({@link #navTwice}) is in that room, not here.
          */
         private int tallBarPx() {
             int counted = navCounted();
-            return barHeightPx(height, originalBarHeight - counted, density) + counted;
+            return barHeightPx(height, originalBarHeight - counted, density) + counted - navTwice;
         }
 
         /**
