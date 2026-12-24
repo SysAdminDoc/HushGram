@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Priority accounts` takes a number from 1 to 10 after a name to rank it, lower numbers first. A name without one counts as 5. Asked for in #1188.
 * `Keep HDR on reels under glass` is new, next to the other Reels rows. With glass on, HDR reels stay on Instagram's own video view, so they still play in HDR. Asked for in #1209.
 * `Docked tab bar` is new. On accounts Instagram gives the floating tab bar, it keeps Instagram's own bar flat along the bottom. Asked for in #1134.
 * `Side margin` goes up to 500% now, so four tabs pinned to the pill still fit. Asked for in #1141.
@@ -47,6 +48,12 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* With `Move story controls off the story` or `Keep story buttons below the story` on, the first story you open no longer shows its name and progress bar on the story for a moment before they jump into place. Reported in #1076 and #948.
+* `Scrub through stories` stays open as you move through new stories opened straight from a profile, instead of closing at every story. Reported in #1000.
+* With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story on either side, even before its avatar has loaded. Reported in #823.
+* With a picked font, the account name and text on a video post or reel shared to a story use it too. Reported in #1088 and #1032.
+* The story Download button stays next to the three-dot menu on video stories too, with the Speed button before it. Reported in #1224.
+* `Hide rings outside the stories row` no longer hides the stories row's own rings when Instagram floats the row over the feed. Found while looking into #1163.
 * `Shrink the pill as you scroll` works with `Liquid glass look` again. The whole pill shrinks with every tab. Reported in #1228.
 * The frosted band under a profile's top bar no longer jumps as you scroll. Reported in #1160.
 * With `Frosted edges on Home and Search` on, the search box at the top of Messages turns to glass too. Reported in #1158.
