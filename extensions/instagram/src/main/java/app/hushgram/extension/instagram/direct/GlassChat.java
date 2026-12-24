@@ -185,9 +185,12 @@ public final class GlassChat {
         return Utils.settingsReady() && Settings.GLASS_CHAT.get();
     }
 
-    /** Whether the top bar's glass is wanted now: the round buttons and the message bar keep theirs without it (#670). */
+    /**
+     * Whether the top bar's glass is wanted now: the round buttons and the message bar keep theirs without it (#670).
+     * Not over a locked chat, whose messages it would show through (discussion #900).
+     */
     static boolean topBarOn() {
-        return on() && Settings.GLASS_CHAT_TOP_BAR.get();
+        return on() && Settings.GLASS_CHAT_TOP_BAR.get() && !MessagesLock.hidesChat();
     }
 
     /** Whether the shadow behind the chat's name is wanted now: only over the top bar's glass (#966). */

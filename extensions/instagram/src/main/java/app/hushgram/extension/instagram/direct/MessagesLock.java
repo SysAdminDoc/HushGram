@@ -294,6 +294,22 @@ public final class MessagesLock {
         return !open;
     }
 
+    /**
+     * Whether the chat on screen is locked, so the glass over its top bar stays off. The cover leaves that bar
+     * clear, and its glass shows the messages running on under it, blurred, so a locked chat could be made out
+     * through it (discussion #900). Asked of the lock and not of the cover, so it's right in the frame the lock
+     * comes back in too, whichever of the two looks first. Never throws, and answers yes when it can't tell.
+     */
+    static boolean hidesChat() {
+        if (!watching) return false;
+        try {
+            return messagesLocked() || chatLocked();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.MESSAGES_LOCK, SWITCH, t);
+            return true;
+        }
+    }
+
     /** Some chat is on the list and the phone's lock hasn't said it's you since Instagram came back. */
     public static boolean chatListLocked() {
         if (!ChatLocks.any()) return false;

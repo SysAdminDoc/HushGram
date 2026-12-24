@@ -34,6 +34,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
@@ -268,6 +269,34 @@ public class GlassChatTest {
         assertSame(fill, header.getBackground());
         assertTrue(hasDisc(back));
         assertTrue(GlassTopBar.boxShowing(pill));
+    }
+
+    /**
+     * Discussion #900: the lock's cover leaves a chat's top bar clear, so while the chat is locked the bar has
+     * Instagram's own fill and not glass showing the messages. Once it's unlocked, the glass comes back.
+     */
+    @Test
+    public void aLockedChatHasNoGlassInItsTopBar() {
+        try {
+            Settings.GLASS_CHAT.save(true);
+            Settings.GLASS_CHAT_TOP_BAR.save(true);
+            Settings.LOCK_MESSAGES.save(true);
+            MessagesLock.watch(RuntimeEnvironment.getApplication());
+            frame();
+            assertFalse("no glass the first time either", GlassTopBar.showing(header));
+
+            MessagesLock.openForTests();
+            frame();
+            assertTrue(GlassTopBar.showing(header));
+
+            MessagesLock.relock(true);
+            header.getViewTreeObserver().dispatchOnPreDraw();
+            assertFalse("gone before the locked chat's first frame", GlassTopBar.showing(header));
+            assertEquals(Color.BLACK, ((ColorDrawable) header.getBackground()).getColor());
+        } finally {
+            Settings.LOCK_MESSAGES.resetToDefault();
+            MessagesLock.resetForTests();
+        }
     }
 
     /**
