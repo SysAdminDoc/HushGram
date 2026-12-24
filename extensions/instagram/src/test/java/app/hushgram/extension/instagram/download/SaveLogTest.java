@@ -51,7 +51,7 @@ public class SaveLogTest {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         SaveLog.clear(context);
         SaveLog.forgetForTests();
         app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
@@ -100,7 +100,7 @@ public class SaveLogTest {
 
     /** The page lists the log's rows with the account and what happened, and Clear empties it. */
     @Test
-    public void thePageListsTheLogAndClearEmptiesIt() {
+    public void thePageListsTheLogAndClearEmptiesIt() throws Exception {
         SaveLog.add(context, SaveLog.Kind.STORY, SaveLog.Status.LOWER, PostDetails.of("1", "amy", null),
                 DownloadQuality.P720, "Pictures/HushGram", null, null);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
