@@ -100,6 +100,7 @@ public class HdrPhotosTest {
         assertEquals(0, HdrPhotos.colorGainmap(0));
         HdrPhotos.saved(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888), "/nowhere.jpg", 1);
         assertFalse(counts(), counts().contains(HdrPhotos.KEPT));
+        assertTrue("D#532: the report says why", counts().contains(HdrPhotos.TOO_OLD));
     }
 
     /** A picture without a gain map, a missing file or no picture at all is logged or skipped, never counted and never thrown. */
@@ -122,6 +123,8 @@ public class HdrPhotosTest {
             assertTrue(file.delete());
         }
         assertFalse(counts(), counts().contains(HdrPhotos.KEPT));
+        assertTrue("D#532: each save with no gain map says so", counts().contains(HdrPhotos.NO_GAINMAP + " 2"));
+        assertFalse(counts(), counts().contains(HdrPhotos.LOST));
         assertTrue(HookStatus.missing(FamilyNames.HDR_PHOTOS).toString(), HookStatus.missing(FamilyNames.HDR_PHOTOS).isEmpty());
     }
 }

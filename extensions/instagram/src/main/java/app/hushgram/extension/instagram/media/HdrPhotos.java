@@ -32,7 +32,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>{@link #saved} runs after each JPEG the renderer writes with Android's encoder and logs whether
  * the picture had a gain map and whether the file kept it, which is how the switch is checked on a
- * phone without posting anything.
+ * phone without posting anything. Each save is counted under why it went up as it did: kept, no gain map
+ * to keep, or lost on the way into the file, and a check left alone on Android 13 or older is counted too,
+ * so a report names the reason a photo came out flat (D#532).
  *
  * <p>The hooks fail open: with the switch off, HushGram paused, the settings not read yet or
  * anything thrown, Instagram's own answers stand.
@@ -43,6 +45,18 @@ public final class HdrPhotos {
 
     /** What's counted for each photo file written with its gain map. */
     static final String KEPT = "photos saved with their gain map";
+
+    /**
+     * What's counted for each photo rendered with no gain map at all: Android's decoder found none in the photo
+     * picked, as with a plain JPEG, or one in a form it doesn't read (D#532).
+     */
+    static final String NO_GAINMAP = "photos saved with no gain map to keep";
+
+    /** What's counted for each photo rendered with a gain map whose saved file came out without it (D#532). */
+    static final String LOST = "photos whose saved file lost the gain map";
+
+    /** What's counted for each check the switch would answer yes but Android is older than 14 (D#532). */
+    static final String TOO_OLD = "photo HDR checks left alone on Android 13 or older";
 
     /** Android 14, the first with gain maps in Bitmap and its JPEG encoder. */
     static final int GAINMAP_SDK = 34;
@@ -81,7 +95,8 @@ public final class HdrPhotos {
             HookStatus.invoked(FamilyNames.HDR_PHOTOS);
             boolean rendered = picture.hasGainmap();
             boolean kept = rendered && written != 0 && fileHasGainmap(path);
-            if (kept) HookStatus.counted(FamilyNames.HDR_PHOTOS, KEPT);
+            // Each save says why it went up with HDR or without, so a report names the reason (D#532).
+            HookStatus.counted(FamilyNames.HDR_PHOTOS, kept ? KEPT : rendered ? LOST : NO_GAINMAP);
             Logger.printInfo(() -> "Keep HDR on photo uploads: saved a " + picture.getWidth() + "x" + picture.getHeight()
                     + " photo, gain map in the picture " + rendered + ", in the file " + kept
                     + ", switch " + switchOn());
@@ -93,6 +108,9 @@ public final class HdrPhotos {
     private static int answer(int instagram, String check) {
         try {
             HookStatus.invoked(FamilyNames.HDR_PHOTOS);
+            if (instagram == 0 && Build.VERSION.SDK_INT < GAINMAP_SDK && switchOn()) {
+                HookStatus.counted(FamilyNames.HDR_PHOTOS, TOO_OLD);
+            }
             if (instagram != 0 || Build.VERSION.SDK_INT < GAINMAP_SDK || !switchOn()) {
                 Logger.printInfo(() -> "Keep HDR on photo uploads: Instagram's " + check + " answered " + (instagram != 0));
                 return instagram;
