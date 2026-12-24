@@ -12,6 +12,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.IS_LOADING
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -41,9 +43,6 @@ internal const val FOLLOWING_COUNT = "following_count"
 internal const val IS_PRIVATE = "is_private"
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
-
-/** The one method Instagram keeps the name of on the follow list's pager, which tells the pager apart. */
-internal const val IS_LOADING = "isLoading"
 
 private const val INTEGER = "Ljava/lang/Integer;"
 
@@ -81,7 +80,7 @@ internal class OwnerLookup(
 
 /**
  * Finds, in the class of the follow list's row builder ([findFollowOrder]):
- * - the pager, its one public field whose interface declares [IS_LOADING];
+ * - the pager, its one public field whose interface has [loadingQuestion]'s answer, isLoading();
  * - whether it has more to load, the one other `()Z` method of that interface the row builder asks,
  *   which on 451 decides whether a Load more row goes at the end;
  * - the list owner's account, its one public [USER] field.
@@ -95,11 +94,14 @@ internal fun BytecodePatchContext.findFollowersParts(order: FollowOrder): Follow
     val builder = builderClass.methods.single {
         it.name == order.name && it.parameterTypes.map(CharSequence::toString) == order.parameters
     }
+    val asksLoading = mutableMapOf<String, String>()
     val pagers = builderClass.fields.filter { field ->
         if (AccessFlags.STATIC.isSet(field.accessFlags) || !AccessFlags.PUBLIC.isSet(field.accessFlags)) return@filter false
         val pager = classDefByOrNull(field.type) ?: return@filter false
-        AccessFlags.INTERFACE.isSet(pager.accessFlags) &&
-            pager.methods.any { it.name == IS_LOADING && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        if (!AccessFlags.INTERFACE.isSet(pager.accessFlags)) return@filter false
+        val question = loadingQuestion(pager) ?: return@filter false
+        asksLoading[pager.type] = question
+        true
     }
     val pager = pagers.singleOrNull()
         ?: refuse("expected ${order.type} to keep one public pager declaring $IS_LOADING(), found ${pagers.size}")
@@ -110,7 +112,7 @@ internal fun BytecodePatchContext.findFollowersParts(order: FollowOrder): Follow
         val called = instruction.methodReference() ?: return@mapNotNull null
         val onPager = (instruction.opcode == Opcode.INVOKE_INTERFACE || instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
             called.definingClass == pager.type && called.parameterTypes.isEmpty() && called.returnType == "Z"
-        if (onPager && called.name != IS_LOADING) called.name else null
+        if (onPager && called.name != asksLoading[pager.type]) called.name else null
     }.distinct()
     val hasMore = asked.singleOrNull()
         ?: refuse("expected ${order.type}->${order.name} to ask its pager one question, found $asked")

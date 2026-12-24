@@ -11,6 +11,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -89,6 +91,20 @@ class FollowListSuggestionsHookTest {
         }
     }
 
+    /** From 460 the list Followed by opens reads the key too, and both reads are answered. A third is an update the patch hasn't seen. */
+    @Test
+    fun theFollowedByListsReadIsAnsweredToo() {
+        fun followedBy(type: String) = classes(list = type, others = FOLLOWED_BY_CONFIG).first { it.type == type }
+        val context = PatchContexts.of(classes() + followedBy("Lfixture/FollowedBy;"))
+
+        context.hideFollowListSuggestions(context.findFollowListSuggestions())
+
+        for (type in listOf(list, "Lfixture/FollowedBy;")) assertAnswered(type, context.mutableClassDefBy(type).methods.single())
+        val third = PatchContexts.of(classes() + followedBy("Lfixture/FollowedBy;") + followedBy("Lfixture/Third;"))
+        val failure = assertThrows(PatchException::class.java) { third.findFollowListSuggestions() }
+        assertTrue("$failure", failure.message!!.contains("found 3"))
+    }
+
     /** #302: a build without the Suggested tab's read refuses that part at patch time, and the follow list's hook still goes in. */
     @Test
     fun aBuildWithoutTheTabsReadStillHidesTheSection() {
@@ -106,8 +122,9 @@ class FollowListSuggestionsHookTest {
     }
 
     /**
-     * In each declared build the one read of the key is the follow list fragment's, in its
-     * onCreate, and it's answered. On 450's 385611438 that's LX/0E6X (FollowListFragment).onCreate.
+     * In each declared build the key is read by the follow list fragment, in its onCreate, and that's
+     * answered. On 450's 385611438 that's LX/0E6X (FollowListFragment).onCreate. From 460 the list
+     * Followed by opens reads it too (0ZLO.onCreate on 386614099), and that's answered as well.
      */
     @Test
     fun eachDeclaredBuildHidesTheSection() {
@@ -116,22 +133,25 @@ class FollowListSuggestionsHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
-            val holders = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                for (classDef in dex.classes) {
-                    if (classDef.methods.any { m -> m.code().any { it.string() == FETCH_SUGGESTED } }) holders += ImmutableClassDef.of(classDef)
-                }
+            // 460 keeps the key in one of Redex's string pools.
+            val holders = FixtureDex.classesLoading(bundle, FETCH_SUGGESTED)
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
+
+            val sites = context.findFollowListSuggestions()
+            context.hideFollowListSuggestions(sites)
+
+            for (site in sites) {
+                assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${site.name}(${site.parameters.joinToString("")})V")
+                val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
+                assertAnswered("${bundle.name} ${site.type}", patched, loaded = { code, at -> context.stringLoadedAt(code, at) == FETCH_SUGGESTED })
             }
-            val context = PatchContexts.of(holders)
-
-            val site = context.findFollowListSuggestions()
-            context.hideFollowListSuggestions(site)
-
-            assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${site.name}(${site.parameters.joinToString("")})V")
-            val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
-            assertAnswered(bundle.name, patched)
+            val lists = sites.map { site -> holders.single { it.type == site.type } }
+            assertTrue("${bundle.name}: the first is the followers list", lists.first().methods.any { m -> context.loadsString(m, SHOW_ACTION_BAR) })
+            for (list in lists.drop(1)) {
+                assertTrue("${bundle.name}: the other is the one Followed by opens", list.methods.any { m -> context.loadsString(m, FOLLOWED_BY_CONFIG) })
+            }
             assertEquals(
-                "${bundle.name}: methods hooked", 1,
+                "${bundle.name}: methods hooked", sites.size,
                 holders.map { it.type }.distinct().sumOf { type -> context.mutableClassDefBy(type).methods.count { m -> m.code().any { it.referenceText() == FOLLOW_LIST } } },
             )
         }
@@ -475,9 +495,12 @@ class FollowListSuggestionsHookTest {
     }
 
     /** Right after the read's move-result: the range call with that register, and its answer back in it. */
-    private fun assertAnswered(what: String, method: Method, argument: String = FETCH_SUGGESTED, hook: String = FOLLOW_LIST, reads: String = getBoolean) {
+    private fun assertAnswered(
+        what: String, method: Method, argument: String = FETCH_SUGGESTED, hook: String = FOLLOW_LIST, reads: String = getBoolean,
+        loaded: (List<Instruction>, Int) -> Boolean = { code, at -> code[at].string() == argument },
+    ) {
         val code = method.code()
-        val key = code.indexOfFirst { it.string() == argument }
+        val key = code.indices.firstOrNull { loaded(code, it) } ?: -1
         assertTrue("$what: no load of $argument", key >= 0)
         val read = (key + 1 until code.size).first { code[it].referenceText() == reads }
         val result = read + 1
@@ -495,7 +518,10 @@ class FollowListSuggestionsHookTest {
      * Shaped like 450's: the follow list's onCreate reads another argument and then the key out of
      * its arguments, keeping each in a field, and an opener puts the key into the arguments.
      */
-    private fun classes(reads: Int = 1, keyFrom: String = "v0", kept: Boolean = true, jumpPast: Boolean = false): List<ClassDef> {
+    private fun classes(
+        reads: Int = 1, keyFrom: String = "v0", kept: Boolean = true, jumpPast: Boolean = false,
+        list: String = this.list, others: String = SHOW_ACTION_BAR,
+    ): List<ClassDef> {
         val read = List(reads) {
             listOfNotNull(
                 "const-string v0, \"$FETCH_SUGGESTED\"",
@@ -507,7 +533,7 @@ class FollowListSuggestionsHookTest {
         }.joinToString("\n")
         val body = listOfNotNull(
             "const/4 v2, 0x0",
-            "const-string v1, \"FollowListFragment.ShowActionBar\"",
+            "const-string v1, \"$others\"",
             "invoke-virtual {p1, v1, v2}, $getBoolean",
             "move-result v0",
             if (jumpPast) "if-eqz v0, :after" else null,

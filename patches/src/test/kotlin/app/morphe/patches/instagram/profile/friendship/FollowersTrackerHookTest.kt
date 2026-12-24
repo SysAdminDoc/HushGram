@@ -29,7 +29,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.IS_LOADING
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 
 /** Recent unfollowers (#208): the follow list's pager, its owner and the user's count and username, read with no request. */
 class FollowersTrackerHookTest {
@@ -161,7 +163,7 @@ class FollowersTrackerHookTest {
         val builder = builderClass.methods.single { it.loads(FOLLOW_LIST_ADDED) }
         val wanted = builderClass.fields.map { it.type }.filter { it.startsWith("L") }.toSet() + USER + FixtureDex.models(bundle).userCache +
             FOLLOW_LIST_DATA
-        val classes = (listOf(builderClass) + FixtureDex.classes(bundle, wanted).values + ExtensionDex.classDef(UNFOLLOWERS))
+        val classes = (listOf(builderClass) + FixtureDex.classes(bundle, wanted).values + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(UNFOLLOWERS))
             .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val order = FollowOrder(builderClass.type, builder.name, builder.parameterTypes.map(CharSequence::toString), 0, 0, 0,
@@ -171,7 +173,7 @@ class FollowersTrackerHookTest {
         val pager = classes.single { it.type == found.pager.type }
         assertTrue("$label: the pager is an interface", AccessFlags.INTERFACE.isSet(pager.accessFlags))
         assertTrue("$label: it declares what's asked", pager.methods.any { it.name == found.hasMore && it.returnType == "Z" })
-        assertNotEquals("$label: whether there's more, not whether it's loading", IS_LOADING, found.hasMore)
+        assertNotEquals("$label: whether there's more, not whether it's loading", context.loadingQuestion(pager), found.hasMore)
         val lookup = found.ownerLookup
         if (found.owner != null) {
             assertEquals("$label: the owner", USER, found.owner!!.type)

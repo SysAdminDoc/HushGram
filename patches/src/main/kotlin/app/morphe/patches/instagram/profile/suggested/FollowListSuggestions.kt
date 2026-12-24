@@ -83,6 +83,15 @@ internal const val FOLLOW_REQUEST_ROW = "item_key_follow_request_%s"
  */
 internal const val FETCH_SUGGESTED = "FollowListFragment.ShouldFetchSuggestedUsers"
 
+/** An argument only the followers and following list reads beside [FETCH_SUGGESTED], and never the list below. */
+internal const val SHOW_ACTION_BAR = "FollowListFragment.ShowActionBar"
+
+/**
+ * The argument of the list Followed by opens, the people you follow who follow an account. 459 always
+ * puts suggestions under that list, and from 460 (0ZLO on 386614099) it reads [FETCH_SUGGESTED] first.
+ */
+internal const val FOLLOWED_BY_CONFIG = "SocialContextFollowListFragment.Config"
+
 /**
  * The argument the pager over someone else's follow lists (mutual, followers, following) reads to
  * know whether to add its Suggested tab (#302). Instagram keeps this key too.
@@ -103,13 +112,22 @@ internal class FollowListSite(val type: String, val name: String, val parameters
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Finds the one place that reads [FETCH_SUGGESTED] out of a fragment's arguments: the key loaded
+ * Finds the places that read [FETCH_SUGGESTED] out of a fragment's arguments: the key loaded
  * (or asked of Redex's string pool, which differs by build), the next call a `getBoolean` handed
  * that key, and its move-result right after. Putting the key into arguments is a `putBoolean`, so
- * the places opening the list don't count. Fails before anything changes when there isn't exactly
- * one such read, or something jumps past its answer, since that's an update this patch hasn't seen.
+ * the places opening the list don't count. That's the followers and following list, and from 460 the
+ * list Followed by opens as well, told apart by [FOLLOWED_BY_CONFIG]. Fails before anything changes when
+ * there isn't exactly one read for each, or something jumps past an answer, since that's an update this
+ * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFollowListSuggestions(): FollowListSite = findArgumentRead(FETCH_SUGGESTED)
+internal fun BytecodePatchContext.findFollowListSuggestions(): List<FollowListSite> {
+    val reads = argumentReads(FETCH_SUGGESTED)
+    val (followedBy, lists) = reads.partition { (_, method) ->
+        loadsString(method, FOLLOWED_BY_CONFIG) && !loadsString(method, SHOW_ACTION_BAR)
+    }
+    if (lists.size != 1 || followedBy.size > 1) refuse("expected one read of the follow list's $FETCH_SUGGESTED, found ${reads.size}")
+    return (lists + followedBy).map { it.first }
+}
 
 /**
  * Finds the pager's one read of [HAS_SIMILAR_ACCOUNTS] the way [findFollowListSuggestions] finds
@@ -126,7 +144,12 @@ internal fun BytecodePatchContext.findSuggestedTabOrWarn(): FollowListSite? = tr
 }
 
 private fun BytecodePatchContext.findArgumentRead(argument: String): FollowListSite {
-    val reads = mutableListOf<FollowListSite>()
+    val reads = argumentReads(argument)
+    return reads.singleOrNull()?.first ?: refuse("expected one read of the follow list's $argument, found ${reads.size}")
+}
+
+private fun BytecodePatchContext.argumentReads(argument: String): List<Pair<FollowListSite, Method>> {
+    val reads = mutableListOf<Pair<FollowListSite, Method>>()
     classesLoadingString(argument).forEach { classDef ->
         classDef.methods.forEach { method ->
             val code = method.implementation?.instructions?.toList() ?: return@forEach
@@ -141,19 +164,19 @@ private fun BytecodePatchContext.findArgumentRead(argument: String): FollowListS
                 reads += FollowListSite(
                     classDef.type, method.name, method.parameterTypes.map(CharSequence::toString), call + 1,
                     (result as OneRegisterInstruction).registerA,
-                )
+                ) to method
             }
         }
     }
-    return reads.singleOrNull() ?: refuse("expected one read of the follow list's $argument, found ${reads.size}")
+    return reads
 }
 
 /**
- * Hands the follow list's answer to [FOLLOW_LIST] right after its move-result and puts the
+ * Hands each follow list's answer to [FOLLOW_LIST] right after its move-result and puts the
  * extension's answer back in the same register. A 0 means the list never asks for suggestions, so
  * no Suggested for you section is fetched or drawn under it.
  */
-internal fun BytecodePatchContext.hideFollowListSuggestions(site: FollowListSite) = answer(site, FOLLOW_LIST)
+internal fun BytecodePatchContext.hideFollowListSuggestions(sites: List<FollowListSite>) = sites.forEach { answer(it, FOLLOW_LIST) }
 
 /**
  * Hands the pager's answer to [SUGGESTED_TAB] the same way. A 0 means the pager never adds the
@@ -354,7 +377,8 @@ internal class FriendingRequestsSite(
  * notification opens (#814). It's the one method loading both [EMPTY_REQUESTS_HEADER] and
  * [FOLLOW_REQUESTS_PAGE]; the empty header's row model loads the key too, but not the page. Of its calls, one
  * hands a unit's name to the static lookup that names the units the list knows (the method loading
- * [FOLLOW_REQUESTS_PAGE] that answers an Integer for a String), and an if-eqz right after skips the unit
+ * [FOLLOW_REQUESTS_PAGE] that answers an Integer for a String, or from 460 one of its own enum's
+ * values, `LX/0RU9;->A00(String)LX/0RU9;` on 386614099), and an if-eqz right after skips the unit
  * when the lookup answers null. The page's mode is the String field the list compares with
  * [FOLLOW_REQUESTS_PAGE], read last before that lookup. Fails before anything changes when there isn't
  * exactly one list, lookup or comparison, the mode isn't read before the lookup, or something jumps in
@@ -371,11 +395,12 @@ internal fun BytecodePatchContext.findFriendingRequests(): FriendingRequestsSite
     val jumps = method.jumpTargets()
     val namers = classesLoadingString(FOLLOW_REQUESTS_PAGE).flatMap { classDef ->
         classDef.methods.filter { candidate ->
-            AccessFlags.STATIC.isSet(candidate.accessFlags) && candidate.returnType == "Ljava/lang/Integer;" &&
+            val ownValue = candidate.returnType == classDef.type && classDef.superclass == "Ljava/lang/Enum;"
+            AccessFlags.STATIC.isSet(candidate.accessFlags) && (candidate.returnType == "Ljava/lang/Integer;" || ownValue) &&
                 candidate.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
                 loadsString(candidate, FOLLOW_REQUESTS_PAGE)
         }
-    }.map { "${it.definingClass}->${it.name}(Ljava/lang/String;)Ljava/lang/Integer;" }.toSet()
+    }.map { "${it.definingClass}->${it.name}(Ljava/lang/String;)${it.returnType}" }.toSet()
     val lookups = code.indices.filter { at ->
         val result = code.getOrNull(at + 1)
         val skip = code.getOrNull(at + 2)
