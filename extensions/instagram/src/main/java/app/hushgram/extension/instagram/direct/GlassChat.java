@@ -87,6 +87,8 @@ public final class GlassChat {
     static final String MESSAGE_BOX_BUTTON = "row_thread_composer_shortcut_viewgroup";
     /** The list of messages in it, run on under the header's glass (#684). */
     static final String MESSAGE_LIST = "message_list";
+    /** The bar for a pinned message, right below the header over the list (#900). */
+    static final String PINNED = "pinned_message_container";
     /** The story viewer, one person's page in it, which draws the story first, and the page's reply box. */
     static final String STORY_VIEWER = "reel_viewer_root";
     static final String STORY_PAGE = "reel_view_group";
@@ -457,7 +459,8 @@ public final class GlassChat {
     }
 
     private static void dress(View container, Activity activity) {
-        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), GlassChat::topBarOn);
+        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), id(activity, PINNED),
+                GlassChat::topBarOn);
         View box = messageBox(activity);
         View hidden = hiddenPill.get();
         if (box != null && hidden != null) {

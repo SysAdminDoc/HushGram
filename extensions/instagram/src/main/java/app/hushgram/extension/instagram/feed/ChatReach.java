@@ -70,9 +70,10 @@ final class ChatReach {
     static final String UNDER = "chats with messages under the top bar";
     static final String NOT_UNDER = "messages not under the top bar, ";
 
-    /** The ids of the view beside the header holding the messages, and of the list in it. */
+    /** The ids of the view beside the header holding the messages, of the list in it, and of the pinned message's bar. */
     private final int messagesId;
     private final int listId;
+    private final int pinnedId;
     /** The reasons already told, so each is told once. */
     private final Set<String> told = new HashSet<>();
 
@@ -118,9 +119,10 @@ final class ChatReach {
     private boolean checkedDown;
     private boolean failedDown;
 
-    ChatReach(int messagesId, int listId) {
+    ChatReach(int messagesId, int listId, int pinnedId) {
         this.messagesId = messagesId;
         this.listId = listId;
+        this.pinnedId = pinnedId;
     }
 
     /**
@@ -181,6 +183,27 @@ final class ChatReach {
     @Nullable
     View list() {
         return pulled == null ? null : list;
+    }
+
+    /**
+     * Instagram's bar for a pinned message while it shows over the messages running on under the header, else null.
+     * It lies beside the list in one of the views between the list and the view holding the messages, and stays
+     * right below the header while the list goes up (#900).
+     */
+    @Nullable
+    View pinned() {
+        if (pinnedId == 0 || pulled == null || list == null) return null;
+        ViewParent up = list.getParent();
+        for (int depth = 0; up instanceof ViewGroup && depth < DEPTH; depth++) {
+            ViewGroup group = (ViewGroup) up;
+            for (int i = 0, n = group.getChildCount(); i < n; i++) {
+                View child = group.getChildAt(i);
+                if (child.getId() == pinnedId) return child.isShown() && child.getHeight() > 0 ? child : null;
+            }
+            if (up == messages) return null;
+            up = up.getParent();
+        }
+        return null;
     }
 
     /** Says once a chat why its messages stay below the header, with [measured], and keeps the glass off the status bar. */

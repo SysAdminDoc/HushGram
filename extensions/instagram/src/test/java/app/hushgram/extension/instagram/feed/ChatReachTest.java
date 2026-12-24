@@ -61,6 +61,8 @@ public class ChatReachTest {
     private static final int ENDS = 66;
     private static final int NAV = 48;
     private static final int KEYBOARD = 600;
+    /** The id of the pinned message's bar. */
+    private static final int PINNED = 0x7f0b0001;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -168,7 +170,7 @@ public class ChatReachTest {
     }
 
     private void glaze() {
-        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), on::get);
+        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), PINNED, on::get);
         frame();
     }
 
@@ -639,6 +641,49 @@ public class ChatReachTest {
         assertEquals("the oldest message's end", 0, Color.alpha(glass.getPixel(WIDE / 2, STATUS + HEADER + 150)));
         String report = HookStatus.report().toString();
         assertFalse(report, report.contains(GlassTopBar.HOOK));
+    }
+
+    /**
+     * A pinned message's bar right below the header stays out of the glass, which shows the messages behind it, and
+     * the soft edge leaves the bar's top alone until the bar goes (#900).
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aPinnedMessagesBarStaysOutOfTheGlass() {
+        View row = new View(activity);
+        row.setBackgroundColor(Color.RED);
+        list.addView(row, new FrameLayout.LayoutParams(MATCH, MATCH));
+        View pinned = new View(activity);
+        pinned.setId(PINNED);
+        pinned.setBackgroundColor(Color.GREEN);
+        refresh.addView(pinned, new FrameLayout.LayoutParams(MATCH, 120));
+        glaze();
+        assertEquals("the bar stays below the header", STATUS + HEADER, windowTop(pinned));
+
+        Bitmap glass = Bitmap.createBitmap(WIDE, TALL, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(glass);
+        canvas.translate(0, windowTop(source));
+        assertTrue(GlassTopBar.recordMessages(header, canvas));
+        assertEquals("the messages behind the bar", Color.RED, glass.getPixel(WIDE / 2, STATUS + HEADER + 20));
+
+        int draws = GlassTopBar.edgeDraws(messages);
+        drawMessages();
+        assertEquals("no edge over the bar", draws, GlassTopBar.edgeDraws(messages));
+        pinned.setVisibility(View.GONE);
+        drawMessages();
+        assertEquals("the edge is back once the bar goes", draws + 1, GlassTopBar.edgeDraws(messages));
+    }
+
+    private void drawMessages() {
+        RenderNode target = new RenderNode("messages");
+        target.setPosition(0, 0, messages.getWidth(), messages.getHeight());
+        Canvas recording = target.beginRecording(messages.getWidth(), messages.getHeight());
+        try {
+            messages.draw(recording);
+        } finally {
+            target.endRecording();
+        }
     }
 
     @Test

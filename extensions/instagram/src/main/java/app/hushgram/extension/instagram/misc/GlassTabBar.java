@@ -915,6 +915,12 @@ public final class GlassTabBar {
         return drawLeavingOutSurfaces(canvas, view, paths, java.util.Collections.emptySet(), null, depth);
     }
 
+    /** {@link #drawLeavingOutSurfaces}, leaving out the views in [skipped] too, for the glass outside this package. */
+    @Nullable
+    public static Throwable drawLeavingOut(Canvas canvas, View view, java.util.Set<View> paths, java.util.Set<View> skipped) {
+        return drawLeavingOutSurfaces(canvas, view, paths, skipped, 0);
+    }
+
     /** {@link #drawLeavingOutSurfaces}, leaving out the views in [skipped] too ({@link #leaveOut}). */
     @Nullable
     static Throwable drawLeavingOutSurfaces(Canvas canvas, View view, java.util.Set<View> paths,
