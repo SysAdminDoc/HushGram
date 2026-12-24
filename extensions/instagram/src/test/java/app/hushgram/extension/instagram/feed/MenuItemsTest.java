@@ -277,7 +277,7 @@ public class MenuItemsTest {
             boolean read = MenuItems.itemOf(optionFor(name)) != null || name.equals(MenuItems.itemOfEditsKey(keyFor(name)))
                     || name.equals("LOOP") || name.equals("STORY_LOOP") || name.equals("PRIORITY")
                     // HushGram's own story rows, left out where they're added (#1017).
-                    || name.equals("COPY_USERNAME") || name.equals("COPY_TEXT") || name.equals("STORY_WHOLE");
+                    || name.equals("COPY_USERNAME") || name.equals("COPY_TEXT") || name.equals("STORY_WHOLE") || name.equals("HIGHLIGHT_COVER");
             assertTrue(name, read);
         }
     }

@@ -33,7 +33,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -89,6 +91,28 @@ class HighlightReadsHookTest {
         val sizes = STUBS.keys.associateWith { stub(context, it).code().size }
         context.highlightReads(REEL)()
         assertEquals(sizes, STUBS.keys.associateWith { stub(context, it).code().size })
+    }
+
+    /** A highlight's three-dot menu (#1035): the menu's class holds the model of the reel it opened on, which menuReel reads. */
+    @Test
+    fun theStoryMenuReadsTheModelItOpenedOn() {
+        val context = PatchContexts.of(standIns(menu = true))
+        context.highlightReads(REEL, MENU)()
+        val code = stub(context, "menuReel").code()
+        assertEquals(Opcode.CHECK_CAST, code[0].opcode)
+        assertEquals(MENU, (code[0] as ReferenceInstruction).reference.toString())
+        assertEquals(Opcode.IGET_OBJECT, code[1].opcode)
+        assertEquals("$MENU->A0D:$REEL", (code[1] as ReferenceInstruction).reference.toString())
+        assertEquals(Opcode.RETURN_OBJECT, code[2].opcode)
+    }
+
+    /** A menu without the model leaves only View the cover out of the menu: the Download button's reads go in. */
+    @Test
+    fun aMenuWithoutTheModelLeavesOnlyItsRowOut() {
+        val context = PatchContexts.of(standIns(menu = true, menuField = false))
+        context.highlightReads(REEL, MENU)()
+        assertTrue("menuReel was written", stub(context, "menuReel").code().none { it.opcode == Opcode.CHECK_CAST })
+        assertEquals(Opcode.CHECK_CAST, stub(context, "cover").code().first().opcode)
     }
 
     /** A model that holds the response itself is read in one field, with no null test. */
@@ -177,12 +201,24 @@ class HighlightReadsHookTest {
         // The model's own classes come with the story binder. What it holds is read from the build too.
         val model = PatchContexts.of(slice(emptyList())).findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
         val heldTypes = seen.single { it.type == model }.fields.map { it.type }.filter { it.startsWith("L") }.toSet()
-        val context = PatchContexts.of(slice(FixtureDex.classes(bundle, heldTypes).values))
+        // The story menu's class, by the name its build keeps, holds the model a highlight's menu reads (#1035).
+        val menu = FixtureDex.classesHolding(bundle, "story_highlight_action_sheet").single { found ->
+            found.fields.any {
+                it.name == "__redex_internal_original_name" && (it.initialValue as? StringEncodedValue)?.value == "ReelOptionsOverflowHelper"
+            }
+        }
+        val context = PatchContexts.of(slice(FixtureDex.classes(bundle, heldTypes).values + menu))
         val reel = context.findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
         assertEquals(label, model, reel)
-        val write = context.findHighlightReads(reel)
+        val write = context.findHighlightReads(reel, menu.type)
         assertNotNull("$label: Highlight cover and details was left out", write)
         write!!()
+        val fromMenu = stub(context, "menuReel").code()
+        assertEquals("$label: menuReel casts to the story menu", menu.type, (fromMenu[0] as ReferenceInstruction).reference.toString())
+        val held = (fromMenu[1] as ReferenceInstruction).reference as FieldReference
+        assertEquals("$label: the story menu's own field", menu.type, held.definingClass)
+        assertEquals("$label: the menu holds the model the button reads", reel, held.type)
+        assertEquals(label, Opcode.RETURN_OBJECT, fromMenu[2].opcode)
 
         val path = context.highlightResponsePath(reel)
         assertEquals("$label: the model holds the reel, and the reel what Instagram sent", 2, path.size)
@@ -264,6 +300,7 @@ class HighlightReadsHookTest {
         const val REEL = "Lfixture/HighlightReel;"
         const val HELD_REEL = "Lfixture/HeldReel;"
         const val OTHER_REEL = "Lfixture/OtherReel;"
+        const val MENU = "Lfixture/StoryMenu;"
         const val STORY_DOWNLOAD_BUTTON_TYPE = "Lapp/hushgram/extension/instagram/stories/StoryDownloadButton;"
 
         /** Each stub and what it answers. */
@@ -329,6 +366,8 @@ class HighlightReadsHookTest {
             direct: Boolean = false,
             secondReel: Boolean = false,
             publicReel: Boolean = true,
+            menu: Boolean = false,
+            menuField: Boolean = true,
         ): List<ClassDef> {
             val interfaceFlags = AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value
             val reel = type(
@@ -385,8 +424,15 @@ class HighlightReadsHookTest {
                     declared(HIGHLIGHT_COVER_SIZE, "getHeight", "I"),
                 ),
             )
-            return listOf(
+            // The class running a story's menu, holding the story and the model of the reel it opened on.
+            val storyMenu = type(
+                MENU, null, AccessFlags.PUBLIC.value,
+                listOfNotNull(field(MENU, "A0C", REEL_ITEM), if (menuField) field(MENU, "A0D", REEL) else null),
+                emptyList(),
+            )
+            return listOfNotNull(
                 reel, heldReel, otherReel, story, response, pandoResponse, cover, pandoCover, size,
+                if (menu) storyMenu else null,
                 ImmutableClassDef.of(ExtensionDex.classDef(STORY_HIGHLIGHT_READER)),
             )
         }

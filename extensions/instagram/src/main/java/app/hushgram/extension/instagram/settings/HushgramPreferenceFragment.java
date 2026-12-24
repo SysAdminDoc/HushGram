@@ -2203,6 +2203,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Copy text");
             case "STORY_WHOLE":
                 return L10n.t("Show the whole story");
+            case "HIGHLIGHT_COVER":
+                return L10n.t("View the cover");
             default:
                 return L10n.t("Playback");
         }

@@ -66,8 +66,10 @@ public class StoryHighlightTest {
     /** Reads a [Response] held in a map from reel to response, the way the patch's stubs read the real one. */
     private static final class Reads implements StoryHighlight.Reads {
         final Map<Object, Response> reels = new HashMap<>();
+        final Map<Object, Object> menus = new HashMap<>();
         boolean throwing;
 
+        @Override public Object menuReel(Object menu) { return menus.get(menu); }
         @Override public Object response(Object reel) {
             if (throwing) throw new IllegalStateException("boom");
             return reels.get(reel);
@@ -206,6 +208,34 @@ public class StoryHighlightTest {
         expected.add("View the cover");
         expected.add("Newest story: Nov 30, 2024");
         assertEquals(expected, labels(rows));
+    }
+
+    /**
+     * The reporter's follow-up on #1035: the cover without the Download button. A highlight's three-dot
+     * menu holds the model of the reel it opened on, which reads the same highlight, while a menu on
+     * someone's stories, with the switch off, or before the patch wrote the stub, gets no row.
+     */
+    @Test
+    public void aHighlightsMenuReadsTheCoverWithoutTheButton() {
+        highlight();
+        Object menu = new Object();
+        reads.menus.put(menu, reel);
+        assertNull("the switch starts off", StoryHighlight.inMenu(menu, reads));
+
+        Settings.STORY_HIGHLIGHT_COVER.save(true);
+        StoryHighlight.Facts facts = StoryHighlight.inMenu(menu, reads);
+        assertNotNull(facts);
+        assertEquals("https://scontent.cdninstagram.com/full.jpg", facts.cover.get(0).url);
+        Object storiesMenu = new Object();
+        reads.menus.put(storiesMenu, new Object());
+        assertNull("a reel of someone's stories has no cover", StoryHighlight.inMenu(storiesMenu, reads));
+        assertNull(StoryHighlight.inMenu(null, reads));
+        assertNull("the patch's stub answers nothing before it's written", StoryHighlight.menuLabel(menu));
+
+        assertTrue(StoryHighlight.isMenuLabel("View the cover"));
+        assertFalse(StoryHighlight.isMenuLabel("Copy text"));
+        assertEquals("Items and Menu order know the row", "HIGHLIGHT_COVER", StoryDownload.menuItemOf("View the cover", null));
+        assertTrue(app.hushgram.extension.instagram.feed.MenuItems.STORY_ORDER.contains("HIGHLIGHT_COVER"));
     }
 
     @Test

@@ -28,9 +28,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Highlight cover and details (#1035): on a highlight, the story Download button's press and hold
  * list gets View the cover, which opens the highlight's cover full screen with a Save button, and
  * greyed lines saying what Instagram sent with the highlight: how many stories it holds, when it was
- * made and when its newest story was posted. Everything comes from what the viewer already holds for
- * the reel on screen; nothing is asked of Instagram. A reel that isn't a highlight has no cover, so
- * its list stays as it was.
+ * made and when its newest story was posted. The highlight's three-dot menu gets View the cover too
+ * ({@link #menuLabel}), so the cover needs no Download button. Everything comes from what the viewer
+ * already holds for the reel on screen; nothing is asked of Instagram. A reel that isn't a highlight
+ * has no cover, so its list and its menu stay as they were.
  */
 public final class StoryHighlight {
     private StoryHighlight() { }
@@ -40,6 +41,8 @@ public final class StoryHighlight {
 
     /** Where {@link #read} gets the highlight from. Tests hand in their own. */
     interface Reads {
+        @Nullable Object menuReel(Object menu);
+
         @Nullable Object response(Object reel);
 
         @Nullable Object cover(Object response);
@@ -62,6 +65,7 @@ public final class StoryHighlight {
     }
 
     static final Reads PATCHED = new Reads() {
+        @Override public Object menuReel(Object menu) { return StoryHighlightReader.menuReel(menu); }
         @Override public Object response(Object reel) { return StoryHighlightReader.response(reel); }
         @Override public Object cover(Object response) { return StoryHighlightReader.cover(response); }
         @Override public Object croppedCover(Object cover) { return StoryHighlightReader.croppedCover(cover); }
@@ -172,6 +176,54 @@ public final class StoryHighlight {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "highlight details", failure);
             return Collections.emptyList();
+        }
+    }
+
+    /**
+     * The highlight [menu], the class running a story's three-dot menu, opened on, or null while the
+     * switch is off or the reel there isn't a highlight. The menu holds the same model of the reel the
+     * Download button reads, so the row needs no button (#1035). Never throws.
+     */
+    @Nullable
+    static Facts inMenu(@Nullable Object menu, Reads reads) {
+        try {
+            if (menu == null || !on()) return null;
+            return read(reads.menuReel(menu), reads);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "highlight details", failure);
+            return null;
+        }
+    }
+
+    /** View the cover for the story menu [menu] when it opened on a highlight and the switch is on, else null. */
+    @Nullable
+    public static String menuLabel(@Nullable Object menu) {
+        return inMenu(menu, PATCHED) == null ? null : L10n.t("View the cover");
+    }
+
+    /** Whether [label] is View the cover, however the menu styled it. */
+    public static boolean isMenuLabel(@Nullable CharSequence label) {
+        return label != null && L10n.t("View the cover").contentEquals(label);
+    }
+
+    /**
+     * A tap on View the cover in the story menu [menu]: opens the highlight's cover full screen, saved
+     * under the name of [media]'s owner, the highlight's, and answers whether it did. No for a menu
+     * that isn't on a highlight, so Instagram's handler passes over the label. Never throws.
+     */
+    public static boolean fromMenu(@Nullable Object menu, @Nullable Object media) {
+        try {
+            Facts facts = inMenu(menu, PATCHED);
+            Context context = Utils.getActivity();
+            if (facts == null || context == null) return false;
+            HookStatus.counted(FamilyNames.STORY_DOWNLOAD, FOUND);
+            Object user = media == null ? null : InstagramMedia.owner(media);
+            String owner = user == null ? null : InstagramMedia.username(user);
+            StoryDownload.viewCover(context, facts.cover, owner, StoryHighlight::on);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "highlight details", failure);
+            return false;
         }
     }
 }

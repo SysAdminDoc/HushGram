@@ -64,11 +64,35 @@ internal const val HIGHLIGHT_NONE = "none"
  * needs it, so the rest of the patch goes in either way, and the Download button's list stays as it
  * was on a highlight.
  */
-internal fun BytecodePatchContext.findHighlightReads(reelClass: String): (() -> Unit)? = try {
-    highlightReads(reelClass)
+internal fun BytecodePatchContext.findHighlightReads(reelClass: String, menuClass: String? = null): (() -> Unit)? = try {
+    highlightReads(reelClass, menuClass)
 } catch (unknown: PatchException) {
     patchLog.warning("${unknown.message}. Download any story goes in without Highlight cover and details.")
     null
+}
+
+/**
+ * The read of the viewer's model of the reel a story's menu opened on, for View the cover in that
+ * menu: [menuClass], the class that runs the menu, holds the model, [reelClass], in one public field
+ * (460: LX/0mvP;->A0D). Null on a build where it doesn't, after the patch log says why, and the menu
+ * goes without the row while the Download button's list keeps it.
+ */
+internal fun BytecodePatchContext.menuReelRead(menuClass: String, reelClass: String): HighlightRead? {
+    val menu = classDefByOrNull(menuClass)
+    val fields = menu?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == reelClass } ?: emptyList()
+    val field = fields.singleOrNull()
+    val why = when {
+        menu == null -> "$menuClass isn't in this build"
+        !AccessFlags.PUBLIC.isSet(menu.accessFlags) -> "$menuClass isn't public, so the extension can't reach it"
+        field == null -> "expected one $reelClass field in $menuClass, the story menu's class, found ${fields.size}"
+        !AccessFlags.PUBLIC.isSet(field.accessFlags) -> "$menuClass->${field.name} isn't public, so the extension can't read it"
+        else -> null
+    }
+    if (why != null) {
+        patchLog.warning("$HIGHLIGHT_PATCH: $why. A highlight's three-dot menu goes without View the cover.")
+        return null
+    }
+    return HighlightRead("menuReel", HIGHLIGHT_OBJECT, menuClass, "iget-object p0, p0, $menuClass->${field!!.name}:$reelClass")
 }
 
 /**
@@ -110,9 +134,10 @@ internal fun BytecodePatchContext.highlightResponsePath(reelClass: String): List
  * [reelClass], the viewer's model of the reel on screen, to what Instagram sent for the reel
  * ([highlightResponsePath]), then the cover, its two sizes, and the count and dates, each read
  * through the interface Instagram declares it on by the name its tree-backed class gives the
- * getter. Answers the step that writes the stubs.
+ * getter. With [menuClass], the class that runs a story's menu, also the model that menu opened on
+ * ([menuReelRead]). Answers the step that writes the stubs.
  */
-internal fun BytecodePatchContext.highlightReads(reelClass: String): () -> Unit {
+internal fun BytecodePatchContext.highlightReads(reelClass: String, menuClass: String? = null): () -> Unit {
     val path = highlightResponsePath(reelClass)
     // The extension's stubs name the classes walked and the first three interfaces; the tree-backed
     // classes only give the getters their names.
@@ -149,7 +174,7 @@ internal fun BytecodePatchContext.highlightReads(reelClass: String): () -> Unit 
         HighlightRead("storyCount", HIGHLIGHT_INTEGER, HIGHLIGHT_RESPONSE, response("media_count", HIGHLIGHT_INTEGER)),
         HighlightRead("madeAt", HIGHLIGHT_INTEGER, HIGHLIGHT_RESPONSE, response("created_at", HIGHLIGHT_INTEGER)),
         HighlightRead("newestAt", HIGHLIGHT_LONG, HIGHLIGHT_RESPONSE, response("latest_reel_media", HIGHLIGHT_LONG)),
-    )
+    ) + listOfNotNull(menuClass?.let { menuReelRead(it, reelClass) })
     val reader = classDefByOrNull(STORY_HIGHLIGHT_READER)?.let { mutableClassDefBy(STORY_HIGHLIGHT_READER) }
         ?: throw PatchException("$HIGHLIGHT_PATCH: $STORY_HIGHLIGHT_READER isn't in the extension")
     val stubs = reads.associateWith { read ->

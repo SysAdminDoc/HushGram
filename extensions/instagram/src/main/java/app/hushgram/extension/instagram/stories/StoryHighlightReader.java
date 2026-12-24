@@ -19,6 +19,15 @@ import androidx.annotation.Nullable;
 final class StoryHighlightReader {
     private StoryHighlightReader() { }
 
+    /**
+     * Filled in by the patch: the viewer's model of the reel [menu], the class running a story's
+     * three-dot menu, opened on, for View the cover in that menu.
+     */
+    @Nullable
+    static Object menuReel(Object menu) {
+        return null;
+    }
+
     /** Filled in by the patch: what Instagram sent for [reel], the viewer's model of the reel on screen. */
     @Nullable
     static Object response(Object reel) {

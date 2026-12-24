@@ -3906,7 +3906,7 @@ A tap on a reel shared in a story pauses the story instead of opening the reel, 
 # context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
 Highlight cover and details	하이라이트 커버 및 세부 정보
 # context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
-On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	하이라이트에서 다운로드 버튼을 길게 누르면 커버를 전체 화면으로 열어 저장할 수 있는 커버 보기와, 들어 있는 스토리 수 및 만든 날짜가 표시됩니다. Instagram이 이미 보낸 정보만 보여 줍니다.
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. The menu a highlight's three dots open has View the cover too, so the button can stay off. It shows only what Instagram already sent.	하이라이트에서 다운로드 버튼을 길게 누르면 커버를 전체 화면으로 열어 저장할 수 있는 커버 보기와, 들어 있는 스토리 수 및 만든 날짜가 표시됩니다. 하이라이트의 점 세 개를 누르면 열리는 메뉴에도 커버 보기가 있어 버튼을 꺼 두어도 됩니다. Instagram이 이미 보낸 정보만 보여 줍니다.
 # context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
 View the cover	커버 보기
 # context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number

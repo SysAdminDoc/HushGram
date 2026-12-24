@@ -28,6 +28,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryCopyText;
+import app.hushgram.extension.instagram.stories.StoryHighlight;
 import app.hushgram.extension.instagram.stories.StoryMentions;
 import app.hushgram.extension.instagram.stories.StorySeenButton;
 import app.hushgram.extension.instagram.stories.StoryListHold;
@@ -81,6 +82,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Stories priority last, whatever the switches say, and a tap on it puts that account on the list
  * through {@link StoryPriority} and turns the switch on (#641). The row reads Remove from Stories
  * priority once the account is there. Your own highlights' menu doesn't get it.
+ *
+ * <p>With Highlight cover and details on, the menu of a highlight gets View the cover, whatever the
+ * Download switch says, and a tap opens the highlight's cover full screen through
+ * {@link StoryHighlight} (#1035).
  *
  * <p>Every hook fails open: until the settings are ready, while HushGram is paused, with the switch
  * off, or when something throws, the menu is Instagram's own.
@@ -163,8 +168,8 @@ public final class StoryDownload {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return MenuItems.orderStory(atTop(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
-                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu);
+            return MenuItems.orderStory(atTop(withCover(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
+                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -214,6 +219,24 @@ public final class StoryDownload {
         String whole = StoryWhole.menuLabel(Utils.getActivity());
         if (whole == null || MenuItems.hidesOwn("STORY_WHOLE") || hasWhole(Arrays.asList(labels))) return labels;
         return plus(labels, whole);
+    }
+
+    /**
+     * [labels] with View the cover at the end when [menu] opened on a highlight and Highlight cover
+     * and details is on (#1035).
+     */
+    private static CharSequence[] withCover(CharSequence[] labels, Object menu) {
+        String cover = StoryHighlight.menuLabel(menu);
+        if (cover == null || MenuItems.hidesOwn("HIGHLIGHT_COVER") || hasCover(Arrays.asList(labels))) return labels;
+        return plus(labels, cover);
+    }
+
+    /** Whether [labels] has View the cover already. */
+    private static boolean hasCover(List<?> labels) {
+        for (Object label : labels) {
+            if (label instanceof CharSequence && StoryHighlight.isMenuLabel((CharSequence) label)) return true;
+        }
+        return false;
     }
 
     /** Whether [labels] has Show the whole story or Fill the screen already. */
@@ -309,6 +332,8 @@ public final class StoryDownload {
             if (copy != null && !MenuItems.hidesOwn("COPY_TEXT") && !hasCopyText(labels)) labels.add(copy);
             String whole = StoryWhole.menuLabel(Utils.getActivity());
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
+            String cover = StoryHighlight.menuLabel(menu);
+            if (cover != null && !MenuItems.hidesOwn("HIGHLIGHT_COVER") && !hasCover(labels)) labels.add(cover);
             labels.addAll(0, topRows(menu, labels));
             inMenuOrder(labels, menu);
         } catch (Throwable t) {
@@ -344,6 +369,7 @@ public final class StoryDownload {
         if (hasUsername(one)) return "COPY_USERNAME";
         if (hasPriority(one)) return "PRIORITY";
         if (hasWhole(one)) return "STORY_WHOLE";
+        if (hasCover(one)) return "HIGHLIGHT_COVER";
         Object media = menu == null ? null : InstagramMedia.storyMedia(menu);
         if (media != null && (StorySeenButton.isMenuLabel(label, media) || StoryMentions.isMenuLabel(label, media))) {
             return MenuItems.STAYS;
@@ -594,6 +620,7 @@ public final class StoryDownload {
                 copyUsername(menu);
                 return true;
             }
+            if (StoryHighlight.isMenuLabel(label) && StoryHighlight.fromMenu(menu, media)) return true;
             if (!on()) return false;
             Choice choice = choice(label);
             if (choice == null) return false;
