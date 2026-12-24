@@ -3273,3 +3273,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	Оставлять счётчики у комментариев
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Когда включено «Скрыть Ответить» или «Скрыть лайки у комментариев», у каждого комментария остаются сердечко, число лайков и ответов, а нажатие на них ничего не делает.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	Пункты в меню комментария
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Показаны все пункты. Снимите отметку с тех, которые не нужны в меню, открывающемся при долгом нажатии на комментарий.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	Скрыто в меню комментария: %1$s.

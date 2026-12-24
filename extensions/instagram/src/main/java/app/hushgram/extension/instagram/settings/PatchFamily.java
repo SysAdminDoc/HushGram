@@ -1389,6 +1389,8 @@ public enum PatchFamily {
                 return Collections.singletonList(Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
             case MENU_ITEMS:
                 return Arrays.asList(Settings.HIDDEN_MENU_ITEMS, Settings.MENU_ORDER);
+            case COMMENT_COPY:
+                return Collections.singletonList(Settings.HIDDEN_COMMENT_MENU_ITEMS);
             case NOTIFICATION_GROUPS:
                 return Collections.singletonList(Settings.MUTED_NOTIFICATION_CHANNELS);
             case PROFILE_SUGGESTIONS:

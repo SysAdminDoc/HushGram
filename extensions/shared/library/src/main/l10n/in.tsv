@@ -4124,3 +4124,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	Pertahankan jumlah di komentar
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Dengan Sembunyikan Balas atau Sembunyikan suka di komentar aktif, setiap komentar tetap menampilkan hati, jumlah suka dan jumlah balasan, dan mengetuknya tidak melakukan apa pun.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	Item di menu komentar
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Semua item tampil. Hapus centang yang tidak kamu inginkan di menu yang muncul saat kamu menahan komentar.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	Dihapus dari menu komentar: %1$s.

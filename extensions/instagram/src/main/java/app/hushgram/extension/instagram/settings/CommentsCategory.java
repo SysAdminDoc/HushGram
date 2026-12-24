@@ -75,6 +75,9 @@ final class CommentsCategory {
                             L10n.t("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.")));
                 }
             }
+            if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)) {
+                comments.addPreference(page.commentMenuItemsRow(context));
+            }
             if (build.contains(PatchFamily.HIDE_COMMENTS)) {
                 comments.addPreference(toggle(context, Settings.HIDE_COMMENTS, L10n.t("Hide comments"),
                         L10n.t("Takes the Comment button and the comment count off the posts in your feed.")));

@@ -4124,3 +4124,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	Mantieni i conteggi nei commenti
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Con Nascondi Rispondi o Nascondi i Mi piace nei commenti attivo, ogni commento mantiene il cuore, il numero di Mi piace e di risposte, e toccarli non fa nulla.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	Voci del menu dei commenti
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Tutte le voci sono visibili. Togli la spunta a quelle che non vuoi nel menu che appare tenendo premuto un commento.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	Tolte dal menu dei commenti: %1$s.

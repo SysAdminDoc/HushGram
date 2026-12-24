@@ -124,6 +124,7 @@ import app.hushgram.extension.instagram.feed.LikeAnimation;
 import app.hushgram.extension.instagram.feed.LikePicture;
 import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
+import app.hushgram.extension.instagram.comment.CommentMenuItems;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
 import app.hushgram.extension.instagram.feed.SeekShape;
@@ -2274,6 +2275,89 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             hidden.clear();
             Settings.HIDDEN_MENU_ITEMS.save("");
             row.setSummary(menuItemsSummary(""));
+            for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
+        });
+    }
+
+    /** The row under Comments that opens the list of items to keep in the menu you get holding a comment (#1114). */
+    Row commentMenuItemsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.HIDDEN_COMMENT_MENU_ITEMS.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Items in the comment menu"));
+        row.setSummary(commentMenuItemsSummary(Settings.HIDDEN_COMMENT_MENU_ITEMS.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickCommentMenuItems(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the items left out in [saved] do, for the comment menu row's summary. */
+    static String commentMenuItemsSummary(String saved) {
+        Set<String> hidden = CommentMenuItems.parse(saved);
+        List<String> labels = new ArrayList<>();
+        for (String name : CommentMenuItems.OFFERED) {
+            if (hidden.contains(name)) labels.add(L10n.isolate(commentMenuItemLabel(name)));
+        }
+        if (labels.isEmpty()) {
+            return L10n.t("Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.");
+        }
+        String left = String.join(", ", labels);
+        return L10n.f("Left off the comment menu: %1$s.", left);
+    }
+
+    /** What the comment menu list calls the item the setting names [name]. */
+    static String commentMenuItemLabel(String name) {
+        switch (name) {
+            case "SHARE":
+                return L10n.t("Share");
+            case "REPORT":
+                return L10n.t("Report");
+            case "BLOCK":
+                return L10n.t("Block");
+            case "COPY_TEXT":
+                return L10n.t("Copy text");
+            default:
+                return L10n.t("Select text");
+        }
+    }
+
+    /**
+     * Each item the comment menu can leave out, ticked while it shows. A change saves at once and
+     * shows the next time the menu opens.
+     */
+    void pickCommentMenuItems(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        Set<String> hidden = new LinkedHashSet<>(CommentMenuItems.parse(Settings.HIDDEN_COMMENT_MENU_ITEMS.savedValue()));
+        List<String> names = CommentMenuItems.OFFERED;
+        CharSequence[] labels = new CharSequence[names.size()];
+        boolean[] shown = new boolean[names.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = commentMenuItemLabel(names.get(i));
+            shown[i] = !hidden.contains(names.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Items in the comment menu"));
+        builder.setMultiChoiceItems(labels, shown, (dialog, which, on) -> {
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, !hidden.contains(names.get(which)));
+                return;
+            }
+            if (on) hidden.remove(names.get(which));
+            else hidden.add(names.get(which));
+            Settings.HIDDEN_COMMENT_MENU_ITEMS.save(CommentMenuItems.join(hidden));
+            row.setSummary(commentMenuItemsSummary(Settings.HIDDEN_COMMENT_MENU_ITEMS.savedValue()));
+        });
+        AlertDialog dialog = show(builder.setNeutralButton(L10n.t("Show all"), null)
+                .setPositiveButton(L10n.t("OK"), null));
+        if (dialog == null) return;
+        // A click listener of its own, so Show all ticks every item without closing the list.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(tapped -> {
+            if (!allowMutation(row, true)) return;
+            hidden.clear();
+            Settings.HIDDEN_COMMENT_MENU_ITEMS.save("");
+            row.setSummary(commentMenuItemsSummary(""));
             for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
         });
     }

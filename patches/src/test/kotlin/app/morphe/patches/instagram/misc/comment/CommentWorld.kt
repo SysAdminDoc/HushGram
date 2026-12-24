@@ -349,7 +349,7 @@ internal object CommentWorld {
                 return-object v0
             """))),
             clazz(t("Converter"), methods = listOf(conversion)),
-            clazz(row, flags = rowTypeFlags, fields = listOf(field(row, "callback", FUNCTION)), methods = listOf(
+            clazz(row, flags = rowTypeFlags, fields = listOf(field(row, "callback", FUNCTION), field(row, "icon", icon)), methods = listOf(
                 constructor(row, listOf(style, icon, label, FUNCTION), "iput-object p4, p0, $row->callback:$FUNCTION\nreturn-void", rowFlags))),
             clazz(style, flags = styleTypeFlags, fields = listOf(field(style, "color", "Ljava/lang/Integer;"))),
             clazz(normal, superclass = style, fields = listOf(field(normal, "INSTANCE", normal, static)), methods = listOf(
@@ -361,7 +361,7 @@ internal object CommentWorld {
                     sput-object v1, $normal->INSTANCE:$normal
                     return-void
                 """))),
-            clazz(icon, methods = listOf(constructor(icon, listOf("I"), "return-void"))),
+            clazz(icon, fields = listOf(field(icon, "id", "I")), methods = listOf(constructor(icon, listOf("I"), "return-void"))),
             clazz(label, flags = labelFlags, methods = listOf(constructor(label, listOf("I"), "return-void"))),
             clazz(controller, methods = listOf(
                 method(controller, "select", listOf(STRING, STRING, "F", "Z"), "V", 8, public, """

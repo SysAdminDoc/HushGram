@@ -4121,3 +4121,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	เก็บตัวเลขไว้ในความคิดเห็น
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	เมื่อเปิดซ่อนตอบกลับหรือซ่อนการถูกใจในความคิดเห็น แต่ละความคิดเห็นจะยังมีหัวใจ จำนวนถูกใจและจำนวนการตอบกลับ และการแตะจะไม่ทำอะไร
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	รายการในเมนูความคิดเห็น
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	แสดงทุกรายการ ยกเลิกการเลือกรายการที่คุณไม่ต้องการในเมนูที่ขึ้นเมื่อกดค้างที่ความคิดเห็น
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	นำออกจากเมนูความคิดเห็นแล้ว: %1$s

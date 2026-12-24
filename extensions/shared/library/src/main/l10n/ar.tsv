@@ -3664,3 +3664,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	إبقاء الأعداد على التعليقات
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	عند تفعيل إخفاء الرد أو إخفاء الإعجابات على التعليقات، يحتفظ كل تعليق بالقلب وعدد الإعجابات وعدد الردود، ولا يفعل النقر عليها شيئًا.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	العناصر في قائمة التعليق
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	تظهر كل العناصر. ألغِ تحديد ما لا تريده في القائمة التي تظهر عند الضغط مطولًا على تعليق.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	يزيل من قائمة التعليق: %1$s.

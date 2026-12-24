@@ -42,6 +42,8 @@ class CopyCommentHookTest {
             assertEquals("original$salt", menu.text.name)
             assertEquals(0x7f080123, menu.icon)
             assertEquals(0x7f130456, menu.label)
+            assertEquals("#1114: the row's icon and its drawable id", listOf("icon", "id"),
+                listOfNotNull(menu.surface.icon?.labelField?.name, menu.surface.icon?.idField?.name))
             patch.applyCommentMenu(menu)
             assertWiring(patch, menu)
             assertEquals("stock model, builder and dismissal methods stay intact", unchanged, CommentWorld.snapshot(patch, unchangedTypes))
@@ -295,6 +297,7 @@ class CopyCommentHookTest {
         // #35: who wrote the comment, read through the raw comment like Save comment photo's
         // name is, and the renderer's one getString on a row's label.
         val author = menu.author ?: error("${label}: Copy username's boundaries weren't found")
+        assertNotNull("$label: Items in the comment menu reads a row's icon (#1114)", menu.surface.icon)
         assertEquals(menu.surface.raw, author.user.definingClass)
         assertEquals(USER, author.user.returnType)
         // 457 reads the label in the renderer's row helper (LX/0hPd;->A01 on 386314341).
@@ -341,6 +344,12 @@ class CopyCommentHookTest {
             bridge.code().count { it.opcode == Opcode.RETURN_OBJECT })
         val factory = patch.mutableClassDefBy(COMMENT_NATIVE).methods.single { it.name == "newRow" }
         assertTrue(factory.code().any { it.field()?.toString() == menu.surface.style.toString() })
+        // #1114: the row's icon, read through the shared hook's class whenever the build has it.
+        val icon = patch.mutableClassDefBy(COMMENT_ACTIONS).methods.single { it.name == "icon" }.code()
+        menu.surface.icon?.let { read ->
+            assertEquals(listOf(read.labelField.toString(), read.idField.toString()), icon.mapNotNull { it.field()?.toString() })
+            assertTrue(icon.any { (it.reference() as? TypeReference)?.type == menu.surface.rowConstructor.definingClass })
+        }
         assertTrue(factory.code().any { it.call()?.toString() == menu.surface.labelConstructor.toString() })
         assertTrue(factory.code().any { (it.reference() as? TypeReference)?.type == COPY_ROW })
     }

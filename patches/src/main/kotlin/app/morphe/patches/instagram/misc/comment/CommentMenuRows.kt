@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 internal fun BytecodePatchContext.validateCommentHook() {
     stub(COMMENT_HOOK.substringBefore("->"), "rows", listOf(LIST, OBJECT, "Landroid/content/Context;"), LIST)
+    stub(COMMENT_ACTIONS, "icon", listOf(OBJECT), "I")
 }
 
 internal fun BytecodePatchContext.validateActionRow(rowType: String, bridge: String) {
@@ -56,6 +57,24 @@ internal fun BytecodePatchContext.applyCommentHook(surface: CommentSurface) {
         $call, $COMMENT_HOOK
         move-result-object v${surface.rows}
     """.trimIndent())
+    surface.icon?.let { applyRowIcon(surface, it) }
+}
+
+/** #1114: the shared hook's icon bridge answers a native row's drawable id, and 0 for anything else. */
+private fun BytecodePatchContext.applyRowIcon(surface: CommentSurface, icon: LabelRead) {
+    val row = surface.rowConstructor.definingClass
+    replace(stub(COMMENT_ACTIONS, "icon", listOf(OBJECT), "I"), 2, """
+        instance-of v0, p0, $row
+        if-eqz v0, :none
+        check-cast p0, $row
+        iget-object p0, p0, ${icon.labelField}
+        if-eqz p0, :none
+        iget v0, p0, ${icon.idField}
+        return v0
+        :none
+        const/4 v0, 0x0
+        return v0
+    """)
 }
 
 /** A family's row: a subtype of the native row with the family's icon and label, and its reader. */

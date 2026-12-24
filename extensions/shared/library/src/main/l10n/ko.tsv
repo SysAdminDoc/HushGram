@@ -4123,3 +4123,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	댓글의 숫자 유지
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	댓글의 답글 숨기기나 좋아요 숨기기가 켜져 있으면 각 댓글에 하트, 좋아요 수, 답글 수가 남고, 눌러도 아무 일도 일어나지 않습니다.
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	댓글 메뉴의 항목
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	모든 항목이 보입니다. 댓글을 길게 누를 때 나오는 메뉴에서 원하지 않는 항목의 선택을 해제하세요.
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	댓글 메뉴에서 뺀 항목: %1$s.

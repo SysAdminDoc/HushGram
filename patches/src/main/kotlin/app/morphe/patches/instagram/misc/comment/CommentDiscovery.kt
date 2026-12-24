@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.ControlFlow
 import app.morphe.util.getFreeRegisterProvider
 import app.morphe.util.readOnly
@@ -55,6 +56,8 @@ internal data class CommentSurface(
     val rowConstructor: MethodReference, val style: FieldReference, val iconConstructor: MethodReference,
     val labelConstructor: MethodReference, val callback: FieldReference, val copyAction: String,
     val keeping: RawKeeping? = null,
+    /** #1114: a row's icon field and the icon's drawable id, or null on a build whose rows can't be told by it. */
+    val icon: LabelRead? = null,
 )
 
 /** The field the patch adds to a selected comment that keeps no raw comment of its own. */
@@ -236,6 +239,20 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
     val labelClass = clazz(rowConstructor.parameters()[2])
     val iconConstructor = requireConstructor(iconClass, listOf("I"))
     val labelConstructor = requireConstructor(labelClass, listOf("I"))
+    // #1114: Items in the comment menu tells Instagram's rows apart by the drawable each one names.
+    // A build without that read keeps every row of Instagram's, and the rest goes in.
+    val icon = try {
+        val field = rowBase.fields.filter { it.type == iconClass.type && !AccessFlags.STATIC.isSet(it.accessFlags) }
+            .one("native row icon field")
+        val id = iconClass.fields.filter { it.type == "I" && !AccessFlags.STATIC.isSet(it.accessFlags) }.one("native icon drawable id")
+        requirePublic(iconClass)
+        requirePublicField(rowBase, field)
+        requirePublicField(iconClass, id)
+        LabelRead(ImmutableFieldReference.of(field), ImmutableFieldReference.of(id))
+    } catch (unknown: PatchException) {
+        patchLog.warning("${unknown.message}. Items in the comment menu leaves Instagram's rows in.")
+        null
+    }
 
     // The selected comment's register is counted back from the list, so the value between them
     // must take one register.
@@ -320,7 +337,7 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
         ImmutableMethodReference.of(renderer), at, rows, selectedRegister, context, spare,
         ImmutableMethodReference.of(rowConstructor), ImmutableFieldReference.of(style),
         ImmutableMethodReference.of(iconConstructor), ImmutableMethodReference.of(labelConstructor),
-        ImmutableFieldReference.of(callback), copy.definingClass, keeping)
+        ImmutableFieldReference.of(callback), copy.definingClass, keeping, icon)
 }
 
 /**

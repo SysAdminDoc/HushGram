@@ -4393,6 +4393,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SELECT_TEXT =
             new BooleanSetting("hushgram_select_text", FALSE);
+
+    /**
+     * Items in the comment menu (#1114): the rows left out of the menu you get holding a comment, with
+     * commas between, any of {@link app.hushgram.extension.instagram.comment.CommentMenuItems#OFFERED}.
+     * Nothing named is the start, so every row shows. Read each time the menu opens.
+     */
+    public static final StringSetting HIDDEN_COMMENT_MENU_ITEMS =
+            new StringSetting("hushgram_hidden_comment_menu_items", "");
+
     /**
      * View profile in a selected comment's menu (#944), for the account that wrote it
      * ({@link app.hushgram.extension.instagram.comment.CommentProfile}). Off until enabled.

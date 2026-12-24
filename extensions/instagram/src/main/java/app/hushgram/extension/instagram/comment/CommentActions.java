@@ -16,11 +16,18 @@ public final class CommentActions {
     private CommentActions() {}
 
     public static List<?> rows(List<?> rows, Object comment, Context context) {
-        return dispatch(rows, SettingsStatus.commentCopy(), SettingsStatus.commentPhoto(),
+        // Items in the comment menu (#1114) goes last, so it sees every family's rows.
+        return CommentMenuItems.rows(dispatch(rows, SettingsStatus.commentCopy(), SettingsStatus.commentPhoto(),
                 list -> CommentAuthor.rows(CommentCopy.rows(list, comment, context), comment, context),
                 list -> CommentGifFavorites.rows(CommentGifName.rows(CommentGifReply.rows(CommentPhoto.rows(list, comment, context),
-                        comment, context), comment, context), comment, context));
+                        comment, context), comment, context), comment, context)), context);
     }
+
+    /**
+     * The drawable id of a row's icon, by which Items in the comment menu tells Instagram's rows apart,
+     * or 0 for anything else. The patch replaces this body on a build whose rows keep their icon.
+     */
+    public static int icon(Object row) { return 0; }
 
     interface Action {
         List<?> rows(List<?> rows);

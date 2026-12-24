@@ -4127,3 +4127,9 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 Keep the counts on comments	保留留言的數字
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
 With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	開啟隱藏留言的回覆或讚時，每則留言保留愛心、讚數和回覆數，點按它們不會有任何作用。
+# context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
+Items in the comment menu	留言選單中的項目
+# context: Comments: the summary of Items in the comment menu while every item shows (#1114)
+Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	所有項目都會顯示。取消勾選你不想在長按留言時出現的選單中看到的項目。
+# context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
+Left off the comment menu: %1$s.	已從留言選單中移除：%1$s.
