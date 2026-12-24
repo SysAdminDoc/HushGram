@@ -57,7 +57,7 @@
 %1$s is now %2$d of %3$d	%1$s тепер на позиції %2$d із %3$d
 %1$s is pinned	%1$s закріплено
 %1$s is shown again	%1$s знову показується
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів. Для історії беруться слова, які Instagram у ній розпізнав.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото теж отримують це ім'я, якщо в ньому є %1$s, %2$s, короткий код або підпис.
 %1$s is unlocked	%1$s розблоковано

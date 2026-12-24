@@ -1810,7 +1810,7 @@ Add the current date and time when exporting settings. Off keeps HushGram-settin
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Foto juga memakai nama ini jika berisi %1$s, %2$s, kode singkat, atau keterangan.
 Videos and photos use %1$s. Unknown codes are left out.	Video dan foto memakai %1$s. Kode yang tidak diketahui dihilangkan.
 Videos and photos use %1$s.	Video dan foto memakai %1$s.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar. Cerita memberi kata-kata yang dibaca Instagram di dalamnya.
 Videos and photos use %1$s. A post without a caption leaves it out.	Video dan foto memakai %1$s. Postingan tanpa keterangan mengosongkannya.
 Tab bar layout	Tata letak bilah tab
 Swipe between tabs	Geser antar-tab

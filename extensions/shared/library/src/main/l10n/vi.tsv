@@ -1753,7 +1753,7 @@ Add the current date and time when exporting settings. Off keeps HushGram-settin
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Ảnh cũng lấy tên này khi nó dùng %1$s, %2$s, mã rút gọn hoặc chú thích.
 Videos and photos use %1$s. Unknown codes are left out.	Video và ảnh dùng %1$s. Mã không rõ sẽ bị bỏ qua.
 Videos and photos use %1$s.	Video và ảnh dùng %1$s.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Tin sẽ dùng những từ Instagram đọc được trong đó.
 Videos and photos use %1$s. A post without a caption leaves it out.	Video và ảnh dùng %1$s. Bài viết không có chú thích sẽ bỏ qua phần này.
 Tab bar layout	Bố cục thanh tab
 Swipe between tabs	Vuốt giữa các tab

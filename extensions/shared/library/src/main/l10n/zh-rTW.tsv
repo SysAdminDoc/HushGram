@@ -1813,7 +1813,7 @@ Add the current date and time when exporting settings. Off keeps HushGram-settin
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	名稱含有 %1$s、%2$s、短代碼或說明文字時，相片也會使用。
 Videos and photos use %1$s. Unknown codes are left out.	影片和相片使用 %1$s。未知的代碼會省略。
 Videos and photos use %1$s.	影片和相片使用 %1$s。
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s 是貼文的說明文字，合併為一行並縮短到放得下，%2$s 則是移除主題標籤的同一段說明文字。
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s 是貼文的說明文字，合併為一行並縮短到放得下，%2$s 則是移除主題標籤的同一段說明文字。限時動態則使用 Instagram 在其中辨識出的文字。
 Videos and photos use %1$s. A post without a caption leaves it out.	影片和相片使用 %1$s。沒有說明文字的貼文會省略。
 Tab bar layout	分頁列版面
 Swipe between tabs	在分頁間滑動

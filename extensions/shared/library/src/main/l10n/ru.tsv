@@ -53,7 +53,7 @@
 %1$s is now %2$d of %3$d	%1$s теперь на позиции %2$d из %3$d
 %1$s is pinned	Чат с %1$s закреплён
 %1$s is shown again	Чат с %1$s снова отображается
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов. Для истории берутся слова, которые Instagram в ней распознал.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s это короткий код публикации. Для историй и неизвестных публикаций он пропускается.
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото тоже получают это имя, если в нём есть %1$s, %2$s, короткий код или подпись.
 %1$s is unlocked	Чат с %1$s разблокирован

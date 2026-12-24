@@ -1796,7 +1796,7 @@ Add the current date and time when exporting settings. Off keeps HushGram-settin
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	รูปภาพจะใช้ชื่อนี้ด้วยเมื่อมี %1$s, %2$s, ชอร์ตโค้ด หรือคำบรรยาย
 Videos and photos use %1$s. Unknown codes are left out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนรหัสที่ไม่รู้จักจะถูกละเว้นไว้
 Videos and photos use %1$s.	วิดีโอและรูปภาพใช้ %1$s
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก สตอรี่จะใช้คำที่ Instagram อ่านได้ในนั้น
 Videos and photos use %1$s. A post without a caption leaves it out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนโพสต์ที่ไม่มีคำบรรยายจะละเว้นไว้
 Tab bar layout	เค้าโครงแถบแท็บ
 Swipe between tabs	ปัดระหว่างแท็บ

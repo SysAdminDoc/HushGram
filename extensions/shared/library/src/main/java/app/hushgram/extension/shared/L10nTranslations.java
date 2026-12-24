@@ -229,8 +229,8 @@ public final class L10nTranslations {
                     "%1$s \u0645\u062b\u0628\u062a");
             table.put("%1$s is shown again",
                     "\u062a\u0645 \u0625\u0638\u0647\u0627\u0631 %1$s \u0645\u0646 \u062c\u062f\u064a\u062f");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u0647\u0648 \u0648\u0635\u0641 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0641\u064a \u0633\u0637\u0631 \u0648\u0627\u062d\u062f\u060c \u0645\u062e\u062a\u0635\u0631\u064b\u0627 \u0644\u064a\u062a\u0633\u0639\u060c \u0648%2$s \u0647\u0648 \u0627\u0644\u0648\u0635\u0641 \u0646\u0641\u0633\u0647 \u0628\u062f\u0648\u0646 \u0648\u0633\u0648\u0645.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u0647\u0648 \u0648\u0635\u0641 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0641\u064a \u0633\u0637\u0631 \u0648\u0627\u062d\u062f\u060c \u0645\u062e\u062a\u0635\u0631\u064b\u0627 \u0644\u064a\u062a\u0633\u0639\u060c \u0648%2$s \u0647\u0648 \u0627\u0644\u0648\u0635\u0641 \u0646\u0641\u0633\u0647 \u0628\u062f\u0648\u0646 \u0648\u0633\u0648\u0645. \u062a\u0639\u0637\u064a \u0627\u0644\u0642\u0635\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u062a\u064a \u064a\u0642\u0631\u0624\u0647\u0627 Instagram \u0641\u064a\u0647\u0627.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u0647\u0648 \u0627\u0644\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u062e\u062a\u0635\u0631 \u0644\u0644\u0645\u0646\u0634\u0648\u0631. \u062a\u062a\u0631\u0643\u0647 \u0627\u0644\u0642\u0635\u0635 \u0648\u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u063a\u064a\u0631 \u0627\u0644\u0645\u0639\u0631\u0648\u0641\u0629.");
             table.put("%1$s is unlocked",
@@ -6493,8 +6493,8 @@ public final class L10nTranslations {
                     "%1$s ist angepinnt");
             table.put("%1$s is shown again",
                     "%1$s wird wieder angezeigt");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gek\u00fcrzt, und %2$s dieselbe ohne Hashtags.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gek\u00fcrzt, und %2$s dieselbe ohne Hashtags. Eine Story liefert die W\u00f6rter, die Instagram darin erkennt.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s ist der Kurzcode des Beitrags. Bei Storys und unbekannten Beitr\u00e4gen entf\u00e4llt er.");
             table.put("%1$s is unlocked",
@@ -12757,8 +12757,8 @@ public final class L10nTranslations {
                     "%1$s est\u00e1 fijado");
             table.put("%1$s is shown again",
                     "%1$s se muestra de nuevo");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s es el texto de la publicaci\u00f3n en una sola l\u00ednea, acortado para que quepa, y %2$s es el mismo texto sin hashtags.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s es el texto de la publicaci\u00f3n en una sola l\u00ednea, acortado para que quepa, y %2$s es el mismo texto sin hashtags. Una historia da las palabras que Instagram lee en ella.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s es el c\u00f3digo corto de la publicaci\u00f3n. Se omite en historias y publicaciones desconocidas.");
             table.put("%1$s is unlocked",
@@ -19021,8 +19021,8 @@ public final class L10nTranslations {
                     "%1$s disematkan");
             table.put("%1$s is shown again",
                     "%1$s ditampilkan lagi");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar. Cerita memberi kata-kata yang dibaca Instagram di dalamnya.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s adalah kode singkat postingan. Cerita dan postingan yang tidak diketahui mengosongkannya.");
             table.put("%1$s is unlocked",
@@ -25285,8 +25285,8 @@ public final class L10nTranslations {
                     "%1$s \u00e8 fissata");
             table.put("%1$s is shown again",
                     "%1$s \u00e8 di nuovo visibile");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u00e8 la didascalia del post su una riga, accorciata per starci, e %2$s \u00e8 la stessa senza hashtag.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u00e8 la didascalia del post su una riga, accorciata per starci, e %2$s \u00e8 la stessa senza hashtag. Una storia d\u00e0 le parole che Instagram vi legge.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u00e8 il codice breve del post. Viene omesso per storie e post sconosciuti.");
             table.put("%1$s is unlocked",
@@ -31549,8 +31549,8 @@ public final class L10nTranslations {
                     "%1$s \ucc44\ud305\uc744 \uace0\uc815\ud588\uc2b5\ub2c8\ub2e4");
             table.put("%1$s is shown again",
                     "%1$s \ucc44\ud305\uc744 \ub2e4\uc2dc \ud45c\uc2dc\ud569\ub2c8\ub2e4");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s\ub294 \uac8c\uc2dc\ubb3c \ucea1\uc158\uc744 \ud55c \uc904\ub85c \ub9de\uac8c \uc904\uc778 \uac83\uc774\uace0, %2$s\ub294 \ud574\uc2dc\ud0dc\uadf8\ub97c \ube80 \uac19\uc740 \ucea1\uc158\uc785\ub2c8\ub2e4.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s\ub294 \uac8c\uc2dc\ubb3c \ucea1\uc158\uc744 \ud55c \uc904\ub85c \ub9de\uac8c \uc904\uc778 \uac83\uc774\uace0, %2$s\ub294 \ud574\uc2dc\ud0dc\uadf8\ub97c \ube80 \uac19\uc740 \ucea1\uc158\uc785\ub2c8\ub2e4. \uc2a4\ud1a0\ub9ac\ub294 Instagram\uc774 \uadf8 \uc548\uc5d0\uc11c \uc77d\uc740 \ub2e8\uc5b4\ub97c \uc0ac\uc6a9\ud569\ub2c8\ub2e4.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s\ub294 \uac8c\uc2dc\ubb3c\uc758 \ub2e8\ucd95 \ucf54\ub4dc\uc785\ub2c8\ub2e4. \uc2a4\ud1a0\ub9ac\ub098 \uc54c \uc218 \uc5c6\ub294 \uac8c\uc2dc\ubb3c\uc5d0\uc11c\ub294 \uc0dd\ub7b5\ub429\ub2c8\ub2e4.");
             table.put("%1$s is unlocked",
@@ -37813,8 +37813,8 @@ public final class L10nTranslations {
                     "%1$s foi fixada");
             table.put("%1$s is shown again",
                     "%1$s voltou a aparecer");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u00e9 a legenda da publica\u00e7\u00e3o em uma linha, encurtada para caber, e %2$s \u00e9 a mesma legenda sem hashtags.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u00e9 a legenda da publica\u00e7\u00e3o em uma linha, encurtada para caber, e %2$s \u00e9 a mesma legenda sem hashtags. Um story usa as palavras que o Instagram l\u00ea nele.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u00e9 o c\u00f3digo curto da publica\u00e7\u00e3o. Stories e publica\u00e7\u00f5es desconhecidas deixam esse campo vazio.");
             table.put("%1$s is unlocked",
@@ -44081,8 +44081,8 @@ public final class L10nTranslations {
                     "\u0427\u0430\u0442 \u0441 %1$s \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d");
             table.put("%1$s is shown again",
                     "\u0427\u0430\u0442 \u0441 %1$s \u0441\u043d\u043e\u0432\u0430 \u043e\u0442\u043e\u0431\u0440\u0430\u0436\u0430\u0435\u0442\u0441\u044f");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u0432\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438 \u0432 \u043e\u0434\u043d\u0443 \u0441\u0442\u0440\u043e\u043a\u0443 \u0441 \u0441\u043e\u043a\u0440\u0430\u0449\u0435\u043d\u0438\u0435\u043c \u043f\u043e \u0434\u043b\u0438\u043d\u0435, \u0430 %2$s \u0434\u0435\u043b\u0430\u0435\u0442 \u0442\u043e \u0436\u0435 \u0441\u0430\u043c\u043e\u0435 \u0431\u0435\u0437 \u0445\u044d\u0448\u0442\u0435\u0433\u043e\u0432.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u0432\u0441\u0442\u0430\u0432\u043b\u044f\u0435\u0442 \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438 \u0432 \u043e\u0434\u043d\u0443 \u0441\u0442\u0440\u043e\u043a\u0443 \u0441 \u0441\u043e\u043a\u0440\u0430\u0449\u0435\u043d\u0438\u0435\u043c \u043f\u043e \u0434\u043b\u0438\u043d\u0435, \u0430 %2$s \u0434\u0435\u043b\u0430\u0435\u0442 \u0442\u043e \u0436\u0435 \u0441\u0430\u043c\u043e\u0435 \u0431\u0435\u0437 \u0445\u044d\u0448\u0442\u0435\u0433\u043e\u0432. \u0414\u043b\u044f \u0438\u0441\u0442\u043e\u0440\u0438\u0438 \u0431\u0435\u0440\u0443\u0442\u0441\u044f \u0441\u043b\u043e\u0432\u0430, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 Instagram \u0432 \u043d\u0435\u0439 \u0440\u0430\u0441\u043f\u043e\u0437\u043d\u0430\u043b.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u044d\u0442\u043e \u043a\u043e\u0440\u043e\u0442\u043a\u0438\u0439 \u043a\u043e\u0434 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438. \u0414\u043b\u044f \u0438\u0441\u0442\u043e\u0440\u0438\u0439 \u0438 \u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u0445 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0439 \u043e\u043d \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0435\u0442\u0441\u044f.");
             table.put("%1$s is unlocked",
@@ -50345,8 +50345,8 @@ public final class L10nTranslations {
                     "%1$s \u0e16\u0e39\u0e01\u0e1b\u0e31\u0e01\u0e2b\u0e21\u0e38\u0e14\u0e41\u0e25\u0e49\u0e27");
             table.put("%1$s is shown again",
                     "%1$s \u0e41\u0e2a\u0e14\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e41\u0e25\u0e49\u0e27");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u0e04\u0e37\u0e2d\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e02\u0e2d\u0e07\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e43\u0e19\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e15\u0e31\u0e14\u0e43\u0e2b\u0e49\u0e2a\u0e31\u0e49\u0e19\u0e1e\u0e2d\u0e14\u0e35 \u0e41\u0e25\u0e30 %2$s \u0e04\u0e37\u0e2d\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e19\u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e41\u0e2e\u0e0a\u0e41\u0e17\u0e47\u0e01");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u0e04\u0e37\u0e2d\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e02\u0e2d\u0e07\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e43\u0e19\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e15\u0e31\u0e14\u0e43\u0e2b\u0e49\u0e2a\u0e31\u0e49\u0e19\u0e1e\u0e2d\u0e14\u0e35 \u0e41\u0e25\u0e30 %2$s \u0e04\u0e37\u0e2d\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e19\u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e41\u0e2e\u0e0a\u0e41\u0e17\u0e47\u0e01 \u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e43\u0e0a\u0e49\u0e04\u0e33\u0e17\u0e35\u0e48 Instagram \u0e2d\u0e48\u0e32\u0e19\u0e44\u0e14\u0e49\u0e43\u0e19\u0e19\u0e31\u0e49\u0e19");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u0e04\u0e37\u0e2d\u0e0a\u0e2d\u0e23\u0e4c\u0e15\u0e42\u0e04\u0e49\u0e14\u0e02\u0e2d\u0e07\u0e42\u0e1e\u0e2a\u0e15\u0e4c \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e41\u0e25\u0e30\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e44\u0e21\u0e48\u0e23\u0e39\u0e49\u0e08\u0e31\u0e01\u0e08\u0e30\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e19\u0e35\u0e49\u0e44\u0e27\u0e49");
             table.put("%1$s is unlocked",
@@ -56609,8 +56609,8 @@ public final class L10nTranslations {
                     "%1$s sabitlendi");
             table.put("%1$s is shown again",
                     "%1$s yeniden g\u00f6steriliyor");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s g\u00f6nderinin tek sat\u0131ra al\u0131n\u0131p s\u0131\u011facak kadar k\u0131salt\u0131lm\u0131\u015f a\u00e7\u0131klamas\u0131d\u0131r, %2$s ise hashtag'ler olmadan ayn\u0131 a\u00e7\u0131klamad\u0131r.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s g\u00f6nderinin tek sat\u0131ra al\u0131n\u0131p s\u0131\u011facak kadar k\u0131salt\u0131lm\u0131\u015f a\u00e7\u0131klamas\u0131d\u0131r, %2$s ise hashtag'ler olmadan ayn\u0131 a\u00e7\u0131klamad\u0131r. Bir hik\u00e2ye, Instagram'\u0131n i\u00e7inde okudu\u011fu kelimeleri verir.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s g\u00f6nderinin k\u0131sa kodudur. Hik\u00e2yelerde ve bilinmeyen g\u00f6nderilerde bo\u015f b\u0131rak\u0131l\u0131r.");
             table.put("%1$s is unlocked",
@@ -62885,8 +62885,8 @@ public final class L10nTranslations {
                     "%1$s \u0437\u0430\u043a\u0440\u0456\u043f\u043b\u0435\u043d\u043e");
             table.put("%1$s is shown again",
                     "%1$s \u0437\u043d\u043e\u0432\u0443 \u043f\u043e\u043a\u0430\u0437\u0443\u0454\u0442\u044c\u0441\u044f");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u0446\u0435 \u043f\u0456\u0434\u043f\u0438\u0441 \u0434\u043e \u0434\u043e\u043f\u0438\u0441\u0443 \u0432 \u043e\u0434\u0438\u043d \u0440\u044f\u0434\u043e\u043a, \u0441\u043a\u043e\u0440\u043e\u0447\u0435\u043d\u0438\u0439 \u0437\u0430 \u0434\u043e\u0432\u0436\u0438\u043d\u043e\u044e, \u0430 %2$s \u0442\u0435 \u0441\u0430\u043c\u0435 \u0431\u0435\u0437 \u0445\u0435\u0448\u0442\u0435\u0433\u0456\u0432.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u0446\u0435 \u043f\u0456\u0434\u043f\u0438\u0441 \u0434\u043e \u0434\u043e\u043f\u0438\u0441\u0443 \u0432 \u043e\u0434\u0438\u043d \u0440\u044f\u0434\u043e\u043a, \u0441\u043a\u043e\u0440\u043e\u0447\u0435\u043d\u0438\u0439 \u0437\u0430 \u0434\u043e\u0432\u0436\u0438\u043d\u043e\u044e, \u0430 %2$s \u0442\u0435 \u0441\u0430\u043c\u0435 \u0431\u0435\u0437 \u0445\u0435\u0448\u0442\u0435\u0433\u0456\u0432. \u0414\u043b\u044f \u0456\u0441\u0442\u043e\u0440\u0456\u0457 \u0431\u0435\u0440\u0443\u0442\u044c\u0441\u044f \u0441\u043b\u043e\u0432\u0430, \u044f\u043a\u0456 Instagram \u0443 \u043d\u0456\u0439 \u0440\u043e\u0437\u043f\u0456\u0437\u043d\u0430\u0432.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u043e\u0437\u043d\u0430\u0447\u0430\u0454 \u043a\u043e\u0440\u043e\u0442\u043a\u0438\u0439 \u043a\u043e\u0434 \u0434\u043e\u043f\u0438\u0441\u0443. \u0414\u043b\u044f \u0456\u0441\u0442\u043e\u0440\u0456\u0439 \u0442\u0430 \u043d\u0435\u0432\u0456\u0434\u043e\u043c\u0438\u0445 \u0434\u043e\u043f\u0438\u0441\u0456\u0432 \u0432\u0456\u043d \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0454\u0442\u044c\u0441\u044f.");
             table.put("%1$s is unlocked",
@@ -69161,8 +69161,8 @@ public final class L10nTranslations {
                     "%1$s \u0111\u00e3 ghim");
             table.put("%1$s is shown again",
                     "%1$s hi\u1ec7n l\u1ea1i");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s l\u00e0 ch\u00fa th\u00edch c\u1ee7a b\u00e0i vi\u1ebft tr\u00ean m\u1ed9t d\u00f2ng, r\u00fat g\u1ecdn cho v\u1eeba, v\u00e0 %2$s l\u00e0 ch\u00fa th\u00edch \u0111\u00f3 kh\u00f4ng k\u00e8m hashtag.");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s l\u00e0 ch\u00fa th\u00edch c\u1ee7a b\u00e0i vi\u1ebft tr\u00ean m\u1ed9t d\u00f2ng, r\u00fat g\u1ecdn cho v\u1eeba, v\u00e0 %2$s l\u00e0 ch\u00fa th\u00edch \u0111\u00f3 kh\u00f4ng k\u00e8m hashtag. Tin s\u1ebd d\u00f9ng nh\u1eefng t\u1eeb Instagram \u0111\u1ecdc \u0111\u01b0\u1ee3c trong \u0111\u00f3.");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s l\u00e0 m\u00e3 r\u00fat g\u1ecdn c\u1ee7a b\u00e0i vi\u1ebft. Tin v\u00e0 b\u00e0i vi\u1ebft kh\u00f4ng r\u00f5 s\u1ebd b\u1ecf qua.");
             table.put("%1$s is unlocked",
@@ -75425,8 +75425,8 @@ public final class L10nTranslations {
                     "\u5df2\u9489\u9009 %1$s");
             table.put("%1$s is shown again",
                     "\u5df2\u91cd\u65b0\u663e\u793a %1$s");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u662f\u5e16\u5b50\u7684\u8bf4\u660e\u6587\u5b57\uff0c\u5408\u5e76\u4e3a\u4e00\u884c\u5e76\u7f29\u77ed\u5230\u653e\u5f97\u4e0b\uff0c%2$s \u662f\u79fb\u9664\u8bdd\u9898\u6807\u7b7e\u7684\u540c\u4e00\u6bb5\u8bf4\u660e\u6587\u5b57\u3002");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u662f\u5e16\u5b50\u7684\u8bf4\u660e\u6587\u5b57\uff0c\u5408\u5e76\u4e3a\u4e00\u884c\u5e76\u7f29\u77ed\u5230\u653e\u5f97\u4e0b\uff0c%2$s \u662f\u79fb\u9664\u8bdd\u9898\u6807\u7b7e\u7684\u540c\u4e00\u6bb5\u8bf4\u660e\u6587\u5b57\u3002\u5feb\u62cd\u5219\u4f7f\u7528 Instagram \u5728\u5176\u4e2d\u8bc6\u522b\u51fa\u7684\u6587\u5b57\u3002");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u662f\u5e16\u5b50\u7f51\u5740\u4e2d\u7684\u77ed\u4ee3\u7801\u3002\u5feb\u62cd\u548c\u672a\u77e5\u5e16\u5b50\u4f1a\u7701\u7565\u3002");
             table.put("%1$s is unlocked",
@@ -81689,8 +81689,8 @@ public final class L10nTranslations {
                     "\u5df2\u91d8\u9078 %1$s");
             table.put("%1$s is shown again",
                     "\u5df2\u91cd\u65b0\u986f\u793a %1$s");
-            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.",
-                    "%1$s \u662f\u8cbc\u6587\u7684\u8aaa\u660e\u6587\u5b57\uff0c\u5408\u4f75\u70ba\u4e00\u884c\u4e26\u7e2e\u77ed\u5230\u653e\u5f97\u4e0b\uff0c%2$s \u5247\u662f\u79fb\u9664\u4e3b\u984c\u6a19\u7c64\u7684\u540c\u4e00\u6bb5\u8aaa\u660e\u6587\u5b57\u3002");
+            table.put("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.",
+                    "%1$s \u662f\u8cbc\u6587\u7684\u8aaa\u660e\u6587\u5b57\uff0c\u5408\u4f75\u70ba\u4e00\u884c\u4e26\u7e2e\u77ed\u5230\u653e\u5f97\u4e0b\uff0c%2$s \u5247\u662f\u79fb\u9664\u4e3b\u984c\u6a19\u7c64\u7684\u540c\u4e00\u6bb5\u8aaa\u660e\u6587\u5b57\u3002\u9650\u6642\u52d5\u614b\u5247\u4f7f\u7528 Instagram \u5728\u5176\u4e2d\u8fa8\u8b58\u51fa\u7684\u6587\u5b57\u3002");
             table.put("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                     "%1$s \u662f\u8cbc\u6587\u7db2\u5740\u4e2d\u7684\u77ed\u4ee3\u78bc\u3002\u9650\u6642\u52d5\u614b\u548c\u672a\u77e5\u8cbc\u6587\u6703\u7701\u7565\u3002");
             table.put("%1$s is unlocked",

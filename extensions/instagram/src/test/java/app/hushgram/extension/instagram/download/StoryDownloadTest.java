@@ -456,6 +456,19 @@ public class StoryDownloadTest {
         assertTrue("nothing to save, nothing to run", StoryDownload.batches(Collections.emptyList()).isEmpty());
     }
 
+    /** #1172: a story has no caption, so the words Instagram read in it fill the file name's caption tokens. */
+    @Test
+    @Config(shadows = Story.class)
+    public void aStorysWordsStandInForItsCaption() {
+        Story.account = "nasa";
+        Story.altText = "Photo by Sam. May be an image of text that says 'Doors open at 7'.";
+        PostDetails details = StoryDownload.details(new Object());
+        assertEquals("Doors open at 7", details.caption);
+        assertEquals("nasa Doors open at 7", FileNameTemplate.videoName("{owner} {caption}", new java.util.Date(0), details));
+        Story.altText = "Photo by Sam. May be an image of a beach.";
+        assertFalse(StoryDownload.details(new Object()).hasCaption());
+    }
+
     /** The lists handed over to hold the story still under them. */
     @Implements(value = StoryListHold.class, isInAndroidSdk = false)
     public static class ListHold {

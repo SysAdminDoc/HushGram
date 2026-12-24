@@ -134,7 +134,7 @@ public final class StoryCopyText {
      * when it quotes nothing.
      */
     @Nullable
-    static String words(@Nullable String description) {
+    public static String words(@Nullable String description) {
         if (description == null) return null;
         for (int open = 0; open < description.length(); open++) {
             char mark = description.charAt(open);

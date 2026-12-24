@@ -1810,7 +1810,7 @@ Add the current date and time when exporting settings. Off keeps HushGram-settin
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Las fotos también llevan el nombre cuando usa %1$s, %2$s, el código corto o un texto.
 Videos and photos use %1$s. Unknown codes are left out.	Los videos y las fotos usan %1$s. Los códigos desconocidos se omiten.
 Videos and photos use %1$s.	Los videos y las fotos usan %1$s.
-%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags.	%1$s es el texto de la publicación en una sola línea, acortado para que quepa, y %2$s es el mismo texto sin hashtags.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s es el texto de la publicación en una sola línea, acortado para que quepa, y %2$s es el mismo texto sin hashtags. Una historia da las palabras que Instagram lee en ella.
 Videos and photos use %1$s. A post without a caption leaves it out.	Los videos y las fotos usan %1$s. Si la publicación no tiene texto, se omite.
 Tab bar layout	Diseño de la barra de pestañas
 Swipe between tabs	Deslizar entre pestañas

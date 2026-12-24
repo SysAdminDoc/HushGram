@@ -10335,7 +10335,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 + L10n.f("%1$s is the post's shortcode. Stories and unknown posts leave it out.",
                 L10n.isolate(FileNameTemplate.SHORTCODE)) + " "
                 + L10n.f("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without "
-                        + "hashtags.",
+                        + "hashtags. A story gives the words Instagram reads in it.",
                 L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)) + " "
                 + L10n.f("Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.",
                 L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED)));

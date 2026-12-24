@@ -837,9 +837,14 @@ public final class StoryDownload {
                 InstagramMedia.dashManifest(media), details(media));
     }
 
-    /** A story has a numeric story URL, not a public post shortcode. */
+    /**
+     * A story has a numeric story URL, not a public post shortcode, and seldom a caption. Without one
+     * the words Instagram read in it stand in (#1172), the ones Copy text in its menu copies.
+     */
     static PostDetails details(Object media) {
-        return ReelDownload.details(media).withPostId(null);
+        PostDetails details = ReelDownload.details(media).withPostId(null);
+        if (media == null || details.hasCaption()) return details;
+        return details.withCaption(StoryCopyText.words(InstagramMedia.accessibilityCaption(media)));
     }
 
     /** The sizes [media] lists for its picture, with the size each states. Never null. */
