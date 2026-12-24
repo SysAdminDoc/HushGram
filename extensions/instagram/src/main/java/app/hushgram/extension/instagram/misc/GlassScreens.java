@@ -205,6 +205,8 @@ public final class GlassScreens {
     private static final Map<View, Thinned> THINNED = new WeakHashMap<>();
     private static final List<WeakReference<View>> blurredBehind = new ArrayList<>();
     private static boolean behindLooked;
+    /** How far down the window the blur behind the sheet starts, or MIN_VALUE before it's set. */
+    private static int blurredFrom = Integer.MIN_VALUE;
     private static boolean logged;
 
     private GlassScreens() {
@@ -626,9 +628,19 @@ public final class GlassScreens {
             host.setRenderEffect(RenderEffect.createBlendModeEffect(whole, edges, BlendMode.SRC_OVER));
         }
 
-        /** [host] blurred all over, [radius] pixels. */
-        static void setBlur(View host, float radius) {
-            host.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
+        /** [host] blurred [radius] pixels from [top] down and sharp above it, or all over with [top] at 0 or less. */
+        static void setBlurBelow(View host, int top, float radius) {
+            RenderEffect blurred = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
+            if (top <= 0) {
+                host.setRenderEffect(blurred);
+                return;
+            }
+            RenderEffect mask = RenderEffect.createShaderEffect(new LinearGradient(0, top, 0, top + 1,
+                    Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP));
+            RenderEffect below = RenderEffect.createBlendModeEffect(mask, blurred, BlendMode.SRC_IN);
+            RenderEffect above = RenderEffect.createBlendModeEffect(mask, RenderEffect.createOffsetEffect(0f, 0f),
+                    BlendMode.SRC_OUT);
+            host.setRenderEffect(RenderEffect.createBlendModeEffect(above, below, BlendMode.SRC_OVER));
         }
 
         static void clear(View host) {
@@ -1065,7 +1077,8 @@ public final class GlassScreens {
 
     /**
      * While a sheet shows in the bottom sheet holder, the backgrounds covering it turn see-through and the screen
-     * drawn before it blurs, and both come back once it's gone.
+     * drawn before it blurs from the sheet's top down, so a reel playing above its comments stays sharp. Both come
+     * back once it's gone.
      */
     private static void sheets() {
         View holder = sheetHolder.get();
@@ -1090,6 +1103,40 @@ public final class GlassScreens {
         } else {
             // The sheet can swap a background for a new one as it's dragged.
             for (View thinned : new ArrayList<>(THINNED.keySet())) thin(thinned, alpha);
+        }
+        blurFrom(sheetTop(sheets), holder);
+    }
+
+    /** How far down the window the sheet in [sheets] starts: its highest background, or the sheet itself without one. */
+    private static int sheetTop(ViewGroup sheets) {
+        int[] at = new int[2];
+        int top = Integer.MAX_VALUE;
+        for (Map.Entry<View, Thinned> thinned : THINNED.entrySet()) {
+            if (thinned.getValue().alpha == 0 || !thinned.getKey().isShown()) continue;
+            thinned.getKey().getLocationInWindow(at);
+            top = Math.min(top, at[1]);
+        }
+        if (top != Integer.MAX_VALUE) return top;
+        for (int i = 0; i < sheets.getChildCount(); i++) {
+            View sheet = sheets.getChildAt(i);
+            if (sheet.getVisibility() != View.VISIBLE || sheet.getHeight() == 0) continue;
+            sheet.getLocationInWindow(at);
+            top = Math.min(top, at[1]);
+        }
+        return top;
+    }
+
+    /** Blurs the views behind the sheet from [top] pixels down the window, once each time the sheet moves. */
+    private static void blurFrom(int top, View holder) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || blurredBehind.isEmpty() || top == blurredFrom) return;
+        blurredFrom = top;
+        float radius = SHEET_BLUR_DP * holder.getResources().getDisplayMetrics().density;
+        int[] at = new int[2];
+        for (WeakReference<View> reference : blurredBehind) {
+            View view = reference.get();
+            if (view == null) continue;
+            view.getLocationInWindow(at);
+            Effects.setBlurBelow(view, top - at[1], radius);
         }
     }
 
@@ -1126,13 +1173,13 @@ public final class GlassScreens {
     }
 
     /**
-     * Blurs what's drawn before [holder]: going up from it, the first parent with views drawn before the way down
-     * that fill at least half of it each way and hold views of their own (a dimmer is one plain view). Nothing is
-     * blurred before Android 12, or when one of them holds a SurfaceView.
+     * Finds what's drawn before [holder] for {@link #blurFrom}: going up from it, the first parent with views drawn
+     * before the way down that fill at least half of it each way and hold views of their own. Instagram's dimmer
+     * fills it too, as an empty group, and blurring that one left the whole screen sharp. Nothing is blurred before
+     * Android 12, or when one of them holds a SurfaceView.
      */
     private static void blurBehind(View holder) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canBlur(holder)) return;
-        float radius = SHEET_BLUR_DP * holder.getResources().getDisplayMetrics().density;
         View at = holder;
         for (int depth = 0; depth < BEHIND_DEPTH; depth++) {
             ViewParent up = at.getParent();
@@ -1141,8 +1188,8 @@ public final class GlassScreens {
             List<View> behind = new ArrayList<>();
             for (int i = 0, index = parent.indexOfChild(at); i < index; i++) {
                 View child = parent.getChildAt(i);
-                if (child instanceof ViewGroup && child.getVisibility() == View.VISIBLE
-                        && child.getWidth() * 2 >= parent.getWidth() && child.getHeight() * 2 >= parent.getHeight()) {
+                if (child instanceof ViewGroup && ((ViewGroup) child).getChildCount() > 0
+                        && child.getVisibility() == View.VISIBLE && child.getWidth() * 2 >= parent.getWidth() && child.getHeight() * 2 >= parent.getHeight()) {
                     behind.add(child);
                 }
             }
@@ -1153,10 +1200,7 @@ public final class GlassScreens {
                         return;
                     }
                 }
-                for (View view : behind) {
-                    Effects.setBlur(view, radius);
-                    blurredBehind.add(new WeakReference<>(view));
-                }
+                for (View view : behind) blurredBehind.add(new WeakReference<>(view));
                 HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEET_BLURS);
                 return;
             }
@@ -1166,6 +1210,7 @@ public final class GlassScreens {
 
     static void takeSheetsOff() {
         behindLooked = false;
+        blurredFrom = Integer.MIN_VALUE;
         if (!THINNED.isEmpty()) {
             for (Thinned thinned : THINNED.values()) thinned.giveBack();
             THINNED.clear();
@@ -1359,6 +1404,14 @@ public final class GlassScreens {
     /** For tests: how many views behind a sheet are blurred now. */
     static int blurredBehindForTests() {
         return blurredBehind.size();
+    }
+
+    /** For tests: how far down the window [view] is blurred from, or MIN_VALUE when it isn't blurred. */
+    static int blurredFromForTests(View view) {
+        for (WeakReference<View> reference : blurredBehind) {
+            if (reference.get() == view) return blurredFrom;
+        }
+        return Integer.MIN_VALUE;
     }
 
     /** For tests: points the sheet piece at [holder], as a search of the window would. */

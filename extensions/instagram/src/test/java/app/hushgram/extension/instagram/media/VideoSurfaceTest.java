@@ -52,6 +52,7 @@ public class VideoSurfaceTest {
                 Settings.AMBIENT_LIGHT,
                 Settings.AMBIENT_LIGHT_STORIES,
                 Settings.GLASS_REEL_EDGES,
+                Settings.GLASS_SHEETS,
         };
     }
 
@@ -128,6 +129,12 @@ public class VideoSurfaceTest {
     @Test
     public void theReelEdgesKeepVideoOnATexture() {
         assertKeptFor(Settings.GLASS_REEL_EDGES, FamilyNames.GLASS_TAB_BAR);
+    }
+
+    /** #912: a reel on a SurfaceView is left sharp behind the share and comments sheets, its buttons showing through. */
+    @Test
+    public void theGlassSheetsKeepVideoOnATexture() {
+        assertKeptFor(Settings.GLASS_SHEETS, FamilyNames.GLASS_TAB_BAR);
     }
 
     /**
@@ -261,7 +268,7 @@ public class VideoSurfaceTest {
         String[] families = {
                 FamilyNames.HDR_BOOST, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_CHAT, FamilyNames.GLASS_CHAT,
                 FamilyNames.HOME_TOP_BAR, FamilyNames.REEL_BLUR_BARS, FamilyNames.AMBIENT_LIGHT, FamilyNames.AMBIENT_LIGHT,
-                FamilyNames.GLASS_TAB_BAR,
+                FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_TAB_BAR,
         };
         for (int at = 0; at < readers.length; at++) {
             readers[at].save(true);

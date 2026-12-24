@@ -22,7 +22,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Instagram's player draws on a TextureView, or on a SurfaceView when a server option and a list of
  * screens say so. That choice is made per account and per screen, so one phone can meet both in one
  * feed. A SurfaceView's picture is a layer of its own behind the window: the glass bars, the reel bars'
- * blur, a reel's frosted edges and ambient light can't read it, and the video shows sharp through the
+ * blur, a reel's frosted edges, the glass sheets and ambient light can't read it, and the video shows sharp through the
  * glass (#430, #136, #144). It's also the only view Instagram renders HDR on, so it's how a brighter
  * video gets past Turn off HDR brightness boosts (#85).
  *
@@ -189,7 +189,9 @@ public final class VideoSurface {
     @Nullable
     private static String asking() {
         if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
-        if (Settings.GLASS_TAB_BAR.get() || Settings.GLASS_REEL_EDGES.get()) return FamilyNames.GLASS_TAB_BAR;
+        if (Settings.GLASS_TAB_BAR.get() || Settings.GLASS_REEL_EDGES.get() || Settings.GLASS_SHEETS.get()) {
+            return FamilyNames.GLASS_TAB_BAR;
+        }
         if (Settings.GLASS_CHAT.get() || Settings.GLASS_STORY_REPLY_BOX.get()) return FamilyNames.GLASS_CHAT;
         if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return FamilyNames.HOME_TOP_BAR;
         if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
