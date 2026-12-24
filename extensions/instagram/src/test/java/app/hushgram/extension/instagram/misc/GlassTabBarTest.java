@@ -2722,6 +2722,36 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * Shrink the pill as you scroll under the liquid look (#1228): the whole liquid pill scales down with every tab
+     * kept, in place of the compact row, even with Keep the pill full size on.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void shrinkThePillAsYouScrollScalesTheLiquidPillToo() {
+        GlassTabBar.animationsOnForTests = false;
+        for (boolean keep : new boolean[]{false, true}) {
+            try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+                host.nameSearch(1);
+                host.bar.getChildAt(0).setSelected(true);
+                Settings.GLASS_TAB_BAR_LIQUID.save(true);
+                Settings.GLASS_TAB_BAR_KEEP_SIZE.save(keep);
+                Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.save(true);
+                GlassTabBar.apply(host.activity);
+                host.frame();
+                GlassScrollHide hide = ReflectionHelpers.getField(host.glass(), "scrollHide");
+                assertNotNull("the scroll shrinks the liquid pill", hide);
+                GlassScrollHide.Shrinker shrinker = ReflectionHelpers.getField(hide, "shrinker");
+                assertSame(host.glass(), shrinker);
+                assertTrue(shrinker.shrink(true, true));
+                assertEquals(GlassTabBar.SHRUNK_SCALE, host.bar.getScaleX(), 0f);
+                assertEquals("no compact row", 0f, (float) ReflectionHelpers.getField(host.glass(), "compact"), 0f);
+                assertTrue(shrinker.shrink(false, true));
+                assertEquals(1f, host.bar.getScaleX(), 0f);
+            }
+        }
+    }
+
     private static void send(Window.Callback callback, long down, long time, int action, float x, float y) {
         MotionEvent event = MotionEvent.obtain(down, time, action, x, y, 0);
         try {

@@ -2675,7 +2675,7 @@ public final class GlassTabBar {
         /** How far the liquid bar has shrunk to its compact row: 0 is the whole bar, 1 the tab you're on and Search. */
         private float compact;
         @Nullable private ValueAnimator compacting;
-        /** Whether the standard pill shrinks as a list scrolls down (#638): the look off and the switch on as the bar was built. */
+        /** Whether the whole pill scales down as a list scrolls down (#638), the liquid one too (#1228): the switch on as the bar was built. */
         private final boolean scales;
         /** The standard pill's shrink as a list scrolls down (#638), on its way to {@link #SHRUNK_SCALE} or back. */
         @Nullable private ValueAnimator scaling;
@@ -2735,9 +2735,11 @@ public final class GlassTabBar {
             boolean hideOnScroll = Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.get();
             // The liquid look shrinks the bar as a list scrolls down, unless a scroll is to take it away altogether
             // or the pill is to keep its full size (#256). Without the look, the pill only shrinks when asked to (#638).
-            boolean shrinkOnScroll = !hideOnScroll && (liquid
-                    ? !Settings.GLASS_TAB_BAR_KEEP_SIZE.get() : Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.get());
-            this.scales = !liquid && shrinkOnScroll;
+            // Asked to under the look too, the whole liquid pill scales down with every tab kept, in place of the
+            // compact row (#1228).
+            boolean scaleWanted = Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.get();
+            boolean shrinkOnScroll = !hideOnScroll && (scaleWanted || (liquid && !Settings.GLASS_TAB_BAR_KEEP_SIZE.get()));
+            this.scales = shrinkOnScroll && scaleWanted;
             GlassReelsHide hideOnReels = Settings.GLASS_TAB_BAR_REELS_HIDE.get();
             long reelsMillis = hideOnReels == null ? 0L : hideOnReels.millis;
             this.scrollHide = hideOnScroll || shrinkOnScroll || reelsMillis > 0
@@ -2910,10 +2912,10 @@ public final class GlassTabBar {
          * {@link #COMPACT_MS} unless [now] or the phone's animations are off. It won't shrink while paused, with no
          * tab marked selected or with Search selected in its own circle, which leaves no tab to shrink to. Search
          * kept in the pill (#875) shrinks like any other tab. Without the look it scales the standard pill instead,
-         * and only when that was asked for (#638).
+         * and only when that was asked for (#638). Asked for under the look, it scales the liquid pill too (#1228).
          */
         @Override public boolean shrink(boolean on, boolean now) {
-            if (!liquid) return scale(on, now);
+            if (!liquid || scales) return scale(on, now);
             if (on) {
                 if (!liquidNow()) return false;
                 View selected = selectedTab();
