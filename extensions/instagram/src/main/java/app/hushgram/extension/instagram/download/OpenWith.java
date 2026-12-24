@@ -45,6 +45,13 @@ final class OpenWith {
     static final String COUNT_NO_APP = "details file found no app to open it";
     /** The type a video is offered as when the server didn't say. */
     static final String VIDEO_TYPE = "video/mp4";
+    static final String COUNT_TO_STATUS = "details file sent to WhatsApp status";
+    static final String COUNT_NO_WHATSAPP = "details file found no WhatsApp";
+    /** WhatsApp, then WhatsApp Business, the apps Share to WhatsApp status tries in turn. */
+    static final String[] WHATSAPP = {"com.whatsapp", "com.whatsapp.w4b"};
+    /** The extra WhatsApp reads a share's chat from, and the address that stands for your status. */
+    static final String WHATSAPP_CHAT = "jid";
+    static final String WHATSAPP_STATUS = "status@broadcast";
 
     private OpenWith() {
     }
@@ -79,6 +86,16 @@ final class OpenWith {
             HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_TO_LENS);
             TextGrab.sendPicture(activity, fetched, type, FamilyNames.VIDEO_DOWNLOAD);
         });
+    }
+
+    /**
+     * Share to WhatsApp status (#1111): fetches [file], a video when [video], and sends the file itself,
+     * not the post's link, to WhatsApp addressed to your status, from [activity]. WhatsApp Business
+     * takes it when WhatsApp isn't there. Says when neither is. Main thread. Never throws.
+     */
+    static void whatsAppStatus(Activity activity, MediaSave.Rendition file, boolean video) {
+        fetchThen(activity, file, video ? Downloader.Kind.VIDEO : Downloader.Kind.IMAGE, FOLDER, "whatsapp status",
+                (fetched, type) -> toStatus(activity, fetched, type));
     }
 
     /** What to do on the main thread with the file fetched and its type. */
@@ -210,6 +227,34 @@ final class OpenWith {
         }
         HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_NO_APP);
         Utils.showToastShort(L10n.t(activity, "No app here can open it"));
+    }
+
+    /**
+     * Sends [file], of [type], in Open with's folder, to WhatsApp's share screen addressed to your
+     * status, then to WhatsApp Business's. Says so when neither is on the phone.
+     */
+    static void toStatus(Activity activity, File file, String type) {
+        String provider = TextGrab.authority.of(activity);
+        if (provider != null) {
+            Uri uri = new Uri.Builder().scheme("content").authority(provider)
+                    .appendPath(TextGrab.CACHE_ROOT).appendPath(FOLDER).appendPath(file.getName()).build();
+            for (String app : WHATSAPP) {
+                Intent send = new Intent(Intent.ACTION_SEND).setPackage(app).setType(type)
+                        .putExtra(Intent.EXTRA_STREAM, uri).putExtra(WHATSAPP_CHAT, WHATSAPP_STATUS)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("", uri));
+                try {
+                    TextGrab.starter.start(activity, send);
+                    HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_TO_STATUS);
+                    Logger.printDebug(() -> "whatsapp status: sent " + file.getName() + " as " + type + " to " + app);
+                    return;
+                } catch (ActivityNotFoundException none) {
+                    // The next app, then the toast.
+                }
+            }
+        }
+        HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_NO_WHATSAPP);
+        Utils.showToastShort(L10n.t(activity, "WhatsApp isn't on this phone"));
     }
 
     /**

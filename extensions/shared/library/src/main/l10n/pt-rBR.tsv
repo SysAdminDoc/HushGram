@@ -4088,3 +4088,7 @@ Couldn't change this save.	Não deu para mudar o salvamento.
 Unsave	Remover dos Salvos
 # context: Screen reader label of the bookmark on a post just unsaved in Saved, which saves it again (#1142)
 Save again	Salvar de novo
+# context: Post Details > row under Open with (#1111): sends the post's own photo or video to WhatsApp, addressed to the person's WhatsApp status, instead of a link
+Share to WhatsApp status	Compartilhar no status do WhatsApp
+# context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
+WhatsApp isn't on this phone	O WhatsApp não está neste celular

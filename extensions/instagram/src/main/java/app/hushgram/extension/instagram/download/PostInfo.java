@@ -351,6 +351,10 @@ public final class PostInfo {
                 dialog.dismiss();
                 OpenWith.open(activity, file, facts.video);
             }));
+            rows.addView(row(themed, L10n.t(activity, "Share to WhatsApp status"), () -> {
+                dialog.dismiss();
+                OpenWith.whatsAppStatus(activity, file, facts.video);
+            }));
         }
         MediaSave.Rendition still = facts.still;
         if (still != null) {

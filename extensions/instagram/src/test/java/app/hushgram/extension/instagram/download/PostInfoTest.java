@@ -676,6 +676,40 @@ public class PostInfoTest {
     }
 
     /**
+     * #1111: Share to WhatsApp status fetches the video, or the photo, the way Open with does and sends
+     * the file itself to WhatsApp addressed to your status, then to WhatsApp Business, and says so when
+     * neither is there.
+     */
+    @Test
+    public void shareToWhatsAppStatusSendsThePostItself() throws Exception {
+        standIns();
+        Settings.POST_DETAILS.save(true);
+        fetchType = "video/mp4";
+        tap(video(), "Share to WhatsApp status");
+        assertEquals(Collections.singletonList("VIDEO " + META + "1080.mp4"), fetched);
+        List<String> files = filesIn(OpenWith.FOLDER);
+        assertEquals(files.toString(), 1, files.size());
+        Intent send = started.get(0);
+        assertEquals(Intent.ACTION_SEND, send.getAction());
+        assertEquals("com.whatsapp", send.getPackage());
+        assertEquals("status@broadcast", send.getStringExtra("jid"));
+        assertEquals("video/mp4", send.getType());
+        assertEquals("content://" + PROVIDER + "/cache/" + OpenWith.FOLDER + "/" + files.get(0),
+                String.valueOf(send.getParcelableExtra(Intent.EXTRA_STREAM)));
+        assertTrue((send.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+
+        List<String> tried = new ArrayList<>();
+        TextGrab.starter = (context, intent) -> {
+            tried.add(intent.getPackage());
+            throw new ActivityNotFoundException();
+        };
+        fetchType = "image/jpeg";
+        tap(photo(), "Share to WhatsApp status");
+        assertEquals(Arrays.asList("com.whatsapp", "com.whatsapp.w4b"), tried);
+        assertEquals("WhatsApp isn't on this phone", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
      * #839: Read text with Lens fetches a video's cover, or the photo, into Copy text's folder and sends
      * it to Google Lens's own share target. A screen closed before the file is ready gets nothing, and
      * the file goes.
