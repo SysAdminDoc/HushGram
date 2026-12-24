@@ -18,7 +18,7 @@ body:
     attributes:
       label: HushGram and Instagram versions
       description: Long press Instagram's icon and tap HushGram settings. Copy what the Version row under About says.
-      placeholder: HushGram 0.0.26 on Instagram 459.0.0.47.68
+      placeholder: HushGram 0.0.26 on Instagram 460.0.0.45.74
     validations:
       required: true
   - type: input
