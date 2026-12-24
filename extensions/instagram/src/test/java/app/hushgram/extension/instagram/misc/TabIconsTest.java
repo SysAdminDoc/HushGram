@@ -213,6 +213,51 @@ public class TabIconsTest {
         assertFalse("from its own center", home.isPivotSet());
     }
 
+    /**
+     * #1258: the buttons in Home's header, the heart among them, take the picked size too, through their
+     * pictures, and Instagram's size leaves them and puts them back.
+     */
+    @Test
+    public void homesHeaderButtonsTakeTheSizeToo() {
+        int headerId = View.generateViewId();
+        int rowId = View.generateViewId();
+        GlassTabBar.idForTests(GlassScreens.HOME_BAR, headerId);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], rowId);
+        try {
+            FrameLayout header = new FrameLayout(activity);
+            header.setId(headerId);
+            LinearLayout row = new LinearLayout(activity);
+            row.setId(rowId);
+            FrameLayout button = new FrameLayout(activity);
+            ImageView heart = new ImageView(activity);
+            heart.setImageDrawable(picture(40, 40));
+            heart.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            button.addView(heart, new FrameLayout.LayoutParams(60, 60, Gravity.CENTER));
+            row.addView(button, new LinearLayout.LayoutParams(80, 80));
+            header.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 80, Gravity.END));
+            root.addView(header, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 80, Gravity.TOP));
+            layOut();
+            RectF before = drawn(heart);
+            assertRect("Instagram's own placement", new RectF(10, 10, 50, 50), before);
+            TabIcons.watch(activity);
+            frame();
+            assertRect("Instagram's size leaves the heart", before, drawn(heart));
+
+            Settings.TAB_ICON_SIZE.save(TabIconSize.PERCENT_110);
+            frame();
+            assertRect("the heart", about(before, 1.1f, 30f, 30f), drawn(heart));
+            assertScale("the heart's view keeps its size", 1f, heart);
+            assertScale("home", 1.1f, home);
+
+            Settings.TAB_ICON_SIZE.save(TabIconSize.INSTAGRAM);
+            frame();
+            assertEquals("the heart back on Instagram's scale type", ImageView.ScaleType.CENTER_INSIDE, heart.getScaleType());
+        } finally {
+            GlassTabBar.idForTests(GlassScreens.HOME_BAR, null);
+            GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], null);
+        }
+    }
+
     @Test
     public void anotherSizeTakesOverOnTheNextFrame() {
         Settings.TAB_ICON_SIZE.save(TabIconSize.PERCENT_120);

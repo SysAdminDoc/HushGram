@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -60,6 +61,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * ({@link GlassTabBar#iconRoom}, #987), so a bigger size, the full-size Reels icon or a slim pill never
  * draws one past it. An icon Instagram itself draws taller than that is drawn smaller; one that fits keeps
  * Instagram's size.
+ *
+ * <p>The buttons in Home's header, the heart among them, take the picked size too, each through its
+ * picture (#1258), so they don't sit smaller than the tabs under them. Instagram's size leaves them.
  */
 public final class TabIcons {
     /** Instagram's tab bar, whose children are the tabs. */
@@ -489,6 +493,7 @@ public final class TabIcons {
         // Under a glass pill each icon is also kept inside the capsule round the open tab, at Instagram's size too (#987).
         boolean fit = !HushgramPause.isPaused() && GlassTabBar.anyGlass();
         if (plain && !fit) return putBackAny();
+        boolean header = sizeHeader(owner, session, laidOut, wanted);
         View bar = session.bar == null ? null : session.bar.get();
         if (laidOut || bar == null || !bar.isAttachedToWindow()) {
             int barId = id(owner, TAB_BAR);
@@ -499,12 +504,58 @@ public final class TabIcons {
             bar = owner.getWindow().getDecorView().findViewById(barId);
             session.bar = bar == null ? null : new WeakReference<>(bar);
         }
-        if (!(bar instanceof ViewGroup) || !bar.isShown()) return false;
+        if (!(bar instanceof ViewGroup) || !bar.isShown()) return header;
         int room = fit ? GlassTabBar.iconRoom(bar) : 0;
         if (plain && room <= 0) return putBackAny();
         int reelsTab = reels == 1f ? 0 : id(owner, REELS_TAB);
         if (reels != 1f && reelsTab == 0) HookStatus.missingViewId(FamilyNames.REELS_TAB, REELS_TAB);
-        return size((ViewGroup) bar, id(owner, ICON), id(owner, AVATAR), reelsTab, wanted, reels, soft, room);
+        return size((ViewGroup) bar, id(owner, ICON), id(owner, AVATAR), reelsTab, wanted, reels, soft, room) | header;
+    }
+
+    /**
+     * Gives the buttons in Home's header, the heart among them, the [wanted] size too, each through its picture
+     * (#1258): at a bigger size the tabs' icons grew past the heart above them. The header is looked for like the
+     * bar, after a layout or once the one found before has left the window. Answers whether one changed.
+     */
+    private static boolean sizeHeader(Activity owner, Session session, boolean laidOut, float wanted) {
+        if (wanted == 1f && pictured.isEmpty()) return false;
+        View header = session.header == null ? null : session.header.get();
+        if (laidOut || header == null || !header.isAttachedToWindow()) {
+            header = GlassTabBar.findShown(owner.getWindow().getDecorView(), GlassScreens.HOME_BAR);
+            session.header = header == null ? null : new WeakReference<>(header);
+        }
+        if (header == null || !header.isShown()) return false;
+        return sizeButtons(GlassScreens.homeRows(header), wanted);
+    }
+
+    /** Draws the picture of each button in [rows] at [wanted], or puts it back at 1. Answers whether one changed. */
+    static boolean sizeButtons(List<ViewGroup> rows, float wanted) {
+        boolean changed = false;
+        for (ViewGroup row : rows) {
+            int count = Math.min(row.getChildCount(), MAX_TABS);
+            for (int i = 0; i < count; i++) {
+                View button = row.getChildAt(i);
+                ImageView icon = pictureIn(button, 0);
+                if (icon == null) continue;
+                changed |= picture(icon, wanted);
+                if (wanted > 1f) changed |= unclip(icon, icon == button ? row : button);
+            }
+        }
+        return changed;
+    }
+
+    /** The first shown ImageView with a picture of its own at [view] or a few levels under it, or null. */
+    @Nullable
+    private static ImageView pictureIn(View view, int depth) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view instanceof ImageView) return hasPicture((ImageView) view) ? (ImageView) view : null;
+        if (!(view instanceof ViewGroup) || depth >= 3) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ImageView found = pictureIn(group.getChildAt(i), depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** {@link #putBack()}, when any icon was sized here. */
@@ -551,6 +602,9 @@ public final class TabIcons {
         /** The bar found last, looked for again after a layout. */
         @Nullable
         WeakReference<View> bar;
+        /** Home's header found last, looked for again after a layout (#1258). */
+        @Nullable
+        WeakReference<View> header;
 
         @Override
         public boolean wanted() {
