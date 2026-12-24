@@ -2435,6 +2435,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_dont_save_recent_searches", FALSE);
 
     /**
+     * Search doesn't ask Instagram for suggestions while you type, only shows results once you tap
+     * search on the keyboard (#1198, {@link app.hushgram.extension.instagram.explore.RecentSearches#lookUp}).
+     * Read at each fetch. Off to start.
+     */
+    public static final BooleanSetting SEARCH_ON_SUBMIT =
+            new BooleanSetting("hushgram_search_on_submit", FALSE);
+
+    /**
      * Search's empty screen lists every recent search instead of the first few, with See all still
      * there ({@link app.hushgram.extension.instagram.explore.RecentSearches#shown}). Read each time
      * the screen is built. Off to start.

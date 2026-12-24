@@ -813,6 +813,8 @@ Experimental. An Ultra HDR photo you post keeps its gain map on Android 14 and n
 Keep HDR on video uploads	동영상 업로드 시 HDR 유지
 Experimental. An HDR video you post is encoded in HDR on Android 13 and newer, where Instagram would make it SDR on some phones. Turn it off if a video you post looks wrong or won't upload.	실험적 기능입니다. Android 13 이상에서 게시하는 HDR 동영상이 HDR로 인코딩됩니다. 일부 휴대폰에서는 Instagram이 SDR로 바꿉니다. 게시한 동영상이 이상하게 보이거나 업로드되지 않으면 끄세요.
 What you open from search stays out of Recent, in the app and on Instagram's side. Searches already there stay until you clear them.	검색에서 연 항목은 앱에서도 Instagram 쪽에서도 최근 항목에 남지 않습니다. 이미 있는 검색은 지울 때까지 남아 있습니다.
+Search only when I tap search	검색을 탭할 때만 검색
+What you type isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results.	입력하는 내용이 한 글자씩 Instagram에 전송되지 않으므로 입력 중에는 추천 검색어가 나타나지 않습니다. 결과를 보려면 키보드에서 검색을 탭하세요.
 Wi-Fi stays as it is. Turn this off to save data on every network.	Wi-Fi는 그대로입니다. 모든 네트워크에서 데이터를 아끼려면 이 스위치를 끄세요.
 Hide comments	댓글 숨기기
 Hide memories and recaps	추억 및 요약 숨기기

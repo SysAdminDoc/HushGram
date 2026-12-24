@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Search only when I tap search` is new under Explore, below `Don't save recent searches`. What you type in search isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results. Starts off. Asked for in #1198.
 * The `Your account could get banned` card at the top of the settings has `See them`, which opens `Settings Meta can see`. That page now starts with `Turn all of these off`, which turns off every switch on it at once, with Undo to put them back. Asked for in #1094.
 * `Keep history for` under Viewing history now also offers `Newest 1,000` and `Newest 2,000`, which keep that many of your newest rows however old they are, instead of a number of days. Asked for in #228.
 * `Hide Recent stories in Search` under Explore takes the Recent row of story circles off Search before you type, header and all, so no gap is left. Recent searches shown as a list stay. Starts off. Asked for in #1014.

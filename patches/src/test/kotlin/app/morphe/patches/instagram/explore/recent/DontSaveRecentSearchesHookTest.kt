@@ -89,6 +89,11 @@ class DontSaveRecentSearchesHookTest {
         val keep = ExtensionDex.classDef(RECENT_SEARCHES).methods.single { it.name == "keep" && it.parameterTypes.isEmpty() }
         assertEquals("Z", keep.returnType)
         assertTrue(AccessFlags.PUBLIC.isSet(keep.accessFlags) && AccessFlags.STATIC.isSet(keep.accessFlags))
+        val lookUp = ExtensionDex.classDef(RECENT_SEARCHES).methods.single {
+            it.name == "lookUp" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        }
+        assertEquals("Z", lookUp.returnType)
+        assertTrue(AccessFlags.PUBLIC.isSet(lookUp.accessFlags) && AccessFlags.STATIC.isSet(lookUp.accessFlags))
     }
 
     /**
@@ -117,11 +122,11 @@ class DontSaveRecentSearchesHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
-            if (dex.stringSection.none { it == RECENT_CACHE || it == REGISTER_RECENT }) return@forEach
+            if (dex.stringSection.none { it == RECENT_CACHE || it == REGISTER_RECENT || it == OVERFETCHED }) return@forEach
             for (classDef in dex.classes) {
                 val holds = classDef.methods.any { method ->
                     method.code().any { (it as? ReferenceInstruction)?.reference.let { ref ->
-                        ref is StringReference && (ref.string == RECENT_CACHE || ref.string == REGISTER_RECENT)
+                        ref is StringReference && (ref.string == RECENT_CACHE || ref.string == REGISTER_RECENT || ref.string == OVERFETCHED)
                     } }
                 }
                 if (holds) classes += ImmutableClassDef.of(classDef)
@@ -132,10 +137,30 @@ class DontSaveRecentSearchesHookTest {
         val register = context.mutableClassDefBy(
             classes.single { c -> c.methods.any { m -> m.code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is StringReference && ref.string == REGISTER_RECENT } } } }.type,
         ).methods.single { m -> m.code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is StringReference && ref.string == REGISTER_RECENT } } }
+        val fetch = context.findTypeaheadFetch()
         add.askFirst()
         register.askFirst()
         assertAsksFirst(add)
         assertAsksFirst(register)
+
+        // #1198: the suggestion fetcher reads its query's endpoint at entry and asks before fetching.
+        val stock = fetch.method.code().kinds()
+        fetch.askBeforeFetching()
+        val code = fetch.method.code()
+        assertEquals(label, Opcode.IGET_OBJECT, code[0].opcode)
+        assertEquals(label, fetch.endpoint.toString(), (code[0] as ReferenceInstruction).reference.toString())
+        assertEquals(label, "Ljava/lang/String;", fetch.endpoint.type)
+        assertEquals(label, Opcode.INVOKE_STATIC, code[1].opcode)
+        assertEquals(label, LOOK_UP, (code[1] as ReferenceInstruction).reference.toString())
+        assertEquals(label, Opcode.MOVE_RESULT, code[2].opcode)
+        assertEquals(label, Opcode.IF_NEZ, code[3].opcode)
+        assertEquals(label, Opcode.RETURN_VOID, code[4].opcode)
+        assertEquals(label, stock, code.drop(5).kinds())
+    }
+
+    /** Opcodes with payload padding left out and a widened goto read as a goto, so an insert at the top compares. */
+    private fun List<Instruction>.kinds(): List<Opcode> = filter { it.opcode != Opcode.NOP }.map {
+        if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode
     }
 
     private fun assertAsksFirst(method: Method) {

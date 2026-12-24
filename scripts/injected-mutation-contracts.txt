@@ -1051,6 +1051,12 @@ start-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in
 shared-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I)V holding fbsearch/register_recent_search_click/
 start-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Ljava/lang/Object;)V calling instance Ljava/util/List;->add(ILjava/lang/Object;)V class-holding RecentSearchCache Error\ssaving\srecent\ssearches.\sClearing\sresults.
 shared-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Ljava/lang/Object;)V calling instance Ljava/util/List;->add(ILjava/lang/Object;)V class-holding RecentSearchCache Error\ssaving\srecent\ssearches.\sClearing\sresults.
+# Its second switch, Search only when I tap search (#1198), hands RecentSearches.lookUp the endpoint
+# its query names first in search's fetcher of suggestions while you type, the one method holding
+# OVERFETCHED_KEYWORDS and the ig_typeahead endpoint (0Ihh.Gq5 on 386614099). A false returns before
+# anything is asked. Left out, every letter typed is looked up as before.
+start-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->lookUp(Ljava/lang/String;)Z in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;)V pooled holding OVERFETCHED_KEYWORDS fbsearch/ig_typeahead/
+once-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->lookUp(Ljava/lang/String;)Z in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;)V pooled holding OVERFETCHED_KEYWORDS fbsearch/ig_typeahead/
 #
 # Show all recent searches' second switch, Hide Recent stories in Search (#1014), hands the empty
 # search screen's row-of-circles flag to RecentSearches.hidesStoryRow(int) in front of the Recent

@@ -70,6 +70,10 @@ final class ExploreCategory {
                         L10n.t("Don't save recent searches"),
                         L10n.t("What you open from search stays out of Recent, in the app and on Instagram's side. "
                                 + "Searches already there stay until you clear them.")));
+                explore.addPreference(toggle(context, Settings.SEARCH_ON_SUBMIT,
+                        L10n.t("Search only when I tap search"),
+                        L10n.t("What you type isn't sent to Instagram letter by letter, so no suggestions come up "
+                                + "while you type. Tap search on the keyboard for results.")));
             }
             if (build.contains(PatchFamily.ALL_RECENT_SEARCHES)) {
                 explore.addPreference(toggle(context, Settings.SHOW_ALL_RECENT_SEARCHES,

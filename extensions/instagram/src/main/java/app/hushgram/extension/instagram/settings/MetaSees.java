@@ -66,6 +66,7 @@ final class MetaSees {
             Settings.HIDE_SCREENSHOTS,
             Settings.HIDE_BLEND_VISITS,
             Settings.DONT_SAVE_RECENT_SEARCHES,
+            Settings.SEARCH_ON_SUBMIT,
             // View-once media asked for again as if it were kept.
             Settings.KEEP_IN_CHAT,
             // A made-up location, screen size or decoder list in what Instagram sends.

@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.explore;
 
+import androidx.annotation.Nullable;
+
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -49,6 +51,15 @@ public final class RecentSearches {
     /** What's counted for each time the screen left its Recent row of story circles out. */
     static final String STORY_ROW_HIDDEN = "Recent story rows hidden";
 
+    /** The step a failure is reported under when a suggestion fetch is weighed. */
+    static final String LOOK_UP = "hold suggestions while typing";
+
+    /** What's counted for each suggestion fetch held until search is tapped. */
+    static final String HELD = "suggestion fetches held while typing";
+
+    /** The start every endpoint of search's own suggestions shares. */
+    static final String SEARCH_ENDPOINTS = "fbsearch/";
+
     private RecentSearches() {
     }
 
@@ -65,6 +76,30 @@ public final class RecentSearches {
             return false;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.RECENT_SEARCHES, SAVE, failure);
+            return true;
+        }
+    }
+
+    /**
+     * Injected first in search's fetcher of suggestions while you type (#1198), with the endpoint
+     * its query names. Answers false while Search only when I tap search is on and that endpoint is
+     * one of search's own ({@code fbsearch/...}), and the fetcher returns before asking Instagram
+     * about the letters typed so far. Tapping search on the keyboard opens the results as before,
+     * which this doesn't touch. Any other endpoint, the switch off, HushGram paused, the settings not
+     * read yet or anything thrown answers true. Never throws.
+     */
+    public static boolean lookUp(@Nullable String endpoint) {
+        return lookUp(endpoint, RecentSearches::submitOnlyOn);
+    }
+
+    static boolean lookUp(@Nullable String endpoint, BooleanSupplier on) {
+        try {
+            HookStatus.invoked(FamilyNames.RECENT_SEARCHES);
+            if (endpoint == null || !endpoint.startsWith(SEARCH_ENDPOINTS) || !on.getAsBoolean()) return true;
+            HookStatus.counted(FamilyNames.RECENT_SEARCHES, HELD);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.RECENT_SEARCHES, LOOK_UP, failure);
             return true;
         }
     }
@@ -125,5 +160,9 @@ public final class RecentSearches {
 
     private static boolean switchedOn() {
         return Utils.settingsReady() && Settings.DONT_SAVE_RECENT_SEARCHES.get();
+    }
+
+    private static boolean submitOnlyOn() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.SEARCH_ON_SUBMIT.get();
     }
 }

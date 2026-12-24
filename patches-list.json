@@ -1298,7 +1298,7 @@
     },
     {
       "name": "Don't save recent searches",
-      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Starts off. Turn it on in HushGram settings > Explore. Meta can see this one.",
+      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Its second switch, Search only when I tap search, keeps what you type from going to Instagram letter by letter. Both start off. Turn them on in HushGram settings > Explore. Meta can see these.",
       "category": "Privacy",
       "use": true,
       "dependencies": [

@@ -40,9 +40,32 @@ public class RecentSearchesTest {
     @After
     public void restore() {
         Settings.DONT_SAVE_RECENT_SEARCHES.resetToDefault();
+        Settings.SEARCH_ON_SUBMIT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
+    }
+
+    /** #1198: with Search only when I tap search on, search's own suggestion fetches wait, and nothing else does. */
+    @Test
+    public void searchOnlyOnSubmitHoldsOnlySearchSuggestions() {
+        assertTrue("off to start", RecentSearches.lookUp("fbsearch/ig_typeahead/"));
+        Settings.SEARCH_ON_SUBMIT.save(true);
+        assertFalse(RecentSearches.lookUp("fbsearch/ig_typeahead/"));
+        assertFalse(RecentSearches.lookUp("fbsearch/keyword_typeahead/"));
+        assertTrue("a mention or recipient lookup still goes", RecentSearches.lookUp("users/search/"));
+        assertTrue(RecentSearches.lookUp(null));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(RecentSearches.HELD + " 2"));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue("paused", RecentSearches.lookUp("fbsearch/ig_typeahead/"));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        assertTrue(RecentSearches.lookUp("fbsearch/ig_typeahead/", () -> {
+            throw new IllegalStateException("settings went away");
+        }));
     }
 
     @Test

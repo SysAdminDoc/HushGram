@@ -73,11 +73,20 @@ public class RecentSearchesSettingsTest {
         PreferenceCategory feed = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(feed);
         assertEquals("Explore", feed.getTitle().toString());
-        assertEquals(1, feed.getPreferenceCount());
+        assertEquals(2, feed.getPreferenceCount());
         assertFalse(row.isChecked());
         assertFalse(Settings.DONT_SAVE_RECENT_SEARCHES.get());
-        assertEquals(java.util.Collections.singletonList(Settings.DONT_SAVE_RECENT_SEARCHES), PatchFamily.RECENT_SEARCHES.switches);
+        assertEquals(java.util.Arrays.asList(Settings.DONT_SAVE_RECENT_SEARCHES, Settings.SEARCH_ON_SUBMIT),
+                PatchFamily.RECENT_SEARCHES.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DONT_SAVE_RECENT_SEARCHES.key));
+        // #1198: Search only when I tap search sits right under it, off to start, and is backed up.
+        SwitchPreference submit = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SEARCH_ON_SUBMIT.key);
+        assertNotNull(submit);
+        assertSame(submit, feed.getPreference(1));
+        assertEquals("Search only when I tap search", submit.getTitle().toString());
+        assertFalse(submit.isChecked());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEARCH_ON_SUBMIT.key));
+        assertTrue(MetaSees.KEYS.contains(Settings.SEARCH_ON_SUBMIT.key));
     }
     @Test public void theSwitchPersistsAndHonorsPause() throws Exception {
         open(true);

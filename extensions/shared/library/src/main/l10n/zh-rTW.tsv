@@ -817,6 +817,8 @@ Experimental. An Ultra HDR photo you post keeps its gain map on Android 14 and n
 Keep HDR on video uploads	上傳影片時保留 HDR
 Experimental. An HDR video you post is encoded in HDR on Android 13 and newer, where Instagram would make it SDR on some phones. Turn it off if a video you post looks wrong or won't upload.	實驗性功能。在 Android 13 以上版本，你發布的 HDR 影片會以 HDR 編碼，而在部分手機上 Instagram 原本會把它轉成 SDR。如果發布的影片看起來不對或無法上傳，請關閉此項。
 What you open from search stays out of Recent, in the app and on Instagram's side. Searches already there stay until you clear them.	從搜尋開啟的內容不會加入最近搜尋，應用程式與 Instagram 端皆適用。既有搜尋記錄會保留，直到你清除。
+Search only when I tap search	只在點按搜尋時搜尋
+What you type isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results.	輸入的內容不會逐字傳送給 Instagram，因此輸入時不會出現建議。點按鍵盤上的搜尋即可查看結果。
 Wi-Fi stays as it is. Turn this off to save data on every network.	Wi-Fi 不受影響。關閉此選項可在所有網路節省數據。
 Hide comments	隱藏留言
 Hide memories and recaps	隱藏回憶與回顧
