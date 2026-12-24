@@ -48,6 +48,11 @@ internal const val RING_TAP_LOADED_HOOK = "$RING_TAP->nothingLoaded(I)Z"
 internal const val RING_TAP_LIVE_HOOK = "$RING_TAP->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer;"
 internal const val RING_TAP_LOOK_FOR_LIVE_HOOK = "$RING_TAP->lookForLive()Z"
 internal const val RING_TAP_COIN_SIDE_HOOK = "$RING_TAP->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val RING_TAP_COIN_BOUND_HOOK = "$RING_TAP->coinBound(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val RING_TAP_COIN_HEADER_HOOK = "$RING_TAP->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** The header ring's getter of the account's id, which keeps its name on every 460 build. */
+internal const val RING_USER_ID = "getUserId"
 
 /** What Instagram names a ring's state with no story behind it, in that enum's static initializer: NO_REELS and its badge kinds. */
 internal const val NO_STORY_STATE = "NO_REELS"
@@ -521,17 +526,106 @@ private fun Instruction.setsRegister(register: Int): Boolean =
     } == true
 
 /**
- * Before the turning picture's [check]: the header's ring and its state go to
+ * Where the profile header the turning picture's tap reads its ring from is built (#823, a fifth
+ * time): [type]'s constructor taking [parameters], whose one return-void is at [at], with the ring
+ * it stored still in [ring] there and the header in [self]. [userId] is the ring's getter of the
+ * account's id. The tap keeps the header from the profile's first draw (0BCy.A01 on 460's 386614099
+ * hands the coin's controller a new 0OBL only when the avatar it already drew is the one to draw),
+ * so a redraw before the avatar loads leaves it reading the ring as it was before the profile loaded.
+ */
+internal class CoinHeaderBuild(
+    val type: String,
+    val parameters: List<String>,
+    val at: Int,
+    val ring: Int,
+    val self: Int,
+    val userId: String,
+)
+
+/**
+ * Finds the constructor of the header the turning picture's [check] reads its ring off, or null after
+ * the patch log says why, so the tap still goes through [RING_TAP_COIN_SIDE_HOOK] with the header it
+ * holds: the one constructor storing the ring, where nothing writes the ring's register between that
+ * store and the constructor's one return-void, its last instruction, which nothing jumps to.
+ */
+internal fun BytecodePatchContext.findCoinHeaderBuild(check: CoinSideCheck): CoinHeaderBuild? {
+    fun skip(why: String): CoinHeaderBuild? {
+        patchLog.warning("$RING_PATCH: $why. A turning picture's tap reads the profile as it first drew.")
+        return null
+    }
+    val header = check.ring.substringBefore("->")
+    val ringName = check.ring.substringAfter("->").substringBefore(":")
+    val ringType = check.ring.substringAfterLast(":")
+    val ringClass = classDefByOrNull(ringType) ?: return skip("this build has no $ringType")
+    if (AccessFlags.INTERFACE.isSet(ringClass.accessFlags)) return skip("the header's ring $ringType is an interface")
+    val getters = ringClass.methods.count {
+        it.name == RING_USER_ID && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;" &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    if (getters != 1) return skip("the header's ring $ringType has no $RING_USER_ID")
+    val userId = "$ringType->$RING_USER_ID()Ljava/lang/String;"
+    val constructors = classDefByOrNull(header)?.methods?.filter { it.name == "<init>" } ?: emptyList()
+    val builds = constructors.mapNotNull { constructor ->
+        val code = constructor.implementation?.instructions?.toList() ?: return@mapNotNull null
+        val self = constructor.localRegisterCount()
+        val store = code.indices.singleOrNull { at ->
+            val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+            code[at].opcode == Opcode.IPUT_OBJECT && (code[at] as TwoRegisterInstruction).registerB == self &&
+                field?.definingClass == header && field.name == ringName && field.type == ringType
+        } ?: return@mapNotNull null
+        val ring = (code[store] as TwoRegisterInstruction).registerA
+        val at = code.indices.singleOrNull { code[it].opcode in ENDS } ?: return@mapNotNull null
+        if (code[at].opcode != Opcode.RETURN_VOID || at != code.lastIndex || at in constructor.jumpTargets()) return@mapNotNull null
+        if ((store + 1 until at).any { code[it].setsRegister(ring) || code[it].setsRegister(self) } || ring > 15 || self > 15) return@mapNotNull null
+        CoinHeaderBuild(header, constructor.parameterTypes.map(CharSequence::toString), at, ring, self, userId)
+    }
+    return builds.singleOrNull() ?: skip("${builds.size} constructors of $header store its ring the way the hook was written for, not one")
+}
+
+/**
+ * Right before the header's [build] returns: the account's id, off the ring it just stored, goes to
+ * [RING_TAP_COIN_BOUND_HOOK] with the header, past it when the ring is null.
+ */
+internal fun BytecodePatchContext.applyCoinHeaderBuild(build: CoinHeaderBuild) {
+    val method = mutableClassDefBy(build.type).methods.single {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == build.parameters
+    }
+    method.addInstructionsWithLabels(
+        build.at,
+        """
+            if-eqz v${build.ring}, :built
+            invoke-virtual { v${build.ring} }, ${build.userId}
+            move-result-object v${build.ring}
+            invoke-static { v${build.ring}, v${build.self} }, $RING_TAP_COIN_BOUND_HOOK
+        """,
+        ExternalLabel("built", method.getInstruction(build.at)),
+    )
+}
+
+/**
+ * Before the turning picture's [check]: with [fresh], the header the tap holds goes with its
+ * account's id to [RING_TAP_COIN_HEADER_HOOK], which may answer the account's newer header, on the
+ * holder's register, cast back to the header. Then the header's ring and its state go to
  * [RING_TAP_COIN_SIDE_HOOK] with the side showing and the photo's side, and its answer comes back on
  * the side's register, cast to the side's enum, for Instagram's own test.
  */
-internal fun BytecodePatchContext.applyCoinSide(check: CoinSideCheck) {
+internal fun BytecodePatchContext.applyCoinSide(check: CoinSideCheck, fresh: CoinHeaderBuild? = null) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == check.returnType && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }
+    val newer = fresh?.let {
+        """
+            iget-object v${check.free}, v${check.holder}, ${check.ring}
+            invoke-virtual { v${check.free} }, ${it.userId}
+            move-result-object v${check.free}
+            invoke-static { v${check.free}, v${check.holder} }, $RING_TAP_COIN_HEADER_HOOK
+            move-result-object v${check.holder}
+            check-cast v${check.holder}, ${it.type}
+        """
+    }.orEmpty()
     method.addInstructions(
         check.at,
-        """
+        newer + """
             iget-object v${check.free}, v${check.holder}, ${check.ring}
             iget-object v${check.free}, v${check.free}, ${check.state}
             invoke-static { v${check.side}, v${check.photo}, v${check.free} }, $RING_TAP_COIN_SIDE_HOOK

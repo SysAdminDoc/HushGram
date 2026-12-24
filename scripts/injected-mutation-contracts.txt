@@ -5233,6 +5233,16 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLiv
 # the one () lambda loading the two names of your own expanded picture.
 except 386614099 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
 on 386614099 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
+# That tap holds the profile header from the profile's first draw (0BCy.A01 on 386614099 gives the
+# coin's controller a new tap only when the avatar it drew is the one to draw), so it read the ring
+# as it was before the profile loaded and opened the picture on either side (#823, a fifth time).
+# The header's constructor (0BG0.<init>, the one constructor taking the coin's config first and two
+# booleans last) hands ProfileRingTap.coinBound the ring's account id and the header right before it
+# returns, and the tap hands ProfileRingTap.coinHeader the id and the header it holds right before
+# coinSide, reading the ring off the answer. Left out, the tap reads the first draw's ring.
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinBound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/avatars/coinflip/AvatarCoinFlipConfig;*ZZ)V holding LX/*;->*:Lcom/instagram/avatars/coinflip/AvatarCoinFlipConfig;
+except 386614099 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
+on 386614099 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
 # Profile extras button (#234) hands ProfileExtras.bound the profile bar and its right row first thing
 # in the bar's bind (ProfileActionBar.A00 on 452, the same one method Hide the Threads button reads the
 # list in). The bar empties both rows on every bind, so the extension puts its button in again behind

@@ -113,6 +113,7 @@ val saveProfilePicturePatch = bytecodePatch(
         val live = ring?.let { findLiveRingCheck(it) }
         val fallback = ring?.let { read -> stored?.let { findLiveFallback(read, it) } }
         val coinSide = findCoinSide()
+        val coinHeader = coinSide?.let { findCoinHeaderBuild(it) }
         val bridges = profilePictureBridges(PROFILE_PICTURE_PATCH)
         applyProfileMenus(menus)
         applyProfileExtras(extras)
@@ -125,8 +126,10 @@ val saveProfilePicturePatch = bytecodePatch(
             applyRingTap(read)
             live?.let { applyLiveRingCheck(read, it) }
         }
-        // The turning picture's tap is its own method, ahead of the ring's tap.
-        coinSide?.let { applyCoinSide(it) }
+        // The turning picture's tap is its own method, ahead of the ring's tap, and its header's
+        // constructor another class's.
+        coinSide?.let { applyCoinSide(it, coinHeader) }
+        coinHeader?.let { applyCoinHeaderBuild(it) }
         bridges()
         enableStatus("profilePicture")
     }

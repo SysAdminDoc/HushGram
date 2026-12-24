@@ -11,6 +11,10 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
 
+import java.lang.ref.WeakReference;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * A story ring opens the story (#823): a tap on the picture at the top of a profile with a story ring
  * opens the story whenever Instagram has it, where Instagram sometimes opens the picture instead.
@@ -39,6 +43,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * picture whenever the avatar showed (#823, a fourth time): Instagram sends a tap on that side to
  * the avatar before any of the above runs. With the switch on and a story or a live behind the ring,
  * {@link #coinSide} hands the tap the photo's side, so it goes on to the story like any other.
+ *
+ * <p>That picture still opened the picture on either side (#823, a fifth time): its tap keeps the
+ * header from the first time Instagram drew the profile, and a redraw before the avatar has loaded
+ * doesn't hand it the newer one, so the tap goes on reading the ring as it was before the profile
+ * loaded, with no story. Instagram hands every header it builds to {@link #coinBound}, and with the
+ * switch on {@link #coinHeader} gives the tap the account's newest one.
  */
 public final class ProfileRingTap {
     static final String ROUTE = FamilyNames.PROFILE_PICTURE;
@@ -58,8 +68,22 @@ public final class ProfileRingTap {
     /** Counted when the switch sent a tap on the avatar side of a turning picture on to the story. Fixed text. */
     static final String COUNT_AVATAR_SIDE = "taps on the avatar side that went to the story";
 
+    /** Counted when the switch gave a turning picture's tap the account's newer header. Fixed text. */
+    static final String COUNT_NEWER_HEADER = "taps on a turning picture that read the newer header";
+
     /** What Instagram names a ring's state with no story behind it, and the start of its badge kinds' names. */
     static final String NO_STORY = "NO_REELS";
+
+    /** How many accounts' headers {@link #HEADERS} keeps, the newest used last. */
+    static final int HEADERS_KEPT = 16;
+
+    /** The newest header Instagram built for each account, by the account's id, held weakly. */
+    private static final Map<String, WeakReference<Object>> HEADERS = new LinkedHashMap<String, WeakReference<Object>>(HEADERS_KEPT, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, WeakReference<Object>> eldest) {
+            return size() > HEADERS_KEPT;
+        }
+    };
 
     private static volatile boolean logged;
 
@@ -167,6 +191,48 @@ public final class ProfileRingTap {
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "ring tap", failure);
             return side;
+        }
+    }
+
+    /**
+     * Injected right before the profile header's constructor returns, with the account's id (the
+     * header ring's) and the header. Keeps the header as that account's newest, for
+     * {@link #coinHeader}. Reads nothing else and never throws.
+     */
+    public static void coinBound(Object id, Object header) {
+        try {
+            if (!(id instanceof String) || header == null) return;
+            synchronized (HEADERS) {
+                HEADERS.put((String) id, new WeakReference<>(header));
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+        }
+    }
+
+    /**
+     * Injected in the tap on a picture that turns between the photo and the account's avatar, right
+     * before {@link #coinSide}, with the id of the account on the header the tap holds and that
+     * header. The tap holds the header from the first time Instagram drew the profile, which can be
+     * from before the profile loaded. Answers the account's newest header while the switch is on and
+     * one is kept, so the tap reads the ring as the profile shows it now, and the header it holds
+     * otherwise: before the settings are ready, while paused, or when anything goes wrong. Never throws.
+     */
+    public static Object coinHeader(Object id, Object header) {
+        try {
+            if (!(id instanceof String) || header == null) return header;
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.RING_TAP_OPENS_STORY.get()) return header;
+            WeakReference<Object> kept;
+            synchronized (HEADERS) {
+                kept = HEADERS.get(id);
+            }
+            Object newest = kept == null ? null : kept.get();
+            if (newest == null || newest == header || newest.getClass() != header.getClass()) return header;
+            HookStatus.counted(ROUTE, COUNT_NEWER_HEADER);
+            return newest;
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+            return header;
         }
     }
 

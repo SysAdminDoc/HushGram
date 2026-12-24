@@ -211,4 +211,42 @@ public class ProfileRingTapTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertSame(Side.AVATAR, ProfileRingTap.coinSide(Side.AVATAR, Side.PHOTO, Ring.UNSEEN_STORY));
     }
+
+    /** A stand-in for Instagram's profile header (0BG0 on 460's 386614099), holding its ring's state. */
+    private static final class Header {
+        final Ring ring;
+
+        Header(Ring ring) {
+            this.ring = ring;
+        }
+    }
+
+    /**
+     * #823, a fifth time: the turning picture's tap holds the header from the profile's first draw,
+     * before the profile loaded, so it reads no story and opens the picture on either side. With the
+     * switch on it reads the account's newest header and goes on to the story; off, it keeps its own.
+     */
+    @Test public void aTurningPictureReadsTheAccountsNewestHeader() {
+        Header first = new Header(Ring.NO_REELS);
+        ProfileRingTap.coinBound("1823", first);
+        Header loaded = new Header(Ring.UNSEEN_STORY);
+        ProfileRingTap.coinBound("1823", loaded);
+        ProfileRingTap.coinBound("2000", new Header(Ring.NO_REELS));
+        assertSame("off, the tap keeps the header it holds", first, ProfileRingTap.coinHeader("1823", first));
+
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Header read = (Header) ProfileRingTap.coinHeader("1823", first);
+        assertSame("on, the account's newest", loaded, read);
+        assertEquals("ring", tap(Side.AVATAR, read.ring));
+        assertSame("the photo's side goes on to the ring's tap with it too", Side.PHOTO, ProfileRingTap.coinSide(Side.PHOTO, Side.PHOTO, read.ring));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_NEWER_HEADER + " 1"));
+        assertSame("an account with no header kept keeps its own", first, ProfileRingTap.coinHeader("3000", first));
+        assertSame("no id keeps its own", first, ProfileRingTap.coinHeader(null, first));
+        ProfileRingTap.coinBound("1823", "not a header");
+        assertSame("a kept header of another kind keeps its own", first, ProfileRingTap.coinHeader("1823", first));
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ProfileRingTap.coinBound("1823", loaded);
+        assertSame("paused, the tap keeps the header it holds", first, ProfileRingTap.coinHeader("1823", first));
+    }
 }

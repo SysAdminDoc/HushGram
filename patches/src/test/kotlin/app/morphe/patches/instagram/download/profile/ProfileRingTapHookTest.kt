@@ -65,6 +65,8 @@ class ProfileRingTapHookTest {
         assertTrue("$RING_TAP_LIVE_HOOK is not in the extension: $declared", RING_TAP_LIVE_HOOK in declared)
         assertTrue("$RING_TAP_LOOK_FOR_LIVE_HOOK is not in the extension: $declared", RING_TAP_LOOK_FOR_LIVE_HOOK in declared)
         assertTrue("$RING_TAP_COIN_SIDE_HOOK is not in the extension: $declared", RING_TAP_COIN_SIDE_HOOK in declared)
+        assertTrue("$RING_TAP_COIN_BOUND_HOOK is not in the extension: $declared", RING_TAP_COIN_BOUND_HOOK in declared)
+        assertTrue("$RING_TAP_COIN_HEADER_HOOK is not in the extension: $declared", RING_TAP_COIN_HEADER_HOOK in declared)
     }
 
     @Test
@@ -145,7 +147,9 @@ class ProfileRingTapHookTest {
         }
         val state = states.singleOrNull() ?: throw AssertionError("$label: expected one ring state on $ringType, found ${states.map { it.name }}")
 
-        val context = PatchContexts.of((readerClasses + ringClass + enums + ExtensionDex.classDef(RING_TAP)).distinctBy { it.type })
+        val headerType = code[ringRead].fieldReference()!!.definingClass
+        val headerClass = FixtureDex.classes(bundle, setOf(headerType))[headerType] ?: throw AssertionError("$label: no $headerType")
+        val context = PatchContexts.of((readerClasses + ringClass + headerClass + enums + ExtensionDex.classDef(RING_TAP)).distinctBy { it.type })
         val check = context.findCoinSide() ?: throw AssertionError("$label: the patch found no tap on the turning picture")
         val where = "$label: ${check.type}->${check.name}"
         assertEquals("$where: the tap", "${stock.definingClass}->${stock.name}", "${check.type}->${check.name}")
@@ -165,10 +169,33 @@ class ProfileRingTapHookTest {
         val method = context.mutableClassDefBy(check.type).methods.single {
             it.name == check.name && it.returnType == check.returnType && it.parameterTypes.map(CharSequence::toString) == check.parameters
         }
+        // #823, a fifth time: the header the tap holds is the one from the profile's first draw, so it
+        // goes with its account's id to coinHeader first, and the tap reads the ring off the answer.
+        val build = context.findCoinHeaderBuild(check) ?: throw AssertionError("$where: no constructor of $headerType found")
+        val userId = "${ringClass.type}->$RING_USER_ID()Ljava/lang/String;"
+        assertEquals("$where: the header built", headerType, build.type)
+        assertEquals("$where: the ring's getter of the account's id", userId, build.userId)
+        assertEquals(
+            "$where: the constructor the contract names, the coin's config first and two booleans last",
+            listOf("Lcom/instagram/avatars/coinflip/AvatarCoinFlipConfig;", "Z", "Z"),
+            listOf(build.parameters.first()) + build.parameters.takeLast(2),
+        )
         val path = NeutralNativePath(method)
-        context.applyCoinSide(check)
+        context.applyCoinSide(check, build)
         val patched = method.code()
-        val at = check.at
+        assertEquals(
+            "$where: the newer header's opcodes",
+            listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST),
+            (check.at..check.at + 5).map { patched[it].opcode },
+        )
+        assertEquals("$where: the ring off the header held", listOf(check.free, holder), (patched[check.at] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$where: its account's id", userId, patched[check.at + 1].referenceText())
+        val newer = patched[check.at + 3] as FiveRegisterInstruction
+        assertEquals("$where: to the hook", RING_TAP_COIN_HEADER_HOOK, patched[check.at + 3].referenceText())
+        assertEquals("$where: handed the id and the header held", listOf(check.free, holder), listOf(newer.registerC, newer.registerD).take(newer.registerCount))
+        assertEquals("$where: the answer on the holder's register", holder, registerOf(patched[check.at + 4]))
+        assertEquals("$where: cast back to the header", listOf(holder.toString(), headerType), listOf(registerOf(patched[check.at + 5]).toString(), patched[check.at + 5].referenceText()))
+        val at = check.at + 6
         assertEquals(
             "$where: the hook's opcodes",
             listOf(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST),
@@ -185,9 +212,34 @@ class ProfileRingTapHookTest {
         assertEquals("$where: the answer on the side's register", side, registerOf(patched[at + 3]))
         assertEquals("$where: cast back to the side's enum", side, registerOf(patched[at + 4]))
         assertEquals("$where: to that enum", sideType, patched[at + 4].referenceText())
-        assertEquals("$where: Instagram's test after it", Opcode.IF_NE, patched[test + 5].opcode)
+        assertEquals("$where: Instagram's test after it", Opcode.IF_NE, patched[test + 11].opcode)
         assertEquals("$where: one hook", 1, patched.count { it.referenceText() == RING_TAP_COIN_SIDE_HOOK })
-        path.assertPreserved(where, method, (at..at + 4).toSet())
+        path.assertPreserved(where, method, (check.at..at + 4).toSet())
+
+        // Every header Instagram builds goes to coinBound with its account's id right before the
+        // constructor returns, past the call when the ring is null.
+        val constructor = context.mutableClassDefBy(headerType).methods.single {
+            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == build.parameters
+        }
+        val built = constructor.code()
+        val ringStore = built.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.fieldReference()?.text() == check.ring }
+        assertEquals("$where: the ring stored from v${build.ring}", build.ring, (built[ringStore] as TwoRegisterInstruction).registerA)
+        assertEquals("$where: the constructor's one return, last", listOf(Opcode.RETURN_VOID), built.filter { it.opcode == Opcode.RETURN_VOID }.map { it.opcode })
+        assertEquals("$where: at its end", built.lastIndex, build.at)
+        context.applyCoinHeaderBuild(build)
+        val bound = constructor.code()
+        assertEquals(
+            "$where: the build's hook",
+            listOf(Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+            (build.at..build.at + 4).map { bound[it].opcode },
+        )
+        assertEquals("$where: a null ring goes past", build.at + 4, (bound[build.at] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$where: the id off the ring", listOf(build.ring), (bound[build.at + 1] as FiveRegisterInstruction).let { listOf(it.registerC).take(it.registerCount) })
+        assertEquals("$where: its getter", userId, bound[build.at + 1].referenceText())
+        val kept = bound[build.at + 3] as FiveRegisterInstruction
+        assertEquals("$where: coinBound", RING_TAP_COIN_BOUND_HOOK, bound[build.at + 3].referenceText())
+        assertEquals("$where: handed the id and the header", listOf(build.ring, build.self), listOf(kept.registerC, kept.registerD).take(kept.registerCount))
+        assertEquals("$where: the rest of the constructor stands", built.dropLast(1).map { it.opcode }, bound.take(build.at).map { it.opcode })
     }
 
     private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
