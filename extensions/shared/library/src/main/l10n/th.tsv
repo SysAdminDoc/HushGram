@@ -1289,7 +1289,7 @@ Hide the reply box on stories	ซ่อนกล่องตอบกลับ�
 Takes the Send message box off the bottom of other people's stories. The like and share buttons next to it stay where they are.	นำกล่อง "ส่งข้อความ" ออกจากด้านล่างสตอรี่ของผู้อื่น โดยปุ่มถูกใจและแชร์ที่อยู่ข้างๆ จะยังคงอยู่ที่เดิม
 # context: Stories switch (#391); Send message is Instagram's reply field at the bottom of someone else's story. Use Instagram's own label for it.
 Glass reply box on stories	เอฟเฟกต์กระจกที่ช่องตอบกลับในสตอรี่
-Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur.	เพิ่มเอฟเฟกต์กระจกฝ้าให้กล่อง "ส่งข้อความ" ในสตอรี่ของผู้อื่น จึงอ่านง่ายบนสตอรี่ทุกแบบ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Gives the Send message box on other people's stories frosted glass, so it's easy to read over any story. Needs Android 12 or newer for the blur. Turn on Stories fill the screen too, so the story runs on behind the box.	เพิ่มเอฟเฟกต์กระจกฝ้าให้กล่อง "ส่งข้อความ" ในสตอรี่ของผู้อื่น จึงอ่านง่ายบนสตอรี่ทุกแบบ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ เปิด แสดงสตอรี่เต็มหน้าจอ ด้วย เพื่อให้สตอรี่แสดงต่อไปด้านหลังช่อง
 # context: Stories switches; Like (the heart), Comment (the speech bubble) and Share (the paper plane) are Instagram's buttons at the bottom of someone else's story, beside the Send message box. Use Instagram's own labels for them.
 Hide the Like button on stories	ซ่อนปุ่มถูกใจในสตอรี่
 Takes the heart off the bottom of other people's stories, so nothing gets liked by mistake. No empty space is left behind.	นำรูปหัวใจออกจากด้านล่างสตอรี่ของผู้อื่น เพื่อไม่ให้กดถูกใจโดยไม่ตั้งใจ และไม่เหลือช่องว่าง

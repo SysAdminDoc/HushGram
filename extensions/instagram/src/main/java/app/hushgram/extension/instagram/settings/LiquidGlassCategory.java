@@ -244,6 +244,7 @@ final class LiquidGlassCategory {
                         + "bright photo.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
-                        + "over any story. Needs Android 12 or newer for the blur.")));
+                        + "over any story. Needs Android 12 or newer for the blur. Turn on Stories fill the screen "
+                        + "too, so the story runs on behind the box.")));
     }
 }
