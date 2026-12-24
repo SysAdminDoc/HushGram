@@ -11,7 +11,9 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+import android.widget.SeekBar;
 
 import java.util.Collections;
 import java.util.WeakHashMap;
@@ -28,7 +30,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>A viewer that runs to the window's foot has its seek bar on the very last pixels: Instagram's own screen
  * for a reel opened from a profile, or any reel once the tab bar has given up its room. A drag along it then
  * can swipe home. The floating glass pill raises a reel's controls past that strip for the viewers it knows of,
- * but nothing did for the rest. So each time the bar's position changes, at most every {@link #LOOK_MS}, the
+ * but nothing did for the rest. So before the first frame of each reel Instagram binds ({@link #bound}), and each
+ * time the bar's position changes, at most every {@link #LOOK_MS}, the
  * view holding the bar goes up by however far the bar still reaches into the strip. A bar that's clear of it,
  * as anything already raised is, gets nothing, and one that stops needing it goes back. A tab bar showing over
  * the reel counts as part of that strip ({@link #tabBarCover(View)}, #1024).
@@ -73,6 +76,8 @@ public final class ReelSeekRoom {
     private static final WeakHashMap<View, Held> HELD = new WeakHashMap<>();
     /** The scroll this gave each view that came along with a holder ({@link #along}). Main thread only. */
     private static final WeakHashMap<View, Integer> SCROLLED = new WeakHashMap<>();
+    /** The bars waiting for their look before the next frame ({@link #bound}). Main thread only. */
+    private static final WeakHashMap<View, Boolean> WAITING = new WeakHashMap<>();
     private static final int[] AT = new int[2];
     private static final Rect RECT = new Rect();
 
@@ -87,15 +92,56 @@ public final class ReelSeekRoom {
 
     /** Called with every change of a reel seek bar's position. Never throws. */
     static void keep(View bar) {
+        look(bar, false);
+    }
+
+    /**
+     * Called as Instagram binds a seek bar container to a reel ([container]). Each bar in it is looked at before
+     * the next frame, from where it sits once its reel has settled in the viewer, whenever it was last looked at.
+     * Before, a reel swiped in waited for its first play tick, so its name, caption and buttons showed low for a
+     * moment and then jumped up (#1174). Never throws.
+     */
+    static void bound(Object container) {
+        try {
+            if (!(container instanceof View) || !Utils.settingsReady()) return;
+            for (SeekBar bar : ReelTimeLabel.barsIn((View) container)) lookBeforeNextFrame(bar);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SEEK_BAR, STEP, failure);
+        }
+    }
+
+    /** Looks at [bar] once, before the frame after its layout, as {@link #bound} says. */
+    private static void lookBeforeNextFrame(View bar) {
+        if (WAITING.put(bar, Boolean.TRUE) != null) return;
+        ViewTreeObserver.OnPreDrawListener[] once = new ViewTreeObserver.OnPreDrawListener[1];
+        once[0] = () -> {
+            ViewTreeObserver observer = bar.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnPreDrawListener(once[0]);
+            WAITING.remove(bar);
+            look(bar, true);
+            return true;
+        };
+        bar.getViewTreeObserver().addOnPreDrawListener(once[0]);
+    }
+
+    /**
+     * Measures [bar] and lifts its holder as far as it needs: as it is now, at most every {@link #LOOK_MS}, or,
+     * when [settled], right away and where it will be once its reel settles ({@link #settledBottom(View)}).
+     */
+    private static void look(View bar, boolean settled) {
         try {
             if (bar == null || !(bar.getParent() instanceof View)) return;
             View holder = lifted((View) bar.getParent(), bar.getRootView().getHeight());
-            if (!due(holder, SystemClock.uptimeMillis())) return;
+            if (!due(holder, SystemClock.uptimeMillis()) && !settled) return;
             boolean ready = Utils.settingsReady() && bar.isShown();
             int bottom = 0, window = 0, strip = 0, room = 0;
             if (ready) {
-                bar.getLocationInWindow(AT);
-                bottom = AT[1] + bar.getHeight();
+                if (settled) {
+                    bottom = settledBottom(bar);
+                } else {
+                    bar.getLocationInWindow(AT);
+                    bottom = AT[1] + bar.getHeight();
+                }
                 window = bar.getRootView().getHeight();
                 strip = strip(bar);
                 room = Math.max(strip, tabBarCover(bar));
@@ -109,6 +155,45 @@ public final class ReelSeekRoom {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SEEK_BAR, STEP, failure);
         }
+    }
+
+    /**
+     * Where [bar]'s bottom will be in the window once its reel has settled in the Reels pager: its place in its own
+     * page, under the top of the view holding the pages. A page Instagram binds is often still off the screen or
+     * sliding in, so where the bar is now says nothing about the room it will need. Where it isn't in a Reels
+     * pager, where it is now.
+     */
+    static int settledBottom(View bar) {
+        int pagerId = FullScreenBars.id(bar.getContext(), ReelButtonRow.PAGER);
+        for (View at = bar; pagerId != 0 && at.getParent() instanceof View; at = (View) at.getParent()) {
+            View parent = (View) at.getParent();
+            if (parent.getId() != pagerId || !(parent instanceof ViewGroup)) continue;
+            ViewGroup pages = ReelButtonRow.pagesOf((ViewGroup) parent);
+            View page = pageIn(bar, pages);
+            if (page == null) break;
+            pages.getLocationInWindow(AT);
+            return settledBottom(bar, page, AT[1]);
+        }
+        bar.getLocationInWindow(AT);
+        return AT[1] + bar.getHeight();
+    }
+
+    /** The child of [pages] [bar] is in, or null. */
+    private static View pageIn(View bar, ViewGroup pages) {
+        for (View at = bar; at.getParent() instanceof View; at = (View) at.getParent()) {
+            if (at.getParent() == pages) return at;
+        }
+        return null;
+    }
+
+    /** [bar]'s bottom in the window with its [page] at the top of the pages, which is [pagesTop] down the window. */
+    static int settledBottom(View bar, View page, int pagesTop) {
+        float[] at = ReelButtonRow.placeIn(bar, page);
+        if (at == null) {
+            bar.getLocationInWindow(AT);
+            return AT[1] + bar.getHeight();
+        }
+        return Math.round(pagesTop + at[1]) + bar.getHeight();
     }
 
     /**

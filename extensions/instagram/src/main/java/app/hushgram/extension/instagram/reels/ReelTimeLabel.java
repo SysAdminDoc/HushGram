@@ -978,7 +978,7 @@ final class ReelTimeLabel {
     }
 
     /** The bars [container] is the nearest bound container of, down to {@link #TAG_REACH} below it. */
-    private static List<SeekBar> barsIn(View container) {
+    static List<SeekBar> barsIn(View container) {
         List<SeekBar> bars = new ArrayList<>(1);
         collectBars(container, TAG_REACH, bars);
         List<SeekBar> own = new ArrayList<>(bars.size());

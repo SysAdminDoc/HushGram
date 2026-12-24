@@ -407,6 +407,33 @@ public class ReelSeekRoomTest {
         }
     }
 
+    /**
+     * #1174: Instagram binds a reel's page while it's still below the screen or sliding in. Its bar is measured
+     * where it will be once the page settles, its place in the page under the pages' top, so the lift is right
+     * before the page's first frame. Where the bar is now would ask for the whole strip.
+     */
+    @Test
+    public void aReelSlidingInIsMeasuredWhereItWillSettle() {
+        FrameLayout pages = new FrameLayout(RuntimeEnvironment.getApplication());
+        FrameLayout page = new FrameLayout(RuntimeEnvironment.getApplication());
+        FrameLayout row = new FrameLayout(RuntimeEnvironment.getApplication());
+        View bar = new View(RuntimeEnvironment.getApplication());
+        row.addView(bar);
+        page.addView(row);
+        pages.addView(page);
+        pages.layout(0, 0, 1080, WINDOW);
+        page.layout(0, 0, 1080, WINDOW);
+        row.layout(0, WINDOW - 120, 1080, WINDOW - 40);
+        bar.layout(0, 30, 1080, 60);
+        row.setTranslationY(-10f);
+
+        page.setTranslationY(1500f);
+        int settled = WINDOW - 120 - 10 + 60;
+        assertEquals("sliding in", 132 + settled, ReelSeekRoom.settledBottom(bar, page, 132));
+        page.setTranslationY(0f);
+        assertEquals("settled", 132 + settled, ReelSeekRoom.settledBottom(bar, page, 132));
+    }
+
     private static void layOut(View root) {
         ShadowLooper.idleMainLooper();
         View content = (View) root.getParent();

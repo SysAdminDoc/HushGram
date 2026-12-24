@@ -231,10 +231,12 @@ public final class ReelSeekBar {
     /**
      * Injected in the binder that ties Instagram's seek bar container to a reel, right after it
      * reads whether the reel is an ad, with the container and that answer as an int (non-zero is
-     * an ad). Only a bar in a container bound to an ordinary reel gets the time label.
+     * an ad). Only a bar in a container bound to an ordinary reel gets the time label. Each bar in
+     * it gets its room at the window's foot before the next frame ({@link ReelSeekRoom#bound}).
      */
     public static void bind(Object container, int ad) {
         ReelTimeLabel.bind(container, ad != 0, ReelSeekBar::switchedOn);
+        ReelSeekRoom.bound(container);
     }
 
     /**
