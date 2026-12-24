@@ -243,6 +243,7 @@ public class BadDexFixture {
     private static final String OVERRIDES_OUTSIDE = "Lapp/hushgram/extension/fixture/misc/OverrideCalls;";
     private static final String REEL_CLEAR_MODE = "Lapp/hushgram/extension/instagram/reels/ReelClearMode;";
     private static final String SEARCH_SUGGESTIONS = "Lapp/hushgram/extension/instagram/explore/SearchSuggestions;";
+    private static final String REPOST_BUTTON = "Lapp/hushgram/extension/instagram/share/RepostButton;";
     private static final String EXTENSION_ONLY_INSIDE = "Lapp/hushgram/extension/fixture/misc/ExtensionOnlyCalls;";
     private static final String EXTENSION_ONLY_OUTSIDE = "Lfixture/ExtensionOnlyCalls;";
 
@@ -487,6 +488,7 @@ public class BadDexFixture {
             "no-call Landroid/content/pm/PackageManager;->setComponentEnabledSettings(Ljava/util/List;)V outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->entered(Ljava/lang/Object;Ljava/lang/Object;)V outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->hideSection()Z outside Lapp/hushgram/extension/",
+            "no-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z outside Lapp/hushgram/extension/",
             "no-call Lcom/facebook/mobileconfig/troubleshooting/MobileConfigOverridesWriterHolder;->importOverridesFromUser(Ljava/lang/String;)Ljava/lang/String; outside Lcom/facebook/mobileconfig/",
             "no-call Lcom/facebook/mobileconfig/MobileConfigOverridesTableHolder;->reload()V outside Lcom/facebook/mobileconfig/",
             "no-call Lcom/facebook/mobileconfig/MobileConfigOverridesTableHolder;->removeAllOverrides()V outside Lcom/facebook/mobileconfig/",
@@ -642,7 +644,7 @@ public class BadDexFixture {
 
     /**
      * A static extension method only the extension may call (clear mode's entered(), search's
-     * hideSection()): its owner, name, answer and what it takes. The good build calls each
+     * hideSection(), the Repost button's hide()): its owner, name, answer and what it takes. The good build calls each
      * from inside the extension, the way the extension's own wrapper does, and its bad build
      * "bad-extension-only-[caseName]-called" adds one host method calling it.
      */
@@ -662,7 +664,8 @@ public class BadDexFixture {
 
     private static final List<ExtensionOnlyCall> EXTENSION_ONLY_CALLS = Arrays.asList(
             new ExtensionOnlyCall(REEL_CLEAR_MODE, "entered", "V", "clear-mode-entered", OBJECT, OBJECT),
-            new ExtensionOnlyCall(SEARCH_SUGGESTIONS, "hideSection", "Z", "search-hide-section"));
+            new ExtensionOnlyCall(SEARCH_SUGGESTIONS, "hideSection", "Z", "search-hide-section"),
+            new ExtensionOnlyCall(REPOST_BUTTON, "hide", "Z", "repost-button-hide"));
 
     private static final ImmutableTypeReference STRING_TYPE = new ImmutableTypeReference("Ljava/lang/String;");
     private static final ImmutableTypeReference INT_ARRAY = new ImmutableTypeReference("[I");
