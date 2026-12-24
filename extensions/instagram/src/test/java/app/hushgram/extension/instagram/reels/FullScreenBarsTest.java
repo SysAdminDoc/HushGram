@@ -1140,6 +1140,22 @@ public class FullScreenBarsTest {
         assertEquals(20, top.getLayoutParams().height);
     }
 
+    /**
+     * #1090: the Reels tab's viewer stays in the window, hidden, behind a reel opened from Saved,
+     * which fills the window. That reel counts as Reels all the same.
+     */
+    @Test public void aViewerFillingTheWindowOverAHiddenOneIsReels() {
+        FrameLayout tabPage = new FrameLayout(activity);
+        View hidden = new FrameLayout(activity);
+        hidden.setId(VIEWER);
+        tabPage.addView(hidden, new FrameLayout.LayoutParams(W, H));
+        tabPage.setVisibility(View.GONE);
+        root.addView(tabPage, 0, new FrameLayout.LayoutParams(W, H));
+        select(otherTab);
+        showViewer(W, H);
+        assertEquals(FullScreenBars.Screen.REELS, screen());
+    }
+
     @Test public void aViewerFillingTheWindowHidesTheBarsAndLeavingItBringsThemBack() {
         Settings.FULL_SCREEN_REELS.save(true);
         showViewer(W, H);

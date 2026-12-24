@@ -299,7 +299,7 @@ public final class FullScreenBars {
      */
     public static boolean exploreSelected(View decor) {
         View viewer = find(decor, VIEWER);
-        if (viewer != null && fills(viewer, decor)) return false;
+        if (viewer != null && anyCovers(decor, VIEWER, FILL_SHARE)) return false;
         return SEARCH_TAB.equals(selectedTab(decor));
     }
 
@@ -326,7 +326,8 @@ public final class FullScreenBars {
      */
     static Screen screenOf(View decor) {
         View viewer = find(decor, VIEWER);
-        if (viewer != null && fills(viewer, decor)) return Screen.REELS;
+        // Any viewer: the Reels tab's stays in the window hidden behind a reel opened from Saved (#1090).
+        if (viewer != null && anyCovers(decor, VIEWER, FILL_SHARE)) return Screen.REELS;
         if (anyCovers(decor, STORY_VIEWER, FILL_SHARE)) return Screen.STORIES;
         if (messagesShowing(decor)) return Screen.MESSAGES;
         String tab = selectedTab(decor);
