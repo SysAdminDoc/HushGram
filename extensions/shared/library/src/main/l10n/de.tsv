@@ -1523,8 +1523,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram stürzte oft ab, d
 Turn it back on in HushGram settings.	In HushGram-Einstellungen wieder einschalten.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	Download fehlgeschlagen. Prüfe deine Verbindung und versuche es noch einmal.
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	Download nicht abgeschlossen. Prüfe deine Verbindung und den freien Speicher und versuche es dann noch einmal.
+You're offline. Connect and try again.	Du bist offline. Verbinde dich und versuche es noch einmal.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	%1$s ist nicht erreichbar. Prüfe DNS, VPN oder Werbeblocker.
+Instagram's server took too long. Try again.	Der Server von Instagram brauchte zu lange. Versuche es noch einmal.
+The connection dropped. Try again.	Die Verbindung ist abgebrochen. Versuche es noch einmal.
+Download failed. The server answered %1$d.	Download fehlgeschlagen. Der Server antwortete mit %1$d.
+The file couldn't be written. Check your free storage.	Die Datei konnte nicht geschrieben werden. Prüfe den freien Speicher.
 Tap to apply changes	Tippe, um die Änderungen zu übernehmen
 Still saving or exporting. Restart once it's done.	Speichern oder Export läuft noch. Danach neu starten.
 Couldn't restart Instagram. Close it and open it again.	Instagram startete nicht neu. Schließe und öffne es.

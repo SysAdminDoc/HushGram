@@ -1491,7 +1491,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram liên tục sập 
 # context: the second toast after safe mode paused HushGram, saying where to turn it back on
 Turn it back on in HushGram settings.	Bật lại trong Cài đặt HushGram.
 Download failed. Check your connection and try again.	Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.
-Download didn't finish. Check your connection and free storage, then try again.	Tải xuống chưa xong. Hãy kiểm tra kết nối và bộ nhớ trống rồi thử lại.
+You're offline. Connect and try again.	Bạn đang ngoại tuyến. Hãy kết nối rồi thử lại.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	Không truy cập được %1$s. Hãy kiểm tra DNS, VPN hoặc trình chặn quảng cáo.
+Instagram's server took too long. Try again.	Máy chủ Instagram phản hồi quá lâu. Hãy thử lại.
+The connection dropped. Try again.	Kết nối bị ngắt. Hãy thử lại.
+Download failed. The server answered %1$d.	Tải xuống thất bại. Máy chủ trả lời %1$d.
+The file couldn't be written. Check your free storage.	Không ghi được tệp. Hãy kiểm tra bộ nhớ trống.
 Tap to apply changes	Nhấn để áp dụng thay đổi
 Still saving or exporting. Restart once it's done.	Đang lưu hoặc xuất. Hãy khởi động lại khi xong.
 Couldn't restart Instagram. Close it and open it again.	Không khởi động lại được Instagram. Đóng rồi mở lại.

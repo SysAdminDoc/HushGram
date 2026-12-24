@@ -641,9 +641,14 @@ Download button on feed posts	Кнопка завантаження на доп�
 Download button on reels	Кнопка завантаження на Reels
 Download button on stories	Кнопка завантаження на історіях
 Download cover	Завантажити обкладинку
-Download didn't finish. Check your connection and free storage, then try again.	Завантаження не завершилося. Перевірте з'єднання та вільне місце, потім спробуйте ще раз.
 Download failed	Помилка завантаження
 Download failed. Check your connection and try again.	Помилка завантаження. Перевірте з'єднання та спробуйте ще раз.
+You're offline. Connect and try again.	Немає з'єднання з інтернетом. Підключіться та спробуйте ще раз.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	Немає доступу до %1$s. Перевірте DNS, VPN або блокувальник реклами.
+Instagram's server took too long. Try again.	Сервер Instagram відповідав занадто довго. Спробуйте ще раз.
+The connection dropped. Try again.	З'єднання перервалося. Спробуйте ще раз.
+Download failed. The server answered %1$d.	Помилка завантаження. Сервер відповів %1$d.
+The file couldn't be written. Check your free storage.	Не вдалося записати файл. Перевірте вільне місце.
 Download feed photos	Завантажувати фото зі стрічки
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	Параметр «Завантажувати фото зі стрічки» зберігає фото в оригінальному розмірі публікації, а не в копії на 1080 пікселів, яку показує Instagram. Зображення в сітці також завантажуються більшими, що витрачає більше трафіку. Перезапустіть Instagram, щоб побачити зміни.
 Download feed videos	Завантажувати відео зі стрічки

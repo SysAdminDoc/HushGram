@@ -372,7 +372,8 @@ public class CarouselSaveTest {
         waitForSaves();
         assertEquals(1, result.saved); assertEquals(1, result.failed); assertEquals(1, result.skipped);
         assertEquals(1, server.hits("/gone.mp4"));
-        assertEquals("Saved 1. Failed 1. Skipped 1.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 1. Failed 1. Skipped 1.\nDownload failed. The server answered 404.",
+                SaveControl.batchOutcome());
         String report = LogBufferManager.buildExportText();
         assertFalse(report, report.contains(server.origin()));
         assertFalse(report, report.contains("/gone.mp4"));

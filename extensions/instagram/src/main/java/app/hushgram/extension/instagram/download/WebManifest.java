@@ -260,29 +260,8 @@ final class WebManifest {
      */
     String manifest(long post, long media) {
         try {
-            Session current = cached();
-            boolean fresh = current == null;
-            if (fresh) current = open();
-            if (current == null) return null;
-            JSONObject answer = query(current, post);
-            if (answer == null && !fresh) {
-                forget(current);
-                current = open();
-                if (current == null) return null;
-                answer = query(current, post);
-            }
-            if (answer == null) {
-                forget(current);
-                MediaSave.info(() -> "the website answered the VP9 question with no data");
-                return null;
-            }
-            JSONObject data = answer.optJSONObject("data");
-            JSONObject polaris = data == null ? null : data.optJSONObject("xig_polaris_media");
-            JSONObject found = polaris == null ? null : polaris.optJSONObject("if_not_gated_logged_out");
-            if (found == null) {
-                MediaSave.info(() -> "the website shows nothing of that post logged out");
-                return null;
-            }
+            JSONObject found = post(post);
+            if (found == null) return null;
             String manifest = dash(found, media);
             if (manifest == null) MediaSave.info(() -> "the website's post has no manifest for that video");
             return manifest;
@@ -292,19 +271,93 @@ final class WebManifest {
         }
     }
 
+    /** What the website shows of post [post] logged out, or null, which the report gets the reason of. */
+    private JSONObject post(long post) throws IOException {
+        Session current = cached();
+        boolean fresh = current == null;
+        if (fresh) current = open();
+        if (current == null) return null;
+        JSONObject answer = query(current, post);
+        if (answer == null && !fresh) {
+            forget(current);
+            current = open();
+            if (current == null) return null;
+            answer = query(current, post);
+        }
+        if (answer == null) {
+            forget(current);
+            MediaSave.info(() -> "the website answered the VP9 question with no data");
+            return null;
+        }
+        JSONObject data = answer.optJSONObject("data");
+        JSONObject polaris = data == null ? null : data.optJSONObject("xig_polaris_media");
+        JSONObject found = polaris == null ? null : polaris.optJSONObject("if_not_gated_logged_out");
+        if (found == null) MediaSave.info(() -> "the website shows nothing of that post logged out");
+        return found;
+    }
+
     /** [found]'s own manifest when it's media [media], else its carousel page's that is, or null. */
     static String dash(JSONObject found, long media) {
+        JSONObject page = page(found, media);
+        return page == null ? null : nonEmpty(page.optString("video_dash_manifest", ""));
+    }
+
+    /** [found] when it's media [media], else its carousel page that is, or null. */
+    private static JSONObject page(JSONObject found, long media) {
         String wanted = Long.toString(media);
-        if (wanted.equals(String.valueOf(found.opt("pk")))) return nonEmpty(found.optString("video_dash_manifest", ""));
+        if (wanted.equals(String.valueOf(found.opt("pk")))) return found;
         JSONArray pages = found.optJSONArray("carousel_media");
         if (pages == null) return null;
         for (int i = 0; i < pages.length(); i++) {
             JSONObject page = pages.optJSONObject(i);
-            if (page != null && wanted.equals(String.valueOf(page.opt("pk")))) {
-                return nonEmpty(page.optString("video_dash_manifest", ""));
-            }
+            if (page != null && wanted.equals(String.valueOf(page.opt("pk")))) return page;
         }
         return null;
+    }
+
+    /** A media's addresses as the website has them now, in place of the app's expired ones (#1239). */
+    static final class Fresh {
+        /** The DASH manifest, or null. */
+        final String manifest;
+        final List<MediaSave.Rendition> videos;
+        final List<MediaSave.Rendition> pictures;
+
+        private Fresh(JSONObject media) {
+            manifest = nonEmpty(media.isNull("video_dash_manifest") ? "" : media.optString("video_dash_manifest", ""));
+            videos = files(media.optJSONArray("video_versions"));
+            JSONObject images = media.optJSONObject("image_versions2");
+            pictures = files(images == null ? null : images.optJSONArray("candidates"));
+        }
+
+        private static List<MediaSave.Rendition> files(JSONArray list) {
+            List<MediaSave.Rendition> files = new ArrayList<>();
+            for (int i = 0; list != null && i < list.length() && i < 64; i++) {
+                JSONObject file = list.optJSONObject(i);
+                String url = file == null ? null : file.optString("url", "");
+                if (MediaUrlPolicy.shapeRefusal(url) != null) continue;
+                files.add(new MediaSave.Rendition(url, file.optInt("width"), file.optInt("height"), 0));
+            }
+            return files;
+        }
+    }
+
+    /**
+     * The media [details] names as the website has it now, asked once, or null when it has no public
+     * post or the website won't show it. Never throws.
+     */
+    static Fresh fresh(PostDetails details) {
+        try {
+            long media = ExternalDownload.pk(details == null ? null : details.videoId);
+            long post = details == null || !details.hasShortcode() ? 0 : pk(details.shortcode);
+            if (media <= 0 || post <= 0) return null;
+            WebManifest web = forTests;
+            JSONObject found = (web != null ? web : SHARED).post(post);
+            JSONObject page = found == null ? null : page(found, media);
+            return page == null ? null : new Fresh(page);
+        } catch (Throwable t) {
+            MediaSave.failure(() -> "the website could not be asked for a fresh link", t);
+            return null;
+        }
     }
 
     private static String nonEmpty(String text) {

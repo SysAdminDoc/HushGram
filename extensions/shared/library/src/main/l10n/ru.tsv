@@ -634,9 +634,14 @@ Download button on feed posts	Кнопка скачивания в публик�
 Download button on reels	Кнопка скачивания в Reels
 Download button on stories	Кнопка скачивания в историях
 Download cover	Скачать обложку
-Download didn't finish. Check your connection and free storage, then try again.	Загрузка не завершилась. Проверьте подключение и свободное место, затем повторите попытку.
 Download failed	Ошибка загрузки
 Download failed. Check your connection and try again.	Ошибка загрузки. Проверьте подключение и попробуйте снова.
+You're offline. Connect and try again.	Нет подключения к интернету. Подключитесь и попробуйте снова.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	Нет доступа к %1$s. Проверьте DNS, VPN или блокировщик рекламы.
+Instagram's server took too long. Try again.	Сервер Instagram отвечал слишком долго. Попробуйте снова.
+The connection dropped. Try again.	Соединение прервалось. Попробуйте снова.
+Download failed. The server answered %1$d.	Ошибка загрузки. Сервер ответил %1$d.
+The file couldn't be written. Check your free storage.	Не удалось записать файл. Проверьте свободное место.
 Download feed photos	Скачивать фото из ленты
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	Функция «Скачивать фото из ленты» сохраняет фото в исходном размере, а не сжатую до 1080 пикселей копию. Миниатюры в сетке также загружаются в более высоком качестве, что увеличивает расход трафика. Перезапустите Instagram, чтобы увидеть изменения.
 Download feed videos	Скачивать видео из ленты

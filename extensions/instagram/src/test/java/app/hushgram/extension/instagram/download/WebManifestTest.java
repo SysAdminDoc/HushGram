@@ -485,6 +485,43 @@ public class WebManifestTest {
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1_SAVED + " 1080x1920"));
     }
 
+    /**
+     * A photo or a video whose link has expired is looked up on the website once, and the fresh
+     * addresses are its own media's, less any that isn't Meta's (#1239).
+     */
+    @Test
+    public void anExpiredLinkGetsOneFreshLookUp() throws Exception {
+        long post = 3451234567890123456L;
+        PostDetails details = PostDetails.of(Long.toString(post), "someone", null).withPostId(Long.toString(post));
+        JSONObject media = reel(APP).put("pk", Long.toString(post))
+                .put("video_versions", new org.json.JSONArray()
+                        .put(new JSONObject().put("url", "https://scontent.cdninstagram.com/v/new.mp4").put("width", 720).put("height", 1280))
+                        .put(new JSONObject().put("url", "https://example.com/v/other.mp4")))
+                .put("image_versions2", new JSONObject().put("candidates", new org.json.JSONArray()
+                        .put(new JSONObject().put("url", "https://scontent.cdninstagram.com/v/new.jpg").put("width", 1080).put("height", 1350))));
+        int[] asked = new int[1];
+        WebManifest.forTests = new WebManifest((url, headers, form) -> {
+            asked[0]++;
+            return form == null ? homePage("token") : answerOf(media);
+        }, () -> 0L);
+        WebManifest.Fresh fresh = WebManifest.fresh(details);
+        assertEquals(APP, fresh.manifest);
+        assertEquals(1, fresh.videos.size());
+        assertEquals(720, fresh.videos.get(0).width);
+        assertEquals("https://scontent.cdninstagram.com/v/new.jpg", fresh.pictures.get(0).url);
+        assertEquals("the home page and the post, once each", 2, asked[0]);
+        assertNull("a story has no public post", WebManifest.fresh(PostDetails.of("3451234567890123456", "someone", null)));
+        assertEquals(2, asked[0]);
+    }
+
+    private static WebManifest.Reply answerOf(JSONObject media) {
+        try {
+            return answer(media);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @Test
     public void aStoryHasNoPostToAskAbout() throws Exception {
         Website site = new Website();

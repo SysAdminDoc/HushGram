@@ -1523,8 +1523,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram sürekli çöktü,
 Turn it back on in HushGram settings.	HushGram ayarlarından yeniden aç.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	İndirme başarısız oldu. Bağlantını kontrol edip tekrar dene.
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	İndirme tamamlanmadı. Bağlantını ve boş depolama alanını kontrol edip tekrar dene.
+You're offline. Connect and try again.	Çevrimdışısın. Bağlanıp tekrar dene.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	%1$s adresine ulaşılamıyor. DNS, VPN veya reklam engelleyicini kontrol et.
+Instagram's server took too long. Try again.	Instagram'ın sunucusu çok geç yanıt verdi. Tekrar dene.
+The connection dropped. Try again.	Bağlantı koptu. Tekrar dene.
+Download failed. The server answered %1$d.	İndirme başarısız oldu. Sunucu %1$d yanıtını verdi.
+The file couldn't be written. Check your free storage.	Dosya yazılamadı. Boş depolama alanını kontrol et.
 Tap to apply changes	Değişiklikleri uygulamak için dokun
 Still saving or exporting. Restart once it's done.	Kayıt ya da aktarım sürüyor. Bitince yeniden başlat.
 Couldn't restart Instagram. Close it and open it again.	Instagram yeniden başlamadı. Kapatıp yeniden aç.

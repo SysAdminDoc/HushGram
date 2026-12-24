@@ -622,9 +622,14 @@ Download button on feed posts	زر التنزيل على منشورات الخل
 Download button on reels	زر التنزيل على Reels
 Download button on stories	زر التنزيل على القصص
 Download cover	تنزيل الغلاف
-Download didn't finish. Check your connection and free storage, then try again.	لم يكتمل التنزيل. تحقق من اتصالك ومن المساحة الخالية ثم حاول مرة أخرى.
 Download failed	فشل التنزيل
 Download failed. Check your connection and try again.	فشل التنزيل. تحقق من اتصالك وحاول مرة أخرى.
+You're offline. Connect and try again.	أنت غير متصل بالإنترنت. اتصل وحاول مرة أخرى.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	تعذر الوصول إلى %1$s. تحقق من DNS أو VPN أو مانع الإعلانات.
+Instagram's server took too long. Try again.	استغرق خادم Instagram وقتًا طويلًا. حاول مرة أخرى.
+The connection dropped. Try again.	انقطع الاتصال. حاول مرة أخرى.
+Download failed. The server answered %1$d.	فشل التنزيل. أجاب الخادم بالرمز %1$d.
+The file couldn't be written. Check your free storage.	تعذرت كتابة الملف. تحقق من المساحة الخالية.
 Download feed photos	تنزيل صور المنشورات
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	يحفظ تنزيل صور المنشورات الصورة بالحجم الذي نُشرت به، لا النسخة بدقة 1080 التي يعرضها Instagram. كما تُحمَّل صور الشبكة بحجم أكبر، مما يستهلك بيانات أكثر. أعد تشغيل Instagram لرؤية التغيير.
 Download feed videos	تنزيل فيديوهات المنشورات

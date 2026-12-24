@@ -1523,8 +1523,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram terus mogok, jadi 
 Turn it back on in HushGram settings.	Aktifkan lagi di Pengaturan HushGram.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	Unduhan gagal. Periksa koneksi lalu coba lagi.
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	Unduhan tidak selesai. Periksa koneksi dan ruang penyimpanan yang tersisa, lalu coba lagi.
+You're offline. Connect and try again.	Kamu sedang offline. Sambungkan lalu coba lagi.
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	Tidak bisa menjangkau %1$s. Periksa DNS, VPN, atau pemblokir iklanmu.
+Instagram's server took too long. Try again.	Server Instagram terlalu lama merespons. Coba lagi.
+The connection dropped. Try again.	Koneksi terputus. Coba lagi.
+Download failed. The server answered %1$d.	Unduhan gagal. Server menjawab %1$d.
+The file couldn't be written. Check your free storage.	File tidak bisa ditulis. Periksa ruang penyimpanan yang tersisa.
 Tap to apply changes	Ketuk untuk menerapkan perubahan
 Still saving or exporting. Restart once it's done.	Masih menyimpan atau ekspor. Mulai ulang nanti.
 Couldn't restart Instagram. Close it and open it again.	Instagram gagal dimulai ulang. Tutup dan buka lagi.

@@ -1510,8 +1510,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram ขัดข้อ
 Turn it back on in HushGram settings.	เปิดกลับคืนได้ในการตั้งค่า HushGram
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	การดาวน์โหลดล้มเหลว ตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	การดาวน์โหลดไม่เสร็จสมบูรณ์ ตรวจสอบการเชื่อมต่อและพื้นที่จัดเก็บข้อมูลว่างของคุณ แล้วลองอีกครั้ง
+You're offline. Connect and try again.	คุณออฟไลน์อยู่ เชื่อมต่อแล้วลองอีกครั้ง
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	เข้าถึง %1$s ไม่ได้ ตรวจสอบ DNS, VPN หรือตัวบล็อกโฆษณาของคุณ
+Instagram's server took too long. Try again.	เซิร์ฟเวอร์ของ Instagram ใช้เวลานานเกินไป ลองอีกครั้ง
+The connection dropped. Try again.	การเชื่อมต่อขาดหาย ลองอีกครั้ง
+Download failed. The server answered %1$d.	การดาวน์โหลดล้มเหลว เซิร์ฟเวอร์ตอบกลับด้วยรหัส %1$d
+The file couldn't be written. Check your free storage.	เขียนไฟล์ไม่ได้ โปรดตรวจสอบพื้นที่ว่างของคุณ
 Tap to apply changes	แตะเพื่อใช้การเปลี่ยนแปลง
 Still saving or exporting. Restart once it's done.	ยังคงกำลังบันทึกหรือส่งออกอยู่ โปรดรีสตาร์ทเมื่อดำเนินการเสร็จสิ้น
 Couldn't restart Instagram. Close it and open it again.	ไม่สามารถรีสตาร์ท Instagram ได้ โปรดปิดแล้วเปิดใหม่อีกครั้ง

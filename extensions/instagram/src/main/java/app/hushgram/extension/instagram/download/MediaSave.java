@@ -191,6 +191,8 @@ public final class MediaSave {
         public final boolean cancelled;
         /** Of [skipped], the pages left out because they were saved before (#150). */
         public final int already;
+        /** What the first failed page ran into, for the person saving, or null when nothing more is known (#1239). */
+        private final String why;
 
         BatchResult(int saved, int failed, int skipped, int lower, boolean cancelled) {
             this(saved, failed, skipped, lower, cancelled, 0);
@@ -201,6 +203,12 @@ public final class MediaSave {
         }
 
         BatchResult(int saved, int failed, int skipped, int lower, int lowStorage, boolean cancelled, int already) {
+            this(saved, failed, skipped, lower, lowStorage, cancelled, already, null);
+        }
+
+        BatchResult(int saved, int failed, int skipped, int lower, int lowStorage, boolean cancelled, int already,
+                String why) {
+            this.why = why;
             this.saved = saved;
             this.failed = failed;
             this.skipped = skipped;
@@ -214,6 +222,7 @@ public final class MediaSave {
             String text = cancelled
                     ? L10n.f(application, "Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped)
                     : L10n.f(application, "Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped);
+            if (failed > 0 && why != null) text += "\n" + why;
             if (lower > 0) text += "\n" + L10n.f(application, "%1$d saved in lower quality than on Instagram.", lower);
             if (lowStorage > 0) {
                 text += "\n" + L10n.f(application, "%1$d of them because storage is low.", lowStorage);
@@ -338,6 +347,7 @@ public final class MediaSave {
             List<String> held = new ArrayList<>();
             boolean started = launch(application, false, snapshot.size(), poster(snapshot), line, save -> {
                 int saved = 0, failed = 0, skipped = 0, lower = 0, lowStorage = 0, already = 0;
+                String why = null;
                 boolean cancelled = false;
                 for (int index = 0; index < snapshot.size(); index++) {
                     if (save.cancelled()) {
@@ -378,6 +388,10 @@ public final class MediaSave {
                                         page.renditions, page.details, into, progress, quality, compatible, convert);
                         result = job == null ? Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save")
                                 : job.run(writer, save);
+                        if (page.music == null) {
+                            result = again(application, result, page.video, page.details, writer, save, quality, compatible,
+                                    convert);
+                        }
                     } catch (Throwable failure) {
                         failure(() -> "a carousel page could not be saved", failure);
                         result = Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "the page could not be saved");
@@ -397,9 +411,13 @@ public final class MediaSave {
                         skipped += snapshot.size() - index;
                         cancelled = true;
                         break;
-                    } else failed++;
+                    } else {
+                        failed++;
+                        if (why == null) why = failureText(application, result);
+                    }
                 }
-                outcome[0] = new BatchResult(saved, failed, skipped, lower, lowStorage, cancelled || save.cancelled(), already);
+                outcome[0] = new BatchResult(saved, failed, skipped, lower, lowStorage, cancelled || save.cancelled(), already,
+                        why);
             }, save -> {
                 BatchResult result = outcome[0] != null ? outcome[0]
                         : save.cancelled() ? new BatchResult(0, 0, snapshot.size(), 0, true)
@@ -1578,6 +1596,7 @@ public final class MediaSave {
         Downloader.Result last = null;
         boolean lowStorage = false;
         boolean triedFile = false;
+        int unanswered = 0;
         int attempts = 0;
         int beforeFile = dashTracksBeforeFile(videos, fallback, quality);
         for (int i = 0; i < videos.size(); i++) {
@@ -1618,6 +1637,11 @@ public final class MediaSave {
                             ? lowerSave(result, lowStorage) : result;
                 }
                 if (!tryAnother(result)) return result;
+                // A server that kept two tracks waiting to the end does the same to the rest of its
+                // files. Each of those waits is 35 seconds the person saving spends looking at a save
+                // that's already lost (#1239).
+                if (result.trouble == Downloader.Trouble.TIMED_OUT && !result.cutOff) unanswered++;
+                if (unanswered >= 2 && onlyAt(result.host, videos, sounds, fallback)) return result;
                 lowStorage |= result.noRoom;
                 last = result;
 
@@ -1653,6 +1677,42 @@ public final class MediaSave {
         }
         return progress.cancelled() ? Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before retry")
                 : last != null ? last : Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save");
+    }
+
+    /** Whether every track and [fallback] is on [host], so there's no other server to try. */
+    private static boolean onlyAt(String host, List<DashManifest.Track> videos, List<DashManifest.Track> sounds,
+            Rendition fallback) {
+        if (host == null || (fallback != null && !host.equals(MediaUrlPolicy.host(fallback.url)))) return false;
+        for (DashManifest.Track track : videos) if (!host.equals(MediaUrlPolicy.host(track.url))) return false;
+        for (DashManifest.Track track : sounds) if (!host.equals(MediaUrlPolicy.host(track.url))) return false;
+        return true;
+    }
+
+    /**
+     * [result], or the outcome of one more try when it ended on an expired link: the website's fresh
+     * addresses of the post [details] names, asked for once (#1239). A post Instagram showed from its
+     * own store can carry addresses from days ago, and every one of them answers 403. A story, a
+     * private post and anything the website won't show keep the first answer.
+     */
+    private static Downloader.Result again(Context application, Downloader.Result result, boolean video,
+            PostDetails details, MediaStoreWriter writer, Downloader.Progress progress, DownloadQuality quality,
+            boolean compatible, boolean convert) {
+        if (result.status != Downloader.Status.EXPIRED || progress.cancelled()) return result;
+        WebManifest.Fresh fresh = WebManifest.fresh(details);
+        if (fresh == null || progress.cancelled()) return result;
+        List<Rendition> files = video ? fresh.videos : fresh.pictures;
+        info(() -> "the link had expired (" + result.reason + "), trying the website's " + files.size() + " file(s)"
+                + (video && fresh.manifest != null ? " and its manifest" : ""));
+        Downloader.Result second;
+        if (video && fresh.manifest != null) {
+            second = saveDash(application, "the website's copy", fresh.manifest, files, details, writer, progress, quality,
+                    compatible, convert);
+        } else {
+            Job job = singleJob(application, files, video, !video, quality);
+            if (job == null) return result;
+            second = job.run(writer, progress);
+        }
+        return second.ok() || second.status == Downloader.Status.CANCELLED ? second : result;
     }
 
     /** The next ranked audio URL not already failed or tried with this picture. */
@@ -1833,7 +1893,10 @@ public final class MediaSave {
                 observeDetails(known);
                 MediaStoreWriter writer = audio ? MediaStoreWriter.forAudio(application, known)
                     : new MediaStoreWriter(application, video, known);
-                Downloader.Result result = job.run(writer, save);
+                Downloader.Result first = job.run(writer, save);
+                Downloader.Result result = kind != DownloadHistory.Kind.VIDEO && kind != DownloadHistory.Kind.PHOTO ? first
+                        : again(application, first, kind == DownloadHistory.Kind.VIDEO, known, writer, save, quality(),
+                                compatibleSaves(), convertSaves());
                 boolean cancelled = result.status == Downloader.Status.CANCELLED;
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
@@ -1848,8 +1911,9 @@ public final class MediaSave {
                     }
                     if (published != null) published(published, writer.publishedItem());
                 }
-                Feedback.show(application, message(application, result.status, writer.savedLocation(), result.lower,
-                        result.lowStorage),
+                String why = result.ok() || cancelled ? null : failureText(application, result);
+                Feedback.show(application, why != null ? why
+                        : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
                         !result.ok() && !cancelled);
             } finally {
                 // The check let this save through and held its key, so a double tap saves it once.
@@ -2079,9 +2143,46 @@ public final class MediaSave {
             case NETWORK_ERROR:
                 return L10n.t(application, "Download failed. Check your connection and try again.");
             case WRITE_ERROR:
-                return L10n.t(application, "Download didn't finish. Check your connection and free storage, then try again.");
+                return L10n.t(application, "The file couldn't be written. Check your free storage.");
             default:
                 return L10n.t(application, "Download failed");
+        }
+    }
+
+    /**
+     * What to tell the person whose save ended with [result], when the failure says more than its
+     * status does: no network at all, a file server the phone can't reach, one that went quiet, a
+     * dropped connection or the server's own error (#1239). Null leaves it to {@link #message}.
+     */
+    static String failureText(Context application, Downloader.Result result) {
+        if (result.status == Downloader.Status.HTTP_ERROR && result.code > 0) {
+            return L10n.f(application, "Download failed. The server answered %1$d.", result.code);
+        }
+        if (result.trouble == Downloader.Trouble.UNKNOWN) return null;
+        if (offline(application)) return L10n.t(application, "You're offline. Connect and try again.");
+        switch (result.trouble) {
+            case NOT_FOUND:
+            case BLOCKED:
+            case NOT_SECURE:
+                String known = MediaUrlPolicy.domain(result.host);
+                String domain = known == null ? "cdninstagram.com" : known;
+                return L10n.f(application, "Can't reach %1$s. Check your DNS, VPN or ad blocker.",
+                        L10n.isolate(domain));
+            case TIMED_OUT:
+                return L10n.t(application, "Instagram's server took too long. Try again.");
+            default:
+                return L10n.t(application, "The connection dropped. Try again.");
+        }
+    }
+
+    /** Whether the phone has no network in use. No answer means it isn't known to be offline. */
+    private static boolean offline(Context context) {
+        try {
+            android.net.ConnectivityManager manager =
+                (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return manager != null && manager.getActiveNetwork() == null;
+        } catch (Throwable t) {
+            return false;
         }
     }
 

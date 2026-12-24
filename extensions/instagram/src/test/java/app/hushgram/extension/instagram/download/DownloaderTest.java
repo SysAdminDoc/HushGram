@@ -580,6 +580,33 @@ public class DownloaderTest {
         assertEquals("a hop past the limit was fetched", 0, hitsOf("/r6"));
     }
 
+    /** A lookup that fails, one a filter answers and a port nothing listens on each say so (#1239). */
+    @Test
+    public void aFetchSaysWhatKeptItFromTheServer() throws IOException {
+        File into = temp.newFile();
+        Downloader.Result blocked = Downloader.fetch(REBOUND, Downloader.Kind.VIDEO, into, policy, 1 << 20, Downloader.SILENT);
+        assertEquals(Downloader.Trouble.BLOCKED, blocked.trouble);
+        assertEquals("scontent-rebound.xx.fbcdn.net", blocked.host);
+        assertTrue(blocked.toString(), blocked.toString().endsWith(", at fbcdn.net)"));
+
+        MediaUrlPolicy lost = new MediaUrlPolicy(host -> { throw new UnknownHostException(host); });
+        assertEquals(Downloader.Trouble.NOT_FOUND, Downloader.fetch(REBOUND, Downloader.Kind.VIDEO, into, lost, 1 << 20,
+                Downloader.SILENT).trouble);
+
+        String gone = origin;
+        server.close();
+        MediaUrlPolicy open = new MediaUrlPolicy(MediaUrlPolicy.DNS) {
+            @Override
+            Refusal refusal(URL url) {
+                return null;
+            }
+        };
+        Downloader.Result refused = Downloader.fetch(gone + "/v.mp4", Downloader.Kind.VIDEO, into, open, 1 << 20, Downloader.SILENT);
+        assertEquals(refused.toString(), Downloader.Trouble.BLOCKED, refused.trouble);
+        assertFalse("a server that isn't there isn't tried again", refused.reason.contains("second"));
+        server = new LocalServer();
+    }
+
     /** Offline, or a lookup that timed out: a network failure, told as one, and nothing connects. */
     @Test
     public void aFailedLookupIsANetworkErrorNotARefusal() throws IOException {
@@ -588,7 +615,7 @@ public class DownloaderTest {
         Downloader.Result result = Downloader.fetch("https://scontent.xx.fbcdn.net/v.mp4", Downloader.Kind.VIDEO,
                 into, offline, Downloader.MAX_BYTES, Downloader.SILENT);
         assertEquals(result.toString(), Downloader.Status.NETWORK_ERROR, result.status);
-        assertEquals("the address: its host does not resolve", result.reason);
+        assertEquals("the address: its host does not resolve, at fbcdn.net", result.reason);
         assertFalse(into.exists());
     }
 

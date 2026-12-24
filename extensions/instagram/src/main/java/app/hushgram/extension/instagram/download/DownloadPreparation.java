@@ -61,13 +61,12 @@ final class DownloadPreparation implements Downloader.Progress {
             while (true) {
                 if (owner.cancelled()) return cancelledResult();
                 long left = deadline - System.nanoTime();
-                if (left <= 0) return Downloader.Result.fail(Downloader.Status.NETWORK_ERROR, "connection preparation timed out");
+                if (left <= 0) return timedOut();
                 if (owner.ready.await(Math.min(left, TimeUnit.MILLISECONDS.toNanos(25)), TimeUnit.NANOSECONDS)) {
                     Object prepared;
                     synchronized (owner) {
                         if (owner.cancelled()) return cancelledResult();
-                        if (deadline - System.nanoTime() <= 0) return Downloader.Result.fail(
-                                Downloader.Status.NETWORK_ERROR, "connection preparation timed out");
+                        if (deadline - System.nanoTime() <= 0) return timedOut();
                         prepared = owner.answer;
                         owner.answer = null;
                         owner.claimed = true;
@@ -141,6 +140,11 @@ final class DownloadPreparation implements Downloader.Progress {
     @Override public void transferred(long done, long total) { progress.transferred(done, total); }
     @Override public void reading(Runnable close) { throw new IllegalStateException("A preparation must own its response"); }
     @Override public boolean cancelled() { return abandoned || progress.cancelled(); }
+
+    private static Downloader.Result timedOut() {
+        return Downloader.Result.fail(Downloader.Status.NETWORK_ERROR, "connection preparation timed out")
+                .because(Downloader.Trouble.TIMED_OUT);
+    }
 
     private static Downloader.Result cancelledResult() {
         return Downloader.Result.fail(Downloader.Status.CANCELLED, "the person saving cancelled it");

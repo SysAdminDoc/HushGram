@@ -8,20 +8,26 @@
  */
 package app.hushgram.extension.instagram.download;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
+import java.net.NoRouteToHostException;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLProtocolException;
 
 import app.hushgram.extension.shared.Logger;
@@ -80,6 +86,36 @@ final class Downloader {
         TOO_LARGE,
         /** The person saving stopped it. */
         CANCELLED
+    }
+
+    /**
+     * What a failed fetch ran into, as far as the failure shows. A blocked file server, a slow one
+     * and a dropped connection all read "check your connection" before, so someone whose Instagram
+     * loaded fine had nothing to go on (#1239).
+     */
+    enum Trouble {
+        /** Nothing beyond the status. */
+        UNKNOWN,
+        /** The phone's lookup has no address for the file server. */
+        NOT_FOUND,
+        /** The lookup answers with an address that can't be the file server's, or nothing there takes the connection. */
+        BLOCKED,
+        /** The server answered as someone other than Meta, or the secure connection was turned down. */
+        NOT_SECURE,
+        /** No answer, or no more of one, within the timeout. */
+        TIMED_OUT,
+        /** The connection ended early. */
+        DROPPED;
+
+        /** What [failure] says of the network, from its kind alone: its text can hold the address. */
+        static Trouble of(Throwable failure) {
+            if (failure instanceof UnknownHostException) return NOT_FOUND;
+            if (failure instanceof SocketTimeoutException) return TIMED_OUT;
+            if (failure instanceof ConnectException || failure instanceof NoRouteToHostException) return BLOCKED;
+            if (failure instanceof SSLProtocolException) return DROPPED;
+            if (failure instanceof SSLException) return NOT_SECURE;
+            return failure instanceof IOException ? DROPPED : UNKNOWN;
+        }
     }
 
     /**
@@ -260,9 +296,20 @@ final class Downloader {
         final boolean cutOff;
         /** The sound fetch, rather than the picture fetch or the join, ended a DASH attempt. */
         final boolean soundFetchFailed;
+        /** What the network did to a failed fetch, never null (#1239). */
+        final Trouble trouble;
+        /** The host a failed fetch asked, for telling a server that can't be reached from one file on it, or null. */
+        final String host;
+        /** The answer's HTTP status for one the server sent in place of the file, or 0. */
+        final int code;
 
         private Result(Status status, String reason, String mime, boolean lower, boolean noRoom, boolean lowStorage,
                 boolean cutOff, boolean soundFetchFailed) {
+            this(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, Trouble.UNKNOWN, null, 0);
+        }
+
+        private Result(Status status, String reason, String mime, boolean lower, boolean noRoom, boolean lowStorage,
+                boolean cutOff, boolean soundFetchFailed, Trouble trouble, String host, int code) {
             this.status = status;
             this.reason = reason;
             this.mime = mime;
@@ -271,6 +318,9 @@ final class Downloader {
             this.lowStorage = lowStorage;
             this.cutOff = cutOff;
             this.soundFetchFailed = soundFetchFailed;
+            this.trouble = trouble;
+            this.host = host;
+            this.code = code;
         }
 
         static Result ok(String mime) {
@@ -291,26 +341,48 @@ final class Downloader {
             return new Result(Status.WRITE_ERROR, reason, null, false, true, false, false, false);
         }
 
+        /** An answer of [code] in place of the file. */
+        static Result answered(Status status, int code) {
+            return new Result(status, "the server answered " + code, null, false, false, false, false, false,
+                    Trouble.UNKNOWN, null, code);
+        }
+
+        /** This failure, with what the network did to it. */
+        Result because(Trouble trouble) {
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
+        }
+
+        /**
+         * This failure, with the host it asked. The report gets the CDN's own domain, which is what
+         * a blocklist or a firewall names, and never the whole host: that names the city it's in.
+         */
+        Result at(String host) {
+            String domain = MediaUrlPolicy.domain(host);
+            boolean says = domain != null && status == Status.NETWORK_ERROR && reason != null;
+            return new Result(status, says ? reason + ", at " + domain : reason, mime, lower, noRoom, lowStorage, cutOff,
+                    soundFetchFailed, trouble, host, code);
+        }
+
         /** Retain which fetch failed without putting either signed address in the result. */
         Result fromSoundFetch() {
-            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, true);
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, true, trouble, host, code);
         }
 
         /** This result, told that the saved picture is below the manifest's. */
         Result lower() {
-            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff, soundFetchFailed);
+            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
         }
 
         /** This result, told that the saved picture is below the manifest's because storage was low. */
         Result lowerForStorage() {
-            return new Result(status, reason, mime, true, noRoom, true, cutOff, soundFetchFailed);
+            return new Result(status, reason, mime, true, noRoom, true, cutOff, soundFetchFailed, trouble, host, code);
         }
 
         /** This later try's failure, try [number] of the fetch, with the first try's reason for the log. */
         Result after(Result first, int number) {
             String which = number == 2 ? "a second" : number == 3 ? "a third" : number == 4 ? "a fourth" : "try " + number;
             return new Result(status, reason + ", on " + which + (number <= 4 ? " try" : "") + " after " + first.reason,
-                    mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed);
+                    mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
         }
 
         boolean ok() {
@@ -422,8 +494,10 @@ final class Downloader {
      * one before. A try that gets less than {@link #PROGRESS_FLOOR} further counts toward
      * {@link #MAX_TRIES}, and one that keeps the file moving doesn't: on a slow link that cut a
      * read every half minute, four tries in all gave up a 1080p track that was still coming
-     * (#792). {@link #MAX_ALL_TRIES} ends the fetch however far each try gets. A refusal, an
-     * error answer, an answer that never starts or a cancel is never tried again.
+     * (#792). {@link #MAX_ALL_TRIES} ends the fetch however far each try gets. A connection that
+     * ended before the answer began gets one more try too: a kept one the server had closed does
+     * that on its first use (#1239). A refusal, an error answer, a server that can't be found, an
+     * answer that never starts or a cancel is never tried again.
      */
     static Result fetch(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes, Progress progress) {
         Partial partial = new Partial();
@@ -441,8 +515,9 @@ final class Downloader {
             if (partial.kept <= reached) break;
             if (partial.kept - reached < PROGRESS_FLOOR) slow++;
         }
-        if (!result.ok()) delete(into);
-        return result;
+        if (result.ok()) return result;
+        delete(into);
+        return result.status == Status.CANCELLED ? result : result.at(MediaUrlPolicy.host(url));
     }
 
     /** The most tries of one fetch that each get less than {@link #PROGRESS_FLOOR} further (#792). */
@@ -515,13 +590,21 @@ final class Downloader {
             boolean stalled = e instanceof SocketTimeoutException && partial.from >= 0 && into.length() > partial.from;
             // Only a failure before the body was all in is a cut. A close that fails after it isn't.
             boolean cut = result == null
-                && ((reading && (!(e instanceof SocketTimeoutException) || stalled)) || e instanceof SSLProtocolException);
-            return cut ? Result.cutOff(Status.NETWORK_ERROR, why) : Result.fail(Status.NETWORK_ERROR, why);
+                && ((reading && (!(e instanceof SocketTimeoutException) || stalled)) || e instanceof SSLProtocolException
+                    || (!reading && endedEarly(e)));
+            return (cut ? Result.cutOff(Status.NETWORK_ERROR, why) : Result.fail(Status.NETWORK_ERROR, why))
+                    .because(Trouble.of(e));
         } catch (Throwable t) {
             if (progress.cancelled()) return cancelled();
             if (result != null && !result.ok()) return result;
             return Result.fail(Status.NETWORK_ERROR, "the fetch failed: " + t.getClass().getSimpleName());
         }
+    }
+
+    /** Whether [e] is a connection that was made and then ended before its answer began. */
+    private static boolean endedEarly(IOException e) {
+        return e instanceof EOFException || (e instanceof SocketException && !(e instanceof ConnectException)
+                && !(e instanceof NoRouteToHostException));
     }
 
     private static Result receive(Prepared response, Kind kind, File into, long maxBytes, Progress progress,
@@ -531,7 +614,7 @@ final class Downloader {
         if (code == 401 || code == 403 || code == 410) {
             drain(response, progress);
             if (progress.cancelled()) return cancelled();
-            return Result.fail(Status.EXPIRED, "the server answered " + code);
+            return Result.answered(Status.EXPIRED, code);
         }
         if (code == 206 && partial.kept > 0) return resume(response, kind, into, maxBytes, progress, partial);
         // Only 200 names a complete file, whatever length a partial answer gives. A server that
@@ -539,7 +622,7 @@ final class Downloader {
         if (code != 200) {
             drain(response, progress);
             if (progress.cancelled()) return cancelled();
-            return Result.fail(Status.HTTP_ERROR, "the server answered " + code);
+            return Result.answered(Status.HTTP_ERROR, code);
         }
         String declared = mimeOf(response.type);
         if (!declaresKind(declared, kind)) {
@@ -553,7 +636,7 @@ final class Downloader {
         InputStream in = response.stream;
         byte[] head = new byte[HEAD];
         int headLength = readHead(in, head);
-        if (headLength == 0) return Result.fail(Status.WRITE_ERROR, "the body was empty");
+        if (headLength == 0) return Result.fail(Status.WRITE_ERROR, "the body was empty").because(Trouble.DROPPED);
         String sniffed = sniff(kind, head, headLength);
         if (sniffed == null) {
             return Result.fail(Status.REFUSED, "the body does not start like a " + kind.name().toLowerCase(Locale.US) + " file");
@@ -615,7 +698,8 @@ final class Downloader {
         if (total > maxBytes) return Result.fail(Status.TOO_LARGE, "the body ran past " + maxBytes + " bytes");
         if (expected >= 0 && total != expected) {
             String why = "the body was " + total + " of " + expected + " bytes";
-            return total < expected ? Result.cutOff(Status.WRITE_ERROR, why) : Result.fail(Status.WRITE_ERROR, why);
+            return total < expected ? Result.cutOff(Status.WRITE_ERROR, why).because(Trouble.DROPPED)
+                    : Result.fail(Status.WRITE_ERROR, why).because(Trouble.DROPPED);
         }
         // Name the checked bytes. DASH audio keeps its specific declared container for the join.
         String declared = partial.declared;
@@ -723,7 +807,7 @@ final class Downloader {
             if (progress.cancelled()) return cancelled();
             if (refusal != null) {
                 return Result.fail(refusal.network ? Status.NETWORK_ERROR : Status.REFUSED,
-                    (hop == 0 ? "the address: " : "redirect " + hop + ": ") + refusal.reason);
+                    (hop == 0 ? "the address: " : "redirect " + hop + ": ") + refusal.reason).because(refusal.trouble);
             }
             if (!visited.add(current.toExternalForm())) {
                 return Result.fail(Status.HTTP_ERROR, "redirect " + hop + " loops back to an address already fetched");

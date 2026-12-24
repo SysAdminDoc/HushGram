@@ -1499,8 +1499,12 @@ Instagram kept crashing, so HushGram paused itself.	Instagram 一直当机，Hus
 Turn it back on in HushGram settings.	请到 HushGram 设置重新打开。
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	下载失败，请检查连接后再试一次。
-# context: a toast when a save arrived incomplete or couldn't be written to the phone
-Download didn't finish. Check your connection and free storage, then try again.	下载未完成，请检查连接与可用存储空间后再试一次。
+You're offline. Connect and try again.	当前离线，请连接网络后再试一次。
+Can't reach %1$s. Check your DNS, VPN or ad blocker.	无法连接 %1$s，请检查 DNS、VPN 或广告拦截器。
+Instagram's server took too long. Try again.	Instagram 服务器响应过久，请再试一次。
+The connection dropped. Try again.	连接中断，请再试一次。
+Download failed. The server answered %1$d.	下载失败，服务器返回 %1$d。
+The file couldn't be written. Check your free storage.	无法写入文件，请检查可用存储空间。
 Tap to apply changes	点击以应用变更
 Still saving or exporting. Restart once it's done.	仍有保存或导出作业进行中，请待完成后再重新启动。
 Couldn't restart Instagram. Close it and open it again.	无法重新启动 Instagram，请关闭后再次打开。

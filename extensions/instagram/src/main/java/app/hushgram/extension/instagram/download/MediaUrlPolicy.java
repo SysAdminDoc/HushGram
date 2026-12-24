@@ -75,10 +75,17 @@ class MediaUrlPolicy {
          * person saving, not a file that isn't Facebook's.
          */
         final boolean network;
+        /** What the lookup ran into, for the message to the person saving (#1239). */
+        final Downloader.Trouble trouble;
 
         Refusal(String reason, boolean network) {
+            this(reason, network, Downloader.Trouble.UNKNOWN);
+        }
+
+        Refusal(String reason, boolean network, Downloader.Trouble trouble) {
             this.reason = reason;
             this.network = network;
+            this.trouble = trouble;
         }
     }
 
@@ -113,15 +120,37 @@ class MediaUrlPolicy {
         try {
             addresses = resolver.resolve(host);
         } catch (UnknownHostException e) {
-            return new Refusal("its host does not resolve", true);
+            return new Refusal("its host does not resolve", true, Downloader.Trouble.NOT_FOUND);
         } catch (Throwable t) {
-            return new Refusal("its host could not be looked up", true);
+            return new Refusal("its host could not be looked up", true, Downloader.Trouble.NOT_FOUND);
         }
-        if (addresses == null || addresses.length == 0) return new Refusal("its host does not resolve", true);
+        if (addresses == null || addresses.length == 0) {
+            return new Refusal("its host does not resolve", true, Downloader.Trouble.NOT_FOUND);
+        }
 
         for (InetAddress address : addresses) {
             String reason = nonPublic(address);
-            if (reason != null) return new Refusal("its host resolves to " + reason, true);
+            if (reason != null) return new Refusal("its host resolves to " + reason, true, Downloader.Trouble.BLOCKED);
+        }
+        return null;
+    }
+
+    /** The host [url] names, or null when it isn't an address. */
+    static String host(String url) {
+        try {
+            String host = new URL(url).getHost();
+            return host == null || host.isEmpty() ? null : normalise(host);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The media domain of Meta's that [host] is on, the name a blocklist holds, or null for any other host. */
+    static String domain(String host) {
+        if (host == null) return null;
+        String name = normalise(host);
+        for (String domain : META_MEDIA_DOMAINS) {
+            if (name.equals(domain) || name.endsWith("." + domain)) return domain;
         }
         return null;
     }
@@ -177,11 +206,7 @@ class MediaUrlPolicy {
     }
 
     static boolean isMetaMediaHost(String host) {
-        String name = normalise(host);
-        for (String domain : META_MEDIA_DOMAINS) {
-            if (name.equals(domain) || name.endsWith("." + domain)) return true;
-        }
-        return false;
+        return domain(host) != null;
     }
 
     /** Lowercase, and without the trailing dot a fully qualified name may carry. */
