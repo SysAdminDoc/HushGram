@@ -421,8 +421,8 @@ function New-FakeAnswers {
         # Awesome Morphe's repos.json and state.json: projects by "<forge>:<id>", and the apps each patches.
         awesome = @{ Status = 200; Content = ('{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"},' +
             '"codeberg:3":{"repo":"elsewhere/ig-patches"},"codeberg:4":{"repo":"elsewhere/tiktok-patches"}}') }
-        awesomeState = @{ Status = 200; Content = ('{"lastDaily":"2026-09-01","appHashes":{"github:1":{"com.instagram.android":"0123"},' +
-            '"github:2":{"com.zhiliaoapp.musically":"4567"},"codeberg:3":{"com.instagram.android":"89ab"},"codeberg:4":{"com.zhiliaoapp.musically":"cdef"}}}') }
+        awesomeState = @{ Status = 200; Content = ('{"lastDaily":"2026-09-01","history":{"github:1":{"com.instagram.android":["Hide ads"]},' +
+            '"github:2":{"com.zhiliaoapp.musically":["Hide ads"]},"codeberg:3":{"com.instagram.android":["Hide ads"]},"codeberg:4":{"com.zhiliaoapp.musically":["Hide ads"]}}}') }
         # The real tracker lists a bundle twice under keys that differ only in case ('immortalzeus:dev' and
         # 'ImmortalZeus:dev'), which ConvertFrom-Json alone refuses, so the fixture is written as text.
         tracker = @{ Status = 200; Content = ('{"sysadmindoc:stable":{"repo_url":"https://github.com/SysAdminDoc/HushGram","apps":[{"package":"com.instagram.android","patches":[{"name":"Hide ads"}]}]},' +
@@ -1061,9 +1061,9 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
     $fakeForge.Answers = New-FakeAnswers
-    # Awesome Morphe has moved its data once already; an app list that's gone fails the index instead of emptying it.
+    # Awesome Morphe has moved its data twice already; an app list that's gone fails the index instead of emptying it.
     $fakeForge.Answers.awesomeState.Content = '{"lastDaily":"2026-09-01"}'
-    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*holds no appHashes*' 'An index whose app list moved'
+    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*holds no history*' 'An index whose app list moved'
     $fakeForge.Answers = New-FakeAnswers
 
     # A bundle on a forge the census can't read is news until otherForges records it, in either index.

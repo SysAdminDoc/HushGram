@@ -525,14 +525,14 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    # Awesome Morphe dropped data/hashes.json on 2026-11-19. repos.json names each project as
-    # "<forge>:<id>" with its owner/name, and state.json's appHashes holds the apps each one patches
-    # under the same key.
+    # Awesome Morphe dropped data/hashes.json on 2026-11-19 and state.json's appHashes in December.
+    # repos.json names each project as "<forge>:<id>" with its owner/name, and state.json's history
+    # holds each app a project patches, with its patches, under the same key.
     $data = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/'
     $projects = Get-SourceJson -Uri ($data + 'repos.json') -What 'Awesome Morphe''s project list'
     $state = Get-SourceJson -Uri ($data + 'state.json') -What 'Awesome Morphe''s app list'
-    $appLists = Get-SourceProperty $state 'appHashes'
-    if ($null -eq $appLists) { throw 'Awesome Morphe''s state.json holds no appHashes, so nothing says which apps a project patches.' }
+    $appLists = Get-SourceProperty $state 'history'
+    if ($null -eq $appLists) { throw 'Awesome Morphe''s state.json holds no history, so nothing says which apps a project patches.' }
     $count = 0
     $listed['awesome-morphe'] = $false
     foreach ($project in $projects.PSObject.Properties) {
