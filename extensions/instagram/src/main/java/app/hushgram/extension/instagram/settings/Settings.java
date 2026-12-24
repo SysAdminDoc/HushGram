@@ -698,9 +698,9 @@ public class Settings extends BaseSettings {
                     .withRange(0, 300);
 
     /**
-     * Under {@link #IOS_SHARED_POST_LOOK}: the name on a shared post's card is drawn in the first of the story
-     * fonts picked in settings, at the look's semibold weight (#968). Read each time the story composer builds
-     * the sticker. Off to start.
+     * Under {@link #IOS_SHARED_POST_LOOK}: the name on a shared post's card is drawn in a font file picked for it,
+     * at the look's semibold weight, or in the first of the story fonts until one is picked (#968). Read each time
+     * the story composer builds the sticker. Off to start, and turned on only once a picked file loads as a font.
      */
     public static final BooleanSetting IOS_SHARED_POST_FONT =
             new BooleanSetting("hushgram_ios_shared_post_font", FALSE, parent(IOS_SHARED_POST_LOOK));

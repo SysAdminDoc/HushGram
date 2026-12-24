@@ -2671,7 +2671,9 @@ The message Instagram shows at the bottom of the screen once you block someone d
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Ім'я та смужка прогресу зберігають відступи Instagram і піднімаються настільки високо, наскільки дозволяє простір.
 The name and progress bar sit in the middle of the black space above the story.	Ім'я та смужка прогресу розташовуються посередині чорного простору над Історією.
 The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Ім'я та рядки під ним переміщуються на його місце, а натискання на ім'я все одно відкриває профіль. Якщо увімкнено показ точного часу та давності публікації, вони розміщуються в одному рядку.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Ім'я на дописі, яким ви ділитеся в історії, набирається першим шрифтом із «Ваші шрифти для історій». Телефон вбудовує його в історію, тож глядачі теж бачать цей шрифт.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	Ім'я на дописі, яким ви ділитеся в історії, набирається шрифтом із вибраного вами файлу. Увімкнення запитає файл. Телефон вбудовує його в історію, тож глядачі теж бачать цей шрифт.
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	Шрифт для поширених дописів збережено.
 The name over a feed video stays while you hold it for 2x. Instagram's 2x and time labels don't show then.	Ім'я поверх відео в стрічці залишається, поки ви утримуєте для 2x. Мітки 2x та часу Instagram тоді не показуються.
 The navigation bar only	Лише панель навігації
 The newest 500 stay, however old they are.	Зберігаються 500 найновіших записів незалежно від їхнього віку.

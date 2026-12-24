@@ -13,8 +13,18 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 
+import androidx.annotation.Nullable;
+
+import java.io.File;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import app.hushgram.extension.instagram.misc.Fonts;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -24,7 +34,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram draws the shared post as one sticker drawable per style, and a tap on the sticker
  * cycles through them. The patch changes what each style is built and drawn with, never which
- * styles there are, so the cycle stays as it was. Four places:
+ * styles there are, so the cycle stays as it was. These places:
  * <ul>
  *   <li>{@link #cardWidth}: the share of the story's width a feed post's card takes, picked where the
  *   composer sizes the sticker. Reels and Instagram's other sizes keep theirs.</li>
@@ -32,12 +42,20 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   <li>{@link #cardShadow}: a soft shadow drawn under the card right before Instagram draws the
  *   card itself, in each style that draws it flat. The style with Instagram's own shadow is left
  *   alone.</li>
- *   <li>{@link #namePaint}: the name under or above the card in a semibold face, where Instagram
- *   thickens its regular face, with a soft shadow under it. With "Your font on shared posts" on, the
- *   face is the first of your story fonts at that weight.</li>
+ *   <li>{@link #namePaint}: the name under or above the card in a semibold face, where
+ *   Instagram thickens its regular face, with a soft shadow under it. With "Your font on shared posts"
+ *   on, the face is the font file picked for it at that weight, or the first of your story fonts until
+ *   one is picked, as before it had a file of its own.</li>
+ *   <li>{@link #nameSize} and {@link #nameBuilt}: where the sticker's constructor returns. Instagram
+ *   gives the name its size and its own shadow after {@link #namePaint}, so the iOS size goes in
+ *   through the name's own setter there, which lays it out again, and the look's shadow goes back on.
+ *   A build where the patch can't place these keeps Instagram's size and shadow.</li>
  * </ul>
  *
  * <p>The Shadow strength slider scales both shadows' darkness, from none to three times the look.
+ * The card's shadow reads it as each card is drawn. The name's is set as the sticker is built, and
+ * set again as a card is drawn only when the slider or the density has moved since, so a sticker made
+ * before a change follows it and nothing else on the name's paint is touched.
  *
  * <p>Nothing here asks Instagram for anything. Every hook fails open: off, paused, the settings
  * not read yet, or anything thrown, and Instagram's own values and drawing go through.
@@ -61,12 +79,20 @@ public final class SharedPostLook {
     static final int SHADOW_ALPHA = 0x30;
     /** The weight of the name's face; 600 is semibold. */
     static final int NAME_WEIGHT = 600;
-    /** How far the shadow under the name blurs, in dp. */
-    static final float NAME_SHADOW_DP = 2.5f;
+    /**
+     * The name's size against Instagram's. Measured at the same screen width, the name is about 3.1% of
+     * it tall on Android and 2.5% on iOS (#968).
+     */
+    static final float NAME_SCALE = 0.8f;
+    /**
+     * How far the shadow under the name blurs, in dp. Tight and a little low, as iOS draws it, so the
+     * name reads as lifted off a light story rather than wrapped in a glow (#968).
+     */
+    static final float NAME_SHADOW_DP = 1.5f;
     /** How far the shadow sits below the name, in dp. */
     static final float NAME_SHADOW_DROP_DP = 1f;
-    /** How dark the name's shadow is, of 255. */
-    static final int NAME_SHADOW_ALPHA = 0x55;
+    /** How dark the name's shadow is, of 255: close to iOS's darkest under the name at this blur. */
+    static final int NAME_SHADOW_ALPHA = 0xC0;
     /** Shadow strength for the look as measured, in percent; the slider goes from none to three times it. */
     static final int FULL_STRENGTH = 100;
     static final int MOST_STRENGTH = 300;
@@ -77,16 +103,37 @@ public final class SharedPostLook {
     static final String SHADOWED = "card shadow drawn";
     static final String NAMED = "name set in semibold";
     static final String NAME_SHADOWED = "name shadow set";
+    static final String NAME_SIZED = "name set to the iOS size";
+    static final String NAME_FINISHED = "name shadow set after Instagram's";
     static final String NAME_FONT = "name set in your story font";
+    static final String NAME_OWN_FONT = "name set in your shared post font";
 
     /** Where the hooks are counted when one throws. */
     static final String WIDTH_HOOK = "shared post width";
     static final String CORNER_HOOK = "shared post corners";
     static final String SHADOW_HOOK = "shared post shadow";
     static final String NAME_HOOK = "shared post name";
+    static final String NAME_SIZE_HOOK = "shared post name size";
+    static final String NAME_BUILT_HOOK = "shared post name shadow";
+
+    /** The folder in Instagram's own files where the font picked for shared posts is kept, and its name there. */
+    static final String DIRECTORY = "hushgram-shared-post-font";
+    static final String FILE = "font";
 
     /** The shadow's paint for the last density and opacity drawn at; never changed once made. */
     private static volatile ShadowPaint shadow;
+
+    /** The names' paints the look has set, each with the {@link #shadowKey} of the shadow it last set there. */
+    private static final Map<Paint, Long> NAMES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The names' paints the look has sized, each with the size it answered, so none is shrunk twice. */
+    private static final Map<Paint, Float> SIZED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The picked font as last loaded, and the kept file's size and time it was read at. */
+    @Nullable
+    private static volatile Typeface font;
+    @Nullable
+    private static volatile String fontMark;
 
     private SharedPostLook() {
     }
@@ -127,16 +174,17 @@ public final class SharedPostLook {
 
     /**
      * Injected right before the shared post's sticker draws its card [card] with the post's picture
-     * in [cardPaint]. Draws the card's soft shadow first, under it, as faded as the card is.
-     * Never throws.
+     * in [cardPaint]. Sets the names' shadows again when the slider has moved since they were set, then
+     * draws the card's soft shadow first, under it, as faded as the card is. Never throws.
      */
     public static void cardShadow(Canvas canvas, Path card, Paint cardPaint) {
         try {
             HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
             if (canvas == null || card == null || cardPaint == null || !on() || card.isEmpty()) return;
+            float density = density();
+            shadeNames(density);
             int alpha = shadowAlphaAt(cardPaint.getAlpha(), strength());
             if (alpha <= 0) return;
-            float density = density();
             Paint paint = shadowPaint(density, alpha);
             int saved = canvas.save();
             try {
@@ -153,8 +201,9 @@ public final class SharedPostLook {
 
     /**
      * Injected right after the shared post's sticker makes its name's paint [paint] fake bold. Sets
-     * a semibold face in its place, your first story font at that weight with "Your font on shared
-     * posts" on, and casts a soft shadow under the name. Never throws.
+     * a semibold face in its place, the font picked for shared posts at that weight with "Your font on
+     * shared posts" on, and casts a soft shadow under it. Instagram sets the name's size and its own
+     * shadow after this, so {@link #nameSize} and {@link #nameBuilt} finish the name. Never throws.
      */
     public static void namePaint(Paint paint) {
         try {
@@ -163,19 +212,69 @@ public final class SharedPostLook {
             Typeface base = paint.getTypeface();
             if (base == null) base = Typeface.DEFAULT;
             Typeface semibold = Typeface.create(base, NAME_WEIGHT, base.isItalic());
-            Typeface ours = Settings.IOS_SHARED_POST_FONT.get() ? StoryFonts.stickerFont(semibold) : null;
+            Typeface own = null;
+            Typeface ours = null;
+            if (Settings.IOS_SHARED_POST_FONT.get()) {
+                own = font();
+                ours = own != null ? Fonts.styled(own, semibold) : StoryFonts.stickerFont(semibold);
+            }
             paint.setTypeface(ours != null ? ours : semibold);
             paint.setFakeBoldText(false);
-            HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAMED);
-            if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_FONT);
+            float density = density();
             int alpha = nameShadowAlpha(strength());
-            if (alpha > 0) {
-                float density = density();
-                paint.setShadowLayer(nameShadowBlur(density), 0f, nameShadowDrop(density), Color.argb(alpha, 0, 0, 0));
+            Long before = NAMES.put(paint, shadowKey(alpha, density));
+            HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAMED);
+            if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, own != null ? NAME_OWN_FONT : NAME_FONT);
+            if (shadeName(paint, alpha, density, hadShadow(before))) {
                 HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SHADOWED);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected where the sticker's constructor returns, once Instagram has given the name [paint] its
+     * own size (#968). Answers the size the sticker then lays the name out at through the name's own
+     * setter: the iOS size, 80% of Instagram's, or Instagram's as it is while the look is off. A size
+     * the look already set is answered as it is, so a name is never shrunk twice. Never throws.
+     */
+    public static float nameSize(Paint paint) {
+        if (paint == null) return 0f;
+        float size = paint.getTextSize();
+        try {
+            HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
+            if (!on()) return size;
+            Float set = SIZED.get(paint);
+            if (set != null && set == size) return size;
+            float ios = size * NAME_SCALE;
+            SIZED.put(paint, ios);
+            HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SIZED);
+            return ios;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_SIZE_HOOK, failure);
+            return size;
+        }
+    }
+
+    /**
+     * Injected where the sticker's constructor returns, right after {@link #nameSize}. Instagram sets
+     * its own shadow on the name after {@link #namePaint} has run, so this sets the look's again at
+     * the slider's strength. At 0% it takes off only a shadow the look set, as {@link #namePaint} does.
+     * Never throws.
+     */
+    public static void nameBuilt(Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
+            if (paint == null || !on()) return;
+            float density = density();
+            int alpha = nameShadowAlpha(strength());
+            Long before = NAMES.put(paint, shadowKey(alpha, density));
+            if (shadeName(paint, alpha, density, hadShadow(before))) {
+                HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_FINISHED);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_BUILT_HOOK, failure);
         }
     }
 
@@ -223,6 +322,96 @@ public final class SharedPostLook {
     /** How far the name's shadow sits below it, in pixels, at [density]. */
     static float nameShadowDrop(float density) {
         return NAME_SHADOW_DROP_DP * density;
+    }
+
+    /** The name shadow the look sets at [alpha] and [density], as one value: the opacity high, the density's bits low. */
+    static long shadowKey(int alpha, float density) {
+        return ((long) alpha << 32) | (Float.floatToRawIntBits(density) & 0xffffffffL);
+    }
+
+    /** Whether the look had set a shadow on a name before, from the {@link #shadowKey} it kept, or null. */
+    private static boolean hadShadow(@Nullable Long key) {
+        return key != null && (key >>> 32) > 0;
+    }
+
+    /**
+     * Sets the look's shadow on the name's [paint] at [alpha]. At 0 it takes off only a shadow the look
+     * set itself ([hadOne]), so a shadow Instagram set stays. Answers whether one is set.
+     */
+    private static boolean shadeName(Paint paint, int alpha, float density, boolean hadOne) {
+        if (alpha <= 0) {
+            if (hadOne) paint.clearShadowLayer();
+            return false;
+        }
+        paint.setShadowLayer(nameShadowBlur(density), 0f, nameShadowDrop(density), Color.argb(alpha, 0, 0, 0));
+        return true;
+    }
+
+    /** Sets again the shadow of every name the look has set whose slider strength or density has moved since. */
+    private static void shadeNames(float density) {
+        int alpha = nameShadowAlpha(strength());
+        long key = shadowKey(alpha, density);
+        synchronized (NAMES) {
+            for (Map.Entry<Paint, Long> name : NAMES.entrySet()) {
+                Long before = name.getValue();
+                if (before != null && before == key) continue;
+                shadeName(name.getKey(), alpha, density, hadShadow(before));
+                name.setValue(key);
+            }
+        }
+    }
+
+    /** The font picked for shared posts as a Typeface, read again when it's replaced, or null without one that loads. */
+    @Nullable
+    static Typeface font() {
+        Context context = Utils.getContext();
+        if (context == null) return null;
+        File file = kept(context);
+        if (!Fonts.readyForRead(file.getParentFile()) || !file.isFile()) return null;
+        String mark = file.length() + "x" + file.lastModified();
+        Typeface known = font;
+        if (known != null && mark.equals(fontMark)) return known;
+        try {
+            Typeface loaded = Fonts.load(file);
+            if (loaded == null) return null;
+            font = loaded;
+            fontMark = mark;
+            return loaded;
+        } catch (Exception failure) {
+            Logger.printInfo(() -> "Shared post look: the kept font didn't load", failure);
+            return null;
+        }
+    }
+
+    /** Where the font picked for shared posts is kept. */
+    static File kept(Context context) {
+        return new File(new File(context.getFilesDir(), DIRECTORY), FILE);
+    }
+
+    /**
+     * Copies a picked file into Instagram's storage in place of the one kept before, if it's a font
+     * that loads. Answers false, keeping what was there, otherwise. Off the main thread.
+     */
+    public static boolean store(Context context, InputStream input) {
+        return Fonts.keep(input, kept(context));
+    }
+
+    /** A private stage that does not replace the font kept for shared posts. */
+    @Nullable
+    public static Fonts.Prepared prepare(Context context, InputStream input) {
+        return Fonts.prepare(input, kept(context).getParentFile());
+    }
+
+    public static boolean prepareInstall(Context context, Fonts.Prepared prepared) {
+        return prepared.prepareTarget(kept(context));
+    }
+
+    /** Takes back what this process read and set, for a test. */
+    static void resetForTests() {
+        NAMES.clear();
+        SIZED.clear();
+        font = null;
+        fontMark = null;
     }
 
     /** The Shadow strength slider's percent, kept within its range. */

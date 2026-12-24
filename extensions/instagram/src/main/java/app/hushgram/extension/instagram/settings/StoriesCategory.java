@@ -423,9 +423,7 @@ final class StoriesCategory {
                             + "the way it looks on an iPhone.")));
             stories.add(sharedPostShadowRow(context));
             if (build.contains(PatchFamily.STORY_FONTS)) {
-                stories.add(toggle(context, Settings.IOS_SHARED_POST_FONT, L10n.t("Your font on shared posts"),
-                        L10n.t("The name on a post you share to your story uses the first font in Your story fonts. "
-                                + "Your phone draws it into the story, so viewers see that font too.")));
+                stories.add(page.sharedPostFontRow(context));
             }
         }
         if (!stories.isEmpty()) {

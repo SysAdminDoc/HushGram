@@ -154,7 +154,8 @@ public final class ConfigurationBackup {
                 || setting == Settings.LOCK_EACH_CHAT || setting == Settings.LOCK_AGAIN || setting == Settings.UNLOCK_WITH
                 || setting.key.startsWith("hushgram_settings_lock") || setting == BaseSettings.PAUSED
                 || setting == BaseSettings.DEBUG || setting == Settings.FONT || setting == Settings.EMOJI_FONT
-                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.NOTO_EMOJI
+                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.IOS_SHARED_POST_FONT
+                || setting == Settings.NOTO_EMOJI
                 || setting == Settings.SETTINGS_HEADER_LOGO || setting == Settings.CHAT_BACKGROUND_PICTURE
                 || setting == Settings.HEADER_PICTURE || setting == Settings.VIEWING_HISTORY_DAYS;
     }

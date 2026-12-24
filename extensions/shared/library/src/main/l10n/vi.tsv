@@ -3761,8 +3761,10 @@ Meta AI rows	Các mục Meta AI
 Shadow strength	Độ đậm của bóng
 # context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
 Your font on shared posts	Phông chữ của bạn trên bài viết được chia sẻ
-# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
-The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Tên trên bài viết bạn chia sẻ lên tin sẽ dùng phông chữ đầu tiên trong Phông chữ tin của bạn. Điện thoại vẽ tên vào tin, nên người xem cũng thấy phông chữ đó.
+# context: Stories: the summary of Your font on shared posts (#968). Turning the switch on opens the phone's file picker for a font file.
+The name on a post you share to your story uses a font file you pick. Turning it on asks for the file. Your phone draws it into the story, so viewers see that font too.	Tên trên bài viết bạn chia sẻ lên tin sẽ dùng tệp phông chữ bạn chọn. Bật lên sẽ yêu cầu chọn tệp. Điện thoại vẽ tên vào tin, nên người xem cũng thấy phông chữ đó.
+# context: Stories: a toast after a font file is picked for Your font on shared posts (#968).
+Font saved for shared posts.	Đã lưu phông chữ cho bài viết chia sẻ.
 # context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
 Open Accounts first in search results	Mở Tài khoản trước trong kết quả tìm kiếm
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.

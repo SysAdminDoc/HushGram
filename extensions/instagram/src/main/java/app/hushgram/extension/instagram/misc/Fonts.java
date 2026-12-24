@@ -970,7 +970,8 @@ public final class Fonts {
             Setting<?> setting = key.equals(Settings.FONT.key) ? Settings.FONT
                     : key.equals(Settings.STORY_FONTS.key) ? Settings.STORY_FONTS
                     : key.equals(Settings.STORY_EMOJI.key) ? Settings.STORY_EMOJI
-                    : key.equals(Settings.EMOJI_FONT.key) ? Settings.EMOJI_FONT : null;
+                    : key.equals(Settings.EMOJI_FONT.key) ? Settings.EMOJI_FONT
+                    : key.equals(Settings.IOS_SHARED_POST_FONT.key) ? Settings.IOS_SHARED_POST_FONT : null;
             if (setting == null) return;
             boolean known = setting == Settings.FONT ? FontChoice.FILE.name().equals(expected)
                     : setting == Settings.EMOJI_FONT ? EmojiChoice.kept(expected) : "true".equals(expected);
