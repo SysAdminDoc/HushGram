@@ -31,6 +31,7 @@ import app.morphe.patches.instagram.download.reel.newOption
 import app.morphe.patches.instagram.download.reel.optionIcon
 import app.morphe.patches.instagram.download.reel.typesLoadingDownload
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.reels.origin.hookTileBind
 import app.morphe.patches.instagram.misc.extension.asksModelField
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -183,11 +184,13 @@ val downloadVideoPatch = bytecodePatch(
         val litho = findLithoSaveSite(button, page)
         val icons = findRowIconBounds(litho.specType)
         val mount = findRowIconMount(litho)
+        val tiles = findSavedTiles()
         val hold = findHoldSites(page.index.definingClass)
         addFeedDownloadButton(button)
         addLithoDownloadButton(litho)
         icons?.let { keepRowIconsAtTheirSize(it) }
         mount?.let { markRowIcons(it) }
+        tiles?.let { hookTileBind(it, SAVED_TILE) }
         addHoldToDownload(hold)
         addFeedPostRows(page)
         enableStatus("videoDownload")

@@ -4882,6 +4882,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->postsGridResumed(
 # photo reel is never found among the posts; twice or elsewhere, it isn't the hook the patch wrote.
 # NativeFindReelOriginTest checks on the ten 454 builds where it lands.
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->postsTileBound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (*)V pooled holding profile_grid_item_
+# Download any video hands the same tile and media to SavedTiles.tileBound in the same binder, the
+# same way, for Mark what you've saved's dot on each tile (#1097), whichever patch goes in first.
+# Left out, posts in a profile's grid show no saved dot; twice or elsewhere, it isn't the hook the
+# patch wrote. FindReelOriginHookTest checks the two calls land once each with the tile and media.
+once-call Lapp/hushgram/extension/instagram/download/SavedTiles;->tileBound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (*)V pooled holding profile_grid_item_
 # A reel in the feed opens its author's profile from the post's header (#795), so it also hands the
 # post's media to ReelOrigin.openingFromFeed right after each header tap reads it from the tap's
 # event. 456 has two taps loading the entry point below: the main feed's (07p6.Fhr on 386214574),

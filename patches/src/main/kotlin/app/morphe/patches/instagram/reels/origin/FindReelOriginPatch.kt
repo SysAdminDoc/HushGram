@@ -94,19 +94,27 @@ internal fun BytecodePatchContext.hookReelOrigin() {
         photos.writeMediaType()
         val grid = mutable(photos.gridResume)
         grid.addInstructions(grid.afterSuperResume(), "invoke-static/range { p0 .. p0 }, $GRID_RESUMED")
-        val tile = photos.tileBind
-        mutable(tile.method).addInstructionsWithLabels(
-            0,
-            """
-                move-object/from16 v0, p0
-                move-object/from16 v1, p${tile.item}
-                if-eqz v1, :bound
-                iget-object v1, v1, ${tile.media}
-                :bound
-                invoke-static { v0, v1 }, $TILE_BOUND
-            """,
-        )
+        hookTileBind(photos.tileBind, TILE_BOUND)
     }
+}
+
+/**
+ * Puts [hook] first in the posts grid's tile binder, with the tile and its item's media read into
+ * v0 and v1, locals nothing has written yet, or null for no item. Returns nothing, so no register
+ * or branch of Instagram's changes. Another patch's call already in front stays where it is.
+ */
+internal fun BytecodePatchContext.hookTileBind(tile: TileBind, hook: String) {
+    mutable(tile.method).addInstructionsWithLabels(
+        0,
+        """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p${tile.item}
+            if-eqz v1, :bound
+            iget-object v1, v1, ${tile.media}
+            :bound
+            invoke-static { v0, v1 }, $hook
+        """,
+    )
 }
 
 private fun BytecodePatchContext.mutable(method: Method): MutableMethod =

@@ -20,6 +20,8 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.patches.instagram.reels.origin.TileBind
+import app.morphe.patches.instagram.reels.origin.findTileBind
 import app.morphe.patches.instagram.share.findFeedUfiSite
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -838,6 +840,23 @@ internal fun BytecodePatchContext.markRowIcons(mount: RowIconMount) {
             move-result-object v${mount.drawable}
         """,
     )
+}
+
+// The saved dot on a profile's posts grid (#1097).
+
+internal const val SAVED_TILES = "$EXTENSION_PACKAGE/download/SavedTiles;"
+internal const val SAVED_TILE = "$SAVED_TILES->tileBound(Ljava/lang/Object;Ljava/lang/Object;)V"
+
+/**
+ * The posts grid's tile binder, the one Find the reel you came from names tiles in, for the saved
+ * dot on each tile. Null, with a warning, when it can't be told: the patch goes in all the same,
+ * and the grid's tiles show no dot.
+ */
+internal fun BytecodePatchContext.findSavedTiles(): TileBind? = try {
+    findTileBind(PATCH, SAVED_TILES, "tileBound")
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $PATCH goes in, but posts in a profile's grid show no saved dot.")
+    null
 }
 
 /**

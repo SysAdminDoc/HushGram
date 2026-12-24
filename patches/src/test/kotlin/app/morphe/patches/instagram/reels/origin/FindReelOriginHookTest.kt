@@ -5,6 +5,9 @@
 package app.morphe.patches.instagram.reels.origin
 
 import app.morphe.ExtensionDex
+import app.morphe.patches.instagram.download.video.SAVED_TILE
+import app.morphe.patches.instagram.download.video.SAVED_TILES
+import app.morphe.patches.instagram.download.video.findSavedTiles
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -289,6 +292,25 @@ class FindReelOriginHookTest {
     }
 
     /**
+     * #1097: Download any video hooks the same tile binder for Mark what you've saved's dot on each
+     * tile. With Find the reel in first, each call is there once with the tile and its item's media,
+     * the newer one in front, and Instagram's code runs after both as it was.
+     */
+    @Test fun theSavedDotHooksTheSameTileBinderAsFindTheReel() {
+        val input = ReelOriginFixture.withPhotos() + ExtensionDex.classDef(SAVED_TILES)
+        val context = PatchContexts.of(input)
+        val bind = ReelOriginFixture.cell().methods.single { it.name == "A01" }.code()
+        context.hookReelOrigin()
+        val tiles = requireNotNull(context.findSavedTiles()) { "no tile binder for the saved dot" }
+        context.hookTileBind(tiles, SAVED_TILE)
+
+        val method = context.mutableClassDefBy(ReelOriginFixture.CELL).methods.single { it.name == "A01" }
+        val media = "${ReelOriginFixture.ITEM}->A01:$MEDIA"
+        assertTileHook(method, bind, media, hook = SAVED_TILE, at = 0, front = 10)
+        assertTileHook(method, bind, media, hook = TILE_BOUND, at = 5, front = 10)
+    }
+
+    /**
      * Profile posts as a list puts its own call first in the same onResume, with a start-call
      * contract. Whichever patch goes in first, it stays first and this hook still follows the super call.
      */
@@ -454,26 +476,26 @@ class FindReelOriginHookTest {
          * null for no item, read into v0 and v1 by five instructions in front, and then Instagram's
          * [original] code runs as it was (#689). Payload alignment nops are left out of the count.
          */
-        internal fun assertTileHook(method: Method, original: List<Instruction>, media: String) {
+        internal fun assertTileHook(method: Method, original: List<Instruction>, media: String, hook: String = TILE_BOUND, at: Int = 0, front: Int = 5) {
             val code = method.code()
             val parameters = method.parameterTypes.map(Any::toString)
             val widths = parameters.map { if (it == "J" || it == "D") 2 else 1 }
             val self = method.implementation!!.registerCount - 1 - widths.sum()
             val item = self + 1 + widths.take(parameters.indexOf(media.substringBefore("->"))).sum()
-            assertEquals(1, code.count { it.reference() == TILE_BOUND })
+            assertEquals(1, code.count { it.reference() == hook })
             assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC),
-                code.take(5).map { it.opcode })
-            assertEquals("the tile goes into v0", listOf(0, self), code[0].namedRegisters())
-            assertEquals("the item goes into v1", listOf(1, item), code[1].namedRegisters())
-            assertEquals("no item skips its read", listOf(1), code[2].namedRegisters())
-            assertEquals("to the call", 4, (code[2] as OffsetInstruction).codeOffset)
-            assertEquals(media, code[3].reference())
-            assertEquals("v1's media is read into v1", listOf(1, 1), code[3].namedRegisters())
-            assertEquals(TILE_BOUND, code[4].reference())
-            assertEquals("the hook reads v0 and v1", listOf(0, 1), code[4].namedRegisters())
+                code.drop(at).take(5).map { it.opcode })
+            assertEquals("the tile goes into v0", listOf(0, self), code[at].namedRegisters())
+            assertEquals("the item goes into v1", listOf(1, item), code[at + 1].namedRegisters())
+            assertEquals("no item skips its read", listOf(1), code[at + 2].namedRegisters())
+            assertEquals("to the call", 4, (code[at + 2] as OffsetInstruction).codeOffset)
+            assertEquals(media, code[at + 3].reference())
+            assertEquals("v1's media is read into v1", listOf(1, 1), code[at + 3].namedRegisters())
+            assertEquals(hook, code[at + 4].reference())
+            assertEquals("the hook reads v0 and v1", listOf(0, 1), code[at + 4].namedRegisters())
             val stock = original.filter { it.opcode != Opcode.NOP }
-            val rest = code.drop(5).filter { it.opcode != Opcode.NOP }
-            assertEquals("five instructions come in front, nothing else", stock.size, rest.size)
+            val rest = code.drop(front).filter { it.opcode != Opcode.NOP }
+            assertEquals("$front instructions come in front, nothing else", stock.size, rest.size)
             assertEquals(stock.map { Triple(it.opcode, it.reference(), it.namedRegisters()) },
                 rest.map { Triple(it.opcode, it.reference(), it.namedRegisters()) })
         }

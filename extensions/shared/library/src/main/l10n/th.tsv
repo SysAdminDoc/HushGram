@@ -1547,7 +1547,7 @@ Remembers what you save while it's on, so a post, carousel page, reel or story i
 # context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel, and a story's Download button, when saved before (#792)
 Mark what you've saved	ทำเครื่องหมายสิ่งที่บันทึกแล้ว
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
-Puts a small green dot on the Download icon beside a reel or under a post, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	ใส่จุดสีเขียวเล็กๆ บนไอคอนดาวน์โหลดข้างรีลหรือใต้โพสต์ และบนปุ่มดาวน์โหลดของสตอรี่ ที่คุณเคยบันทึกไว้ ต้องเปิด "ข้ามสิ่งที่บันทึกไว้แล้ว" ซึ่งเป็นตัวจดจำรายการ
+Puts a small green dot on the Download icon beside a reel or under a post, on a story's Download button, and on a post in a profile's grid, when you saved it before. Needs Skip what's already saved, which keeps the list.	ใส่จุดสีเขียวเล็กๆ บนไอคอนดาวน์โหลดข้างรีลหรือใต้โพสต์ บนปุ่มดาวน์โหลดของสตอรี่ และบนโพสต์ในตารางของโปรไฟล์ ที่คุณเคยบันทึกไว้ ต้องเปิด "ข้ามสิ่งที่บันทึกไว้แล้ว" ซึ่งเป็นตัวจดจำรายการ
 Clear download history	ล้างประวัติการดาวน์โหลด
 # context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
 Download log	บันทึกการดาวน์โหลด

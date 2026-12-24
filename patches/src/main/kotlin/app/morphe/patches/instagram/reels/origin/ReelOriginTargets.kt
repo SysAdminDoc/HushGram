@@ -224,9 +224,15 @@ private fun BytecodePatchContext.findPhotoReelTargets(): PhotoReelTargets? = try
  * The posts grid's tile binder: the one method loading [POSTS_TILE], an instance method returning
  * void, which reads one Media field of the grid item it binds, the one parameter of that field's
  * class. Nothing jumps to its first instruction, and it has two locals for the hook to borrow there.
- * The extension has postsTileBound.
+ * The extension's [owner] has the public static [hook] taking the tile and the media. Mark what
+ * you've saved hooks the same binder from Download any video ([patch]) for its dot (#1097).
  */
-private fun BytecodePatchContext.findTileBind(): TileBind {
+internal fun BytecodePatchContext.findTileBind(
+    patch: String = REEL_ORIGIN_PATCH,
+    owner: String = REEL_ORIGIN,
+    hook: String = "postsTileBound",
+): TileBind {
+    fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     val binders = classesLoadingString(POSTS_TILE).flatMap { it.methods }.filter { loadsString(it, POSTS_TILE) }
     val bind = binders.singleOrNull() ?: refuse(
         "expected one method loading $POSTS_TILE, found " +
@@ -247,11 +253,11 @@ private fun BytecodePatchContext.findTileBind(): TileBind {
     } ?: refuse("${media.definingClass} doesn't declare ${media.name}")
     if (0 in bind.jumpTargets()) refuse("a jump or exception handler enters $binder at its first instruction")
     if (bind.localRegisterCount() < 2) refuse("$binder has fewer than two local registers for the hook")
-    classDefByOrNull(REEL_ORIGIN)?.methods?.singleOrNull {
-        it.name == "postsTileBound" && it.returnType == "V" &&
+    classDefByOrNull(owner)?.methods?.singleOrNull {
+        it.name == hook && it.returnType == "V" &&
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
-    } ?: refuse("extension has no public static postsTileBound(Ljava/lang/Object;Ljava/lang/Object;)V")
+    } ?: refuse("extension has no public static $hook(Ljava/lang/Object;Ljava/lang/Object;)V")
     val before = parameters.subList(0, parameters.indexOf(media.definingClass))
     return TileBind(bind, 1 + before.sumOf { if (it == "J" || it == "D") 2 else 1 }, media)
 }

@@ -196,11 +196,12 @@ final class DownloadsCategory {
                         L10n.t("Remembers what you save while it's on, so a post, carousel page, reel or story isn't "
                                 + "saved twice. Save all skips the pages you already have. Download again within "
                                 + "30 seconds to save another copy. A file you deleted or moved saves again.")));
-                // The reel's icon, the story's button and the feed post's Download icon take the dot (#792).
+                // The reel's icon, the story's button, the feed post's Download icon (#792) and the tiles
+                // of a profile's posts grid (#1097) take the dot.
                 downloads.addPreference(toggle(context, Settings.DOWNLOAD_SAVED_MARK, L10n.t("Mark what you've saved"),
-                        L10n.t("Puts a small green dot on the Download icon beside a reel or under a post, and on a "
-                                + "story's Download button, when you saved it before. Needs Skip what's already saved, "
-                                + "which keeps the list.")));
+                        L10n.t("Puts a small green dot on the Download icon beside a reel or under a post, on a "
+                                + "story's Download button, and on a post in a profile's grid, when you saved it "
+                                + "before. Needs Skip what's already saved, which keeps the list.")));
                 Row clearHistory = new Row(context);
                 clearHistory.setKey(CLEAR_DOWNLOAD_HISTORY);
                 clearHistory.setPersistent(false);

@@ -1560,7 +1560,7 @@ Remembers what you save while it's on, so a post, carousel page, reel or story i
 # context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel, and a story's Download button, when saved before (#792)
 Mark what you've saved	Marcar o que você já salvou
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
-Puts a small green dot on the Download icon beside a reel or under a post, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	Coloca um pequeno ponto verde no ícone de download ao lado de um reel ou abaixo de um post, e no botão de download de um story, quando você já salvou. Precisa de Pular o que já foi salvo, que guarda a lista.
+Puts a small green dot on the Download icon beside a reel or under a post, on a story's Download button, and on a post in a profile's grid, when you saved it before. Needs Skip what's already saved, which keeps the list.	Coloca um pequeno ponto verde no ícone de download ao lado de um reel ou abaixo de um post, no botão de download de um story e em um post na grade de um perfil, quando você já salvou. Precisa de Pular o que já foi salvo, que guarda a lista.
 Clear download history	Apagar histórico de downloads
 # context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
 Download log	Registro de downloads
