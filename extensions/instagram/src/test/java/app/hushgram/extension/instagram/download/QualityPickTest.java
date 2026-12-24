@@ -37,7 +37,7 @@ public class QualityPickTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
     }
