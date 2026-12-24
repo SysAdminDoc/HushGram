@@ -269,7 +269,9 @@ class HideRepostButtonHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                hidesTheButtonIn(bundle, bundle.name, reads = 10, pinned = bundle.name.contains("-386314341."))
+                // 459 had a tenth, LX/0BeZ;->A01 on 386513489. No other method of 386614099 loads the hash but
+                // Media's own and the feed's like, comment and repost row, which the patch reads apart.
+                hidesTheButtonIn(bundle, bundle.name, reads = 9, pinned = bundle.name.contains("-386314341."))
                 checked++
             }
         }
@@ -348,10 +350,20 @@ class HideRepostButtonHookTest {
             // 458 holds the field: the refresh's write of it takes the filter's answer.
             val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == held.refresh.name && it.parameterTypes.size == 2 }
             val code = refresh.implementation!!.instructions.toList()
-            val write = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == held.value.toString() && it.opcode == Opcode.IPUT_OBJECT }
-            assertTrue("$label: the held write", write > 1)
+            // 460's armeabi-v7a hands it to the holder's own setter, whose last argument it is.
+            val write = held.writeIndex + 2
+            fun Instruction.stores() = opcode == Opcode.IPUT_OBJECT && (this as ReferenceInstruction).reference.toString() == held.value.toString()
+            val setter = (code[write] as ReferenceInstruction).reference as? MethodReference
+            val writes = if (setter == null) code[write].stores() else context.classDefBy(setter.definingClass).methods
+                .single { it.name == setter.name && it.parameterTypes == setter.parameterTypes }.implementation!!.instructions.any { it.stores() }
+            assertTrue("$label: the held write", writes)
+            val written = when (val step = code[write]) {
+                is TwoRegisterInstruction -> step.registerA
+                is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG)[step.registerCount - 1]
+                else -> (step as RegisterRangeInstruction).let { it.startRegister + it.registerCount - 1 }
+            }
             assertTrue("$label: the filter before it", code[write - 2].names(REPOSTS_ELIGIBLE))
-            assertEquals("$label: its answer goes in", (code[write] as TwoRegisterInstruction).registerA, (code[write - 1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: its answer goes in", written, (code[write - 1] as OneRegisterInstruction).registerA)
             assertEquals("$label: one filter in the refresh", 1, code.count { it.names(REPOSTS_ELIGIBLE) })
         }
         for ((key, reads) in byMethod) {

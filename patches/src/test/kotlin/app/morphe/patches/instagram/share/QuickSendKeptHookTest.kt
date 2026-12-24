@@ -122,9 +122,12 @@ class QuickSendKeptHookTest {
             hooked.filterIndexed { i, _ -> i !in kept.read + 1..kept.read + 3 }.shapes())
     }
 
-    /** The classes loading the note and the string pools they ask. */
-    private fun classes(bundle: File): List<ClassDef> =
-        FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, QUICK_SEND_NOTE))
+    /** The classes loading the note, those making one of them (460's arm64 builder does), and the string pools they ask. */
+    private fun classes(bundle: File): List<ClassDef> {
+        val loading = FixtureDex.classesLoading(bundle, QUICK_SEND_NOTE)
+        val making = FixtureDex.classesCreating(bundle, loading.map { it.type }.toSet())
+        return FixtureDex.withStringPools(bundle, (loading + making).distinctBy { it.type })
+    }
 
     /** The patch refuses, for the reason given. */
     private fun refuses(reason: String, search: () -> Unit) {

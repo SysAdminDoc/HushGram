@@ -92,9 +92,9 @@ private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 private const val BOUNCY_UFI_BUTTON = "Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"
 private const val UFI_COUNT = "Lcom/instagram/common/ui/base/IgTextView;"
 
-/** Feed's inflated repost icon and count in Instagram 459, the same on all three builds (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b3642 and 0x7f0b3641 in 458, 0x7f0b361b and 0x7f0b361a in 457, 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454). */
-internal const val REPOSTS_UFI_ICON_ID = 0x7f0b3638
-internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b3637
+/** Feed's inflated repost icon and count in Instagram 460, the same on all three builds (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b3638 and 0x7f0b3637 in 459, 0x7f0b3642 and 0x7f0b3641 in 458, 0x7f0b361b and 0x7f0b361a in 457, 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454). */
+internal const val REPOSTS_UFI_ICON_ID = 0x7f0b3642
+internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b3641
 
 /**
  * The role the component renderer gives the Repost button. Its label is a string resource, and
@@ -242,7 +242,7 @@ internal fun BytecodePatchContext.findRepostSites(): RepostSites {
             method.holdsString(REPOSTS_FIELD) && method.holdsHash()
     }
     val held = if (getters.isEmpty()) heldField(MEDIA, REPOSTS_FIELD) else null
-    if (held != null && (held.value.type != BOOLEAN || held.refresh.implementation!!.instructions.elementAt(held.writeIndex).opcode != Opcode.IPUT_OBJECT)) {
+    if (held != null && held.value.type != BOOLEAN) {
         refuse("$MEDIA holds $REPOSTS_FIELD as ${held.value.type}, not a Boolean")
     }
     val getter = if (held != null) null else getters.singleOrNull() ?: refuse("expected one getter of $REPOSTS_FIELD in $MEDIA, found ${getters.size}")

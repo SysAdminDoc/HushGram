@@ -119,7 +119,7 @@ class ShareSheetActionsHookTest {
         val pickers = holders.flatMap { it.methods }
             .flatMap { it.implementation?.instructions?.toList().orEmpty() }
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.returnType == "Ljava/util/List;" && it.parameterTypes.size in 5..6 }
+            .filter { it.returnType == "Ljava/util/List;" && it.parameterTypes.size in 4..6 }
             .map { it.definingClass }.toSet()
         // Redex pools some strings differently in each build (#77), so the pools the classes ask come along.
         val kept = (holders + FixtureDex.classes(bundle, pickers).values.map { ImmutableClassDef.of(it) }).distinctBy { it.type }

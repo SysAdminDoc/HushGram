@@ -39,7 +39,7 @@ class QuickSendSwitchHookTest {
     }
 
     /**
-     * On every build the test's id is loaded six times, each load feeding one boolean read, one of
+     * On every build the test's id is loaded five times (six on 459), each load feeding one boolean read, one of
      * them in the long press on a post's Share button. Each read's answer goes through the hook right
      * after its move-result and comes back into the same register, and nothing else reads the id.
      */
@@ -49,7 +49,7 @@ class QuickSendSwitchHookTest {
             val label = "${build.parentFile.name}/${build.name}"
             val holders = holders(build)
             val loads = holders.sumOf { classDef -> classDef.methods.sumOf { method -> method.code().count { it.isTest() } } }
-            assertEquals("$label: loads of the test", 6, loads)
+            assertEquals("$label: loads of the test", 5, loads)
             val context = PatchContexts.of(holders)
             val reads = context.findQuickSendTest()
             assertEquals("$label: one read for each load", loads, reads.size)
@@ -80,7 +80,7 @@ class QuickSendSwitchHookTest {
                     }
                 }
             }
-            assertEquals("$label: reads answered", 6, answered)
+            assertEquals("$label: reads answered", 5, answered)
         }
     }
 

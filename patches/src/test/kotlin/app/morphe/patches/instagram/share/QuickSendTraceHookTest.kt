@@ -223,8 +223,9 @@ class QuickSendTraceHookTest {
     }
 
     /**
-     * The classes loading the note, the classes they call an `(int)void` on (the row's width clamp
-     * among them), the class making a face by rank, and the string pools they ask.
+     * The classes loading the note, those making one of them, the classes they call an `(int)void`
+     * on (the row's width clamp among them), the class making a face by rank, and the string pools
+     * they ask.
      */
     private fun noteHolders(build: File): List<ClassDef> {
         val loading = FixtureDex.classesLoading(build, QUICK_SEND_NOTE)
@@ -235,7 +236,8 @@ class QuickSendTraceHookTest {
         }.toSet()
         val clamps = FixtureDex.classes(build, called).values
         val makers = FixtureDex.classesLoading(build, QUICK_SEND_RANKS)
-        return FixtureDex.withStringPools(build, (loading + clamps + makers).distinctBy { it.type })
+        val builders = FixtureDex.classesCreating(build, loading.map { it.type }.toSet())
+        return FixtureDex.withStringPools(build, (loading + clamps + makers + builders).distinctBy { it.type })
     }
 
     private fun refuses(reason: String, search: () -> Unit) {

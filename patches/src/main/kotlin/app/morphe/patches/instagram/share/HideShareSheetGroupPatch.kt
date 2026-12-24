@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.modelMedia
@@ -72,8 +73,8 @@ internal const val QUICK_SEND_FETCHED = "$EXTENSION_PACKAGE/share/QuickSend;->fe
  * its apps. The extension answers yes in place of a no while either Hold Share switch is on, and
  * passes Instagram's answer on otherwise.
  */
-// 459 moved it from 458's 0x810eda000053aa.
-internal const val QUICK_SEND_FETCH_FLAG = 0x810eb10000533aL
+// 460 moved it from 459's 0x810eb10000533a.
+internal const val QUICK_SEND_FETCH_FLAG = 0x810e7a000052d2L
 
 /**
  * The server test that gives an account the row of people a long press on Share opens (#889). On
@@ -82,8 +83,8 @@ internal const val QUICK_SEND_FETCH_FLAG = 0x810eb10000533aL
  * The test's name is hashed in the app, so it's known only by this id. The long press is the read
  * the finder checks for: an `(Rect, ViewParent, Media, int)V` method.
  */
-// 459 moved it from 458's 0x2081039100000e64.
-internal const val QUICK_SEND_FLAG = 0x2081038f00000e56L
+// 460 moved it from 459's 0x2081038f00000e56.
+internal const val QUICK_SEND_FLAG = 0x2081038900000e13L
 internal val BytecodePatchContext.QUICK_SEND_PRESS: List<String> get() = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", modelMedia, "I")
 
 /** The message the face for a rank throws with past the ranks it knows. Only that constructor loads it. */
@@ -491,15 +492,17 @@ internal fun BytecodePatchContext.findActionList(): ActionListSite {
 /**
  * Whether this is the call that asks for the share sheet's button names. Up to 453 it takes the Gen
  * AI metadata, the sheet type, a string and three booleans; 454 dropped the metadata and the string
- * for a holder of its own, so there it's the holder, the sheet type and the booleans.
+ * for a holder of its own, so there it's the holder, the sheet type and the booleans. 460 lost one
+ * boolean (`LX/0mAn;->A03(LX/0kMd;LX/02He;ZZ)List` on 386614099 where 459 had `LX/0nUY;->A04` with three).
  */
 private fun Instruction.isPickerCall(): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val types = call.parameterTypes.map(CharSequence::toString)
     val withMetadata = types.size == 6 && types[0] == GEN_AI_PARAMS && types[2] == "Ljava/lang/String;"
-    val withHolder = types.size == 5 && types[0].startsWith("L") && types[1].startsWith("L")
-    return call.returnType == "Ljava/util/List;" && (withMetadata || withHolder) && types.takeLast(3).all { it == "Z" }
+    val withHolder = (types.size == 5 || types.size == 4) && types[0].startsWith("L") && types[1].startsWith("L")
+    val booleans = if (withMetadata) types.takeLast(3) else types.drop(2)
+    return call.returnType == "Ljava/util/List;" && (withMetadata || withHolder) && booleans.all { it == "Z" }
 }
 
 /** The row's list of button names, or null with a warning, so the group buttons still go in. */
@@ -868,7 +871,32 @@ internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = t
 }
 
 /**
- * Where the row a long press on Share opens starts (#889). The method loading [QUICK_SEND_NOTE]
+ * The method building the row a long press on Share opens, and its class: the one loading
+ * [QUICK_SEND_NOTE] that reads the row it kept. 460's arm64 build moved the row's filling, the note
+ * with it, into the row's own class (`LX/0ID5;->A08` on 386614099), so where no loader reads a kept
+ * row it's the one method making a class that loads the note and reading the row it kept
+ * (`LX/0QZt;->A00` there). Fails unless there's exactly one.
+ */
+private fun BytecodePatchContext.findRowBuilder(): Pair<String, Method> {
+    val loaders = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
+        classDef.methods.filter { loadsString(it, QUICK_SEND_NOTE) }.map { classDef.type to it }
+    }
+    fun Method.readsKept(type: String) = implementation?.instructions?.any { it.readsKeptRow(type) } == true
+    val own = loaders.filter { (type, method) -> method.readsKept(type) }
+    val builders = own.ifEmpty {
+        loaders.map { it.first }.distinct().flatMap { row ->
+            classesCreating(row).flatMap { classDef -> classDef.methods.filter { it.makes(row) && it.readsKept(classDef.type) }.map { classDef.type to it } }
+        }
+    }
+    return builders.singleOrNull() ?: refuse("expected one method loading $QUICK_SEND_NOTE, or making the row that does, that reads the row it kept, found ${builders.size}")
+}
+
+private fun Method.makes(type: String) = implementation?.instructions?.any {
+    it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == type
+} == true
+
+/**
+ * Where the row a long press on Share opens starts (#889). Its builder ([findRowBuilder])
  * builds the row for posts, reels and stories alike, and first reads the row it kept from the last
  * hold out of a PopupWindow field of its own class, building nothing while there is one. Only
  * closing the row empties that field, so a row Instagram had nobody for, which never opens, keeps
@@ -879,17 +907,10 @@ internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = t
 internal class QuickSendKept(val method: SheetMethod, val read: Int, val row: Int, val holder: Int, val field: String)
 
 internal fun BytecodePatchContext.findQuickSendKept(): QuickSendKept {
-    val reads = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
-        classDef.methods.filter { loadsString(it, QUICK_SEND_NOTE) }.mapNotNull { method ->
-            val code = method.implementation?.instructions?.toList() ?: emptyList()
-            val at = code.indexOfFirst { it.readsKeptRow(classDef.type) }
-            if (at < 0) null else Triple(classDef.type, method, at)
-        }
-    }
-    val (type, method, at) = reads.singleOrNull()
-        ?: refuse("expected one method loading $QUICK_SEND_NOTE that reads the row it kept, found ${reads.size}")
+    val (type, method) = findRowBuilder()
     val where = "$type->${method.name}"
     val code = method.implementation!!.instructions.toList()
+    val at = code.indexOfFirst { it.readsKeptRow(type) }
     if (code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == QUICK_SEND_KEPT }) {
         refuse("$where already calls $QUICK_SEND_KEPT")
     }
@@ -1020,19 +1041,12 @@ internal fun BytecodePatchContext.tellQuickSendChecks(checks: QuickSendChecks) {
 }
 
 /**
- * Where the row's builder, the method loading [QUICK_SEND_NOTE] that reads the row it kept, reads
- * [QUICK_SEND_FETCH_FLAG] (#889). Its answer picks where the row's faces come from, people fetched
+ * Where the row's builder ([findRowBuilder]) reads [QUICK_SEND_FETCH_FLAG] (#889). Its answer picks where the row's faces come from, people fetched
  * after the hold or the share sheet's app buttons, so the extension answers it. The same server test
  * is read in the row's constructor too; that read isn't touched.
  */
 internal fun BytecodePatchContext.findQuickSendFetch(): FlagRead {
-    val builders = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
-        classDef.methods.filter { method ->
-            loadsString(method, QUICK_SEND_NOTE) && method.implementation?.instructions?.any { it.readsKeptRow(classDef.type) } == true
-        }.map { classDef.type to it }
-    }
-    val (type, method) = builders.singleOrNull()
-        ?: refuse("expected one method loading $QUICK_SEND_NOTE that reads the row it kept, found ${builders.size}")
+    val (type, method) = findRowBuilder()
     val where = "$type->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val loads = code.indices.filter {
