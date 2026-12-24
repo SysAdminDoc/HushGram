@@ -387,7 +387,10 @@ public class HushgramPauseTest {
         }
     }
 
-    @Test public void anExceptionSwallowedOffTheMainThreadPutsTheReportBack() throws Exception {
+    // API 28 only: this writes over the report three times, and from API 30 Robolectric's
+    // AtomicFile renames over the old file, which a JDK 21 on Windows refuses without a word.
+    @Test @Config(sdk = 28)
+    public void anExceptionSwallowedOffTheMainThreadPutsTheReportBack() throws Exception {
         LogBufferManager.clearLogBuffer();
         try {
             LogBufferManager.persistCrashReport(context, "complete: true\nan earlier start's crash\n");
