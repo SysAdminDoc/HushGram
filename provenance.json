@@ -876,6 +876,11 @@
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/comment/CommentMenuItems.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/comment/CommentMenuItemsTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/CommentMenuItemsSettingsTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/feed/confirm/GridPeek.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/feed/confirm/GridPeekTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/feed/PeekItems.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/feed/PeekItemsTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/PeekItemsSettingsTest.java",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",

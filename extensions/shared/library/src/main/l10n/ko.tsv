@@ -4133,3 +4133,11 @@ Left off the comment menu: %1$s.	댓글 메뉴에서 뺀 항목: %1$s.
 Copy text in a post's menu	게시물 메뉴의 텍스트 복사
 # context: Downloads: the summary under Copy text in a post's menu (#1119)
 Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	게시물과 릴스의 점 세 개 메뉴에 텍스트 복사를 추가합니다. Instagram이 사진에서 찾은 단어를 복사하고, 찾은 단어가 없으면 Google 렌즈가 열려 거기서 복사할 수 있습니다.
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	그리드 게시물을 길게 누를 때의 항목
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	모든 항목이 표시됩니다. 그리드에서 길게 누른 게시물 아래에 두고 싶지 않은 항목의 선택을 해제하세요.
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	그리드 게시물을 길게 누를 때 뺀 항목: %1$s.
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	좋아요

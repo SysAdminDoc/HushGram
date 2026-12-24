@@ -78,6 +78,20 @@ public final class LikeConfirm {
     static void likeCommentAgain(Object handler, Object state, Boolean fromButton, String first, String second) {
     }
 
+    /** Filled in by the patch: likes or unlikes the post held up from a grid, again (#603). */
+    static void likePeekAgain(Object like) {
+    }
+
+    /**
+     * Injected first thing in the Like of a post held up from a grid (#603), which the row in its menu
+     * and the heart under it both run, with the object that likes it. The question shows over the
+     * screen in front. Never throws.
+     */
+    public static boolean holdPeek(Object like) {
+        if (ghostHolds()) return true;
+        return hold(Utils::getActivity, () -> likePeekAgain(like));
+    }
+
     /**
      * Injected first thing in the Like button's handler, with its own arguments. True holds the tap
      * while the question is up, false lets Instagram go on as usual. Never throws.

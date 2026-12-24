@@ -4131,3 +4131,11 @@ Left off the comment menu: %1$s.	นำออกจากเมนูควา�
 Copy text in a post's menu	คัดลอกข้อความในเมนูของโพสต์
 # context: Downloads: the summary under Copy text in a post's menu (#1119)
 Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	เพิ่มคัดลอกข้อความในเมนูสามจุดของโพสต์และรีล โดยคัดลอกคำที่ Instagram พบในรูป และถ้าไม่พบ Google Lens จะเปิดขึ้นให้คุณคัดลอกจากที่นั่น
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	รายการเมื่อกดค้างโพสต์ในตาราง
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	แสดงทุกรายการ ยกเลิกการเลือกรายการที่ไม่ต้องการใต้โพสต์ที่คุณกดค้างในตาราง
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	นำออกเมื่อกดค้างโพสต์ในตาราง: %1$s
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	ถูกใจ

@@ -4403,6 +4403,13 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_hidden_comment_menu_items", "");
 
     /**
+     * Items when you hold a grid post (#603): the items left out of the menu under a post held up from
+     * a grid, with commas between, any of {@link app.hushgram.extension.instagram.feed.PeekItems#OFFERED}.
+     * Nothing named is the start, so every item shows. Read each time the menu opens.
+     */
+    public static final StringSetting HIDDEN_PEEK_ITEMS = new StringSetting("hushgram_hidden_peek_items", "");
+
+    /**
      * View profile in a selected comment's menu (#944), for the account that wrote it
      * ({@link app.hushgram.extension.instagram.comment.CommentProfile}). Off until enabled.
      */

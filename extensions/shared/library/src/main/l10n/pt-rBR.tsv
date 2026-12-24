@@ -4134,3 +4134,11 @@ Left off the comment menu: %1$s.	Fora do menu de comentários: %1$s.
 Copy text in a post's menu	Copiar texto no menu de uma publicação
 # context: Downloads: the summary under Copy text in a post's menu (#1119)
 Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Adiciona Copiar texto ao menu de três pontos de publicações e reels. Copia as palavras que o Instagram encontrou na imagem e, quando não encontra nenhuma, o Google Lens abre para você copiá-las lá.
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	Itens ao segurar uma publicação da grade
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	Todos os itens aparecem. Desmarque os que você não quer sob uma publicação que segura na grade.
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	Removidos ao segurar uma publicação da grade: %1$s.
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	Curtir

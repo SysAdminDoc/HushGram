@@ -1002,6 +1002,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Ask before a like when the menu of a post held up from a grid was found too (#603). */
+    public static boolean peekItems() {
+        return false;
+    }
+
     public static boolean ghostActions() {
         return false;
     }

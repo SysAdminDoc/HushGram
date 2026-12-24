@@ -5169,6 +5169,20 @@ once-call Lapp/hushgram/extension/instagram/feed/LikeConfirm;->holdReel(Ljava/la
 # declared build.
 start-call Lapp/hushgram/extension/instagram/feed/LikeConfirm;->holdComment(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)Z in instance (LX/*;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)V class-holding LX/*;->*:Lcom/instagram/comments/mvvm/data/MediaCommentListRepository;
 once-call Lapp/hushgram/extension/instagram/feed/LikeConfirm;->holdComment(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)Z in instance (LX/*;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;)V class-holding LX/*;->*:Lcom/instagram/comments/mvvm/data/MediaCommentListRepository;
+# On a post held up from a grid (#603) it hands LikeConfirm.holdPeek the held post's Like helper
+# first thing in its Like (0Amd.A01 on 460), the one instance method taking and answering nothing
+# that reads the held picture's scan count and the fragment's activity. Its menu's item maker, the
+# one (two colors, tap, label, icon, flag) method of GridQuickPreviewControllerImpl's class, asks
+# PeekItems.leftOut about each icon first thing in it, and PeekItems.rows drops the items left out
+# right before the menu's popup takes its list: once in the controller's static builder, the one
+# static (controller) method of the class handing a list on, and once in the refresh that lays the
+# menu out again. GridPeekTest checks where each lands on each declared build.
+start-call Lapp/hushgram/extension/instagram/feed/LikeConfirm;->holdPeek(Ljava/lang/Object;)Z in instance ()V holding Lcom/instagram/common/ui/widget/imageview/IgProgressImageView;->getCurrentScans()Ljava/util/concurrent/atomic/AtomicInteger; Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
+once-call Lapp/hushgram/extension/instagram/feed/LikeConfirm;->holdPeek(Ljava/lang/Object;)Z in instance ()V holding Lcom/instagram/common/ui/widget/imageview/IgProgressImageView;->getCurrentScans()Ljava/util/concurrent/atomic/AtomicInteger; Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
+start-call Lapp/hushgram/extension/instagram/feed/PeekItems;->leftOut(I)I in instance (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;IIZ)LX/*; class-holding GridQuickPreviewControllerImpl
+once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->leftOut(I)I in instance (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;IIZ)LX/*; class-holding GridQuickPreviewControllerImpl
+once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->rows(Ljava/util/List;)V in static (LX/*;)V calling instance LX/*;->*(Ljava/util/List;)V class-holding GridQuickPreviewControllerImpl
+once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->rows(Ljava/util/List;)V in instance (Z)Z holding itas-android Lcom/instagram/common/typedurl/SimpleImageUrl;-><init>(Ljava/lang/String;)V Landroid/view/View$MeasureSpec;->makeMeasureSpec(II)I
 # Ask before a refresh hands RefreshConfirm.listener the refresh listener the pull-down refresh
 # layout's end-of-pull animation reads (04Vu.onAnimationEnd on 450, the one onAnimationEnd reading
 # the layout's listener field), once, right after the read. Left out, a pull never asks.

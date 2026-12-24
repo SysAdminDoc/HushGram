@@ -4134,3 +4134,11 @@ Left off the comment menu: %1$s.	Aus dem Kommentarmenü entfernt: %1$s.
 Copy text in a post's menu	Text kopieren im Menü eines Beitrags
 # context: Downloads: the summary under Copy text in a post's menu (#1119)
 Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Fügt dem Drei-Punkte-Menü von Beiträgen und Reels Text kopieren hinzu. Es kopiert die Wörter, die Instagram im Bild gefunden hat, und wenn es keine gefunden hat, öffnet sich Google Lens, damit du sie dort kopieren kannst.
+# context: Feed: the row that opens the list of items to keep in the menu under a post you hold up from a grid (#603)
+Items when you hold a grid post	Einträge beim Gedrückthalten eines Rasterbeitrags
+# context: Feed: summary of the hold menu items row while every item shows (#603)
+Every item shows. Untick the ones you don't want under a post you hold in a grid.	Alle Einträge werden angezeigt. Entferne das Häkchen bei denen, die du nicht unter einem gedrückt gehaltenen Rasterbeitrag möchtest.
+# context: Feed: summary of the hold menu items row listing the items left out (#603); %1$s is a list of item names
+Left off when you hold a grid post: %1$s.	Beim Gedrückthalten eines Rasterbeitrags entfernt: %1$s.
+# context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
+Like	Gefällt mir

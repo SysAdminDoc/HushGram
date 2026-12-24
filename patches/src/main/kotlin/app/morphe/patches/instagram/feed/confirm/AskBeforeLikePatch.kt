@@ -96,11 +96,20 @@ val askBeforeLikePatch = bytecodePatch(
 
     execute {
         requireStatusMethod("askBeforeLike")
+        requireStatusMethod(PEEK_ITEMS_STATUS)
         val reels = findReelLikeButton()
         val comments = findCommentLikeButton()
+        // A post held up from a grid (#603): its Like asks too, and its menu can leave items out.
+        val peekLike = findPeekLikeOrWarn()
+        val peekItems = findPeekItemsOrWarn()
         askBeforeLike()
         askBeforeReelLike(reels)
         askBeforeCommentLike(comments)
+        peekLike?.let(::askBeforePeekLike)
+        peekItems?.let {
+            leavePeekItemsOut(it)
+            enableStatus(PEEK_ITEMS_STATUS)
+        }
         enableStatus("askBeforeLike")
     }
 }

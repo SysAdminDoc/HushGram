@@ -234,6 +234,7 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.ASK_BEFORE_LIKE, L10n.t("Ask before a like"),
                     L10n.t("Asks before the Like button under a post, on a reel or on a comment likes or unlikes it, so a "
                             + "stray tap doesn't do it for you. Double taps aren't asked about.")));
+            if (PatchFamily.peekItemsInBuild()) feed.addPreference(page.peekItemsRow(context));
         }
         if (askRefresh) {
             feed.addPreference(toggle(context, Settings.ASK_BEFORE_REFRESH, L10n.t("Ask before a refresh"),

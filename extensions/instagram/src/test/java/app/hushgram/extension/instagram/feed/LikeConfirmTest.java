@@ -148,6 +148,32 @@ public class LikeConfirmTest {
     }
 
     /**
+     * #603: the Like of a post held up from a grid asks over the screen in front, off it goes through,
+     * and without a screen it goes through too.
+     */
+    @Test public void aHeldGridPostsLikeAsksOverTheScreenInFront() {
+        Activity original = Utils.getActivity();
+        try {
+            Utils.setActivity(activity);
+            assertFalse("off", LikeConfirm.holdPeek(new Object()));
+            assertNull("nothing asked", ShadowDialog.getLatestDialog());
+            Settings.ASK_BEFORE_LIKE.save(true);
+            assertTrue("held while the question is up", LikeConfirm.holdPeek(new Object()));
+            AlertDialog question = shown();
+            assertEquals("Like or unlike this post?", Shadows.shadowOf(question).getTitle().toString());
+            assertTrue("a second tap is held", LikeConfirm.holdPeek(new Object()));
+            assertEquals(1, ShadowDialog.getShownDialogs().size());
+            tap(question, AlertDialog.BUTTON_POSITIVE);
+            assertFalse("Continue lets the run through", question.isShowing());
+
+            Utils.setActivity(null);
+            assertFalse("no screen in front", LikeConfirm.holdPeek(new Object()));
+        } finally {
+            Utils.setActivity(original);
+        }
+    }
+
+    /**
      * A second tap before the question goes away, a quick double tap on Like, is held without a
      * second question, so Continue likes once. Once it's gone, the question is let go.
      */

@@ -124,6 +124,7 @@ import app.hushgram.extension.instagram.feed.LikeAnimation;
 import app.hushgram.extension.instagram.feed.LikePicture;
 import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
+import app.hushgram.extension.instagram.feed.PeekItems;
 import app.hushgram.extension.instagram.comment.CommentMenuItems;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
@@ -2358,6 +2359,85 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             hidden.clear();
             Settings.HIDDEN_COMMENT_MENU_ITEMS.save("");
             row.setSummary(commentMenuItemsSummary(""));
+            for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
+        });
+    }
+
+    /** The row under Feed, below Ask before a like, that opens the list of items to keep when you hold a grid post (#603). */
+    Row peekItemsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.HIDDEN_PEEK_ITEMS.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Items when you hold a grid post"));
+        row.setSummary(peekItemsSummary(Settings.HIDDEN_PEEK_ITEMS.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickPeekItems(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the items left out in [saved] do, for the row's summary. */
+    static String peekItemsSummary(String saved) {
+        Set<String> hidden = PeekItems.parse(saved);
+        List<String> labels = new ArrayList<>();
+        for (String name : PeekItems.OFFERED) {
+            if (hidden.contains(name)) labels.add(L10n.isolate(peekItemLabel(name)));
+        }
+        if (labels.isEmpty()) {
+            return L10n.t("Every item shows. Untick the ones you don't want under a post you hold in a grid.");
+        }
+        String left = String.join(", ", labels);
+        return L10n.f("Left off when you hold a grid post: %1$s.", left);
+    }
+
+    /** What the list calls the item the setting names [name]. */
+    static String peekItemLabel(String name) {
+        switch (name) {
+            case "LIKE":
+                return L10n.t("Like");
+            case "SHARE":
+                return L10n.t("Share");
+            default:
+                return L10n.t("Report");
+        }
+    }
+
+    /**
+     * Each item the menu under a held grid post can leave out, ticked while it shows. A change saves at
+     * once and shows the next time you hold a post.
+     */
+    void pickPeekItems(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        Set<String> hidden = new LinkedHashSet<>(PeekItems.parse(Settings.HIDDEN_PEEK_ITEMS.savedValue()));
+        List<String> names = PeekItems.OFFERED;
+        CharSequence[] labels = new CharSequence[names.size()];
+        boolean[] shown = new boolean[names.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = peekItemLabel(names.get(i));
+            shown[i] = !hidden.contains(names.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Items when you hold a grid post"));
+        builder.setMultiChoiceItems(labels, shown, (dialog, which, on) -> {
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, !hidden.contains(names.get(which)));
+                return;
+            }
+            if (on) hidden.remove(names.get(which));
+            else hidden.add(names.get(which));
+            Settings.HIDDEN_PEEK_ITEMS.save(PeekItems.join(hidden));
+            row.setSummary(peekItemsSummary(Settings.HIDDEN_PEEK_ITEMS.savedValue()));
+        });
+        AlertDialog dialog = show(builder.setNeutralButton(L10n.t("Show all"), null)
+                .setPositiveButton(L10n.t("OK"), null));
+        if (dialog == null) return;
+        // A click listener of its own, so Show all ticks every item without closing the list.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(tapped -> {
+            if (!allowMutation(row, true)) return;
+            hidden.clear();
+            Settings.HIDDEN_PEEK_ITEMS.save("");
+            row.setSummary(peekItemsSummary(""));
             for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
         });
     }

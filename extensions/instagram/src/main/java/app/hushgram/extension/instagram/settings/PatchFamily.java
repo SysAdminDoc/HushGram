@@ -658,6 +658,16 @@ public enum PatchFamily {
         return HIDE_COMMENTS.inBuild() && SettingsStatus.commentLikes();
     }
 
+    /**
+     * Whether this build can leave items out of the menu under a post held up from a grid (#603). Ask
+     * before a like goes in without it when that menu has moved, so its list isn't offered then.
+     */
+    public static boolean peekItemsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(ASK_BEFORE_LIKE);
+        return ASK_BEFORE_LIKE.inBuild() && SettingsStatus.peekItems();
+    }
+
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean commentAiLabelForTests;
@@ -1122,6 +1132,9 @@ public enum PatchFamily {
                     lines.add("  View the commenter's profile and Translate from a comment's menu: not in this build "
                             + "(the comment menu's label or the comment's author didn't match)");
                 }
+                if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
+                    lines.add("  Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+                }
                 if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
                     lines.add("  Hide Reply on comments: not in this build (the line under a comment didn't match)");
                 }
@@ -1391,6 +1404,8 @@ public enum PatchFamily {
                 return Arrays.asList(Settings.HIDDEN_MENU_ITEMS, Settings.MENU_ORDER);
             case COMMENT_COPY:
                 return Collections.singletonList(Settings.HIDDEN_COMMENT_MENU_ITEMS);
+            case ASK_BEFORE_LIKE:
+                return Collections.singletonList(Settings.HIDDEN_PEEK_ITEMS);
             case NOTIFICATION_GROUPS:
                 return Collections.singletonList(Settings.MUTED_NOTIFICATION_CHANNELS);
             case PROFILE_SUGGESTIONS:
