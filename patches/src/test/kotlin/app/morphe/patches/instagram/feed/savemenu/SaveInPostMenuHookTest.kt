@@ -93,8 +93,11 @@ class SaveInPostMenuHookTest {
                 (it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/res/Resources;", "I"))
         }.map { it.definingClass }.toSet()
         val saved = classes.flatMap { it.methods }.filter { method -> method.code().any { it.referenceText() == UNSAVE_OPTION } }
-            .flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_STATIC }
-            .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet()
+            .flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.NEW_INSTANCE }
+            .map { step ->
+                val reference = (step as ReferenceInstruction).reference
+                (reference as? MethodReference)?.definingClass ?: reference.toString()
+            }.toSet()
         val more = (outlined + saved).filter { type -> classes.none { it.type == type } }.toSet()
         if (more.isNotEmpty()) classes += FixtureDex.classes(bundle, more).values
         HideRowAsserts.loadMenuClasses(bundle, classes)
@@ -103,7 +106,15 @@ class SaveInPostMenuHookTest {
         val check = context.findSavedCheck()
         context.findFeedSaveRow().write()
 
-        assertEquals("$label: the saved check reads a post", listOf(MEDIA), check.lookup.parameterTypes.map(Any::toString))
+        // Up to 459 a static lookup taking the post. 460 inlines it: the post's own read of the part, then the state around it.
+        val state = check.state
+        if (state == null) {
+            assertEquals("$label: the saved check reads a post", listOf(MEDIA), check.lookup.parameterTypes.map(Any::toString))
+        } else {
+            assertEquals("$label: the saved check reads a post", MEDIA, check.lookup.definingClass)
+            assertEquals("$label: for the part 459's lookup reads", -0x6b827af0 to "itas-android", check.part to check.reader)
+            assertEquals("$label: the state it tests", listOf(state.definingClass), check.test.parameterTypes.map(Any::toString))
+        }
         val written = classes.map { it.type }.filter { it != SAVE_ROW }.distinct().flatMap { context.mutableClassDefBy(it).methods }
         val offers = written.filter { method -> method.code().any { it.referenceText() == OFFER_SAVE } }
         assertEquals("$label: the methods offering the row", 1, offers.size)
@@ -139,6 +150,18 @@ class SaveInPostMenuHookTest {
         val savedStub = stub("saved").map { it.referenceText() }
         assertTrue("$label: saved asks the lookup", check.lookup.toString() in savedStub)
         assertTrue("$label: saved asks the test", check.test.toString() in savedStub)
+        if (state != null) {
+            val steps = stub("saved")
+            assertEquals(
+                "$label: saved reads the part, wraps it and asks",
+                listOf(
+                    Opcode.CHECK_CAST, Opcode.CONST, Opcode.CONST_STRING, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+                    Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN,
+                ),
+                steps.take(10).map { it.opcode },
+            )
+            assertEquals("$label: saved makes the state", state.toString(), steps[6].referenceText())
+        }
         val media = stub("menuMedia")
         assertEquals("$label: menuMedia asks the menu's helper for the post", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC),
             media.take(2).map { it.opcode })

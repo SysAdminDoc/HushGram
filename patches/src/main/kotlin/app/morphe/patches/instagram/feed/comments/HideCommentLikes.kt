@@ -228,7 +228,7 @@ private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String
             } ?: return@mapNotNull null
             if (made[init].call()!!.parameters().lastOrNull() != "I") return@mapNotNull null
             val case = made[init].arguments().last()
-            val key = (init - 1 downTo 0).firstOrNull { made[it].writes(case) }?.let { constantIn(made[it]) }
+            val key = constantBefore(made, init, case)
             if (key == null || key !in keys) return@mapNotNull null
             val handed = mutableListOf<Int>()
             for (index in init + 1 until minOf(made.size, init + 12)) {
@@ -326,11 +326,15 @@ private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
 /** The instructions an arm ends with before falling into the next. */
 private val ENDS = setOf(Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID, Opcode.RETURN_WIDE, Opcode.THROW)
 
-/** Whether the object made at [made] is constructed and then returned with nothing between. */
+/**
+ * Whether the object made at [made] is constructed and then returned with nothing between but the
+ * moves lining up a range constructor's arguments (460's `LX/0RES;->invoke` on 386614098).
+ */
 private fun returnsMadeStraight(code: List<Instruction>, made: Int): Boolean {
     val register = (code[made] as OneRegisterInstruction).registerA
-    val init = code.getOrNull(made + 1)?.takeIf { it.call()?.name == "<init>" && it.arguments().firstOrNull() == register } ?: return false
-    val back = code.getOrNull(made + 2)
+    val at = (made + 1 until code.size).firstOrNull { code[it].opcode !in MOVES || code[it].writes(register) } ?: return false
+    val init = code[at].takeIf { it.call()?.name == "<init>" && it.arguments().firstOrNull() == register } ?: return false
+    val back = code.getOrNull(at + 1)
     return init.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) &&
         back?.opcode == Opcode.RETURN_OBJECT && (back as OneRegisterInstruction).registerA == register
 }
@@ -343,6 +347,17 @@ private fun switchArms(code: List<Instruction>): Map<Int, Int>? {
     val byOffset = (0 until code.size).associateBy { offsets[it] }
     val payload = byOffset[offsets[at] + (code[at] as OffsetInstruction).codeOffset]?.let { code[it] } as? SwitchPayload ?: return null
     return payload.switchElements.mapNotNull { element -> byOffset[offsets[at] + element.offset]?.let { element.key to it } }.toMap()
+}
+
+private val MOVES = OBJECT_MOVES + setOf(
+    Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+)
+
+/** The constant [register] holds at [at], read back through plain moves in the order the code is in, or null. */
+private tailrec fun constantBefore(code: List<Instruction>, at: Int, register: Int): Int? {
+    val writer = (at - 1 downTo 0).firstOrNull { code[it].writes(register) } ?: return null
+    if (code[writer].opcode !in MOVES) return constantIn(code[writer])
+    return constantBefore(code, writer, (code[writer] as TwoRegisterInstruction).registerB)
 }
 
 /** The literal a narrow constant writes, or null. */

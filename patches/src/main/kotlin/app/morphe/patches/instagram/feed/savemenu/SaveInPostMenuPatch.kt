@@ -45,11 +45,14 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.share.REPOST_COUNT_LABEL
 import app.morphe.patches.instagram.share.SHARE_COUNT_LABEL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.cloneMutable
+import app.morphe.util.reachingWrites
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -118,14 +121,26 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 
 /**
  * How Instagram asks whether a post is saved: [lookup], a static (Media) method answering the post's
- * saved state, and [test], a static method of that state answering yes when it's saved.
+ * saved state, and [test], a static method of that state answering yes when it's saved. Without that
+ * method in the app, [lookup] is the post's own read of a part of itself, handed [part] and [reader],
+ * and [state] the constructor of the saved state around what it answers.
  */
-internal class SavedCheck(val lookup: MethodReference, val test: MethodReference)
+internal class SavedCheck(
+    val lookup: MethodReference,
+    val test: MethodReference,
+    val part: Int = 0,
+    val reader: String = "",
+    val state: MethodReference? = null,
+)
 
 /**
  * Finds [SavedCheck] where Instagram's older post menu picks Unsave over Save: the lookup and the test
  * run back to back and a no from the test jumps past the Unsave it loads. Every such pick in the app
  * has to agree, and both methods have to be public so the extension can call them.
+ *
+ * 459 looks the state up with `LX/0Fcl;->A00`, which reads the post's part -0x6b827af0 for "itas-android"
+ * and wraps it. 460 has the same three steps in place of each call (`LX/0S24;->invoke` on 386614099),
+ * so there the check is read off them ([inlinedSavedCheck]).
  */
 internal fun BytecodePatchContext.findSavedCheck(): SavedCheck {
     val found = LinkedHashMap<String, SavedCheck>()
@@ -134,6 +149,7 @@ internal fun BytecodePatchContext.findSavedCheck(): SavedCheck {
             val code = method.code()
             for (at in 5 until code.size) {
                 if (code[at].opcode != Opcode.SGET_OBJECT || code[at].referenceText() != UNSAVE_OPTION) continue
+                inlinedSavedCheck(method, code, at)?.let { found["${it.lookup} ${it.part} ${it.reader} ${it.state} ${it.test}"] = it }
                 val start = at - 5
                 val lookup = code[start].staticCall() ?: continue
                 val test = code[start + 2].staticCall() ?: continue
@@ -153,16 +169,47 @@ internal fun BytecodePatchContext.findSavedCheck(): SavedCheck {
         if (found.isEmpty()) "found no place Instagram picks Unsave for a saved post"
         else "the places Instagram picks Unsave disagree on how a saved post is told: ${found.keys}",
     )
-    for (call in listOf(check.lookup, check.test)) {
+    for (call in listOfNotNull(check.lookup, check.test, check.state)) {
         val owner = classDefByOrNull(call.definingClass) ?: refuse("${call.definingClass} isn't in the app")
         val target = owner.methods.firstOrNull {
             it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString)
         } ?: refuse("$call isn't in the app")
+        val asked = if (check.state != null && call != check.test) "" else "static "
         if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(target.accessFlags) ||
-            !AccessFlags.STATIC.isSet(target.accessFlags)
-        ) refuse("$call isn't a public static method the extension can call")
+            AccessFlags.STATIC.isSet(target.accessFlags) != asked.isNotEmpty()
+        ) refuse("$call isn't a public ${asked}method the extension can call")
     }
     return check
+}
+
+/**
+ * The [SavedCheck] whose steps run right before the Unsave [method] loads at [at]: the post's read of
+ * a part of itself, the state made around the answer, and the test a no from which jumps away.
+ */
+private fun BytecodePatchContext.inlinedSavedCheck(method: Method, code: List<Instruction>, at: Int): SavedCheck? {
+    val start = at - 8
+    if (start < 0) return null
+    val steps = listOf(
+        Opcode.CONST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.NEW_INSTANCE,
+        Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+    )
+    if (steps.indices.any { code[start + it].opcode != steps[it] }) return null
+    fun call(index: Int) = (code[index] as ReferenceInstruction).reference as MethodReference
+    fun held(index: Int) = (code[index] as OneRegisterInstruction).registerA
+    val read = code[start + 1] as FiveRegisterInstruction
+    val lookup = call(start + 1)
+    if (lookup.definingClass != MEDIA || lookup.parameterTypes.map(Any::toString) != listOf("I", "Ljava/lang/String;")) return null
+    val make = code[start + 4] as FiveRegisterInstruction
+    val state = call(start + 4)
+    val test = call(start + 5)
+    if (state.name != "<init>" || state.parameterTypes.size != 1 || state.definingClass != code[start + 3].referenceText()) return null
+    if (test.parameterTypes.map(Any::toString) != listOf(state.definingClass) || test.returnType != "Z") return null
+    if (read.registerD != held(start) || make.registerC != held(start + 3) || make.registerD != held(start + 2)) return null
+    if (code[start + 5].firstArgument() != make.registerC || held(start + 7) != held(start + 6)) return null
+    val reader = reachingWrites(method, code, read.registerE, start + 1)
+        // A string from a pool is written by the move-result after its call.
+        .map { stringLoadedAt(code, it) ?: stringLoadedAt(code, it - 1) }.distinct().singleOrNull() ?: return null
+    return SavedCheck(lookup, test, (code[start] as NarrowLiteralInstruction).narrowLiteral, reader, state)
 }
 
 /**
@@ -216,7 +263,27 @@ internal class FeedSaveRowHooks(
         menu.postBridge(postOf)
         saveOf.addInstructions(0, "sget-object v0, $SAVE_OPTION\nreturn-object v0")
         unsaveOf.addInstructions(0, "sget-object v0, $UNSAVE_OPTION\nreturn-object v0")
-        savedOf.addInstructions(
+        val state = check.state
+        if (state != null) {
+            val stub = savedOf.cloneMutable(additionalRegisters = (3 - savedOf.implementation!!.registerCount).coerceAtLeast(0))
+            row.methods.remove(savedOf)
+            row.methods.add(stub)
+            stub.addInstructions(
+                0,
+                """
+                    check-cast p0, ${check.lookup.definingClass}
+                    const v0, ${check.part}
+                    const-string v1, "${check.reader}"
+                    invoke-virtual { p0, v0, v1 }, ${check.lookup}
+                    move-result-object v1
+                    new-instance v0, ${state.definingClass}
+                    invoke-direct { v0, v1 }, $state
+                    invoke-static { v0 }, ${check.test}
+                    move-result v0
+                    return v0
+                """,
+            )
+        } else savedOf.addInstructions(
             0,
             """
                 check-cast p0, ${check.lookup.parameterTypes[0]}

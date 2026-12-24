@@ -161,7 +161,16 @@ class BlockedPostsHookTest {
         val removalCode = list.methods.single { it.signature() == site.removal }.code()
         assertEquals("$label: the removal reads ids once", 1, removalCode.count { it.method()?.toString() == site.id.read })
         assertTrue("$label: the removal compares ids", removalCode.any { it.method()?.toString() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" })
-        assertTrue("$label: the removal reads the field", removalCode.any { (it.reference() as? FieldReference)?.toString() == site.id.field })
+        // 460's removal asks the post for its owner's fields without making the model, so the field is the blocked
+        // account's own, which the answer reads to store the account.
+        val fieldRead = { code: List<Instruction> -> code.any { (it.reference() as? FieldReference)?.toString() == site.id.field } }
+        assertTrue("$label: the removal or the answer reads the field", fieldRead(removalCode) || fieldRead(stockAnswered))
+        if (!fieldRead(removalCode)) {
+            val tree = site.id.field.substringAfter(':')
+            assertTrue("$label: the removal asks the post for its owner's fields", removalCode.count {
+                it.method()?.let { asked -> asked.definingClass == tree && asked.returnType == tree && asked.parameterTypes.map(Any::toString) == listOf("I") } == true
+            } == 2)
+        }
         assertTrue("$label: the removal loads the key", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.key })
         val turn = site.id.reinterpret
         if (turn != null) {

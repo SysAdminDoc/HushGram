@@ -62,16 +62,19 @@ internal const val MIN_TIME_AWAY = "MinTimeAway"
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val INTEGER = "Ljava/lang/Integer;"
+private const val ENUM = "Ljava/lang/Enum;"
 private const val LONG = "Ljava/lang/Long;"
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
  * Home's warm-start check: the instance `(Integer)Z` that loads [HOT_START_TRACE] and [MIN_TIME_AWAY].
- * 455 folds it into the warm start itself, an `(Integer)V` (`LX/06lQ;->A0e` on 386113969).
+ * 455 folds it into the warm start itself, an `(Integer)V` (`LX/06lQ;->A0e` on 386113969), and 460 makes
+ * the way Home was opened an enum of its own, so it's an `(enum)V` (`LX/02rI;->A0g` on 386614099).
+ * [findHomePlaceSite] looks at the parameter's class.
  */
 internal object HomeHotStartFingerprint : Fingerprint(
-    parameters = listOf("Ljava/lang/Integer;"),
+    parameters = listOf("L"),
     custom = { method, _ ->
         (method.returnType == "Z" || method.returnType == "V") &&
             method.loadsConstString(HOT_START_TRACE) && method.loadsConstString(MIN_TIME_AWAY)
@@ -194,9 +197,10 @@ internal class HomePlaceSite(
 internal fun BytecodePatchContext.findHomePlaceSite(): HomePlaceSite {
     val checks = HomeHotStartFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
+        .filter { method -> method.parameterTypes.single().toString().let { it == INTEGER || classDefByOrNull(it)?.superclass == ENUM } }
         .distinctBy { it.definingClass + it.name }
     val check = checks.singleOrNull()
-        ?: refuse("expected one (Integer)Z or (Integer)V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found ${checks.size}")
+        ?: refuse("expected one (Integer or enum)Z or V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found ${checks.size}")
     val where = "${check.definingClass}->${check.name}"
     val code = check.implementation?.instructions?.toList().orEmpty()
     val calls = code.indices.filter { at ->
@@ -312,7 +316,9 @@ internal class AppResetSite(val timer: Method, val foregrounded: Method, val pic
  * - One static method matches [AppResetTimerFingerprint], it has a local to read the answer into,
  *   and nothing jumps back to its first instruction. Its second parameter is the reset's type.
  * - One [FOREGROUNDED] matches [AppResetReturnFingerprint], and it makes one call that takes a
- *   double and answers the reset's type, straight into a `move-result-object`.
+ *   double and answers the reset's type, straight into a `move-result-object`. 460 hands that call
+ *   the double in a request it builds right there (`LX/02lW;->A07(LX/02lX;)` on 386614099, the
+ *   request made by its `(double, ...)` constructor in the same method).
  * - Nothing jumps to the instruction after that, so every path that took the reset passes the hook.
  */
 internal fun BytecodePatchContext.findAppReset(): AppResetSite {
@@ -332,9 +338,12 @@ internal fun BytecodePatchContext.findAppReset(): AppResetSite {
     val foregrounded = returns.singleOrNull() ?: refuse("expected one $FOREGROUNDED()V on $BACKSTACK_MANAGER, found ${returns.size}")
     val where = "${foregrounded.definingClass}->${foregrounded.name}"
     val code = foregrounded.implementation?.instructions?.toList().orEmpty()
+    val requests = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == "D" }.mapTo(mutableSetOf()) { it.definingClass }
     val picks = code.indices.filter { at ->
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
-        called != null && called.returnType == planType && called.parameterTypes.map(Any::toString) == listOf("D")
+        called != null && called.returnType == planType &&
+            called.parameterTypes.singleOrNull()?.toString().let { it == "D" || it in requests }
     }
     val pick = picks.singleOrNull() ?: refuse("expected $where to pick its reset with one (double)$planType call, found ${picks.size}")
     val result = code.getOrNull(pick + 1)

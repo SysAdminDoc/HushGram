@@ -184,6 +184,20 @@ public final class InstagramMedia {
         return null;
     }
 
+    /**
+     * The pages Instagram's feed photo picker takes the first of, under one of those flags, for a build
+     * whose picker reads them itself. Null for any other build or post. Written by the Full resolution
+     * photos patch alone.
+     */
+    public static List<?> pickerPages(Object media) {
+        return null;
+    }
+
+    /** The same for the pages the picker takes the first photo or video of, under the other flag. */
+    public static List<?> pickerOtherPages(Object media) {
+        return null;
+    }
+
     /** The {@code candidates} of a picture's sizes, one per size. */
     public static List<?> imageCandidates(Object imageVersions) {
         return null;

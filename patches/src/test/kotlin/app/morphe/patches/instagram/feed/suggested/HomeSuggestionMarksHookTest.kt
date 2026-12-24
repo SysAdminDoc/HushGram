@@ -61,7 +61,7 @@ class HomeSuggestionMarksHookTest {
             val MEDIA = FixtureDex.models(bundle).media
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(
-                FixtureDex.classes(bundle, setOf(MEDIA)).values.toList() + ExtensionDex.classDef(FEED_SUGGESTIONS),
+                FixtureDex.classes(bundle, setOf(MEDIA) + FixtureDex.models(bundle).holders).values.toList() + ExtensionDex.classDef(FEED_SUGGESTIONS),
             )
             requireNotNull(context.homeSuggestionMarksOrWarn()) { "$where: the marks weren't found" }.write()
 

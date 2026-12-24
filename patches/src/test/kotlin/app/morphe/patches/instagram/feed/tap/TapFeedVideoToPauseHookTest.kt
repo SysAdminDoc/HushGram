@@ -150,19 +150,19 @@ class TapFeedVideoToPauseHookTest {
                 assertEquals("$what: the hand-off takes the module's name", listOf("Ljava/lang/String;"),
                     handoff!!.call.parameterTypes.map(Any::toString))
                 if (apk.extension == "apks") {
-                    // The declared build's own names, 386513489, the launcher's first, in one list so a
+                    // The declared build's own names, 386614099, the launcher's first, in one list so a
                     // run shows every name that moved. 451 paused with a string of its own, no Integer
-                    // constant named. On 386513489 the controller plays through A06 ("start") and pauses
-                    // through A0I, both from A0K, which the tap hands "tapped", and tells A0u right after.
+                    // constant named. On 386614099 the controller plays through A0C ("start") and pauses
+                    // through A0Q, both from A0S, which the tap hands "tapped", and tells A0y right after.
                     // Media has no getter for the ad details there, so the one the patch writes answers them.
-                    // The controller's tap A0Q hands the video over to Reels through 03jV.A01 (#706).
+                    // The controller's tap A0a hands the video over to Reels through 03kV.A01 (#706).
                     assertEquals("$what: the pause reason", "tapped", found.reasonText)
                     assertEquals(
                         "$what: the names",
                         listOf(
-                            "LX/00P3;", "A00", "A03",
-                            "A07", "A06", "A09", "A0D", "A0H", "A00", "A0q", "A04", "A00", "A0B", "A06", "A0I", "A0u", "hush\$injected",
-                            "A0Q", "LX/03jV;", "A01",
+                            "LX/00O5;", "A00", "A04",
+                            "A07", "A06", "A09", "A0E", "A0J", "A00", "A0r", "A05", "A00", "A0B", "A0C", "A0Q", "A0y", "hush\$injected",
+                            "A0a", "LX/03kV;", "A01",
                         ),
                         listOf(
                             found.launcher.definingClass, found.launcher.name, found.launcherSupplier.name,

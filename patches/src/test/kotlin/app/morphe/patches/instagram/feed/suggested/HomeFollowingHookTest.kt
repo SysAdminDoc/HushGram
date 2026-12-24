@@ -66,7 +66,7 @@ class HomeFollowingHookTest {
             val USER = FixtureDex.models(bundle).user
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(
-                FixtureDex.classes(bundle, setOf(USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList() +
+                FixtureDex.classes(bundle, setOf(USER, RELATIONSHIP, PANDO_RELATIONSHIP) + FixtureDex.models(bundle).holders).values.toList() +
                     ExtensionDex.classDef(FEED_SUGGESTIONS),
             )
             requireNotNull(context.homeFollowingOrWarn()) { "$where: the filter wasn't found" }.write()

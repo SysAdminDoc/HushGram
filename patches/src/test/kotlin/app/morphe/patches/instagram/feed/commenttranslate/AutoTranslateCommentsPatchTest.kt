@@ -82,14 +82,15 @@ class AutoTranslateCommentsPatchTest {
      * on as it was; the bridges read the fields the row's own See translation reads. The caption
      * headers above the comments go the same way (LX/0EBw and LX/0Mu2 on 386314341, LX/0EFp and
      * LX/0MwX on 385714286, LX/0Ega and LX/0MsW on 386314340). 459 keeps the state as a boxed number
-     * named only by the comment's hash of it (LX/0OxD;->A00 on 386513489), so its states are the shared
-     * pool's boxed 0 and 2 (LX/0008), its row is LX/0EbH, and it has no caption header to hook.
+     * named only by the comment's hash of it (LX/0OxD;->A00 on 386513489). 460's is an enum again, and
+     * its two headers (LX/0Lx3 and LX/0DH1 on 386614099) hand their caption over whole, the second
+     * asking whether to show See translation in a method of its own.
      */
     @Test
     fun eachBuildFindsTheCommentRowAndHooksItsRender() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 459 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val loading = FixtureDex.classesLoadingAny(bundle, setOf(SHOW_TRANSLATION))
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
@@ -100,7 +101,8 @@ class AutoTranslateCommentsPatchTest {
                 .flatMap { it.implementation?.instructions?.toList().orEmpty() }
                 .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
                 .filter { it.type == integerType }.mapTo(HashSet()) { it.definingClass }
-            val classes = FixtureDex.withStringPools(bundle, slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values) +
+            val classes = FixtureDex.withStringPools(bundle, (slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values +
+                captionTaps(bundle)).distinctBy { it.type }) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
             val rows = context.translateRows("test")
@@ -138,12 +140,11 @@ class AutoTranslateCommentsPatchTest {
 
             val captions = context.captionRows("test")
             assertSame("${bundle.name}: captions read once", captions, context.captionRows("again"))
-            // 459's header has no See translation a tap hands a numbered state from.
-            assertEquals("${bundle.name}: a caption header unless the state is numbered", !numbered, captions.isNotEmpty())
+            assertEquals("${bundle.name}: both caption headers", 2, captions.size)
+            assertEquals("${bundle.name}: one asks whether to show See translation in a method of its own", 1, captions.count { it.offers != null })
+            assertTrue("${bundle.name}: each hands its caption over whole", captions.all { it.whole })
             val captionStock = captions.associate { it.row to context.classDefBy(it.row).methods.single { m -> m.sameSignature(it.render) }.code() }
-            if (!numbered) {
-                assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
-            }
+            assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
 
             context.fillTranslateBridges(rows, captions, emptyList())
             context.noteShownComments(rows, captions)
@@ -202,12 +203,24 @@ class AutoTranslateCommentsPatchTest {
                 assertEquals("$at: one ask per header with that call", captions.count { it.translate == caption.translate }, asks.size)
                 for (ask in asks) {
                     assertEquals(Opcode.INVOKE_INTERFACE, ask.opcode)
-                    assertEquals("$at: delegate, state, first, second, flag", listOf(2, 1, 3, 4, 5),
-                        (ask as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG) })
-                    assertEquals("$at: asks for the translation", caption.translated.toString(), translate[translate.indexOf(ask) - 1].field())
+                    assertEquals("$at: delegate and caption", listOf(2, 2, 0),
+                        (ask as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD) })
                 }
                 assertTrue("$at: and only when offered", translate.any { it.field() == caption.offered.toString() })
-                assertTrue("$at: with the flag its tap hands over", translate.any { it.field() == caption.handed.toString() })
+                // The call shows the original again when the state is SHOW_TRANSLATION, so it's only made on SHOW_ORIGINAL.
+                val block = translate.subList(translate.indexOfFirst { it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == caption.row }, translate.size)
+                    .let { rest -> rest.subList(0, rest.indexOfFirst { it.method() == caption.translate.toString() }) }
+                val original = block.indexOfFirst { it.field() == caption.original.toString() }
+                assertTrue("$at: only while it shows as written", original > 0 && block[original - 1].field() == caption.state.toString() && block[original + 1].opcode == Opcode.IF_NE)
+
+                val offers = context.classDefBy(caption.row).methods.filter { it.name == OFFERS_TRANSLATION }
+                assertEquals("$at: a question of its own is asked", if (caption.offers == null) 0 else 1, block.count { it.method() == "${caption.row}->$OFFERS_TRANSLATION()Z" })
+                assertEquals("$at: through a method the header is given", if (caption.offers == null) 0 else 1, offers.size)
+                for (given in offers) {
+                    assertEquals("$at: which asks it", caption.offers.toString(), given.code()[0].method())
+                    val asked = context.classDefBy(caption.row).methods.single { it.name == caption.offers!!.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                    assertEquals("$at: the way the dex allows", if (AccessFlags.PRIVATE.isSet(asked.accessFlags)) Opcode.INVOKE_DIRECT else Opcode.INVOKE_VIRTUAL, given.code()[0].opcode)
+                }
             }
         }
     }
@@ -234,7 +247,7 @@ class AutoTranslateCommentsPatchTest {
             val named = post.flatMap { it.methods }.filter { it.parameterTypes.isEmpty() }.flatMap { method ->
                 val types = method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.orEmpty()
                 if (types.isEmpty()) emptyList() else types + method.returnType
-            }.toSet() + post.mapNotNull { heldFieldIn(it, "caption") }.flatMap { it.caseTypes + it.value.type }
+            }.toSet() + post.mapNotNull { heldFieldIn(it, "caption", FixtureDex.holders(bundle)) }.flatMap { it.caseTypes + it.value.type }
             val holders = readers.filter { reader -> reader.fields.any { it.type in enums } && reader.fields.any { it.type == media } }
             val classes = FixtureDex.withStringPools(bundle, loading + readers + post + FixtureDex.classes(bundle, named).values +
                 superclasses(bundle, holders.mapNotNull { it.superclass }.toSet())) +
@@ -344,8 +357,8 @@ class AutoTranslateCommentsPatchTest {
         assertEquals(at, "Z", caption.offered.type)
         assertEquals(at, comments.original.type, caption.state.type)
         assertSame(at, comments.original, caption.original)
-        assertEquals(at, listOf(comments.original.type, "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
-            caption.translate.parameterTypes.map(Any::toString))
+        assertEquals(at, listOf(caption.caption.type), caption.translate.parameterTypes.map(Any::toString))
+        assertEquals("$at: its actions are what the call is declared on", caption.delegate.type, caption.translate.definingClass)
         assertEquals(at, "V", caption.translate.returnType)
         assertNotEquals("$at: not a comment row", comments.row, caption.row)
         assertNotEquals("$at: its caption isn't a comment", comments.comment.type, caption.caption.type)
@@ -367,6 +380,25 @@ class AutoTranslateCommentsPatchTest {
                     it.opcode == Opcode.IGET_OBJECT && it.field() == caption.first.toString()
                 } == true
         }
+    }
+
+    /**
+     * The screen logging a tap on a caption's See translation, the interfaces declaring it, and every
+     * class with code asking it through one of them.
+     */
+    private fun captionTaps(bundle: File): List<ClassDef> {
+        val screens = FixtureDex.classesLoadingAny(bundle, setOf(CAPTION_TAP))
+        val faces = FixtureDex.classes(bundle, screens.flatMap { it.interfaces }.toSet())
+        val taps = screens.flatMap { it.methods }.filter { method ->
+            method.returnType == "V" && method.parameterTypes.size == 1 && method.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == CAPTION_TAP
+            } == true
+        }.mapTo(HashSet()) { "${it.name}(${it.parameterTypes.joinToString("")})V" }
+        val wanted = faces.keys.flatMapTo(HashSet()) { face -> taps.map { "$face->$it" } }
+        val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in faces.keys } }) { method ->
+            method.implementation?.instructions?.any { it.method() in wanted } == true
+        }.mapTo(HashSet()) { it.definingClass }
+        return screens + faces.values + FixtureDex.classes(bundle, callers).values
     }
 
     /** Every class with code reading or writing a field of [types] or one they declare. */

@@ -79,7 +79,8 @@ private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;
  * How Home's removal reads each post's owner's id: off the owner's model ([owner], the class declaring
  * [field]), the field holding its fields, asked through [read] for the one numbered [key]. 459 first
  * turns those fields into the type holding the id, through [reinterpret] with the type's number [via]
- * (both null on 458, which read the id straight off the field).
+ * (both null on 458, which read the id straight off the field). From 460 the removal asks the post for
+ * its owner's fields without making the model, so the model is the blocked account's own, see [treeFieldOf].
  */
 internal data class IdRead(
     val owner: String,
@@ -214,7 +215,6 @@ internal fun BytecodePatchContext.findBlockedPosts(): BlockedPostsSite {
     val removals = list.methods.filter { !it.isStatic() && it.isPublic() && it.name != "<init>" && it.parameters() == listOf(STRING) && it.returnType == "V" }
     val removal = removals.singleOrNull() ?: refuse("expected one public (String)V method in ${list.type}, found ${removals.size}")
     if (!AccessFlags.PUBLIC.isSet(list.accessFlags)) refuse("${list.type} isn't public, so the extension can't reach it")
-    val id = idReadOf(removal)
 
     // The block request's callback, and the method taking the server's answer.
     val builders = classesLoadingString(BLOCK_PATH).flatMap { it.methods }.filter { loadsString(it, BLOCK_PATH) }
@@ -226,6 +226,7 @@ internal fun BytecodePatchContext.findBlockedPosts(): BlockedPostsSite {
         .toSet()
     val callback = callbacks.singleOrNull() ?: refuse("expected the block request's callers to hand it one callback, found ${callbacks.sorted()}")
     val callbackClass = classDefBy(callback)
+    val id = idReadOf(removal, callbackClass)
     val accounts = callbackClass.fields.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && extendsType(field.type, id.owner)
     }
@@ -247,10 +248,12 @@ internal fun BytecodePatchContext.findBlockedPosts(): BlockedPostsSite {
  * whose answer it compares with the id it's handed, on a value read off a field of the owner's model
  * right before, handed a number loaded before that. 459 puts one more call between the two (08Ec's
  * fields through 08tt.Gqh(-0x53e7e717) on 386513489): the same interface's (I) method answering
- * that interface, handed a number of its own, whose answer the id read is made on. Refuses anything
- * else, and a model, field or call the extension can't reach.
+ * that interface, handed a number of its own, whose answer the id read is made on. 460 (02zM.A1S on
+ * 386614099) asks the post for its owner's fields as well, one more (I) call answering that interface,
+ * so there the field is the one holding such fields in the account the block request's [callback] keeps.
+ * Refuses anything else, and a model, field or call the extension can't reach.
  */
-private fun BytecodePatchContext.idReadOf(removal: Method): IdRead {
+private fun BytecodePatchContext.idReadOf(removal: Method, callback: ClassDef): IdRead {
     val code = removal.code()
     val compares = code.indices.filter { code[it].methodReference()?.text() == STRING_EQUALS }
     val compare = compares.singleOrNull() ?: refuse("expected ${removal.reference()} to compare strings once, found ${compares.size}")
@@ -286,14 +289,37 @@ private fun BytecodePatchContext.idReadOf(removal: Method): IdRead {
         reinterpret = turn
         fields = code.lastWrite(turnedAt, turned)
     }
-    if (fields?.opcode != Opcode.IGET_OBJECT) refuse("${removal.reference()} doesn't read its id off a field")
-    val field = (fields as ReferenceInstruction).reference as FieldReference
+    val field = when (fields?.opcode) {
+        Opcode.IGET_OBJECT -> (fields as ReferenceInstruction).reference as FieldReference
+        Opcode.MOVE_RESULT_OBJECT -> {
+            val asked = code.getOrNull(code.indexOf(fields) - 1)
+            val answers = asked?.methodReference()?.takeIf {
+                asked.opcode == Opcode.INVOKE_INTERFACE && reinterpret != null && it.definingClass == read.definingClass &&
+                    it.returnType == read.definingClass && it.parameterTypes.map(Any::toString) == listOf("I")
+            }
+            if (answers == null) refuse("${removal.reference()} reads its id off a call's answer that isn't a post's owner")
+            treeFieldOf(callback, read.definingClass)
+        }
+        else -> refuse("${removal.reference()} doesn't read its id off a field")
+    }
     val owner = classDefByOrNull(field.definingClass) ?: refuse("the owner's model ${field.definingClass} is missing")
     val reaches = AccessFlags.PUBLIC.isSet(owner.accessFlags) &&
         owner.fields.any { it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags) } &&
         classDefByOrNull(read.definingClass)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true
     if (!reaches) refuse("the extension can't reach $field or ${read.text()}")
     return IdRead(owner.type, field.toString(), (key as NarrowLiteralInstruction).narrowLiteral, read.text(), via, reinterpret?.text())
+}
+
+/**
+ * The field holding a [tree] of server fields in the one account the block request's [callback] keeps: of the
+ * callback's fields' types and the classes they extend, one declares one such field of an instance.
+ */
+private fun BytecodePatchContext.treeFieldOf(callback: ClassDef, tree: String): FieldReference {
+    val held = callback.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.distinct().flatMap { type ->
+        generateSequence(classDefByOrNull(type)) { model -> model.superclass?.let(::classDefByOrNull) }.flatMap { it.fields }
+            .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == tree }
+    }
+    return held.singleOrNull() ?: refuse("expected ${callback.type} to keep one account holding a $tree, found ${held.size}")
 }
 
 /**

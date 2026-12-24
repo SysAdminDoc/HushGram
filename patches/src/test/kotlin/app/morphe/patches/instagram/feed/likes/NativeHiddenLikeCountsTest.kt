@@ -169,25 +169,24 @@ class NativeHiddenLikeCountsTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386513489)
+        val BUILDS = listOf(386614099)
 
         /**
          * How many methods load the flag's key and ask the decider after it, by build, counted in the
-         * build's own dex: on 386513489, 006E.A00, 00dB.A02, 01U4.A02, 01fE.A0N, 06tL.A09, 06tL.A0A,
-         * 06uC.A00, 06uC.A02, 0Ao7.A02 (the like count model, keeping the flag over its tree) and
-         * 0Ozj.A00, less [OWN_READS].
+         * build's own dex: on 386614099, 0087.A00, 00gK.A02, 01Vx.HVn (the like buttons row), 01hM.A0J,
+         * 036k.A02, 06pS.A09, 06qG.A00, 06qG.A02, 095q.A01 and 0OAP.A00, less [OWN_READS].
          */
-        val BUILD_ROWS = mapOf(386513489 to 10)
+        val BUILD_ROWS = mapOf(386614099 to 10)
 
         /**
          * Methods that load the flag's key and ask the decider after it, but whose read isn't what the
-         * decider is asked about. 386513489's long video header (0dlG.A01) reads the flag through
-         * 00N3.A1G only to drop its view count itself, and asks the decider some 500 instructions on
-         * about the flag 0inE.A00 read into 0i6l, out of reach of its own read
+         * decider is asked about. 386614099's long video header (0eO7.A00) reads the flag through
+         * 0103.A1G only to drop its view count itself, and asks the decider much later about the flag
+         * kept in 0jCt.A03, out of reach of its own read
          * (ShowHiddenLikeCountsHookTest.aDeciderCallOutOfReachIsNoRow).
          */
         val OWN_READS = setOf(
-            "LX/0dlG;->A01(LX/0jtw;LX/0dlG;LX/0oxq;LX/0kvJ;LX/0jk7;)LX/0iFY;",
+            "LX/0eO7;->A00(LX/0YOx;LX/0eO7;LX/0qdb;LX/0mAt;LX/0mTp;)LX/0jGy;",
         )
 
         /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */

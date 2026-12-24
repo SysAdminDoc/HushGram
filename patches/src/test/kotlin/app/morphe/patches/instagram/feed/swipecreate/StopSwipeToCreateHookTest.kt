@@ -92,6 +92,39 @@ class StopSwipeToCreateHookTest {
         assertOriginalPath("stand-in", context.setter(), original)
     }
 
+    /**
+     * 460 keeps the target of a move that settles for a listener, between the clamp and the flag's
+     * read. The hook comes right after the clamp, so a held move's kept target is Home too, and the
+     * flag is set to 0 after its read when the answer, still in the free local, was a 1.
+     */
+    @Test
+    fun aTargetToSettleOnIsHeldBeforeItIsKept() {
+        val context = PatchContexts.of(classes(settling = true))
+        val before = context.setter().code().map { it.describe() }
+        val original = NeutralNativePath(context.setter())
+
+        context.stop()
+
+        val setter = context.setter()
+        assertEquals("the method the default hands its config to", "A03", setter.name)
+        assertSettlingHeld("the stand-in", setter, target = 0, flag = 3, reasonField = "$config->reason:Ljava/lang/String;")
+        assertSettlingDisabledPath("stand-in", setter, before, original)
+    }
+
+    private fun assertSettlingDisabledPath(what: String, setter: MutableMethod, before: List<String>, original: NeutralNativePath) {
+        val code = setter.code()
+        val gate = code.indexOfFirst { it.referenceText() == ENABLED }
+        assertTrue("$what: switch must be checked before any added native reads", gate >= 0)
+        assertEquals("$what: switch answer", Opcode.MOVE_RESULT, code[gate + 1].opcode)
+        assertEquals("$what: disabled branch", Opcode.IF_EQZ, code[gate + 2].opcode)
+        assertEquals("$what: disabled skips the native getter, reason and hold logic", gate + 11, setter.targetOf(gate + 2))
+        val flag = code.indexOfFirst { it.isFlagRead() }
+        val added = (gate until gate + 11) + (flag + 1) + (flag + 2)
+        assertEquals("$what: disabled leaves every original instruction in order", before,
+            code.indices.filter { it !in added }.map { code[it].describe() })
+        original.assertPreserved(what, setter, added.toSet())
+    }
+
     private fun assertDisabledPath(what: String, setter: MutableMethod, before: List<String>) {
         val code = setter.code()
         val gate = code.indexOfFirst { it.referenceText() == ENABLED }
@@ -140,6 +173,9 @@ class StopSwipeToCreateHookTest {
             classes(configReplaced = true) to "writes over parameter 0",
             classes(busyLocals = true) to "needs 1",
             classes(flagIntoConfig = true) to "reads its animate flag into v5, which the hook needs for something else",
+            classes(settling = true, branchesFirst = true) to "$container->A03 branches before it clamps its target",
+            classes(settling = true, defaults = 0) to "expected one $SET_POSITION($config)V in $container, found 0",
+            classes(settling = true, defaults = 2) to "expected one $SET_POSITION($config)V in $container, found 0",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -190,18 +226,19 @@ class StopSwipeToCreateHookTest {
             context.stop()
 
             val written = context.mutableClassDefBy(container).methods.filter { method -> method.code().any { it.referenceText() == HOLD } }
-            assertEquals("$what: methods asking", listOf(SET_POSITION), written.map { it.name })
+            assertEquals("$what: methods asking", 1, written.size)
             val setter = written.single()
+            val default = context.mutableClassDefBy(container).methods.single { it.name == "$SET_POSITION\$default" }
+            assertEquals("$what: the method the default hands its config to", 1, default.code().count { it.referenceText() == setter.signature() })
             val code = setter.code()
             val hold = code.indexOfFirst { it.referenceText() == HOLD }
-            val flag = (code[hold + 6] as OneRegisterInstruction).registerA
+            val flag = (code.single { it.isFlagRead() } as OneRegisterInstruction).registerA
             val target = (code[hold - 8] as OneRegisterInstruction).registerA
             val reason = code[hold - 1].reference() as FieldReference
             assertEquals("$what: the reason's class", config, reason.definingClass)
-            assertHeld(what, setter, target, flag, reason.toString())
-            assertEquals("$what: what comes after the flag's read", Opcode.INVOKE_DIRECT, code[hold + 7].opcode)
-            assertDisabledPath(what, setter, before)
-            assertOriginalPath(what, setter, original)
+            assertSettlingHeld(what, setter, target, flag, reason.toString())
+            assertEquals("$what: what comes after the flag's read", Opcode.INVOKE_DIRECT, code[code.indexOfFirst { it.isFlagRead() } + 3].opcode)
+            assertSettlingDisabledPath(what, setter, before, original)
         }
     }
 
@@ -265,7 +302,10 @@ class StopSwipeToCreateHookTest {
             methods.filter { m -> m.code().any { it.referenceText() == release.toString() } }.map { it.name }.toSet(),
         )
 
-        val movers = methods.filter { m -> m.code().any { (it.reference() as? MethodReference)?.name == SET_POSITION } }
+        // Nothing leaves the setter's flag to its default, so the default's method moves nothing.
+        val default = "$SET_POSITION\$default"
+        assertTrue("$what: the default is called", methods.none { m -> m.code().any { (it.reference() as? MethodReference)?.name == default } })
+        val movers = methods.filter { m -> m.name != default && m.code().any { it.referenceText() == site.setter.signature() } }
         assertEquals(
             "$what: what moves the panels",
             setOf(ON_SCROLL, "onNestedPreScroll", "onNestedScroll", release.name, "setPosition"),
@@ -291,11 +331,52 @@ class StopSwipeToCreateHookTest {
      */
     private fun assertHeld(what: String, setter: MutableMethod, target: Int, flag: Int, reasonField: String) {
         val code = setter.code()
+        val (hold, _) = assertAsked(what, setter, target, flag, reasonField)
+        assertEquals("$what: the skip lands on the flag's read", hold + 6, setter.targetOf(hold + 2))
+        for ((offset, register) in listOf(3 to target, 4 to flag)) assertZero(what, code[hold + offset], register)
+        assertEquals("$what: the jump past the read", Opcode.GOTO, code[hold + 5].opcode)
+        assertEquals("$what: the jump past the read", hold + 7, setter.targetOf(hold + 5))
+        assertEquals("$what: the flag's read", Opcode.IGET_BOOLEAN, code[hold + 6].opcode)
+        assertEquals("$what: the flag's read", listOf(flag, setter.configRegister()), code[hold + 6].twoRegisters())
+        assertFalse("$what: a jump lands inside the hook", (hold - 6..hold + 5).any { it in setter.jumpTargets() })
+    }
+
+    /**
+     * The same ask, then the target set to 0 on a 1, before anything keeps it. The answer's local
+     * isn't written again until the flag is read, on every way there, and a 1 sets the flag to 0.
+     */
+    private fun assertSettlingHeld(what: String, setter: MutableMethod, target: Int, flag: Int, reasonField: String) {
+        val code = setter.code()
+        val (hold, current) = assertAsked(what, setter, target, flag, reasonField)
+        assertEquals("$what: the skip lands on what came after the clamp", hold + 4, setter.targetOf(hold + 2))
+        assertZero(what, code[hold + 3], target)
+        val read = code.indexOfFirst { it.isFlagRead() }
+        assertEquals("$what: the flag's read", listOf(flag, setter.configRegister()), code[read].twoRegisters())
+        assertEquals("$what: the answer asked after the flag", Opcode.IF_EQZ, code[read + 1].opcode)
+        assertEquals("$what: the answer's register", current, (code[read + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: a 0 keeps the flag", read + 3, setter.targetOf(read + 1))
+        assertZero(what, code[read + 2], flag)
+        assertEquals("$what: what the answer's local holds after the flag", setOf(Opcode.MOVE_RESULT.name), setter.valuesReaching(read + 1, current))
+        assertTrue("$what: the target is kept after the hook", (hold + 4 until read).any { code[it].referenceText() == "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;" && code[it].arguments() == listOf(target) })
+        assertFalse("$what: a jump lands inside the hook", ((hold - 6..hold + 3) + (read + 1..read + 2)).any { it in setter.jumpTargets() })
+    }
+
+    private fun assertZero(what: String, instruction: Instruction, register: Int) {
+        assertEquals("$what: a 0 into v$register", Opcode.CONST_16, instruction.opcode)
+        assertEquals("$what: a 0 into v$register", register, (instruction as OneRegisterInstruction).registerA)
+        assertEquals("$what: a 0 into v$register", 0, (instruction as NarrowLiteralInstruction).narrowLiteral)
+    }
+
+    private fun Method.configRegister() = implementation!!.registerCount - parameterTypes.size
+
+    /** Everything up to the hook's answer being tested: the call's index and the answer's register. */
+    private fun assertAsked(what: String, setter: MutableMethod, target: Int, flag: Int, reasonField: String): Pair<Int, Int> {
+        val code = setter.code()
         val holds = code.indices.filter { code[it].referenceText() == HOLD }
         assertEquals("$what: asks", 1, holds.size)
         val hold = holds.single()
-        val self = setter.implementation!!.registerCount - 2
-        val configRegister = self + 1
+        val configRegister = setter.configRegister()
+        val self = configRegister - 1
         assertEquals("$what: the clamp", Opcode.INVOKE_DIRECT, code[hold - 9].opcode)
         assertEquals("$what: the clamp's answer", Opcode.MOVE_RESULT, code[hold - 8].opcode)
         assertEquals("$what: the target", target, (code[hold - 8] as OneRegisterInstruction).registerA)
@@ -313,26 +394,21 @@ class StopSwipeToCreateHookTest {
         assertEquals("$what: the answer's register", current, (code[hold + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the skip", Opcode.IF_EQZ, code[hold + 2].opcode)
         assertEquals("$what: the skip's register", current, (code[hold + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the skip lands on the flag's read", hold + 6, setter.targetOf(hold + 2))
-        for ((offset, register) in listOf(3 to target, 4 to flag)) {
-            assertEquals("$what: a 0 into v$register", Opcode.CONST_16, code[hold + offset].opcode)
-            assertEquals("$what: a 0 into v$register", register, (code[hold + offset] as OneRegisterInstruction).registerA)
-            assertEquals("$what: a 0 into v$register", 0, (code[hold + offset] as NarrowLiteralInstruction).narrowLiteral)
-        }
-        assertEquals("$what: the jump past the read", Opcode.GOTO, code[hold + 5].opcode)
-        assertEquals("$what: the jump past the read", hold + 7, setter.targetOf(hold + 5))
-        assertEquals("$what: the flag's read", Opcode.IGET_BOOLEAN, code[hold + 6].opcode)
-        assertEquals("$what: the flag's read", listOf(flag, configRegister), code[hold + 6].twoRegisters())
         assertTrue("$what: the borrowed register fits an invoke", current <= 15)
         assertTrue("$what: the borrowed register is neither the target nor the flag", current != target && current != flag)
         assertNotEquals("$what: the flag isn't the target", target, flag)
-        assertFalse("$what: a jump lands inside the hook", (hold - 6..hold + 5).any { it in setter.jumpTargets() })
+        return hold to current
     }
 
     private fun BytecodePatchContext.stop() = stopSwipeToCreate(findSwipeToCreate())
 
     private fun BytecodePatchContext.setter(): MutableMethod =
-        mutableClassDefBy(container).methods.single { it.name == SET_POSITION }
+        mutableClassDefBy(container).methods.single { it.name == SET_POSITION || it.parameterTypes.map(CharSequence::toString) == listOf(config, "Z") }
+
+    private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+    /** Whether this reads the config's one boolean, whether a move is animated. */
+    private fun Instruction.isFlagRead() = opcode == Opcode.IGET_BOOLEAN && (reference() as FieldReference).definingClass == config
 
     // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
 
@@ -341,6 +417,8 @@ class StopSwipeToCreateHookTest {
      * animate flag and then moves the spring, animated or at rest; its private read of where the
      * panels are; and its drag handler, which makes a config with "swipe" as its reason. The
      * config's constructor stores that parameter, which comes after a long, in its reason field.
+     * With [settling] the move is 460's: it takes a flag too and keeps the target of a move that
+     * settles for a listener before it reads the animate flag, and its default keeps its name.
      */
     private fun classes(
         containerType: String = container,
@@ -359,6 +437,9 @@ class StopSwipeToCreateHookTest {
         configReplaced: Boolean = false,
         busyLocals: Boolean = false,
         flagIntoConfig: Boolean = false,
+        settling: Boolean = false,
+        branchesFirst: Boolean = false,
+        defaults: Int = 1,
     ): List<ClassDef> {
         val run = """
             iget v0, p1, $config->target:F
@@ -386,6 +467,40 @@ class StopSwipeToCreateHookTest {
             invoke-virtual { v2, v0, v1 }, $spring->setAtRest(D)V
             goto :done
         """)
+        val settler = method(containerType, "A03", listOf(config, "Z"), "V", 4, private = true, body = """
+            ${if (branchesFirst) "if-eqz p2, :target" else ""}
+            iget-object v0, p1, $config->reason:Ljava/lang/String;
+            iput-object v0, p0, $container->lastReason:Ljava/lang/String;
+            ${if (branchesFirst) ":target" else ""}
+            iget v0, p1, $config->target:F
+            invoke-direct { p0, v0 }, $container->clamp(F)F
+            move-result v0
+            if-eqz p2, :plain
+            iget-object v3, p0, $container->listener:Ljava/lang/Object;
+            if-eqz v3, :plain
+            invoke-static { v0 }, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+            move-result-object v3
+            :keep
+            iput-object v3, p0, $container->settled:Ljava/lang/Float;
+            iget-boolean v3, p1, $config->animate:Z
+            invoke-direct { p0 }, $container->getSpring()$spring
+            move-result-object v2
+            float-to-double v0, v0
+            if-eqz v3, :rest
+            invoke-virtual { v2, v0, v1 }, $spring->animateTo(D)V
+            :done
+            return-void
+            :rest
+            invoke-virtual { v2, v0, v1 }, $spring->setAtRest(D)V
+            goto :done
+            :plain
+            const/4 v3, 0x0
+            goto :keep
+        """)
+        val default = method(
+            containerType, "$SET_POSITION\$default", listOf(containerType, config, "Z", "I", "Ljava/lang/Object;"), "V", 1, static = true,
+            body = (0 until defaults).joinToString("\n") { "invoke-direct { p0, p1, p2 }, $containerType->A03(${config}Z)V" } + "\nreturn-void",
+        )
         val clamped = method(containerType, clampedName, emptyList(), "F", 1, private = clampedPrivate, body = """
             const/4 v0, 0x0
             return v0
@@ -412,8 +527,8 @@ class StopSwipeToCreateHookTest {
             return v0
         """)
         val containerClass = classDef(
-            containerType, listOf(setter, clamped, clamp, getSpring, scroll),
-            fields = listOf("lastReason" to "Ljava/lang/String;"),
+            containerType, (if (settling) listOf(settler, default) else listOf(setter)) + listOf(clamped, clamp, getSpring, scroll),
+            fields = listOf("lastReason" to "Ljava/lang/String;", "listener" to "Ljava/lang/Object;", "settled" to "Ljava/lang/Float;"),
         )
         val construct = method(configType, "<init>", listOf("Ljava/lang/Object;", "J", "Ljava/lang/String;", "F", "Z"), "V", 0, body = """
             invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
@@ -436,11 +551,13 @@ class StopSwipeToCreateHookTest {
         returns: String,
         registers: Int,
         private: Boolean = false,
+        static: Boolean = false,
         body: String,
     ): Method {
         var flags = if (private) AccessFlags.PRIVATE.value else AccessFlags.PUBLIC.value
+        if (static) flags = flags or AccessFlags.STATIC.value
         if (name == "<init>") flags = flags or AccessFlags.CONSTRUCTOR.value
-        val total = registers + 1 + parameters.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+        val total = registers + (if (static) 0 else 1) + parameters.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
         val mutable = MutableMethod(
             ImmutableMethod(
                 owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,

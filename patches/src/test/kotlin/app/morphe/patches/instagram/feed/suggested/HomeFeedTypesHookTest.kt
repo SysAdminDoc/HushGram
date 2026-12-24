@@ -661,7 +661,7 @@ class HomeFeedTypesHookTest {
             val MEDIA = FixtureDex.models(bundle).media
             val USER = FixtureDex.models(bundle).user
             val where = "${bundle.parentFile.name}/${bundle.name}"
-            val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(MEDIA, USER)).values)
+            val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(MEDIA, USER) + FixtureDex.models(bundle).holders).values)
             assertTrue("$where: Media is public", AccessFlags.PUBLIC.isSet(context.classDefBy(MEDIA).accessFlags))
             assertTrue("$where: User is public", AccessFlags.PUBLIC.isSet(context.classDefBy(USER).accessFlags))
             for ((owner, field, returns) in listOf(

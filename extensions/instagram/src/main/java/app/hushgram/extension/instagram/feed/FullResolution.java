@@ -96,7 +96,7 @@ public final class FullResolution {
      * from the post's sizes or the picker's. Never throws.
      */
     public static Object photo(Object media, Object chosen) {
-        return photo(media, chosen, FullResolution::switchedOn, FullResolution::sizesOf, FullResolution::pickerSizesOf,
+        return photo(media, chosen, FullResolution::switchedOn, FullResolution::sizesOf, post -> pickerSizesOf(post, chosen),
                 INSTAGRAM);
     }
 
@@ -107,11 +107,29 @@ public final class FullResolution {
         return versions == null ? null : InstagramMedia.imageCandidates(versions);
     }
 
-    /** The sizes Instagram's picker read for [media], or null when it read none. */
+    /**
+     * The sizes Instagram's picker read for [media], or null when it read none. From Instagram 460 the
+     * picker takes them from a page itself, so they're the ones of the page that lists [chosen].
+     */
     @Nullable
-    private static List<?> pickerSizesOf(Object media) {
+    private static List<?> pickerSizesOf(Object media, Object chosen) {
         Object versions = InstagramMedia.pickerImageVersions(media);
-        return versions == null ? null : InstagramMedia.imageCandidates(versions);
+        if (versions != null) return InstagramMedia.imageCandidates(versions);
+        List<?> first = listing(InstagramMedia.pickerPages(media), chosen);
+        return first != null ? first : listing(InstagramMedia.pickerOtherPages(media), chosen);
+    }
+
+    /** The sizes of the first of [pages] that lists [chosen] by address, or null when none does. */
+    @Nullable
+    private static List<?> listing(@Nullable List<?> pages, Object chosen) {
+        String url = INSTAGRAM.url(chosen);
+        if (pages == null || url == null) return null;
+        for (Object page : pages) {
+            List<?> sizes = page == null ? null : sizesOf(page);
+            if (sizes == null) continue;
+            for (Object size : sizes) if (size != null && url.equals(INSTAGRAM.url(size))) return sizes;
+        }
+        return null;
     }
 
     /** What the post's sizes are, read from it. */

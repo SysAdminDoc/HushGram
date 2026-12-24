@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
+import app.morphe.patches.instagram.media.resume.PLAYBACK_COMPLETED
 import app.morphe.patches.instagram.media.resume.PLAYBACK_LOOPING
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
@@ -53,10 +54,10 @@ class FeedAutoScrollHookTest {
     }
 
     /**
-     * On 459.0.0.47.68's arm64 build 386513489 the patch finds the feed player 03jF by its progress
-     * callback G0J, and its Fj2(I)V and FDQ()V, the ones IgVideoPlayerImpl (05k3) calls on its listener
-     * (a 0Lrz, which 03jF's superclass 01Cw is) from Fj4, which loads "Playback looping ", and FDS,
-     * which loads "Playback completed ".
+     * On 460.0.0.45.74's arm64 build 386614099 the patch finds the feed player 03kF by its progress
+     * callback, and its Fqn(I)V and FKl()V, the ones the video player calls on its listener where it
+     * loads "Playback looping " and "Playback completed " (03jF's Fj2 and FDQ on 459's 386513489, which
+     * walk the same list of listeners).
      * Each build has its own names.
      */
     @Test
@@ -66,10 +67,10 @@ class FeedAutoScrollHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(classes(bundle), bundle.name)
-                if (bundle.name.contains("386513489")) {
+                if (bundle.name.contains("386614099")) {
                     assertEquals(
                         "${bundle.name}: the player and its callbacks for a video starting over and ending",
-                        listOf("LX/03jF;", "Fj2", "FDQ"),
+                        listOf("LX/03kF;", "Fqn", "FKl"),
                         listOf(sites.player, sites.looped, sites.ended),
                     )
                 }
@@ -136,7 +137,7 @@ class FeedAutoScrollHookTest {
             all.filter { it.type != HOME_LIST } to "this build has no $HOME_LIST",
             all.filter { it.type != FRAGMENT_ACTIVITY } to "this build has no $FRAGMENT_ACTIVITY",
             all.filter { it.type != sites.player } to "loading \"$COVER_REPORT\", found 0",
-            all.filter { it.type !in implementations } to "loading \"$PLAYBACK_LOOPING\", found 0",
+            all.filter { it.type !in implementations } to "loading \"Playback ",
             all.filter { it.type !in above } to "the feed video player, isn't a ",
         )
         for ((classes, expected) in cases) {
@@ -321,13 +322,14 @@ class FeedAutoScrollHookTest {
         val BUNDLED: List<ClassDef> by lazy { classes(Fixtures.files { it.extension == "apks" }.first()) }
 
         /**
-         * The classes loading the looping callback's string and the feed player's progress string,
+         * The classes loading the looping and ended callbacks' strings and the feed player's progress string,
          * every class and interface above the player, Home's list and the activity, and the string
          * pools they ask.
          */
         fun classes(bundle: File): List<ClassDef> {
             val found = LinkedHashMap<String, ClassDef>()
             FixtureDex.classesLoading(bundle, PLAYBACK_LOOPING).forEach { found.putIfAbsent(it.type, it) }
+            FixtureDex.classesLoading(bundle, PLAYBACK_COMPLETED).forEach { found.putIfAbsent(it.type, it) }
             val players = FixtureDex.classesLoading(bundle, COVER_REPORT)
             players.forEach { found.putIfAbsent(it.type, it) }
             val asked = HashSet<String>()

@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
@@ -210,11 +211,13 @@ internal fun BytecodePatchContext.tellFeedEmptiness(end: FeedEnd): Boolean {
  * spinner under the card for good.
  */
 internal fun BytecodePatchContext.endFollowingAtItsCard() {
-    val (type, shows) = findLoadMoreRow().let { it.first.type to it.second }
-    val loading = classDefBy(type).methods.singleOrNull { it.name == "isLoading" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+    val (row, shows) = findLoadMoreRow()
+    val type = row.type
+    val question = loadingQuestion(row)
+    val loading = row.methods.singleOrNull { it.name == question && it.returnType == "Z" && it.parameterTypes.isEmpty() }
         ?: refuse("$type has no isLoading()")
     val asked = (loading.ownQuestions(type) intersect shows.ownQuestions(type)).singleOrNull()
-        ?: refuse("$type->isLoading and ${shows.name} don't share one question")
+        ?: refuse("$type->${loading.name} and ${shows.name} don't share one question")
     val method = mutableClassDefBy(type).methods.single { it.name == shows.name && it.parameterTypes.map(CharSequence::toString) == shows.parameterTypes.map(CharSequence::toString) }
     val code = method.implementation!!.instructions.toList()
     val where = "$type->${shows.name}"
@@ -280,15 +283,17 @@ internal class LoadingRow(val type: String, val name: String, val parameters: Li
  * that loses every post to the switches leaves that builder run once with the fetch still loading and
  * nothing to run it again, so the row stays for good. The builders are the methods
  * that ask the load more policy ([findLoadMoreRow]'s class, through the interface it implements)
- * isLoading(), then branch on the answer, then ask the adapter isEmpty(). Instagram 450 has two, one
- * for each of the contextual feed's adapters. One or two are taken, none or more fails.
+ * isLoading() ([loadingQuestion]), then branch on the answer, then ask the adapter isEmpty().
+ * Instagram 450 has two, one for each of the contextual feed's adapters. One or two are taken, none
+ * or more fails.
  */
 internal fun BytecodePatchContext.findLoadingRows(): List<LoadingRow> {
     val policy = findLoadMoreRow().first
+    val question = loadingQuestion(policy) ?: refuse("${policy.type} has no isLoading()")
     val rows = mutableListOf<LoadingRow>()
     for (policyInterface in policy.interfaces) {
-        val asked = "$policyInterface->isLoading()Z"
-        classesCalling(policyInterface, "isLoading").forEach { classDef ->
+        val asked = "$policyInterface->$question()Z"
+        classesCalling(policyInterface, question).forEach { classDef ->
             classDef.methods.forEach { method ->
                 val code = method.implementation?.instructions?.toList() ?: return@forEach
                 code.indices.filter { code[it].calls(asked) }.forEach { call ->

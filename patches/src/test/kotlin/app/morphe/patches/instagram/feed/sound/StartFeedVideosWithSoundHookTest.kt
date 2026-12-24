@@ -285,7 +285,8 @@ class StartFeedVideosWithSoundHookTest {
                 val loud = ask - 1 + loudAt + extra
                 assertMutedBranch("$what: ", code, ask, loud, call, site.flag)
                 assertEquals("$what: only the muted branch is jumped to inside the hook", listOf(loud), (ask until call).filter { it in start.jumpTargets() })
-                val p0 = start.implementation!!.registerCount - 11
+                // Ten parameters up to 459, eleven in 460, none of them wide.
+                val p0 = start.implementation!!.registerCount - 1 - start.parameterTypes.size
                 assertEquals("$what: the controller is read from its own register", listOf(p0), code[ask].arguments())
                 val borrowed = code.subList(ask - 1, call).mapNotNull { (it as? OneRegisterInstruction)?.registerA }
                     .filter { it != p0 && it != site.flag && it !in site.scratch }

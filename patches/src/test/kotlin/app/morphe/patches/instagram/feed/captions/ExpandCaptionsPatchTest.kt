@@ -602,7 +602,8 @@ class ExpandCaptionsPatchTest {
         assertEquals("$what: written back", Opcode.MOVE_FROM16, code[start + 5].opcode)
         assertEquals("$what: over the range's count", found.lines, back.registerA)
         assertEquals("$what: from the answer", count, back.registerB)
-        assertEquals("$what: the cut follows", Opcode.INVOKE_STATIC_RANGE, code[start + 6].opcode)
+        // 460's cut is a method of a single instance, 459's a static one.
+        assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
         assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
         assertTrue("$what: low locals, as the invoke and the iget need", holder <= 15 && count <= 15 && holder != count)
         // The hashtag hooks (#771) sit in the same builder once the whole patch ran; assertTextHooked holds them to their places.

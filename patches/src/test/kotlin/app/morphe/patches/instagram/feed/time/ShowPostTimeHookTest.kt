@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.feed.time
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -69,7 +70,7 @@ class ShowPostTimeHookTest {
             TIME_FROM_RESOURCES.substringAfter("->"),
             "$INSTAGRAM_TIME($OBJECT${CONTEXT}D)$STRING",
             "$INSTAGRAM_TIME($OBJECT${CONTEXT}J)$STRING",
-            "$INSTAGRAM_TIME($RESOURCES$OBJECT$OBJECT${INTEGER}D)$STRING",
+            "$INSTAGRAM_TIME($RESOURCES$OBJECT$OBJECT${OBJECT}D)$STRING",
         )) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
@@ -107,8 +108,31 @@ class ShowPostTimeHookTest {
             .single { it.opcode == opcode }.text()
         assertEquals("$FORMATTER->relative(${CONTEXT}D)$STRING", stubCall("$OBJECT${CONTEXT}D", Opcode.INVOKE_VIRTUAL))
         assertEquals("$FORMATTER->short(${CONTEXT}J)$STRING", stubCall("$OBJECT${CONTEXT}J", Opcode.INVOKE_VIRTUAL))
-        assertEquals(FROM_RESOURCES.toString(), stubCall("$RESOURCES$OBJECT$OBJECT${INTEGER}D", Opcode.INVOKE_STATIC_RANGE))
+        assertEquals(FROM_RESOURCES.toString(), stubCall("$RESOURCES$OBJECT$OBJECT${OBJECT}D", Opcode.INVOKE_STATIC_RANGE))
+        assertEquals(listOf(UNIT, FORMATTER, INTEGER), resourcesCasts(context))
     }
+
+    /** 460 hands the formatter an enum style before itself, and the stub casts each to its own type. */
+    @Test
+    fun anEnumStyleBeforeTheFormatterIsHandedOnInItsPlace() {
+        val context = PatchContexts.of(standIns(style = STYLE) + ExtensionDex.classDef(POST_TIME))
+        val found = context.findPostTimes()
+        val before = standIns(style = STYLE).single { it.type == HEADER_TIME }.methods.single().code()
+        context.showPostTime(found)
+        assertReplaced(context.mutableClassDefBy(HEADER_TIME).methods.single(), before, TIME_FROM_RESOURCES, 1)
+        assertEquals(listOf(UNIT, STYLE, FORMATTER), resourcesCasts(context))
+    }
+
+    @Test
+    fun aStyleThatIsNoEnumFailsThePatch() = refuses("neither an Integer nor an enum") {
+        PatchContexts.of(standIns(style = STYLE).map { if (it.type == STYLE) type(STYLE, emptyList()) else it } + ExtensionDex.classDef(POST_TIME))
+            .findPostTimes()
+    }
+
+    /** What the stub for a time from the resources casts its unit, formatter and style to, in order. */
+    private fun resourcesCasts(context: BytecodePatchContext) = context.mutableClassDefBy(POST_TIME).methods
+        .single { it.name == INSTAGRAM_TIME && it.parameterTypes.size == 5 }.code()
+        .filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }
 
     /** Up to 451 the header asked the formatter itself, and that call is the one replaced. */
     @Test
@@ -281,6 +305,9 @@ class ShowPostTimeHookTest {
         }
         made.removeAll(kept.mapTo(HashSet()) { it.type })
         kept += FixtureDex.classes(bundle, made).values
+        // 460's style is an enum, and the patch looks at its superclass.
+        kept += FixtureDex.classes(bundle, kept.flatMap { it.methods }.filter { method -> method.holds { it == LONG_AGO_PATTERN } }
+            .flatMap { it.parameterTypes.map(CharSequence::toString) }.filter { it.startsWith("LX/") }.toSet()).values
         val classes = kept.distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(POST_TIME))
         val found = context.findPostTimes()
@@ -378,6 +405,8 @@ class ShowPostTimeHookTest {
         val RELATIVE_TOO = formatting("relativeToo", "D")
         val SHORT = formatting("short", "J")
         val FROM_RESOURCES = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, FORMATTER, INTEGER, "D"), STRING)
+        const val STYLE = "LX/Style;"
+        val FROM_STYLE = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, STYLE, FORMATTER, "D"), STRING)
         val COMPOSE = ImmutableMethodReference(HEADER, "compose", listOf(FUNCTION), "V")
         const val MAKER = "Lfixture/Maker;"
         val MAKE = ImmutableMethodReference(MAKER, "make", emptyList(), HEADER_TIME)
@@ -386,8 +415,8 @@ class ShowPostTimeHookTest {
             ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, access, null, null,
                 ImmutableMethodImplementation(registers, code, null, null))
 
-        fun type(type: String, methods: List<ImmutableMethod>, fields: List<ImmutableField> = emptyList()) =
-            ImmutableClassDef(type, AccessFlags.PUBLIC.value, OBJECT, null, null, null, fields, methods)
+        fun type(type: String, methods: List<ImmutableMethod>, fields: List<ImmutableField> = emptyList(), superclass: String = OBJECT) =
+            ImmutableClassDef(type, AccessFlags.PUBLIC.value, superclass, null, null, null, fields, methods)
 
         fun string(register: Int, value: String) = ImmutableInstruction21c(Opcode.CONST_STRING, register, ImmutableStringReference(value))
         fun call(reference: ImmutableMethodReference, vararg registers: Int) = ImmutableInstruction35c(
@@ -410,7 +439,7 @@ class ShowPostTimeHookTest {
          * A Compose lambda writing the comment's time the way 459's do: the boxed time unboxed and made
          * a double, then the formatter's static resources overload on v0 to v5. this is v7, p1 v8.
          */
-        fun headerTime(owner: String): ClassDef {
+        fun headerTime(owner: String, asked: ImmutableMethodReference = FROM_RESOURCES): ClassDef {
             val resources = ImmutableFieldReference(owner, "resources", RESOURCES)
             val formatter = ImmutableFieldReference(owner, "formatter", FORMATTER)
             return type(owner, listOf(method(owner, "invoke", listOf(OBJECT), OBJECT, AccessFlags.PUBLIC.value, 9, listOf(
@@ -421,7 +450,7 @@ class ShowPostTimeHookTest {
                 call(UNBOX, 8),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_WIDE, 4),
                 ImmutableInstruction12x(Opcode.LONG_TO_DOUBLE, 4, 4),
-                ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 6, FROM_RESOURCES),
+                ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 6, asked),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             ))), listOf(resources, formatter).map { ImmutableField(owner, it.name, it.type, PUBLIC_FINAL, null, null, null) })
@@ -431,7 +460,8 @@ class ShowPostTimeHookTest {
          * Shaped like 452's: the formatter, the footer and the label under the comments, the Compose
          * header and the lambda its caller hands it, the row and the row's time lambda. With
          * [directHeader] the header asks the formatter itself, as up to 451. With [pooledRow] the row
-         * asks [pool] for its tag, as 450's 385611395 and 385611400 do.
+         * asks [pool] for its tag, as 450's 385611395 and 385611400 do. With [style] the formatter
+         * takes that enum before itself instead of an Integer after, as from 460.
          */
         fun standIns(
             secondFormatting: Boolean = false,
@@ -439,11 +469,13 @@ class ShowPostTimeHookTest {
             pooledRow: Boolean = false,
             directHeader: Boolean = false,
             outlined: Outlined? = null,
+            style: String? = null,
         ): List<ClassDef> {
+            val fromResources = if (style == null) FROM_RESOURCES else FROM_STYLE
             val formatter = type(FORMATTER, listOf(
-                method(FORMATTER, "core", listOf(RESOURCES, UNIT, FORMATTER, INTEGER, "D", "D", "Z", "Z", "Z", "Z"),
+                method(FORMATTER, "core", fromResources.parameterTypes.map(CharSequence::toString) + listOf("D", "Z", "Z", "Z", "Z"),
                     STRING, PUBLIC_STATIC, 13, listOf(string(0, LONG_AGO_PATTERN), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))),
-                method(FORMATTER, FROM_RESOURCES.name, FROM_RESOURCES.parameterTypes.map(CharSequence::toString), STRING, PUBLIC_STATIC, 8,
+                method(FORMATTER, fromResources.name, fromResources.parameterTypes.map(CharSequence::toString), STRING, PUBLIC_STATIC, 8,
                     listOf(string(0, ""), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))),
                 method(FORMATTER, "relative", listOf(CONTEXT, "D"), STRING, AccessFlags.PUBLIC.value, 5,
                     listOf(string(0, ""), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))),
@@ -528,8 +560,9 @@ class ShowPostTimeHookTest {
                     ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
                 )),
             ), lambdaFields.map { ImmutableField(ROW_TIME, it.name, it.type, PUBLIC_FINAL, null, null, null) })
-            return listOf(formatter, footer, label, header, caller, headerTime(HEADER_TIME), headerTime(ELSEWHERE), row, lambda) +
-                (if (pooledRow) listOf(pool()) else emptyList()) + listOfNotNull(outlined?.let(::maker))
+            return listOf(formatter, footer, label, header, caller, headerTime(HEADER_TIME, fromResources), headerTime(ELSEWHERE, fromResources), row, lambda) +
+                (if (pooledRow) listOf(pool()) else emptyList()) +
+                listOfNotNull(outlined?.let(::maker), style?.let { type(it, emptyList(), superclass = "Ljava/lang/Enum;") })
         }
 
         /** The static method making the caller's lambda, as [outlined] has it. this is v1 when it isn't static. */

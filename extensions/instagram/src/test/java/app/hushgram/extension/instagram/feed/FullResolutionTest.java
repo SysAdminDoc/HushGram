@@ -23,7 +23,9 @@ import org.robolectric.annotation.Implements;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
@@ -223,6 +225,37 @@ public class FullResolutionTest {
         assertEquals(Arrays.asList(post, post, post), PatchedReads.asked);
     }
 
+    /**
+     * From Instagram 460 the picker reads a page's sizes itself, so the hook looks through its two lists
+     * of pages for the one listing the pick, and loads the largest of that page alone.
+     */
+    @Test
+    @Config(shadows = PatchedReads.class)
+    public void aPagesSizesAreFoundByThePickItLists() {
+        Object page = new Object();
+        Object otherPage = new Object();
+        Size larger = new Size("other page", large.width * 2, large.height * 2);
+        PatchedReads.own = null;
+        PatchedReads.picker = null;
+        try {
+            PatchedReads.sizesOf.put(page, Arrays.asList(picked, large));
+            PatchedReads.sizesOf.put(otherPage, Arrays.asList(small, larger));
+
+            PatchedReads.pages = Arrays.asList(otherPage, null, page);
+            assertSame(large, FullResolution.photo(post, picked));
+
+            PatchedReads.pages = Collections.singletonList(otherPage);
+            assertSame(picked, FullResolution.photo(post, picked));
+
+            PatchedReads.otherPages = Arrays.asList(otherPage, page);
+            assertSame(large, FullResolution.photo(post, picked));
+        } finally {
+            PatchedReads.pages = null;
+            PatchedReads.otherPages = null;
+            PatchedReads.sizesOf.clear();
+        }
+    }
+
     /** InstagramMedia's bridges as the patch fills them, over this test's sizes. */
     @Implements(value = InstagramMedia.class, isInAndroidSdk = false)
     public static class PatchedReads {
@@ -230,12 +263,27 @@ public class FullResolutionTest {
         static final Object PICKER = new Object();
         static List<?> own;
         static List<?> picker;
+        static List<?> pages;
+        static List<?> otherPages;
+        /** The sizes of each page, by the page, which stands in for its own sizes too. */
+        static final Map<Object, List<?>> sizesOf = new IdentityHashMap<>();
         static final List<Object> asked = new ArrayList<>();
 
         @Implementation
         protected static Object imageVersions(Object media) {
             asked.add(media);
+            if (sizesOf.containsKey(media)) return media;
             return own == null ? null : OWN;
+        }
+
+        @Implementation
+        protected static List<?> pickerPages(Object media) {
+            return pages;
+        }
+
+        @Implementation
+        protected static List<?> pickerOtherPages(Object media) {
+            return otherPages;
         }
 
         @Implementation
@@ -245,7 +293,7 @@ public class FullResolutionTest {
 
         @Implementation
         protected static List<?> imageCandidates(Object versions) {
-            return versions == OWN ? own : versions == PICKER ? picker : null;
+            return versions == OWN ? own : versions == PICKER ? picker : sizesOf.get(versions);
         }
 
         @Implementation

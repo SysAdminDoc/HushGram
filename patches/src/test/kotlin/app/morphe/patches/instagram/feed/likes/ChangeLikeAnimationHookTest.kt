@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -373,8 +374,9 @@ class ChangeLikeAnimationHookTest {
             assertEquals("$label ${sites.first().method.definingClass}: one allow per check", sites.size, allows.size)
             for (allow in allows) {
                 assertEquals(label, Opcode.MOVE_RESULT, code[allow - 1].opcode)
-                assertTrue("$label: right after a check of the session",
-                    (code[allow - 2] as ReferenceInstruction).reference.toString().endsWith("(Lcom/instagram/common/session/UserSession;)Z"))
+                assertTrue("$label: right after a check of the session, or a read of the reels' flag",
+                    (code[allow - 2] as ReferenceInstruction).reference.toString().endsWith("(Lcom/instagram/common/session/UserSession;)Z") ||
+                        (code[allow - 3] as? WideLiteralInstruction)?.wideLiteral == REELS_HEART_FLAG)
                 assertEquals(label, Opcode.MOVE_RESULT, code[allow + 1].opcode)
             }
         }

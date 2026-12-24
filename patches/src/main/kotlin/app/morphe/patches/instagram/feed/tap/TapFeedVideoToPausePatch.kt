@@ -501,8 +501,10 @@ internal fun BytecodePatchContext.findFeedTap(): FeedTap {
         val answer = writesReaching(tap, at, (code[at] as FiveRegisterInstruction).registerD).singleOrNull()
             ?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT }?.let { code[it - 1] } ?: return@mapNotNull null
         val answered = answer.methodReference() ?: return@mapNotNull null
+        // 460's arm64 build holds the player past v15 there and asks it with a range call.
         answered.takeIf {
-            answer.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == player && it.returnType == "Z" && it.parameterTypes.isEmpty()
+            (answer.opcode == Opcode.INVOKE_VIRTUAL || answer.opcode == Opcode.INVOKE_VIRTUAL_RANGE) && it.definingClass == player &&
+                it.returnType == "Z" && it.parameterTypes.isEmpty()
         }
     }.distinctBy { it.toString() }
     val isPlaying = asked.singleOrNull() ?: refuse("$tapName doesn't ask $player whether it's playing for what it tells $state")

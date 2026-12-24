@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -168,7 +169,7 @@ internal class HomeNextPageTargets(
  *   reads its "no next page" flag from (the last boolean field it reads before [SHIMMER_KEY]), the
  *   object FeedSuggestions.homeFeedRead hands over.
  * - The load more policy, [findLoadMoreRow]'s class: its "there's a next page" question is the one
- *   isLoading() and the show check share, as [endFollowingAtItsCard] finds it.
+ *   isLoading() ([loadingQuestion]) and the show check share, as [endFollowingAtItsCard] finds it.
  * - Its call for the next page: the (Map)V method of the policy that the method holding
  *   [VISIBLE_SPINNER] calls. Its "a page is loading" question is the one that call and isLoading()
  *   both ask, other than the next page question.
@@ -198,10 +199,11 @@ internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
 
     val (policyClass, shows) = findLoadMoreRow()
     val policy = policyClass.type
-    val isLoading = policyClass.methods.singleOrNull { it.name == "isLoading" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+    val question = loadingQuestion(policyClass)
+    val isLoading = policyClass.methods.singleOrNull { it.name == question && it.returnType == "Z" && it.parameterTypes.isEmpty() }
         ?: refuse("$policy has no isLoading()")
     val more = (isLoading.ownQuestions(policy) intersect shows.ownQuestions(policy)).singleOrNull()
-        ?: refuse("$policy->isLoading and ${shows.name} don't share one question")
+        ?: refuse("$policy->${isLoading.name} and ${shows.name} don't share one question")
 
     val ask = visibleSpinnerAsk(policy)
     val asking = policyClass.methods.singleOrNull {

@@ -21,11 +21,13 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.requireFreeAt
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -53,7 +56,10 @@ internal const val ENABLED = "$SWIPE_TO_CREATE->enabled()I"
 internal const val SWIPE_CONTAINER = "Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;"
 internal const val POSITION_CONFIG = "Lcom/instagram/ui/swipenavigation/container/PositionConfig;"
 
-/** Every move goes through this one before the panels slide, a drag's steps and its end included. */
+/**
+ * Every move goes through this one before the panels slide, a drag's steps and its end included.
+ * On 460 only the Kotlin default of it keeps the name ([positionSetter]).
+ */
 internal const val SET_POSITION = "setInternalPosition"
 
 /** Where the panels are now, between the camera on one side and the panel on the other. */
@@ -161,12 +167,15 @@ internal fun hookHomeLeftSwipe(touch: MutableMethod) {
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Where the hook goes in [SET_POSITION]: in front of the read of the move's animate flag, with the
- * registers holding the clamped target and the flag, a free local, `this` and the config, and the
- * field and method the hook reads.
+ * Where the hook goes in [SET_POSITION]: in front of the instruction after the clamp of its target,
+ * the read of the move's animate flag up to 459, with the registers holding the clamped target and
+ * the flag, a free local, `this` and the config, and the field and method the hook reads. [flagAt]
+ * is the flag's read, further on from 460.
  */
 internal class SwipeToCreateSite(
+    val setter: Method,
     val at: Int,
+    val flagAt: Int,
     val target: Int,
     val flag: Int,
     val current: Int,
@@ -179,8 +188,7 @@ internal class SwipeToCreateSite(
 /**
  * Finds the one place, failing before anything changes when anything about it isn't there exactly
  * once, since that's an update this patch hasn't seen:
- * - [SWIPE_CONTAINER] has one [SET_POSITION] taking a [POSITION_CONFIG], and one private
- *   [CLAMPED_POSITION] answering a float.
+ * - [SWIPE_CONTAINER] has one [positionSetter], and one private [CLAMPED_POSITION] answering a float.
  * - Its [ON_SCROLL] loads [DRAG] once and hands it to the one [POSITION_CONFIG] it makes, and that
  *   constructor stores the parameter in one String field: the move's reason.
  * - [SET_POSITION] reads the target's float from its config, clamps it with one of the container's
@@ -189,17 +197,17 @@ internal class SwipeToCreateSite(
  *   the flag's read, the target's register fits an invoke, and a local up to v15 is free there and
  *   after it. The flag's own register is borrowed for the reason: both ways out of the hook write
  *   it before anything reads it.
+ * - From 460 a target that a move will settle on is kept for a listener between the clamp and the
+ *   flag's read (`SwipeNavigationContainer;->A03` on 386614099). The clamp then has nothing branching
+ *   in front of it, so every way to the flag's read passes the hook, and the free local keeps the
+ *   hook's answer from there to the read.
  */
 internal fun BytecodePatchContext.findSwipeToCreate(): SwipeToCreateSite {
     val container = classDefByOrNull(SWIPE_CONTAINER) ?: refuse("$SWIPE_CONTAINER isn't in this build")
     val config = classDefByOrNull(POSITION_CONFIG) ?: refuse("$POSITION_CONFIG isn't in this build")
 
-    val setters = container.methods.filter {
-        it.name == SET_POSITION && it.parameterTypes.map(CharSequence::toString) == listOf(POSITION_CONFIG) && it.returnType == "V"
-    }
-    val setter = setters.singleOrNull()
-        ?: refuse("expected one $SET_POSITION($POSITION_CONFIG)V in $SWIPE_CONTAINER, found ${setters.size}")
-    if (AccessFlags.STATIC.isSet(setter.accessFlags)) refuse("$SWIPE_CONTAINER->$SET_POSITION is static")
+    val setter = positionSetter(container)
+    if (AccessFlags.STATIC.isSet(setter.accessFlags)) refuse("$SWIPE_CONTAINER->${setter.name} is static")
     val clampers = container.methods.filter { it.name == CLAMPED_POSITION && it.parameterTypes.isEmpty() && it.returnType == "F" }
     val clamped = clampers.singleOrNull()
         ?: refuse("expected one $CLAMPED_POSITION()F in $SWIPE_CONTAINER, found ${clampers.size}")
@@ -210,45 +218,83 @@ internal fun BytecodePatchContext.findSwipeToCreate(): SwipeToCreateSite {
     val reasonField = reasonField(container, config)
 
     val code = setter.instructions()
-    val where = "$SWIPE_CONTAINER->$SET_POSITION"
+    val where = "$SWIPE_CONTAINER->${setter.name}"
     val self = setter.localRegisterCount()
     val configRegister = setter.parameterRegisterNumber(0)
     val runs = code.indices.filter { at ->
         val target = code[at]
         val clamp = code.getOrNull(at + 1)
         val result = code.getOrNull(at + 2)
-        val flag = code.getOrNull(at + 3)
         val targetField = target.fieldReference()
         val clampCall = clamp?.methodReference()
-        val flagField = flag?.fieldReference()
         target.opcode == Opcode.IGET && targetField?.definingClass == POSITION_CONFIG && targetField.type == "F" &&
             (target as TwoRegisterInstruction).registerB == configRegister &&
             clamp?.opcode == Opcode.INVOKE_DIRECT && clampCall?.definingClass == SWIPE_CONTAINER &&
             clampCall.parameterTypes.map(CharSequence::toString) == listOf("F") && clampCall.returnType == "F" &&
             clamp.argumentRegisters() == listOf(self, target.registerA) &&
-            result?.opcode == Opcode.MOVE_RESULT &&
-            flag?.opcode == Opcode.IGET_BOOLEAN && flagField?.definingClass == POSITION_CONFIG &&
-            (flag as TwoRegisterInstruction).registerB == configRegister
+            result?.opcode == Opcode.MOVE_RESULT
     }
-    val run = runs.singleOrNull()
-        ?: refuse("expected $where to read and clamp its target and then read its animate flag once, found ${runs.size}")
+    val flags = code.indices.filter {
+        code[it].opcode == Opcode.IGET_BOOLEAN && code[it].fieldReference()?.definingClass == POSITION_CONFIG &&
+            (code[it] as TwoRegisterInstruction).registerB == configRegister
+    }
+    val run = runs.singleOrNull()?.takeIf { flags.size == 1 && flags[0] > it }
+        ?: refuse("expected $where to read and clamp its target and then read its animate flag once, found ${if (runs.size == 1) flags.size else runs.size}")
     val at = run + 3
-    if (at + 1 !in code.indices) refuse("$where ends at its animate flag")
+    val flagAt = flags.single()
+    if (flagAt + 1 !in code.indices) refuse("$where ends at its animate flag")
     val targets = setter.jumpTargets()
-    if ((run + 1..at + 1).any { it in targets }) refuse("something in $where jumps into the read of its target and animate flag")
+    if ((run + 1..at).any { it in targets } || flagAt + 1 in targets) refuse("something in $where jumps into the read of its target and animate flag")
     val target = (code[run + 2] as OneRegisterInstruction).registerA
-    val flag = (code[at] as OneRegisterInstruction).registerA
+    val flag = (code[flagAt] as OneRegisterInstruction).registerA
     if (target > 15) refuse("$where keeps its target in v$target, past what the hook's invoke can name")
     if (flag == target || flag == self || flag == configRegister) {
         refuse("$where reads its animate flag into v$flag, which the hook needs for something else")
     }
     setter.requireThisIntact(PATCH, listOf(at))
     setter.requireParameterIntact(PATCH, 0, listOf(at))
+    val between = mutableSetOf<Int>()
+    if (flagAt != at) {
+        if (code.subList(0, run).any { it is OffsetInstruction }) refuse("$where branches before it clamps its target")
+        val flow = ControlFlow.of(setter)
+        val pending = ArrayDeque(listOf(at))
+        while (pending.isNotEmpty()) {
+            val next = pending.removeFirst()
+            if (next != flagAt && between.add(next)) pending.addAll(flow.normal[next])
+        }
+        setter.requireFreeAt(PATCH, at, listOf(flag))
+    }
     // Free in front of the flag's read and after it, where the hook's skip lands; the flag and the
-    // target are live there, so neither is picked.
-    val current = setter.freeLocalsAt(PATCH, at, 1, targets = listOf(at + 1)).single()
+    // target are live there, so neither is picked. Nor is what's written on the way to the read.
+    val current = setter.freeLocalsAt(
+        PATCH, at, 1, targets = listOf(flagAt + 1),
+        except = if (between.isEmpty()) emptyList() else (0..15).filter { register -> register == flag || between.any { code[it].writes(register) } },
+    ).single()
 
-    return SwipeToCreateSite(at, target, flag, current, self, configRegister, reasonField, "$SWIPE_CONTAINER->$CLAMPED_POSITION()F")
+    return SwipeToCreateSite(setter, at, flagAt, target, flag, current, self, configRegister, reasonField, "$SWIPE_CONTAINER->$CLAMPED_POSITION()F")
+}
+
+/**
+ * The one method of [container] every move goes through: [SET_POSITION] taking a [POSITION_CONFIG].
+ * 460 gave it a flag with a default, whether the move is one to settle on, and renamed it
+ * (`A03(PositionConfig;Z)V` on 386614099). The default's own method keeps [SET_POSITION] in its name
+ * and hands its config and flag to that one alone.
+ */
+private fun positionSetter(container: ClassDef): Method {
+    val named = container.methods.filter {
+        it.name == SET_POSITION && it.parameterTypes.map(CharSequence::toString) == listOf(POSITION_CONFIG) && it.returnType == "V"
+    }
+    val defaults = container.methods.filter { it.name == "$SET_POSITION\$default" && AccessFlags.STATIC.isSet(it.accessFlags) }
+    val handed = defaults.singleOrNull()?.instructions().orEmpty().mapNotNull { it.methodReference() }
+    val settling = handed.singleOrNull()?.takeIf {
+        it.definingClass == container.type && it.parameterTypes.map(CharSequence::toString) == listOf(POSITION_CONFIG, "Z") && it.returnType == "V"
+    }?.let { called ->
+        container.methods.filter {
+            it.name == called.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(POSITION_CONFIG, "Z")
+        }
+    }.orEmpty()
+    return (named + settling).singleOrNull()
+        ?: refuse("expected one $SET_POSITION($POSITION_CONFIG)V in ${container.type}, found ${named.size + settling.size}")
 }
 
 /**
@@ -310,13 +356,30 @@ private fun reasonField(container: ClassDef, config: ClassDef): String {
  * added native reads entirely. On a 0 the flag is read as before. On a 1
  * the target becomes 0, Home, and the flag false in place of its read, so the move lands at rest
  * without the spring carrying it toward the camera.
+ *
+ * From 460 the hook's place comes earlier than the flag's read, so the target Instagram keeps for
+ * its listener is Home too, and the answer waits in the free local until the flag is read.
  */
 internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
+    val parameters = site.setter.parameterTypes.map(CharSequence::toString)
     val setter = mutableClassDefBy(SWIPE_CONTAINER).methods.single {
-        it.name == SET_POSITION && it.parameterTypes.map(CharSequence::toString) == listOf(POSITION_CONFIG)
+        it.name == site.setter.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters
     }
     val read = setter.getInstruction(site.at)
-    val past = setter.getInstruction(site.at + 1)
+    val past = setter.getInstruction(site.flagAt + 1)
+    val held = if (site.flagAt == site.at) {
+        "const/16 v${site.flag}, 0x0\ngoto :past"
+    } else {
+        setter.addInstructionsWithLabels(
+            site.flagAt + 1,
+            """
+                if-eqz v${site.current}, :past
+                const/16 v${site.flag}, 0x0
+            """,
+            ExternalLabel("past", past),
+        )
+        ""
+    }
     val clamp = if (site.self > 15) "invoke-direct/range { v${site.self} .. v${site.self} }" else "invoke-direct { v${site.self} }"
     setter.addInstructionsWithLabels(
         site.at,
@@ -332,8 +395,7 @@ internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
             move-result v${site.current}
             if-eqz v${site.current}, :read
             const/16 v${site.target}, 0x0
-            const/16 v${site.flag}, 0x0
-            goto :past
+            $held
         """,
         ExternalLabel("read", read),
         ExternalLabel("past", past),

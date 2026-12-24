@@ -227,7 +227,7 @@ class LongPressZoomHookTest {
             val USER = FixtureDex.models(apk).user
             val media = FixtureDex.models(apk).media
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
-            val wanted = setOf(media, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION)
+            val wanted = setOf(media, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION) + FixtureDex.models(apk).holders
             val classes = FixtureDex.classes(apk, wanted).values + ExtensionDex.classDef(INSTAGRAM_MEDIA)
             val context = PatchContexts.of(classes)
 

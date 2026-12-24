@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -394,7 +395,9 @@ private fun asksState(call: MethodReference, stateType: String): Boolean = when 
  * fields hold the caption ([caption]) and the screen's comment actions ([delegate]), whose
  * [translate] takes the state asked for, the caption's [first] and [second] strings and its [handed]
  * flag, the way the header's tap hands them over. [first] is the caption as written. [original] and
- * [translated] are the state's SHOW_ORIGINAL and SHOW_TRANSLATION constants.
+ * [translated] are the state's SHOW_ORIGINAL and SHOW_TRANSLATION constants. On 460 [translate] takes
+ * the caption alone and reads the rest off it, and a header may ask whether to show See translation
+ * in a method of its own ([offers]), which the bridge then asks too.
  */
 internal class CaptionRow(
     val row: String,
@@ -409,7 +412,17 @@ internal class CaptionRow(
     val state: FieldReference,
     val original: FieldReference,
     val translated: FieldReference,
-)
+    val offers: MethodReference? = null,
+) {
+    /** Whether [translate] takes the caption alone. */
+    val whole: Boolean get() = translate.parameterTypes.size == 1
+}
+
+/** The method [fillTranslateBridges] gives a header whose own question ([CaptionRow.offers]) its bridges can't call. */
+internal const val OFFERS_TRANSLATION = "hushgramOffersTranslation"
+
+/** The event Instagram logs when See translation on the caption at the top of a post's comments is tapped. */
+internal const val CAPTION_TAP = "instagram_comment_tap_on_caption_translation_button"
 
 /**
  * Finds every header that shows a post's caption at the top of its comments and whose See
@@ -426,16 +439,16 @@ internal class CaptionRow(
  * caption or header is also one of [comments]' comments or rows, which the bridges couldn't tell
  * apart.
  *
- * A build numbering the states (459) has no such header: nothing hands a boxed state to a
- * (state, String, String, boolean) translate call from a tap, the view model's one
- * (`CommentListViewModel;->A1r` on 386513489) being called only by the composer's text watchers,
- * so there it's an empty list.
+ * On 460 the tap hands over the caption itself, and the screen's call reads the state, the strings
+ * and the flag off it (`LX/1Kea;->FEP(LX/0Ck5;)` on 386614099, [wholeCaptionCall]). 459 already did
+ * (`CommentListViewModel;->F7K(LX/0Dqr;)` on 386513489), with a numbered state.
  */
 internal fun BytecodePatchContext.findCaptionRows(patch: String, comments: List<TranslateRow>): List<CaptionRow> {
     val states = translationStates(patch)
-    if (states.readers != null) return emptyList()
     val (original, translated) = states.original to states.translated
     val rows = LinkedHashMap<String, CaptionRow>()
+    wholeCaptionCall(translated)?.let { headersHandingTheCaption(it, original, translated) }?.forEach { rows[it.row] = it }
+    if (rows.isEmpty() && states.readers != null) return emptyList()
     for (tapClass in classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
         for (tap in tapClass.methods) {
             if (tap.implementation == null) continue
@@ -467,6 +480,114 @@ internal fun BytecodePatchContext.findCaptionRows(patch: String, comments: List<
         throw PatchException("$patch: ${it.row} keeps its caption as ${it.caption.type}, which a comment row also is or keeps")
     }
     return rows.values.toList()
+}
+
+/**
+ * The screen's translate call on 460, [translate], taking the caption alone, with what it reads off it:
+ * the caption as written ([first]), its other string ([second]), its flag ([handed]) and its [state].
+ */
+private class WholeCaptionCall(
+    val translate: MethodReference,
+    val caption: String,
+    val first: FieldReference,
+    val second: FieldReference,
+    val handed: FieldReference,
+    val state: FieldReference,
+)
+
+/**
+ * The call a tap on See translation in a caption header makes when it hands over the caption itself:
+ * the one instance method logging [CAPTION_TAP] that takes one object, answers nothing and compares
+ * with [translated]. It reads one flag, the caption as written and one more string, in that order, and
+ * one state of the object, and one interface of its class declares it. It asks for the translation when
+ * the state is SHOW_ORIGINAL and goes back to the original when it's SHOW_TRANSLATION, so the bridge's
+ * own check of the state makes the ask the same as a tap's. Null on a build whose tap hands those over
+ * one by one.
+ */
+private fun BytecodePatchContext.wholeCaptionCall(translated: FieldReference): WholeCaptionCall? {
+    val taps = classesLoadingString(CAPTION_TAP).flatMap { it.methods }.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
+            method.parameterTypes.singleOrNull()?.toString()?.startsWith("L") == true &&
+            method.code().let { code ->
+                code.indices.any { stringLoadedAt(code, it) == CAPTION_TAP } && code.any { it.opcode == Opcode.SGET_OBJECT && it.field().sameAs(translated) }
+            }
+    }
+    val tap = taps.singleOrNull() ?: return null
+    val caption = "${tap.parameterTypes[0]}"
+    val code = tap.code()
+    fun reads(opcode: Opcode, type: String) = code.filter { it.opcode == opcode }.mapNotNull { it.field() }
+        .filter { it.definingClass == caption && it.type == type }.distinctBy { "$it" }
+    val strings = reads(Opcode.IGET_OBJECT, STRING)
+    if (strings.size != 2) return null
+    val handed = reads(Opcode.IGET_BOOLEAN, "Z").singleOrNull() ?: return null
+    val state = reads(Opcode.IGET_OBJECT, translated.type).singleOrNull() ?: return null
+    val screen = classDefByOrNull(tap.definingClass)?.interfaces.orEmpty().filter { type ->
+        classDefByOrNull(type)?.methods?.any { it.name == tap.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(caption) } == true
+    }.singleOrNull() ?: return null
+    return WholeCaptionCall(ImmutableMethodReference(screen, tap.name, listOf(caption), "V"), caption, strings[0], strings[1], handed, state)
+}
+
+/**
+ * The headers whose tap hands their caption to [call]: the screen's actions and the caption are both
+ * read from the header, each the last write of its register before the call and after the nearest
+ * place something jumps to. The header keeps that one caption, and asks whether to show See
+ * translation in its render ([captionGateOf]) or in a method of its own ([captionQuestionOf]).
+ */
+private fun BytecodePatchContext.headersHandingTheCaption(
+    call: WholeCaptionCall,
+    original: FieldReference,
+    translated: FieldReference,
+): List<CaptionRow> {
+    val rows = LinkedHashMap<String, CaptionRow>()
+    for (tap in methodsCalling(call.translate.definingClass, call.translate.name)) {
+        val code = tap.code()
+        val targets = tap.jumpTargets()
+        for (at in code.indices) {
+            if (code[at].opcode != Opcode.INVOKE_INTERFACE || code[at].call()?.toString() != "${call.translate}") continue
+            val handed = code[at] as FiveRegisterInstruction
+            val start = targets.filter { it <= at }.maxOrNull() ?: 0
+            fun readInto(register: Int): FieldReference? = (at - 1 downTo start).firstOrNull { code[it].writes(register) }
+                ?.let { code[it] }?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()
+            val delegate = readInto(handed.registerC)?.takeIf { it.type == call.translate.definingClass } ?: continue
+            val caption = readInto(handed.registerD)?.takeIf { it.type == call.caption } ?: continue
+            if (delegate.definingClass != caption.definingClass || caption.definingClass in rows) continue
+            val holder = classDefByOrNull(caption.definingClass) ?: continue
+            if (holder.fields.count { it.type == call.caption && !AccessFlags.STATIC.isSet(it.accessFlags) } != 1) continue
+            val gate = captionGateOf(holder, caption, translated)?.takeIf { it.state.sameAs(call.state) }
+            val question = if (gate == null) captionQuestionOf(holder, caption) ?: continue else null
+            rows[holder.type] = CaptionRow(
+                holder.type, gate?.method ?: question!!.render, caption, delegate, call.translate, call.first, call.second,
+                call.handed, gate?.flag ?: question!!.flag, call.state, original, translated, question?.question,
+            )
+        }
+    }
+    return rows.values.toList()
+}
+
+private class CaptionQuestion(val render: Method, val question: MethodReference, val flag: FieldReference)
+
+/**
+ * [holder]'s own question of whether to show See translation on its [caption]: its one instance method
+ * taking nothing and answering a boolean that reads the caption and one flag of it, and its one method
+ * building what it shows, taking one object and answering one, that asks it (`LX/0DH1;->A0B` and
+ * `->A0p` on 386614099, where the question is also no while the caption's translation shows some other
+ * way). Null when [holder] isn't that shape.
+ */
+private fun captionQuestionOf(holder: ClassDef, caption: FieldReference): CaptionQuestion? {
+    val own = holder.methods.filter { it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val (question, flag) = own.mapNotNull { method ->
+        if (method.returnType != "Z" || method.parameterTypes.isNotEmpty()) return@mapNotNull null
+        val code = method.code()
+        if (code.none { it.opcode == Opcode.IGET_OBJECT && it.field().sameAs(caption) }) return@mapNotNull null
+        val flags = code.filter { it.opcode == Opcode.IGET_BOOLEAN }.mapNotNull { it.field() }.filter { it.definingClass == caption.type }
+        flags.distinctBy { "$it" }.singleOrNull()?.let { method to it }
+    }.singleOrNull() ?: return null
+    val render = own.singleOrNull { method ->
+        method.returnType.startsWith("L") && method.parameterTypes.singleOrNull()?.toString()?.startsWith("L") == true && method.code().any { instruction ->
+            instruction.call()?.let { it.definingClass == holder.type && it.name == question.name && it.parameterTypes.isEmpty() && it.returnType == "Z" } == true
+        }
+    } ?: return null
+    return CaptionQuestion(render, ImmutableMethodReference(holder.type, question.name, emptyList(), "Z"), flag)
 }
 
 private class CaptionSite(
@@ -816,6 +937,20 @@ internal fun BytecodePatchContext.noteShownComments(rows: List<TranslateRow>, ca
  *   its own onClick, with no view, which it never reads.
  */
 internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>, captions: List<CaptionRow>, footers: List<CaptionFooter>) {
+    // A header's own question is private, so the bridge asks it through a method of the header's.
+    for (caption in captions) {
+        val question = caption.offers ?: continue
+        val header = mutableClassDefBy(caption.row)
+        val asked = header.methods.single { it.name == question.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        val asks = if (AccessFlags.PRIVATE.isSet(asked.accessFlags)) "invoke-direct" else "invoke-virtual"
+        header.methods.add(
+            ImmutableMethod(
+                caption.row, OFFERS_TRANSLATION, emptyList(), "Z", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, emptySet(),
+                ImmutableMethodImplementation(2, emptyList(), null, null),
+            ).toMutable().apply { addInstructions(0, "$asks { p0 }, $question\nmove-result v0\nreturn v0") },
+        )
+    }
+
     val comments = rows.distinctBy { it.comment.type }
     val models = captions.distinctBy { it.caption.type }
     val links = footers.distinctBy { it.span }
@@ -940,13 +1075,22 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("iget-object v1, v0, ${row.state}")
             appendLine("sget-object v2, ${row.original}")
             appendLine("if-ne v1, v2, :none")
+            if (row.offers != null) {
+                appendLine("invoke-virtual { p0 }, ${row.row}->$OFFERS_TRANSLATION()Z")
+                appendLine("move-result v1")
+                appendLine("if-eqz v1, :none")
+            }
             appendLine("iget-object v2, p0, ${row.delegate}")
             appendLine("if-eqz v2, :none")
-            appendLine("iget-object v3, v0, ${row.first}")
-            appendLine("iget-object v4, v0, ${row.second}")
-            appendLine("iget-boolean v5, v0, ${row.handed}")
-            appendLine("sget-object v1, ${row.translated}")
-            appendLine("invoke-interface { v2, v1, v3, v4, v5 }, ${row.translate}")
+            if (row.whole) {
+                appendLine("invoke-interface { v2, v0 }, ${row.translate}")
+            } else {
+                appendLine("iget-object v3, v0, ${row.first}")
+                appendLine("iget-object v4, v0, ${row.second}")
+                appendLine("iget-boolean v5, v0, ${row.handed}")
+                appendLine("sget-object v1, ${row.translated}")
+                appendLine("invoke-interface { v2, v1, v3, v4, v5 }, ${row.translate}")
+            }
             appendLine("const/4 v0, 0x1")
             appendLine("return v0")
             appendLine(":caption_$index")

@@ -134,7 +134,8 @@ internal class FeedSoundSite(
 /**
  * The feed controller is the one class loading [FEED_CONTROLLER_STRING]. Its video start is the one
  * instance method returning void with the parameters (Media, x, y, z, int, int, int, boolean,
- * boolean, boolean) that makes one new state object, by a constructor taking (Media, x, int, int,
+ * boolean, boolean), and in 460 an Integer before the ints (LX/03kF;->A03 on arm64, which the old
+ * method of ten hands a null and a start at a given place hands that place), that makes one new state object, by a constructor taking (Media, x, int, int,
  * int, boolean, boolean), and then calls a method of that object taking one boolean, on the
  * register the object was made in. The register that call hands over is the flag, and every write
  * to it before the call must be a 0 or a 1.
@@ -149,8 +150,9 @@ internal fun BytecodePatchContext.findFeedSoundSite(): FeedSoundSite {
         ?: refuse("expected one class loading \"$FEED_CONTROLLER_STRING\", found ${holders.size}")
     val starts = controller.methods.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
+        val numbers = p.drop(4).let { if (it.firstOrNull() == "Ljava/lang/Integer;") it.drop(1) else it }
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
-            p.size == 10 && p[0] == MEDIA && p.slice(4..6).all { it == "I" } && p.slice(7..9).all { it == "Z" }
+            p.firstOrNull() == MEDIA && numbers == listOf("I", "I", "I", "Z", "Z", "Z")
     }
     val found = starts.mapNotNull { method -> flagCall(method)?.let { method to it } }
     val (start, call) = found.singleOrNull()

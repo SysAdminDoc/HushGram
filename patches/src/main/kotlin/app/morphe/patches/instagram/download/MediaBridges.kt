@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.heldGetter
+import app.morphe.patches.instagram.misc.extension.holderGetter
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -282,6 +283,12 @@ private fun BytecodePatchContext.kept(patch: String, type: String, name: String,
  */
 internal fun BytecodePatchContext.pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
     bridgeWriter(patch, listOf(Bridge("pickerImageVersions", MEDIA, "invoke-static {p0}, $helper")))
+
+/** The same where the picker has that helper written into it: its two lists of pages, [pages], off Media's [holder]. */
+internal fun BytecodePatchContext.pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
+    bridgeWriter(patch, listOf("pickerPages", "pickerOtherPages").zip(pages).map { (stub, list) ->
+        Bridge(stub, MEDIA, virtual(holderGetter(MEDIA, stub, holder, list)))
+    })
 
 /**
  * The same for a post's caption, for Details' Copy caption: Media's `caption`, which is a comment,

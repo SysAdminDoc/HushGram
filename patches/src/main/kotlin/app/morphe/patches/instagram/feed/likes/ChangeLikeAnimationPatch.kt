@@ -14,6 +14,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -35,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -50,6 +52,12 @@ private const val OBJECT = "Ljava/lang/Object;"
 
 /** How many instructions after reading the plain heart's value an eligibility check may come and still be about the heart. */
 private const val CHECK_REACH = 10
+
+/**
+ * The MobileConfig flag the reels' eligibility check reads. Up to 459 that check was the second static of the
+ * view's check's class (LX/0Poz;->A01 on 386513489); 460 writes the read into each place that asked it.
+ */
+internal const val REELS_HEART_FLAG = 0x810b2d00004011L
 
 internal const val LIKE_ANIMATION = "$EXTENSION_PACKAGE/feed/LikeAnimation;"
 internal const val PICK_LIKE_ANIMATION = "$LIKE_ANIMATION->pick(Ljava/lang/Object;)Ljava/lang/Object;"
@@ -322,8 +330,8 @@ private fun BytecodePatchContext.findPlay(view: ClassDef, heart: String): String
  * animation comes from the one static method of the factory's class that answers the animation
  * type, which reads the post's config. The double tap's handler, each component and the heart's
  * spring then check the session again, with the view's eligibility check or another static check of
- * its class, right after comparing the animation with the plain heart [none], and play the plain
- * heart when it says no. The view's own set-up is left to [findLikeAnimation].
+ * its class (or, for reels on 460, a read of [REELS_HEART_FLAG] in its place), right after comparing
+ * the animation with the plain heart [none], and play the plain heart when it says no. The view's own set-up is left to [findLikeAnimation].
  *
  * Fails when the set-up calls no such factory or more than one, when the factory's class has no one
  * static method answering the animation from one argument with one return, when anything but the
@@ -356,7 +364,8 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
     // make a check, so the patcher's call index names the classes to read (#173). Its answer leaves
     // the extension out, so the extension is read as before, and the walk keeps the app's order.
     val factoryName = factory.substringAfter("->").substringBefore('(')
-    val callers = (classesCalling(factoryClass, factoryName) + classesCallingInto(checks)).mapTo(HashSet()) { it.type }
+    val callers = (classesCalling(factoryClass, factoryName) + classesCallingInto(checks) + classesLoading(REELS_HEART_FLAG))
+        .mapTo(HashSet()) { it.type }
     val fields = linkedSetOf<String>()
     val found = mutableListOf<LikeAnimationSite>()
     classDefForEach { classDef ->
@@ -381,8 +390,8 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
                         refuse("${method.text()} hands the factory an animation it didn't just read out of a field")
                     }
                     fields += field.text()
-                } else if (called.definingClass == checks && called.returnType == "Z" &&
-                    called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION) && at - noneAt <= CHECK_REACH
+                } else if (called.returnType == "Z" && at - noneAt <= CHECK_REACH && (code.readsReelsFlagAt(at) ||
+                        called.definingClass == checks && called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION))
                 ) {
                     if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT) refuse("${method.text()} doesn't keep its check's answer")
                     found += LikeAnimationSite(method, at + 1)
@@ -614,6 +623,11 @@ private fun Method.landings(): Map<Int, List<Int>> {
     implementation?.tryBlocks?.forEach { block -> block.exceptionHandlers.forEach { land(it.handlerCodeAddress, -1) } }
     return landings
 }
+
+/** Whether the call at [at] takes a flag's id last and [REELS_HEART_FLAG] is what was loaded for it. */
+private fun List<Instruction>.readsReelsFlagAt(at: Int): Boolean =
+    (this[at].reference() as? MethodReference)?.parameterTypes?.lastOrNull()?.toString() == "J" &&
+        (subList(maxOf(0, at - 2), at).lastOrNull { it is WideLiteralInstruction } as? WideLiteralInstruction)?.wideLiteral == REELS_HEART_FLAG
 
 /** The extension's static stub [name] taking [parameters] (none of them wide) with at least [locals] registers of its own. */
 private fun ClassDef.stub(name: String, answer: String, parameters: List<String> = emptyList(), locals: Int = 1): Method? = methods.singleOrNull {

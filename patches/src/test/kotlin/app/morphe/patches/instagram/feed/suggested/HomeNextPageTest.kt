@@ -234,7 +234,7 @@ class HomeNextPageTest {
                 .filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }.map { it.returnType }.toSet() - reached
             val handedClasses = FixtureDex.classes(bundle, handed).values.map { ImmutableClassDef.of(it) }
             val sliced = (holders + callers + reachedClasses + handedClasses).distinctBy { it.type }
-            val context = PatchContexts.of((FixtureDex.withStringPools(bundle, sliced) + ExtensionDex.classDef(HOME_NEXT_PAGE)).distinctBy { it.type })
+            val context = PatchContexts.of((FixtureDex.withStringPools(bundle, sliced) + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(HOME_NEXT_PAGE)).distinctBy { it.type })
 
             val targets = context.findHomeNextPage()
             assertEquals("$where: the builder takes the adapter once", 1, targets.builderParameters.count { it == targets.adapter })

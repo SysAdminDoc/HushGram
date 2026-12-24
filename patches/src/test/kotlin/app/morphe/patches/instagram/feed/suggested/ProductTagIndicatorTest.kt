@@ -239,11 +239,11 @@ class ProductTagIndicatorTest {
         val found = context.findProductTagIndicators()
         found.forEach { it.write(context) }
 
-        if (label == "instagram-459.0.0.47.68-386513489.apks") {
+        if (label == "instagram-460.0.0.45.74-386614099.apks") {
             // Read off the dex by hand: only the newer feed model's picker is left, its answer at the
-            // end, jumped to on the static check's yes (LX/06qY;->A00, a lazy value read between it
+            // end, jumped to on the static check's yes (LX/06nW;->A00, a lazy value read between it
             // and its branch) and on the tagged items check's.
-            assertEquals(label, listOf("LX/06mS;->A0G"), found.map { "${it.type}->${it.name}" })
+            assertEquals(label, listOf("LX/06kU;->A0F"), found.map { "${it.type}->${it.name}" })
             assertEquals(label, 2, found.single().branches.size)
         }
         for (site in found) {

@@ -79,16 +79,16 @@ private const val FREEZE_REACH = 6
 internal const val SAVED_FEED_KEY = "last_selected_feed_type"
 
 /** The server flag that has Instagram remember the feed you pick. 451 had it as 810e5f00064f24, 453 as 810e3300064e36, 454 as 810dfb00064e49, 455 as 810de400064e1b. */
-// 459 moved it from 458's 0x810d8100064cc4.
-internal const val REMEMBERED_FEED_FLAG = 0x810d5e00064c4aL
+// 460 moved it from 459's 0x810d5e00064c4a.
+internal const val REMEMBERED_FEED_FLAG = 0x810d3000064bf0L
 
 /**
  * The server flag that puts For you first in Home's feed picker and the picked feed's name at the
  * top of Home. 451 had it as 810e5f00004f1e, 453 as 810e3300004e30, 454 as 810dfb00004e43, 455 as 810de400004e15. Without it the picker has no
  * For you, since Home stands for it, and Home's top shows only the picker's arrow.
  */
-// 459 moved it from 458's 0x810d8100004cbe.
-internal const val FOR_YOU_PICKER_FLAG = 0x810d5e00004c44L
+// 460 moved it from 459's 0x810d5e00004c44.
+internal const val FOR_YOU_PICKER_FLAG = 0x810d3000004beaL
 
 /** The flags the patch answers on: together they're Instagram's own For you and Following picker. */
 internal val FEED_PICKER_FLAGS = listOf(REMEMBERED_FEED_FLAG, FOR_YOU_PICKER_FLAG)
@@ -207,13 +207,16 @@ internal class HomeSourceCheck(val type: String, val name: String, val parameter
 
 /**
  * Where [HomeSourceCheck]'s method asks if the request has no source yet: the index of its null test
- * of the source and the source's register, the index past the tests of the request's kind that
- * follow, where the flag's read starts, and, after the flag, the test of the saved feed, the read
- * of its source into the answer and the return it runs into.
+ * of the source and the source's register, the tests of the request's kind that follow, the index
+ * past them, where the flag's read starts, and, after the flag, the test of the saved feed, the read
+ * of its source into the answer and the return it runs into. [droppedAt] is where 460 drops the
+ * source it was handed and goes on past the null test, or null on builds before it.
  */
 internal class HomeSourceSite(
     val testAt: Int,
     val source: Int,
+    val kindTests: List<Int>,
+    val droppedAt: Int?,
     val flagAt: Int,
     val noneAt: Int,
     val readAt: Int,
@@ -221,24 +224,28 @@ internal class HomeSourceSite(
 )
 
 /**
- * Finds the one method that loads [SOURCE_PARAM] and [REMEMBERED_FEED_FLAG]: it settles the source
- * of a request for Home's posts and gives the remembered feed's source only while there's none yet
- * (#952). On 458's 386421780 that's LX/03ca->A00, which the request's builder and the check for a
- * changed source both ask. Fails when it isn't there once or [homeSourceSite] can't read it, since
- * that's an update the patch hasn't seen.
+ * Finds the one method that settles the source of a request for Home's posts and gives the
+ * remembered feed's source only while there's none yet (#952): it loads [REMEMBERED_FEED_FLAG] and
+ * [SOURCE_PARAM]. On 458's 386421780 that's LX/03ca->A00, which the request's builder and the check
+ * for a changed source both ask. 460's (LX/03ch->A00 on 386614099) puts in no source of its own, so
+ * only the builder beside it, which sends what it answers, loads [SOURCE_PARAM]. Fails when it isn't
+ * there once or [homeSourceSite] can't read it, since that's an update the patch hasn't seen.
  */
 internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
     val builders = mutableListOf<Pair<String, Method>>()
     classesLoadingString(SOURCE_PARAM).forEach { classDef ->
+        val senders = classDef.methods.filter { SOURCE_PARAM in it.strings() }
         classDef.methods.filter { method ->
             val code = method.readOnly().implementation?.instructions ?: return@filter false
-            SOURCE_PARAM in method.strings() && code.any {
-                it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
-            }
+            val signature = "${classDef.type}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+            code.any { it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG } &&
+                (method in senders || method.returnType == STRING && senders.any { sender ->
+                    sender.implementation!!.instructions.any { (it as? ReferenceInstruction)?.reference?.toString() == signature }
+                })
         }.forEach { builders += classDef.type to it }
     }
     val (type, builder) = builders.singleOrNull()
-        ?: refuse("expected one method loading $SOURCE_PARAM and the remembered feed flag, found ${builders.size}")
+        ?: refuse("expected one method settling $SOURCE_PARAM with the remembered feed flag, found ${builders.size}")
     val site = homeSourceSite(builder.readOnly())
     builder.readOnly().freeLocalsAt(PATCH, site.testAt, 1, targets = listOf(site.flagAt))
     return HomeSourceCheck(type, builder.name, builder.parameterTypes.map(CharSequence::toString))
@@ -251,6 +258,10 @@ internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
  * or isn't one for the top of Home), and reads [REMEMBERED_FEED_FLAG] within [SOURCE_CHECK_REACH]
  * instructions. After the flag it looks the saved feed up, answers null without one, and otherwise
  * reads that feed's source into the answer right before the return. Fails when any of it isn't so.
+ *
+ * 460 keeps one null in a register of its own from the start, answers that without a saved feed, and
+ * for some accounts puts it in place of the source it was handed, going on past the null test. The
+ * null test itself sits at the end and jumps back to the last kind test.
  */
 internal fun homeSourceSite(method: Method): HomeSourceSite {
     val where = "${method.definingClass}->${method.name}"
@@ -260,30 +271,50 @@ internal fun homeSourceSite(method: Method): HomeSourceSite {
     val parameters = method.parameterTypes.map(CharSequence::toString)
     fun registersOf(type: String) = parameters.indices.filter { parameters[it] == type }.map { method.parameterRegisterNumber(it) }
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
-    val source = returns.map { (code[it] as OneRegisterInstruction).registerA }.distinct().singleOrNull()
-        ?.takeIf { it in registersOf(STRING) }
+    val answers = returns.map { (code[it] as OneRegisterInstruction).registerA }.distinct()
+    val source = answers.singleOrNull { it in registersOf(STRING) }
         ?: refuse("$where doesn't answer the source it was handed from its own register")
+    val straight = code.indices.firstOrNull { code[it] is OffsetInstruction } ?: code.size
+    fun Instruction.isNull() = opcode == Opcode.CONST_4 && (this as NarrowLiteralInstruction).narrowLiteral == 0
+    val nothing = (answers - source).singleOrNull()
+    if (answers.size > 2 || nothing != null && code.indices.filter { code[it].writes(nothing) }.let { it.size != 1 || it[0] >= straight || !code[it[0]].isNull() }) {
+        refuse("$where doesn't answer the source it was handed from its own register")
+    }
     if (source > 15) refuse("$where holds the source in v$source, past v15")
     val flags = code.indices.filter {
         code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
     }
     val flag = flags.singleOrNull() ?: refuse("$where loads the remembered feed flag ${flags.size} times, expected once")
 
-    val tests = (0 until flag).filter {
+    val tests = code.indices.filter {
         code[it].opcode == Opcode.IF_NEZ && (code[it] as OneRegisterInstruction).registerA == source && landing(it) in returns
     }
-    val testAt = tests.singleOrNull() ?: refuse("$where tests ${tests.size} sources for null before the flag, expected one")
+    val testAt = tests.singleOrNull() ?: refuse("$where tests ${tests.size} sources for null, expected one")
     val exitAt = landing(testAt)!!
     val kinds = registersOf("Z")
+    val kindTests = mutableListOf<Int>()
+    val passed = mutableListOf(testAt)
     var flagAt = testAt + 1
-    while (flagAt < flag && (code[flagAt].opcode == Opcode.IF_EQZ || code[flagAt].opcode == Opcode.IF_NEZ) &&
-        (code[flagAt] as OneRegisterInstruction).registerA in kinds && landing(flagAt) == exitAt
-    ) {
-        flagAt++
+    while (flagAt < code.size && flagAt !in passed) {
+        val step = code[flagAt]
+        val leaves = (step.opcode == Opcode.IF_EQZ || step.opcode == Opcode.IF_NEZ) &&
+            (step as OneRegisterInstruction).registerA in kinds && landing(flagAt) == exitAt
+        val jumps = step.opcode == Opcode.GOTO || step.opcode == Opcode.GOTO_16 || step.opcode == Opcode.GOTO_32
+        if (!leaves && !jumps) break
+        passed += flagAt
+        if (leaves) kindTests += flagAt
+        flagAt = if (leaves) flagAt + 1 else landing(flagAt) ?: refuse("$where jumps nowhere after its source test")
     }
-    if (flag - flagAt > SOURCE_CHECK_REACH || (flagAt until flag).any { code[it] is OffsetInstruction }) {
+    if (flag < flagAt || flag - flagAt > SOURCE_CHECK_REACH || (flagAt until flag).any { code[it] is OffsetInstruction }) {
         refuse("$where doesn't read the remembered feed flag right after its source test")
     }
+    // What gets past the null test another way: on 460, the source dropped for the method's null.
+    val around = code.indices.filter { at -> at !in passed && flow.normal[at].any { it == flagAt || it in passed.drop(1) } }
+    val droppedAt = around.singleOrNull()
+    if (around.size > 1 || droppedAt != null && code[droppedAt].let {
+            it.opcode != Opcode.MOVE_OBJECT || !it.writes(source) || nothing == null || (it as TwoRegisterInstruction).registerB != nothing
+        }
+    ) refuse("$where goes around its source test ${around.size} times, expected once at most, with no source")
 
     val writes = (flag until code.size).filter { code[it].writes(source) }
     val reads = writes.filter {
@@ -295,12 +326,13 @@ internal fun homeSourceSite(method: Method): HomeSourceSite {
     val none = code[noneAt].takeIf { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == saved }
         ?.let { landing(noneAt) }
         ?: refuse("$where doesn't test the saved feed right before reading its source")
-    val nulled = code[none].opcode == Opcode.CONST_4 && (code[none] as NarrowLiteralInstruction).narrowLiteral == 0 &&
-        code[none].writes(source) && none + 1 in returns
-    if (!nulled || writes.toSet() != setOf(readAt, none)) refuse("$where doesn't answer null alone when there's no saved feed")
+    val nulled = code[none].isNull() && code[none].writes(source) && none + 1 in returns
+    val answersNull = none in returns && nothing != null && (code[none] as OneRegisterInstruction).registerA == nothing
+    val written = if (nulled) setOf(readAt, none) else setOf(readAt)
+    if (!nulled && !answersNull || writes.toSet() != written) refuse("$where doesn't answer null alone when there's no saved feed")
     if (readAt + 1 != exitAt) refuse("$where doesn't return the saved feed's source right after reading it")
     if (readAt in method.jumpTargets()) refuse("something in $where jumps to its read of the saved feed's source")
-    return HomeSourceSite(testAt, source, flagAt, noneAt, readAt, exitAt)
+    return HomeSourceSite(testAt, source, kindTests, droppedAt, flagAt, noneAt, readAt, exitAt)
 }
 
 private fun Instruction.writes(register: Int): Boolean {
@@ -318,7 +350,9 @@ private fun Instruction.writes(register: Int): Boolean {
  * in place. The read of the saved feed's source then goes through the saved feed's own register,
  * and a saved feed that's missing or has no source leaves for the return, so the source so far is
  * answered, as it was while the request's parameters were a map. With no source to begin with
- * that's the null Instagram answered there.
+ * that's the null Instagram answered there. Where 460 drops the source and goes on past the null
+ * test, it goes to the null test instead, which lets no source through the same way, so the
+ * extension hears about each request for the top of Home.
  */
 internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
@@ -330,31 +364,37 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
     val test = method.getInstruction(site.testAt)
     val flag = method.getInstruction(site.flagAt)
     val exit = ExternalLabel("exit", method.getInstruction(site.exitAt))
-    val kinds = (site.testAt + 1 until site.flagAt).map { at ->
+    val kinds = site.kindTests.map { at ->
         val kind = method.getInstruction(at)
         "${if (kind.opcode == Opcode.IF_EQZ) "if-eqz" else "if-nez"} v${(kind as OneRegisterInstruction).registerA}, :stock"
     }
     val read = method.getInstruction(site.readAt)
     val saved = (read as TwoRegisterInstruction).registerB
     val field = (read as ReferenceInstruction).reference as FieldReference
+    val none = method.getInstruction(site.noneAt)
+    fun now(instruction: Instruction) = method.implementation!!.instructions.indexOfFirst { it === instruction }
 
-    // Later indexes first, so the earlier ones hold.
-    method.replaceInstruction(site.readAt, "move-object v$source, v$saved")
+    // On 460 the null test comes after the read, so each index is looked up as it's needed.
+    val readAt = site.readAt
+    method.replaceInstruction(readAt, "move-object v$source, v$saved")
     method.addInstructionsWithLabels(
-        site.readAt,
+        readAt,
         """
             iget-object v$saved, v$saved, ${field.definingClass}->${field.name}:${field.type}
             if-eqz v$saved, :exit
         """,
         exit,
     )
-    method.addInstructionsWithLabels(site.noneAt, "if-eqz v$saved, :exit", exit)
+    method.addInstructionsWithLabels(now(none), "if-eqz v$saved, :exit", exit)
+    // The label lands on the null test here and moves to the hook with the test's others below.
+    if (site.droppedAt != null) method.addInstructionsWithLabels(site.droppedAt + 1, "goto :test", ExternalLabel("test", test))
     // What jumps to the null test has to reach the hook first, and the copied tests skip to the null
     // test itself. Moving the test's labels onto a placeholder keeps the test where "stock" finds it,
     // and dropping the placeholder hands its labels to the hook's first line.
-    method.addInstructionsAtControlFlowLabel(site.testAt, "nop")
+    val testAt = now(test)
+    method.addInstructionsAtControlFlowLabel(testAt, "nop")
     method.addInstructionsWithLabels(
-        site.testAt + 1,
+        testAt + 1,
         (
             kinds + listOf(
                 "const/4 v$scratch, 0x1",
@@ -369,7 +409,7 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
         ExternalLabel("stock", test),
         ExternalLabel("flag", flag),
     )
-    method.removeInstruction(site.testAt)
+    method.removeInstruction(testAt)
 }
 
 /** Where the picker freezes its list of feeds: the method, the call's index and the list's register. */

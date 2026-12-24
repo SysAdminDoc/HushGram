@@ -56,10 +56,11 @@ internal const val TIME_AS_LONG = "$POST_TIME->time($OBJECT${CONTEXT}J)$STRING"
 
 /**
  * The hook for a time Instagram writes from the resources rather than a context, on the static
- * call's own arguments: the resources, the unit, the formatter, the style and the time. Up to 458
- * a flag came last; 459 dropped it (`LX/03ea;->A08` on 386513489).
+ * call's own arguments: the resources, the unit, the formatter and the style, and the time. Up to
+ * 458 a flag came last; 459 dropped it (`LX/03ea;->A08` on 386513489). 460 made the style an enum
+ * and put it before the formatter (`LX/03eg;->A09` on 386614099), so both go over as objects.
  */
-internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${INTEGER}D)$STRING"
+internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${OBJECT}D)$STRING"
 
 /** The stubs the patch fills with Instagram's own call, one for each of the three shapes. */
 internal const val INSTAGRAM_TIME = "instagramTime"
@@ -91,16 +92,31 @@ internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
 /**
  * The core of Instagram's relative time formatter: a static method of the formatter's class taking
  * the resources, the unit to start from, the formatter itself, the style, the time and now as
- * doubles and four flags, which writes an old time as a date.
+ * doubles and four flags, which writes an old time as a date. The style is an Integer up to 459.
+ * 460's is an enum handed over before the formatter (`LX/03eg;->A0A` on 386614099, whose
+ * `LX/01JC;` it reads with ordinal()), which [findPostTimes] checks.
  */
 internal object RelativeTimeFingerprint : Fingerprint(
     returnType = STRING,
-    parameters = listOf("Landroid/content/res/Resources;", "L", "L", "Ljava/lang/Integer;", "D", "D", "Z", "Z", "Z", "Z"),
+    parameters = listOf("Landroid/content/res/Resources;", "L", "L", "L", "D", "D", "Z", "Z", "Z", "Z"),
     strings = listOf(LONG_AGO_PATTERN),
     custom = { method, classDef ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes[2].toString() == classDef.type
+        AccessFlags.STATIC.isSet(method.accessFlags) && styleBesideFormatter(method.parameterTypes, classDef.type) != null
     },
 )
+
+/**
+ * The style's type among the parameters of one of [formatter]'s static methods: an Integer after
+ * the formatter, or a class of Instagram's before it. Null for any other parameters.
+ */
+private fun styleBesideFormatter(parameters: List<CharSequence>, formatter: String): String? {
+    val (before, after) = parameters.drop(2).map(CharSequence::toString)
+    return when {
+        before == formatter && after == INTEGER -> after
+        after == formatter && before != formatter && before.startsWith("LX/") -> before
+        else -> null
+    }
+}
 
 /**
  * Shows the date and time a post went up, under it in the feed, and when each comment was written,
@@ -170,12 +186,16 @@ internal class PostTimes(
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.
  * A formatter call here is one answering a String from a context and a time, as a double or a long,
- * or from the resources, a unit, the formatter, a style and the time as a double.
+ * or from the resources, a unit, the formatter beside the core's own style and the time as a double.
  * Each shape must reach one formatting of Instagram's, which its stub is filled with.
  */
 internal fun BytecodePatchContext.findPostTimes(): PostTimes {
     val core = uniqueMethod(POST_TIME_PATCH, "relative time formatter holding \"$LONG_AGO_PATTERN\"", RelativeTimeFingerprint)
     val formatter = core.definingClass
+    val style = styleBesideFormatter(core.parameterTypes, formatter)!!
+    if (style != INTEGER && classDefByOrNull(style)?.superclass != "Ljava/lang/Enum;") {
+        refuse("$formatter's style is $style, neither an Integer nor an enum")
+    }
 
     fun Method.formatterCalls(): List<PostTimeSite> = code().mapIndexedNotNull { at, instruction ->
         val call = instruction.call() ?: return@mapIndexedNotNull null
@@ -191,7 +211,7 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
         val shape = call.parameterTypes.map(CharSequence::toString)
         if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapIndexedNotNull null
         if (call.definingClass != formatter || call.returnType != STRING || shape.size != 5) return@mapIndexedNotNull null
-        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[2] != formatter || shape.drop(3) != listOf(INTEGER, "D")) {
+        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[4] != "D" || styleBesideFormatter(shape, formatter) != style) {
             return@mapIndexedNotNull null
         }
         PostTimeSite(this, at, call)
@@ -262,7 +282,7 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
     } ?: refuse("$POST_TIME has no static $STRING $INSTAGRAM_TIME(${parameters.joinToString("")})")
     return PostTimes(
         formatter, feed, header, rowSites,
-        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, INTEGER, "D"),
+        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, OBJECT, "D"),
     )
 }
 
@@ -276,7 +296,7 @@ private val TimeShape.hook get() = when (this) {
 /**
  * Fills each stub with the formatting its shape's calls reached, then puts the matching hook in
  * place of every call, on the same registers: the formatter, the context and the time, or the
- * static call's resources, unit, formatter, style and time.
+ * static call's resources, unit, formatter and style in Instagram's order, and time.
  */
 internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
     for ((shape, sites) in found.sites.groupBy { it.shape }) {
@@ -295,7 +315,8 @@ internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
                 0,
                 """
                     check-cast p1, ${called.parameterTypes[1]}
-                    check-cast p2, ${found.formatter}
+                    check-cast p2, ${called.parameterTypes[2]}
+                    check-cast p3, ${called.parameterTypes[3]}
                     invoke-static/range { p0 .. p5 }, $called
                     move-result-object p0
                     return-object p0

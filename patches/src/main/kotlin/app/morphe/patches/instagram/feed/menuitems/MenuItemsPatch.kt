@@ -23,6 +23,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireLocals
@@ -367,7 +368,9 @@ private fun BytecodePatchContext.rowKeyField(code: List<Instruction>, at: Int, k
  * The Made with Edits part [method] builds, or null when it builds none: [EDITS_KEY] (loaded, or
  * asked of Redex's string pool) put into a String field of a row (by the builder, or from 457 by the
  * row's constructor), an array of those rows made into a List, and that List handed to one adder
- * that also takes the part's title.
+ * that also takes the part's title. On 460 [method] only makes the row and answers it (0DSo.A06 on
+ * 386614099, 0Ecv.A06 on 386614098, 0Ddw.A06 on 386614100), and the two methods of its class that
+ * call it, one for each way a reel's menu opens, put it in the array.
  */
 private fun BytecodePatchContext.editsRowsIn(method: Method): EditsRows? {
     val code = method.code()
@@ -377,6 +380,17 @@ private fun BytecodePatchContext.editsRowsIn(method: Method): EditsRows? {
         else -> resultAfter(code, at)
     } ?: return null
     val field = rowKeyField(code, at, key) ?: return null
+    if (method.returnType != field.definingClass) return rowsHandedOn(code, field)
+    return methodsCalling(method.definingClass, method.name)
+        .filter { caller ->
+            caller.definingClass == method.definingClass &&
+                caller.code().any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == method.toString() }
+        }
+        .map { rowsHandedOn(it.code(), field) ?: return null }.distinctBy { it.adder.toString() }.singleOrNull()
+}
+
+/** The adder [code] hands a List of rows keyed by [field] to, with the part's title, or null when there isn't exactly one. */
+private fun rowsHandedOn(code: List<Instruction>, field: FieldReference): EditsRows? {
     val lists = code.indices.mapNotNull { index ->
         val array = code[index]
         if (array.opcode != Opcode.FILLED_NEW_ARRAY && array.opcode != Opcode.FILLED_NEW_ARRAY_RANGE) return@mapNotNull null

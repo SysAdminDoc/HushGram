@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.feed.guardNewPostsHeader
 import app.morphe.patches.instagram.feed.home.hideHomeFeedPatch
 import app.morphe.patches.instagram.feed.reels.hideFeedReelsPatch
 import app.morphe.patches.instagram.metaai.hideMetaAiPatch
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -230,7 +231,7 @@ class EmptyFeedEndTest {
                 FixtureDex.classes(bundle, setOf(type))[type]?.superclass?.takeIf { it.startsWith("LX/") }
             }.toSet()
             val feedClasses = FixtureDex.classes(bundle, feedTypes).values.map { ImmutableClassDef.of(it) }
-            val all = (classes + feedClasses + ExtensionDex.classDef(FEED_SUGGESTIONS)).distinctBy { it.type }
+            val all = (classes + feedClasses + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(FEED_SUGGESTIONS)).distinctBy { it.type }
             val context = PatchContexts.of(all)
 
             val end = context.findFeedEnd()
@@ -384,7 +385,11 @@ class EmptyFeedEndTest {
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val policies = FixtureDex.classesLoading(bundle, FOLLOWING_FEED)
-            val interfaces = PatchContexts.of(policies.distinctBy { it.type }).findLoadMoreRow().first.interfaces.toSet()
+            val state = FixtureDex.loadMoreState(bundle)
+            val slice = PatchContexts.of((policies + state).distinctBy { it.type })
+            val policy = slice.findLoadMoreRow().first
+            val question = slice.loadingQuestion(policy)
+            val interfaces = policy.interfaces.toSet()
             assertTrue("$where: the load more row implements an interface", interfaces.isNotEmpty())
             val askers = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -392,13 +397,13 @@ class EmptyFeedEndTest {
                     val asks = classDef.methods.any { method ->
                         method.implementation?.instructions?.any { instruction ->
                             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
-                                ?.let { it.name == "isLoading" && it.definingClass in interfaces } == true
+                                ?.let { it.name == question && it.definingClass in interfaces } == true
                         } == true
                     }
                     if (asks) askers += ImmutableClassDef.of(classDef)
                 }
             }
-            val context = PatchContexts.of((policies + askers).distinctBy { it.type })
+            val context = PatchContexts.of((policies + state + askers).distinctBy { it.type })
             val rows = context.findLoadingRows()
             assertTrue("$where: ${rows.size} builders", rows.size in 1..2)
             context.endOlderPostsSpinner(rows)
@@ -410,7 +415,7 @@ class EmptyFeedEndTest {
                 assertEquals("$where: ${row.type}->${row.name} hooked once", 1, hooks.size)
                 val hook = hooks.single()
                 assertEquals("$where: right after the answer", Opcode.MOVE_RESULT, code[hook - 1].opcode)
-                assertEquals("$where: the question", "isLoading", ((code[hook - 2] as ReferenceInstruction).reference as MethodReference).name)
+                assertEquals("$where: the question", question, ((code[hook - 2] as ReferenceInstruction).reference as MethodReference).name)
                 val answer = (code[hook - 1] as OneRegisterInstruction).registerA
                 assertEquals("$where: the answer", answer, (code[hook] as RegisterRangeInstruction).startRegister)
                 assertEquals("$where: back in the register", answer, (code[hook + 1] as OneRegisterInstruction).registerA)
