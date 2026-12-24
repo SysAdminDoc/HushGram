@@ -83,7 +83,8 @@ private const val VIEW = "Landroid/view/View;"
  * again (#1012). First thing in the viewer's pause, the patch tells StoryStuckHold the viewer and
  * the reason, which looks once the fingers lift whether the story it expected to play did.
  *
- * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber].
+ * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber] and, for keeping the
+ * scrubber open through a reel whose items are still loading, [findStoryScrubberBinder].
  */
 @Suppress("unused")
 val storySeekBarPatch = bytecodePatch(
@@ -100,8 +101,10 @@ val storySeekBarPatch = bytecodePatch(
         requireStatusMethod("storySeekBar")
         val seek = findStorySeek()
         val scrubber = findStoryScrubber()
+        val binder = findStoryScrubberBinder()
         hookStorySeek(seek)
         hookStoryScrubber(scrubber)
+        binder?.let { hookStoryScrubberBinder(it) }
         enableStatus("storySeekBar")
     }
 }

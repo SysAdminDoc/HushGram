@@ -85,4 +85,21 @@ public class StoryScrubberTest {
         SettingsContextRule.withoutContext(() -> assertFalse("no context", StoryScrubber.scrubber(0)));
         SettingsContextRule.beforeThePauseIsDecided(() -> assertFalse("pause undecided", StoryScrubber.scrubber(0)));
     }
+
+    /**
+     * The binder's hide is skipped only for the reel it bound before, with the switch on (#1000), so a
+     * profile's new stories keep the scrubber open while another person's reel still closes it.
+     */
+    @Test
+    public void keepsTheScrubberOpenOnlyThroughTheSameReel() {
+        StoryScrubber.reelCompared(1);
+        assertFalse("off", StoryScrubber.keepShown());
+
+        Settings.STORY_SCRUBBER.save(true);
+        StoryScrubber.reelCompared(0);
+        assertFalse("another reel", StoryScrubber.keepShown());
+        StoryScrubber.reelCompared(1);
+        assertTrue("the same reel", StoryScrubber.keepShown());
+        assertFalse("one answer per comparison", StoryScrubber.keepShown());
+    }
 }

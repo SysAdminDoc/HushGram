@@ -5485,6 +5485,14 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryStuckHold;->paused(Ljav
 # the viewer builds its options there. Left out, only highlights get the scrubber with the switch on;
 # twice or elsewhere, it isn't the hook the patch wrote. StoryScrubberHookTest checks where it lands.
 once-call Lapp/hushgram/extension/instagram/stories/StoryScrubber;->scrubber(I)Z in instance (Lcom/instagram/model/reels/ReelViewerContextButtonType;Ljava/lang/Integer;Ljava/util/List;ZZZZZZ)V holding Lcom/instagram/model/reels/ReelViewerConfig;->A00:Lcom/instagram/model/reels/ReelViewerContextButtonType;
+# The scrubber's binder, the instance (Object)V bridge inflating story_viewer_scrubber_view_stub
+# (0x7f0b3f5f in all three 460 builds, aapt2), tells StoryScrubber.reelCompared once, right after it
+# compares the story's reel with the one it last bound, and asks StoryScrubber.keepShown once, right
+# before it snaps the scrubber's fade spring shut at the end of the path that builds its list again
+# (#1000). Left out, the scrubber closes at every move through a profile's new stories; twice or
+# elsewhere, it isn't the call the patch wrote. StoryScrubberHookTest checks both sites on every build.
+once-call Lapp/hushgram/extension/instagram/stories/StoryScrubber;->reelCompared(I)V in instance (Ljava/lang/Object;)V holding const:0x7f0b3f5f
+once-call Lapp/hushgram/extension/instagram/stories/StoryScrubber;->keepShown()Z in instance (Ljava/lang/Object;)V holding const:0x7f0b3f5f
 # Hide the reply box on stories tells StoryReplyBox the story viewer came back, once, right after
 # ReelViewerFragment's onResume hands on to its superclass's (#486). Left out, the box never
 # hides; twice or elsewhere, it isn't the call the patch wrote.
