@@ -54,6 +54,7 @@ class ChangeVersionCodeTest {
     private val start = "Lfixture/Start;"
     private val scheduler = "Lfixture/Scheduler;"
     private val lookup = "Lfixture/Lookup;"
+    private val sharer = "Lfixture/Sharer;"
     private val wrap = "Lfixture/Wrap;"
     private val crash = "Lfixture/Crash;"
     private val other = "Lfixture/Other;"
@@ -74,6 +75,7 @@ class ChangeVersionCodeTest {
             "$start->check" to listOf("7 REAL"),
             "$scheduler->setUp" to listOf("8 REAL", "11 REAL"),
             "$lookup->version" to listOf("4 REAL"),
+            "$sharer->version" to listOf("2 REAL"),
             "$crash->report" to listOf("6 REAL long"),
             "$crash->wide" to listOf("7 REAL long"),
             "$crash->nullable" to listOf("11 REAL long"),
@@ -100,6 +102,7 @@ class ChangeVersionCodeTest {
         val branch = setUp.single { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
         assertEquals("the branch still lands past the second read", Opcode.CONST_STRING, setUp[branch.target.location.index].opcode)
         assertRead(context.code(lookup, "version"), 4, READ, holder = 0, result = 0)
+        assertRead(context.code(sharer, "version"), 2, READ, holder = 0, result = 0)
         assertRead(context.code(crash, "report"), 6, READ_LONG, holder = 0, result = null)
         val wide = context.code(crash, "wide")
         assertRead(wide, 7, READ_LONG, holder = 16, result = null)
@@ -215,13 +218,14 @@ class ChangeVersionCodeTest {
         val found = mutableMapOf<String, ClassDef>()
         val wanted = mutableSetOf<String>()
         FixtureDex.forEach(bundle) { dex ->
-            if (dex.methodSection.none { it.definingClass == manager && it.name == "getPackageInfo" }) return@forEach
+            if (dex.methodSection.none { it.returnType == PACKAGE_INFO }) return@forEach
             for (classDef in dex.classes) {
                 val calls = classDef.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
                     .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                if (calls.none { it.definingClass == manager && it.name == "getPackageInfo" }) continue
+                // A class can ask through a helper that hands back the PackageInfo, too.
+                if (calls.none { it.returnType == PACKAGE_INFO }) continue
                 found[classDef.type] = ImmutableClassDef.of(classDef)
-                calls.filter { it.name == "getPackageName" || it.name == "getApplicationInfo" ||
+                calls.filter { it.name == "getPackageName" || it.name == "getApplicationInfo" || it.returnType == PACKAGE_INFO ||
                     it.parameterTypes.map(Any::toString).let { p -> p == listOf(PACKAGE_INFO) || p == listOf("Ljava/lang/String;") }
                 }.mapTo(wanted) { it.definingClass }
                 classDef.superclass?.let(wanted::add)
@@ -268,6 +272,9 @@ class ChangeVersionCodeTest {
         // on 386513438), and the scenex guard's (LX/0ohz;->A00), which only runs on 28 and up and drops its
         // answer, so it has no fallback. Their prewarmer (LX/0hQm;->run) reads it through a compat helper
         // handed the PackageInfo (LX/00Ow;->A00), which stays as it is.
+        // 460's count is the same on all three builds. 386614098 reads the crash reporter's in LX/01gb;->GzZ,
+        // the aac cache's in LX/0upF;->A00 and the scenex guard's in LX/0vqf;->A00; those last two, and one or
+        // two int reads on each of the 26 builds, get their PackageInfo from a helper shared by several classes.
         val all = prepared.reads.map { "${it.method.definingClass}->${it.method.name}${if (it.long) " (long)" else ""}" }
         assertEquals("own reads: $all", 22, prepared.reads.size)
         val longReads = prepared.reads.filter { it.long }
@@ -402,7 +409,24 @@ class ChangeVersionCodeTest {
                 iget v0, v0, $VERSION_CODE_FIELD
                 return v0
             """),
+            method(lookup, "mine", listOf("Landroid/content/Context;"), PACKAGE_INFO, 4, static, """
+                invoke-virtual { p0 }, $contextManager
+                move-result-object v0
+                invoke-virtual { p0 }, $contextName
+                move-result-object v1
+                const/4 v2, 0x0
+                invoke-virtual { v0, v1, v2 }, $getInfo
+                move-result-object v0
+                return-object v0
+            """),
         )),
+        // 460's LX/0rrc;->A00 on 386614100: the class never asks Android itself.
+        clazz(sharer, methods = listOf(method(sharer, "version", listOf("Landroid/content/Context;"), "I", 2, static, """
+            invoke-static { p0 }, $lookup->mine(Landroid/content/Context;)$PACKAGE_INFO
+            move-result-object v0
+            iget v0, v0, $VERSION_CODE_FIELD
+            return v0
+        """))),
         clazz(wrap, methods = listOf(method(wrap, "code", listOf(PACKAGE_INFO), "J", 3, static, """
             invoke-virtual { p0 }, $LONG_VERSION_CODE
             move-result-wide v0

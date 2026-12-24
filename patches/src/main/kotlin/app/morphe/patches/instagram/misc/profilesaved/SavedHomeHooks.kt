@@ -65,9 +65,9 @@ internal const val EXPLORE_ACTION_BAR = "Lcom/instagram/discovery/actionbar/Expl
 
 /**
  * The stub the Search tab's top bar turns into its Saved bookmark (`explore_action_bar_secondary_button_stub`),
- * on 459, the same in all three of its builds (aapt2; 0x7f0b1666 in 458, 0x7f0b166a in 457, 0x7f0b1680 in 456).
+ * on 460, the same in all three of its builds (aapt2; 0x7f0b165b in 459, 0x7f0b1666 in 458, 0x7f0b166a in 457, 0x7f0b1680 in 456).
  */
-internal const val EXPLORE_SAVED_STUB = 0x7f0b165b
+internal const val EXPLORE_SAVED_STUB = 0x7f0b1663
 
 /** The tab the newer Saved screen opens on. Only that screen and the menu's maker of it load the key. */
 internal const val INITIAL_TAB = "SaveFragment.ARGUMENT_SAVED_HOME_INITIAL_TAB"
@@ -404,7 +404,8 @@ internal fun BytecodePatchContext.findLinkScreen(screens: SavedScreens): LinkScr
 
 /**
  * Each Saved screen sets up its top bar in one instance method taking the bar. Its first static call
- * of `(OnClickListener, X, bar)V` adds the +, with a configuration a static `()X` makes just before.
+ * of `(OnClickListener, X, bar)V` adds the +, with a configuration a static `()X` makes just before
+ * (or that maker's own new X, written into the bar on 460's 386614099).
  * A screen whose bar can't be read keeps its +, with a warning. When both screens are read, their
  * first buttons have to load the same label, or neither is changed.
  */
@@ -443,12 +444,20 @@ internal fun BytecodePatchContext.findNewCollectionButton(screen: String): NewCo
     val config = arguments(code[add]).getOrNull(1) ?: refuse("$where adds its first button without a configuration")
     val configType = code[add].called()!!.parameterTypes[1].toString()
     val made = (add - 1 downTo 0).firstOrNull { code[it].writes(config) } ?: refuse("$where never makes its first button's configuration")
-    if (code[made].opcode != Opcode.MOVE_RESULT_OBJECT || made == 0) refuse("$where gets its first button's configuration from somewhere else")
-    val maker = code[made - 1].called()
-    if (!code[made - 1].isStaticCall() || maker == null || maker.parameterTypes.isNotEmpty() || maker.returnType != configType) {
-        refuse("$where doesn't make its first button's configuration with a static call")
+    val from = if (code[made].opcode == Opcode.NEW_INSTANCE) {
+        val start = code.getOrNull(made + 1)?.takeIf { it.opcode == Opcode.INVOKE_DIRECT }
+        if (start?.called()?.descriptor() != "$configType-><init>()V" || arguments(start).firstOrNull() != config) {
+            refuse("$where makes its first button's configuration from something")
+        }
+        made
+    } else {
+        if (code[made].opcode != Opcode.MOVE_RESULT_OBJECT || made == 0) refuse("$where gets its first button's configuration from somewhere else")
+        val maker = code[made - 1].called()
+        if (!code[made - 1].isStaticCall() || maker == null || maker.parameterTypes.isNotEmpty() || maker.returnType != configType) {
+            refuse("$where doesn't make its first button's configuration with a static call")
+        }
+        made - 1
     }
-    val from = made - 1
     val to = add
     if (to + 1 >= code.size) refuse("$where ends at its first button")
     val targets = bar.jumpTargets()

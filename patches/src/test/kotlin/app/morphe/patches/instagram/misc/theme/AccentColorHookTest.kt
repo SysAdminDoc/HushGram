@@ -247,9 +247,9 @@ class AccentColorHookTest {
         assertTrue("$label: the color reads, $colorReads", colorReads.size in 1..2)
         for ((type, name) in colorReads) assertColorSwapped("$label $type->$name", context.method(type, name))
         assertReadsShareTheResolver(label, context, colorReads)
-        // One beside the fallback resolver and one elsewhere; 386513438 keeps two copies of the one
+        // One beside the fallback resolver and one elsewhere; 459's 386513438 kept two copies of the one
         // elsewhere (0C1b.A0B and 0AtC.A00 beside 00vP.A0W; 386513489 has 00TQ.A0V and 0C2D.A02).
-        assertEquals("$label: the fallback reads, $fallbackReads", if (label.contains("386614098")) 3 else 2, fallbackReads.size)
+        assertEquals("$label: the fallback reads, $fallbackReads", 2, fallbackReads.size)
         for ((type, name) in fallbackReads) assertColorSwapped("$label $type->$name", context.method(type, name, FALLBACK_SHAPE))
         assertValueSwapped("$label ${valueRead.first}->${valueRead.second}", context.method(valueRead.first, valueRead.second))
         val resolver = (context.method(colorReads[0].first, colorReads[0].second).code()

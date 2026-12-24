@@ -84,6 +84,15 @@ class FontHookTest {
         assertEquals("the other one left alone", 2, emoji.single { it.parameterTypes.size == 1 }.code().size)
     }
 
+    /** 460 calls the set-up on the helper's one instance, so the view is what the call names second. */
+    @Test
+    fun theViewIsHandedOnWhenTheSetUpIsCalledOnAnInstance() {
+        val context = PatchContexts.of(listOf(helper(), textView(onInstance = true), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
+        context.swapFonts()
+
+        assertTextViewHandedOn("stand-in on an instance", context.mutableClassDefBy(IG_TEXT_VIEW).methods.toList())
+    }
+
     /** 454 copies a getter into another method, and that write goes through the extension too. */
     @Test
     fun aCopyOfAGetterIsSwappedToo() {
@@ -195,9 +204,10 @@ class FontHookTest {
             assertEquals("$label: classes holding the marker", 1, helpers.size)
             val lambdas = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TYPEFACE_CAST))
             val context = PatchContexts.of((helpers + lambdas).distinctBy { it.type } + extension())
+            val weight = fontWeight(helpers.single())
             val styler = helpers.single().methods.single {
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
-                    it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+                    it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, weight)
             }
             val stockReturns = styler.code().count { it.opcode == Opcode.RETURN_VOID }
             val paint = styler.implementation!!.registerCount - 5 + 2
@@ -212,7 +222,7 @@ class FontHookTest {
             context.hookTextFonts(found)
 
             assertHandedOnBeforeReturns(label, context.mutableClassDefBy(styler.definingClass).methods.single {
-                it.name == styler.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+                it.name == styler.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, weight)
             }, PRISM_PAINT, paint, stockReturns)
             assertAnsweredThrough(label, context.mutableClassDefBy(resolver.definingClass).methods.single {
                 it.name == resolver.name && it.parameterTypes.size == 4
@@ -243,6 +253,23 @@ class FontHookTest {
         assertHandedOnAfterMade("the sticker's texts", build, CARD_TEXT, 3)
         assertHandedOnAfterMade("the sticker's helper", sticker.single { it.name == "A01" }, CARD_TEXT, 1)
         assertEquals("the sizer is left alone", 2, context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A01" }.code().size)
+    }
+
+    /**
+     * 460's x86 composer makes the caption's paint with a static taking nothing (0BUB.A0V on
+     * 386614100). One handing back a paint it kept makes none, so the patch refuses.
+     */
+    @Test
+    fun aCaptionPaintMadeByAStaticTakingNothingIsHandedOnToo() {
+        val classes = { builds: Boolean -> listOf(composer(fixedMaker = true), fixedPaints(builds), sticker(), textDrawable(), extension()) }
+        val context = PatchContexts.of(classes(true))
+        val found = context.findCardTextSites()
+        assertEquals(listOf("A00@3 v1"), found.paints.filter { it.method.definingClass == COMPOSER }.map { "${it.method.name}@${it.at} v${it.register}" })
+        context.hookCardText(found)
+        assertHandedOnAfterMade("the composer", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A00" }, CARD_PAINT, 1)
+
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(false)).findCardTextSites() }
+        assertTrue(failure.message, failure.message!!.contains("found 0 TextPaints made where the composer builds"))
     }
 
     @Test
@@ -285,7 +312,13 @@ class FontHookTest {
             val textTypes = sticker.methods.flatMap { it.code() }.mapNotNull { it.reference() }
                 .filter { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && it.returnType.startsWith("LX/") }
                 .map { it.returnType }.toSet()
-            val classes = FixtureDex.withStringPools(bundle, (composers + stickers + withSupers(bundle, textTypes)).distinctBy { it.type })
+            // 460's x86 composer makes its paint with a static taking nothing, whose body the patch reads.
+            val makers = FixtureDex.classes(
+                bundle,
+                (composers + sticker).flatMap { it.methods }.flatMap { it.code() }.mapNotNull { it.reference() }
+                    .filter { it.returnType == TEXT_PAINT && it.parameterTypes.isEmpty() }.map { it.definingClass }.toSet(),
+            ).values
+            val classes = FixtureDex.withStringPools(bundle, (composers + stickers + withSupers(bundle, textTypes) + makers).distinctBy { it.type })
             val context = PatchContexts.of(classes + extension())
             val found = context.findCardTextSites()
 
@@ -514,10 +547,14 @@ class FontHookTest {
             val load = (code[write.at - 2] as ReferenceInstruction).reference as MethodReference
             assertEquals("$label ${write.method.name}@${write.at}: loaded by a call answering a Typeface", TYPEFACE, load.returnType)
         }
-        assertEquals("$label: the set-up hands on the view first", 0, found.initializeAt)
+        // 460 reads the helper's one instance before the call.
+        val setUp = found.textViewInit.code()
+        assertEquals("$label: the set-up hands on the view first", if (setUp.first().opcode == Opcode.SGET_OBJECT) 1 else 0, found.initializeAt)
+        assertEquals("$label: the view is the set-up's own", found.textViewInit.implementation!!.registerCount - 5, found.view)
         // The lookup by weight (`LX/00xE;->A09` on 386314341): a field's answer, and the fallback it's handed (#965).
+        val weight = fontWeight(helperClass)
         val lookup = helperClass.methods.single {
-            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == TYPEFACE && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == TYPEFACE && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, weight)
         }
         val fallback = lookup.implementation!!.registerCount - 4 + 2
         val stockAnswers = lookup.code().filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }
@@ -531,7 +568,7 @@ class FontHookTest {
         val helper = context.mutableClassDefBy(helperType)
         assertWritesSwapped(label, helper, stockWrites)
         assertAnswersSwapped(label, helper.methods.single {
-            it.name == lookup.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+            it.name == lookup.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, weight)
         }, stockAnswers.size)
         val fixed = helper.staticFields.filter { it.type == TYPEFACE && AccessFlags.FINAL.isSet(it.accessFlags) }.map { it.name }.toSet()
         assertEquals("$label: the fixed fonts", 3, fixed.size)
@@ -685,8 +722,8 @@ class FontHookTest {
         val code = method.code()
         val initialize = code[at - 1]
         assertEquals("$what: right after the set-up", INITIALIZE, (initialize as ReferenceInstruction).reference.toString())
-        assertEquals("$what: the view the set-up was given", (initialize as FiveRegisterInstruction).registerC,
-            (code[at] as RegisterRangeInstruction).startRegister)
+        val given = (initialize as FiveRegisterInstruction).run { if (opcode == Opcode.INVOKE_VIRTUAL) registerD else registerC }
+        assertEquals("$what: the view the set-up was given", given, (code[at] as RegisterRangeInstruction).startRegister)
         assertEquals("$what: the view alone", 1, (code[at] as RegisterRangeInstruction).registerCount)
         assertFalse("$what: a jump lands past the hook", at + 1 in method.jumpTargets())
     }
@@ -797,6 +834,7 @@ class FontHookTest {
         const val TEXT_DRAWABLE = "Lfixture/TextDrawable;"
         const val TEXT_BASE = "Lfixture/TextBase;"
         const val MAKERS = "Lfixture/Paints;"
+        const val FIXED_MAKERS = "Lfixture/FixedPaints;"
         const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
         const val TEXT_PAINT = "Landroid/text/TextPaint;"
         const val PROFILE_PICTURE = "profilePicBitmap"
@@ -804,9 +842,10 @@ class FontHookTest {
         /**
          * A stand-in shaped like 457's story composer (`LX/0TYA;`): a method holding the width error,
          * and one building the sticker through [stickers] constructors taking a post's ImageUrl and
-         * types, after making [captions] TextPaints with a static (int) call.
+         * types, after making [captions] TextPaints with a static (int) call, or one taking nothing
+         * when [fixedMaker].
          */
-        fun composer(captions: Int = 1, stickers: Int = 1): ClassDef = ImmutableClassDef(
+        fun composer(captions: Int = 1, stickers: Int = 1, fixedMaker: Boolean = false): ClassDef = ImmutableClassDef(
             COMPOSER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
             listOf(
                 method(
@@ -822,7 +861,7 @@ class FontHookTest {
                         appendLine("const/4 v3, 0x0")
                         appendLine("const/16 v0, 0x10")
                         repeat(captions) {
-                            appendLine("invoke-static { v0 }, $MAKERS->A0p(I)$TEXT_PAINT")
+                            appendLine(if (fixedMaker) "invoke-static { }, $FIXED_MAKERS->A0V()$TEXT_PAINT" else "invoke-static { v0 }, $MAKERS->A0p(I)$TEXT_PAINT")
                             appendLine("move-result-object v1")
                         }
                         appendLine("new-instance v2, $STICKER")
@@ -832,6 +871,25 @@ class FontHookTest {
                         }
                         appendLine("return-object v2")
                     },
+                ),
+            ),
+        )
+
+        /** A static taking nothing that builds an antialiased TextPaint, or hands back one it kept unless it [builds]. */
+        fun fixedPaints(builds: Boolean): ClassDef = ImmutableClassDef(
+            FIXED_MAKERS, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
+            listOf(
+                method(
+                    FIXED_MAKERS, "A0V", emptyList(), TEXT_PAINT, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, 2,
+                    if (builds) """
+                        const/4 v1, 0x1
+                        new-instance v0, $TEXT_PAINT
+                        invoke-direct { v0, v1 }, $TEXT_PAINT-><init>(I)V
+                        return-object v0
+                    """ else """
+                        sget-object v0, $FIXED_MAKERS->kept:$TEXT_PAINT
+                        return-object v0
+                    """,
                 ),
             ),
         )
@@ -1142,10 +1200,17 @@ class FontHookTest {
             )
         }
 
-        /** IgTextView with its set-up called first in init, [calls] times, and a jump to just after it if asked. */
-        fun textView(calls: Int = 1, jumpAfter: Boolean = false): ClassDef {
+        /**
+         * IgTextView with its set-up called first in init, [calls] times, and a jump to just after it if
+         * asked. 460 calls it on the helper's one instance instead of as a static ([onInstance]).
+         */
+        fun textView(calls: Int = 1, jumpAfter: Boolean = false, onInstance: Boolean = false): ClassDef {
+            val utils = INITIALIZE.substringBefore("->")
             val body = buildString {
-                repeat(calls) { appendLine("invoke-static { p0, p1, p2 }, $INITIALIZE") }
+                repeat(calls) {
+                    if (onInstance) appendLine("sget-object v0, $utils->INSTANCE:$utils")
+                    appendLine(if (onInstance) "invoke-virtual { v0, p0, p1, p2 }, $INITIALIZE" else "invoke-static { p0, p1, p2 }, $INITIALIZE")
+                }
                 appendLine(":after")
                 appendLine("const/4 v0, 0x0")
                 if (jumpAfter) appendLine("if-eqz p3, :after")

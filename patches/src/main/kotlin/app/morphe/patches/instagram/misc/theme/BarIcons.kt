@@ -389,42 +389,48 @@ internal const val DEFAULT_ICON = "$ACCENT_THEME->defaultIcon(J)J"
 internal const val SEARCH_ICON = "$ACCENT_THEME->searchIcon(J)J"
 
 /**
- * Instagram 459's attr/inlineSearchBarSearchIconResource, the search icon a search bar's theme names, the same in
- * all three of its builds (aapt2; 0x7f0408f8 on 458, 0x7f04091a on 457).
+ * Instagram 460's attr/inlineSearchBarSearchIconResource, the search icon a search bar's theme names, the same in
+ * all three of its builds (aapt2; 0x7f0408f9 on 459, 0x7f0408f8 on 458, 0x7f04091a on 457).
  */
-internal const val INLINE_SEARCH_ICON = 0x7f0408f9
+internal const val INLINE_SEARCH_ICON = 0x7f0408eb
 
 /**
- * Instagram 459's search outline icon, a search bar's own: SearchEditText and SearchController load it
+ * Instagram 460's search outline icon, a search bar's own: SearchEditText and SearchController load it
  * too. It's drawable/instagram_search_gen_ai_outline_16, a name only the density split's table carries
- * (aapt2 on 386513489's split_config.xxhdpi.apk; base.apk names neither it nor the ids beside it);
- * 0x7f0813ee on 458, 0x7f0812f2 on 457.
+ * (aapt2 on each build's split_config.xxhdpi.apk; base.apk names neither it nor the ids beside it);
+ * 0x7f0813f0 on 459, 0x7f0813ee on 458, 0x7f0812f2 on 457.
  */
-internal const val SEARCH_OUTLINE_ICON = 0x7f0813f0
+internal const val SEARCH_OUTLINE_ICON = 0x7f081451
 
 /**
  * Where Compose search bars draw their search icon, your messages' among them (`LX/0O2s;->A07` and its
  * twin `LX/0BUR;->A07` on 386314286): [named], each call of the icon wrapper that draws the bar's own
  * icon in the default color, [given], each call drawing the theme's icon in the color in the two
- * registers before the call's last, and in [wrapper], the icon wrapper (`LX/0833;->A1O`), the read of
- * that default color at [read].
+ * registers before the call's last, and in [wrappers], each icon wrapper (`LX/0833;->A1O`) with the
+ * read of that default color.
+ *
+ * 460 inlines the wrapper in some builds and outlines it in others, so either icon can come either
+ * way: 386614099 hands both a color (03y4.A0G), 386614098 draws both through a wrapper (0Z66.A1S the
+ * bar's own, 0Z59.A1F the theme's), and 386614100 draws them as 459 did.
  */
 internal class SearchBarIcons(
     val named: List<Pair<MutableMethod, Int>>,
     val given: List<Pair<MutableMethod, Int>>,
-    val wrapper: MutableMethod,
-    val read: Int,
+    val wrappers: List<Pair<MutableMethod, Int>>,
 )
+
+/** One icon [bar] draws at its call [at], in a color [given] it or in the wrapper's default one. */
+private class IconDraw(val bar: Method, val at: Int, val given: Boolean)
 
 /**
  * Finds [SearchBarIcons]: the static void methods loading both [INLINE_SEARCH_ICON] and
- * [SEARCH_OUTLINE_ICON], in each the first call after the outline's load of a static
- * (composer, modifier, painter, String) void icon wrapper, and the first call after the theme icon's
- * load of a static (composer, modifier, painter, String, long) void with the color taken right before
+ * [SEARCH_OUTLINE_ICON], in each the first call after either icon's load of a static
+ * (composer, modifier, painter, String) void icon wrapper, or of a static
+ * (composer, modifier, painter, String, long) void with the color taken right before
  * it. The bars read their gray from Compose's own palette, which no theme reaches, so with Icons in the
- * accent color on your messages' search icon stayed gray (#187). The wrapper is the same for every bar
- * and reads the default color once, a long field of the palette it's handed. Answers null with a
- * warning when a bar draws either icon another way or the wrapper reads its color another way. Refuses
+ * accent color on your messages' search icon stayed gray (#187). Each wrapper
+ * reads the default color once, a long field of the palette it's handed. Answers null with a
+ * warning when a bar draws either icon another way or a wrapper reads its color another way. Refuses
  * when the extension lacks a hook.
  */
 internal fun BytecodePatchContext.findSearchBarIcons(): SearchBarIcons? {
@@ -437,28 +443,30 @@ internal fun BytecodePatchContext.findSearchBarIcons(): SearchBarIcons? {
             method.code().let { code -> code.any { it.loads(INLINE_SEARCH_ICON) } && code.any { it.loads(SEARCH_OUTLINE_ICON) } }
     }
     if (bars.isEmpty()) return skip("no search bar loads both search icons")
-    val sites = bars.map { bar ->
+    val draws = bars.flatMap { bar ->
         val code = bar.code()
-        val named = code.firstCallAfter(code.indexOfFirst { it.loads(SEARCH_OUTLINE_ICON) }) { at -> code.drawsDefaultIcon(at) }
-        val given = code.firstCallAfter(code.indexOfFirst { it.loads(INLINE_SEARCH_ICON) }) { at -> code.drawsGivenIcon(at) }
-        if (named < 0 || given < 0) return skip("${bar.definingClass}->${bar.name} draws a search icon another way")
-        Triple(bar, named, given)
+        val icons = listOf(SEARCH_OUTLINE_ICON, INLINE_SEARCH_ICON).map { icon ->
+            code.firstCallAfter(code.indexOfFirst { it.loads(icon) }) { at -> code.drawsDefaultIcon(at) || code.drawsGivenIcon(at) }
+        }
+        if (icons.any { it < 0 } || icons[0] == icons[1]) return skip("${bar.definingClass}->${bar.name} draws a search icon another way")
+        icons.map { at -> IconDraw(bar, at, given = code.drawsGivenIcon(at)) }
     }
-    val wrappers = sites.map { (bar, named, _) -> bar.code()[named].called()!! }.distinctBy { "${it.definingClass}->${it.name}" }
-    val wrapperCall = wrappers.singleOrNull() ?: return skip("the bars draw their own icon with ${wrappers.size} wrappers, not one")
-    val wrapper = classDefByOrNull(wrapperCall.definingClass)?.methods?.singleOrNull { it.name == wrapperCall.name && it.sameShape(wrapperCall) }
-        ?: return skip("no ${wrapperCall.definingClass}->${wrapperCall.name}")
-    val read = wrapper.code().defaultColorRead() ?: return skip("${wrapper.definingClass}->${wrapper.name} reads its color another way")
-    if (read + 1 in wrapper.jumpTargets()) return skip("${wrapper.definingClass}->${wrapper.name} jumps to right after reading its color")
+    val (given, named) = draws.partition { it.given }
+    val wrappers = named.map { it.bar.code()[it.at].called()!! }.distinctBy { "${it.definingClass}->${it.name}" }.map { call ->
+        val wrapper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull { it.name == call.name && it.sameShape(call) }
+            ?: return skip("no ${call.definingClass}->${call.name}")
+        val read = wrapper.code().defaultColorRead() ?: return skip("${wrapper.definingClass}->${wrapper.name} reads its color another way")
+        if (read + 1 in wrapper.jumpTargets()) return skip("${wrapper.definingClass}->${wrapper.name} jumps to right after reading its color")
+        wrapper to read
+    }
     requireHook(SEARCH_ICON_NEXT)
     requireHook(DEFAULT_ICON)
     requireHook(SEARCH_ICON)
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.sameShape(method) }
     return SearchBarIcons(
-        sites.map { (bar, named, _) -> mutable(bar) to named },
-        sites.map { (bar, _, given) -> mutable(bar) to given },
-        mutable(wrapper),
-        read,
+        named.map { mutable(it.bar) to it.at },
+        given.map { mutable(it.bar) to it.at },
+        wrappers.map { (wrapper, read) -> mutable(wrapper) to read },
     )
 }
 
@@ -511,9 +519,9 @@ private fun List<Instruction>.defaultColorRead(): Int? {
 /**
  * Names each Compose search bar's own search icon to the extension right before the bar draws it, at
  * the call's label, hands the color a bar draws its theme's icon in to the extension right before that
- * call, and hands the default color the icon wrapper reads to the extension right after the read, so
+ * call, and hands the default color each icon wrapper reads to the extension right after the read, so
  * with Icons in the accent color on the search icon atop your messages takes the picked color (#187).
- * The wrapper's hook answers every other icon's color as it came.
+ * A wrapper's hook answers every other icon's color as it came.
  */
 internal fun BytecodePatchContext.tintSearchBarIcons() {
     val found = findSearchBarIcons() ?: return
@@ -524,8 +532,10 @@ internal fun BytecodePatchContext.tintSearchBarIcons() {
         }
     // Later sites first, so each index still names its call.
     for ((method, at, code) in sites.sortedByDescending { it.second }) method.addInstructionsAtControlFlowLabel(at, code)
-    val color = (found.wrapper.getInstruction(found.read) as TwoRegisterInstruction).registerA
-    found.wrapper.addInstructions(found.read + 1, "invoke-static/range { v$color .. v${color + 1} }, $DEFAULT_ICON\nmove-result-wide v$color")
+    for ((wrapper, read) in found.wrappers) {
+        val color = (wrapper.getInstruction(read) as TwoRegisterInstruction).registerA
+        wrapper.addInstructions(read + 1, "invoke-static/range { v$color .. v${color + 1} }, $DEFAULT_ICON\nmove-result-wide v$color")
+    }
 }
 
 /**

@@ -261,7 +261,7 @@ class EmojiStyleHookTest {
         assertEquals(listOf(LITHO to LITHO_TEXT, RENDERCORE to RENDERCORE_TEXT), found.map { it.method.definingClass to it.hook })
         context.styleEmoji()
 
-        for ((type, text, hook) in listOf(Triple(LITHO, 4, LITHO_TEXT), Triple(RENDERCORE, 4, RENDERCORE_TEXT))) {
+        for ((type, text, hook) in listOf(Triple(LITHO, 4, LITHO_TEXT), Triple(RENDERCORE, 5, RENDERCORE_TEXT))) {
             val laid = context.mutableClassDefBy(type).methods.single()
             assertLays(type, laid, text, hook)
             assertEquals("$type: its own start follows", Opcode.NEW_INSTANCE, laid.instructions()[2].opcode)
@@ -914,7 +914,8 @@ class EmojiStyleHookTest {
             layout(type, "A00", LITHO_LAYOUT_START + listOf(CHAR_SEQUENCE_TYPE, "I"), jumpOnto, textWritten, handsOther)
 
         fun rendercore(type: String = RENDERCORE, jumpOnto: Boolean = false, textWritten: Boolean = false, handsOther: Boolean = false) =
-            layout(type, "A02", listOf("Landroid/content/Context;", "Lfixture/TextStyle;", CHAR_SEQUENCE_TYPE, "I", "I"),
+            layout(type, "A02",
+                listOf("Landroid/content/Context;", "Landroid/graphics/Typeface;", "Lfixture/TextStyle;", CHAR_SEQUENCE_TYPE, "I", "I"),
                 jumpOnto, textWritten, handsOther)
 
         /** The params IgTextLayoutView's layouts are built from, cut down to 457's 02oW.A00, which loads [INVALID_LAYOUT]. */

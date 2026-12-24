@@ -133,7 +133,8 @@ class RemoveBuildExpiredPopupHookTest {
             null, null, ImmutableMethodImplementation(parameters.size + 2, code, null, null))
 
     private fun builds(bundle: File, label: String) {
-        val holders = FixtureDex.classesHolding(bundle, LOCKOUT_FLAG).distinctBy { it.type }
+        // 460's lockout class asks a string pool for the flag (LX/0821 on arm64) where 459's held it.
+        val holders = FixtureDex.classesLoading(bundle, LOCKOUT_FLAG).distinctBy { it.type }
         val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
         val found = patch.findLockout()
         assertEquals("$label: (activity, lockout config)", 2, found.parameterTypes.size)

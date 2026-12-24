@@ -96,22 +96,29 @@ class LaunchScreenHookTest {
         assertEquals("the other builds: ${others.map { it.parentFile.name }}", Fixtures.OTHER_BUILDS, others.size)
         for (bundle in declared + others) {
             val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-            val context = PatchContexts.of(FixtureDex.classesLoading(bundle, POST_SPLASH_EXTRA) + extension())
+            val loading = FixtureDex.classesLoading(bundle, POST_SPLASH_EXTRA)
+            // The check answers an enum constant on 460, so the enum comes along.
+            val answers = loading.flatMap { it.methods }.flatMap { it.code() }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .filter { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, USER_SESSION) && it.returnType.startsWith("LX/") }
+                .map { it.returnType }.toSet()
+            val context = PatchContexts.of(loading + FixtureDex.classes(bundle, answers).values + extension())
             val found = context.findLogoAnswers()
             val name = found.method.name
             val shape = found.method.parameterTypes.map(Any::toString)
             assertTrue("$label: the method takes the session: $shape", USER_SESSION in shape && shape.last() == "Z")
-            assertTrue("$label: the check answers with an Integer on 452", found.gateBoxed)
+            assertTrue("$label: the check answers with an enum constant, ${found.gateType}", found.gateType in answers)
             context.skipInstagramLogo()
-            assertHooked("$label ${found.method.definingClass}->$name", context.method(found.method.definingClass, name, shape))
+            assertHooked("$label ${found.method.definingClass}->$name", context.method(found.method.definingClass, name, shape), found.gateType)
         }
     }
 
     /**
      * Two hooks: the one after the extra's read and the one after the check, each right after the
-     * move-result taking that answer in, passing the answer alone and writing its own back over it.
+     * move-result taking that answer in, passing the answer alone and writing its own back over it, an
+     * object as [answered], the check's own type.
      */
-    private fun assertHooked(what: String, method: MutableMethod) {
+    private fun assertHooked(what: String, method: MutableMethod, answered: String? = null) {
         val code = method.code()
         val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() in setOf(INSTAGRAM_LOGO, INSTAGRAM_LOGO_MODE) }
         assertEquals("$what: the hooks", 2, hooks.size)
@@ -124,6 +131,11 @@ class LaunchScreenHookTest {
             assertEquals("$what: that answer passed", register, (code[at - 1] as OneRegisterInstruction).registerA)
             assertEquals("$what: the hook's answer taken in", code[at - 1].opcode, code[at + 1].opcode)
             assertEquals("$what: written over Instagram's", register, (code[at + 1] as OneRegisterInstruction).registerA)
+            if (code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
+                assertEquals("$what: as the check's type", Opcode.CHECK_CAST, code[at + 2].opcode)
+                assertEquals("$what: the cast's register", register, (code[at + 2] as OneRegisterInstruction).registerA)
+                assertEquals("$what: the cast's type", answered, (code[at + 2] as ReferenceInstruction).reference.toString())
+            }
             (code[at - 2] as ReferenceInstruction).reference as MethodReference
         }
         assertEquals("$what: after the extra's read", 1, calls.count { it.name == "getBooleanExtra" })

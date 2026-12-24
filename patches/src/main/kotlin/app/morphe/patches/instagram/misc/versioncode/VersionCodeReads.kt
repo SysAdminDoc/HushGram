@@ -142,13 +142,19 @@ internal fun realVersionCode(text: String?): Int {
  * them ask about [ownPackage]. A read counts as Instagram's own only when every value its
  * PackageInfo can hold comes from `PackageManager.getPackageInfo` on a name that is the package
  * name of a Context, of a Context's ApplicationInfo, or [ownPackage] itself, through a branch, a
- * copy or a small helper that hands its one name argument to getPackageInfo. Anything else stays
- * as it is: another app's version, or one this can't trace.
+ * copy, a small helper that hands its one name argument to getPackageInfo, or one that hands back a
+ * Context's own. Anything else stays as it is: another app's version, or one this can't trace.
  */
 internal fun BytecodePatchContext.versionCodeReads(ownPackage: String): List<VersionRead> {
     val proof = Proof(this, ownPackage)
     val reads = mutableListOf<VersionRead>()
-    for (classDef in classesCalling(PACKAGE_MANAGER, "getPackageInfo")) {
+    val asking = classesCalling(PACKAGE_MANAGER, "getPackageInfo")
+    // 460's armeabi-v7a and x86 builds share the whole question as a static helper of another class
+    // (LX/0c89;->A0G on 386614098, LX/0U67;->A0E on 386614100), so a class that only calls that one
+    // reads the code without ever asking Android itself.
+    val sharing = asking.flatMap { it.methods }.filter { proof.handsBackOwn(it) }
+        .flatMap { classesCalling(it.definingClass, it.name, it.parameterTypes.map(Any::toString), PACKAGE_INFO) }
+    for (classDef in (asking + sharing).distinctBy { it.type }) {
         for (method in classDef.methods) {
             val code = method.implementation?.instructions?.toList() ?: continue
             val shapes = code.withIndex().mapNotNull { (index, instruction) -> proof.shapeOf(instruction)?.let { index to it } }
@@ -298,6 +304,7 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
     private val contexts = HashMap<String, Boolean>()
     private val helpers = HashMap<String, Boolean>()
     private val wrappers = HashMap<String, Boolean>()
+    private val answers = HashMap<String, Boolean>()
 
     /** The read [instruction] makes, or null when it reads no version code. */
     fun shapeOf(instruction: Instruction): Shape? = when (instruction.opcode) {
@@ -348,6 +355,7 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
         }
         val static = call.opcode in STATIC_CALLS
         if (!static && call.opcode !in DIRECT_CALLS) return false
+        if (static && handsBackOwn(reference)) return true
         if (reference.parameterTypes.map(Any::toString) != listOf(STRING)) return false
         return asksForItsArgument(reference, static) && ownPackageName(flow, arguments[if (static) 0 else 1], at, 0)
     }
@@ -435,6 +443,24 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
             }
         }
         answers && asks
+    }
+
+    /** Whether [reference] is a static method of the app whose every answer is Instagram's own PackageInfo, or null. */
+    fun handsBackOwn(reference: MethodReference): Boolean {
+        if (reference.returnType != PACKAGE_INFO) return false
+        val parameters = reference.parameterTypes.map(Any::toString)
+        val key = "${reference.definingClass}->${reference.name}(${parameters.joinToString("")})"
+        answers[key]?.let { return it }
+        // Two helpers that only ask each other prove nothing.
+        answers[key] = false
+        val helper = context.classDefByOrNull(reference.definingClass)?.methods?.singleOrNull {
+            it.name == reference.name && it.returnType == PACKAGE_INFO && it.implementation != null &&
+                it.parameterTypes.map(Any::toString) == parameters && AccessFlags.STATIC.isSet(it.accessFlags)
+        } ?: return false
+        val flow = runCatching { Flow(helper) }.getOrNull() ?: return false
+        val returns = flow.code.indices.filter { flow.code[it].opcode == Opcode.RETURN_OBJECT }
+        return (returns.isNotEmpty() && returns.all { ownPackageInfo(flow, (flow.code[it] as OneRegisterInstruction).registerA, it, 0) })
+            .also { answers[key] = it }
     }
 
     /** Whether [reference] is a static method of the app that only returns its PackageInfo's getLongVersionCode(). */

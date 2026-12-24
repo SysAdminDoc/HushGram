@@ -96,8 +96,11 @@ private const val LAYOUT = "Landroid/text/Layout;"
 /** How Litho's text layout (TextSpec's createTextLayout) starts: the text's colors and its typeface. */
 internal val LITHO_LAYOUT_START = listOf("Landroid/content/res/ColorStateList;", "Landroid/graphics/Typeface;")
 
-/** What rendercore's text layout (TextMeasurementUtils' createTextLayout) takes, its style's type left as `*`. */
-internal val RENDERCORE_LAYOUT = listOf("Landroid/content/Context;", "*", CHAR_SEQUENCE, "I", "I")
+/**
+ * What rendercore's text layout (TextMeasurementUtils' createTextLayout) takes, its style's type left as `*`. 460 hands
+ * it the typeface too (02z3.A02 on 386614099), which 459's 03Fd.A02 worked out from the style itself.
+ */
+internal val RENDERCORE_LAYOUT = listOf("Landroid/content/Context;", "Landroid/graphics/Typeface;", "*", CHAR_SEQUENCE, "I", "I")
 
 internal const val LAYOUT_TEXT = "$EMOJI_FONTS->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
 

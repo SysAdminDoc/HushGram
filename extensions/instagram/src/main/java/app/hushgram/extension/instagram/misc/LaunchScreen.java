@@ -192,10 +192,11 @@ public final class LaunchScreen {
     }
 
     /**
-     * The same filter for a check that answers with an Integer object, where null means no animation
-     * (452). Skipping the animation answers null; anything else is Instagram's own answer.
+     * The same filter for a check that answers with an object, where null means no animation: an
+     * Integer from 452, an enum constant on 460. Skipping the animation answers null; anything else is
+     * Instagram's own answer, the very object it handed over.
      */
-    public static Integer instagramLogo(Integer shows) {
+    public static Object instagramLogo(Object shows) {
         return shows != null && instagramLogo(1) == 0 ? null : shows;
     }
 

@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
@@ -103,7 +104,10 @@ class ComposeBadgesTest {
                 if (classDef.type !in found && classDef.methods.any(::startsFolderChipTrace)) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
-        return found.values.toList()
+        // 460's arm64 chip paints its dot with a static that lays it out too, whose body the patch reads.
+        val painters = found.values.flatMap { it.methods }.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.returnType == "V" && it.parameterTypes.size == 4 && it.parameterTypes.last().toString() == "J" }.map { it.definingClass }.toSet()
+        return found.values.toList() + FixtureDex.classes(bundle, painters - found.keys).values
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()

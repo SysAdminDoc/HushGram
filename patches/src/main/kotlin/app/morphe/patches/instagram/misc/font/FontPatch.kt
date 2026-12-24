@@ -108,6 +108,14 @@ private const val TYPEFACE = "Landroid/graphics/Typeface;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 private const val INTEGER = "Ljava/lang/Integer;"
+
+/**
+ * How [helper] names a font's weight: the type its one static (Typeface, boolean) method answers, an
+ * Integer up to 459 and its own enum on 460 (`LX/08Tm;` on 386614099).
+ */
+internal fun fontWeight(helper: ClassDef): String = helper.methods.filter {
+    AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(TYPEFACE, "Z")
+}.map { it.returnType }.distinct().singleOrNull { it.startsWith("L") } ?: INTEGER
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val CONFIGURATION = "Landroid/content/res/Configuration;"
 private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
@@ -235,7 +243,8 @@ internal class FontSites(
  *
  * IgTextView's set-up is the one call in [IG_TEXT_VIEW] to [INITIALIZE], from an instance method,
  * with an instruction after it that nothing jumps to, so whatever runs next has the view in the
- * register the call was given.
+ * register the call was given. It was a static until 460, which calls it on the helper's one
+ * instance, so the view comes second there (IgTextView.init on 386614099).
  *
  * ResourcesCompat is the one class holding [FONT_RESOURCE_MARKER], and getFont(Context, int) its one
  * static (Context, int) Typeface method. It needs a register of its own for the extension's answer.
@@ -276,10 +285,10 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
 
     val byWeight = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == TYPEFACE &&
-            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, fontWeight(helper))
     }
     val weightLookup = byWeight.singleOrNull()
-        ?: refuse("expected one instance (Context, Typeface, Integer) Typeface in ${helper.type}, found ${byWeight.size}")
+        ?: refuse("expected one instance (Context, Typeface, weight) Typeface in ${helper.type}, found ${byWeight.size}")
     val lookupAt = "${helper.type}->${weightLookup.name}"
     val answers = weightLookup.code().withIndex().filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
         .map { (at, instruction) -> PrismAnswer(at, (instruction as OneRegisterInstruction).registerA) }
@@ -297,8 +306,11 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
     val where = "${init.definingClass}->${init.name}"
     if (AccessFlags.STATIC.isSet(init.accessFlags)) refuse("$where, which sets up the view, is static")
     val call = init.code()[at]
-    if (call.opcode != Opcode.INVOKE_STATIC || call !is FiveRegisterInstruction || call.registerCount != 3) {
-        refuse("$where doesn't hand $INITIALIZE the view, its Context and its attributes")
+    val handed = (call as? FiveRegisterInstruction)?.run { listOf(registerC, registerD, registerE, registerF).take(registerCount) }
+    val view = when {
+        call.opcode == Opcode.INVOKE_STATIC && handed?.size == 3 -> handed[0]
+        call.opcode == Opcode.INVOKE_VIRTUAL && handed?.size == 4 -> handed[1]
+        else -> refuse("$where doesn't hand $INITIALIZE the view, its Context and its attributes")
     }
     if (at + 1 >= init.code().size || at + 1 in init.jumpTargets()) {
         refuse("$where has no instruction after $INITIALIZE that only it leads to")
@@ -366,7 +378,7 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
     }
 
     requireHooks(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)
-    return FontSites(writes, weightLookup, answers, fallback, init, at, call.registerC, getFont, emojiCalls, emojiNames)
+    return FontSites(writes, weightLookup, answers, fallback, init, at, view, getFont, emojiCalls, emojiNames)
 }
 
 /**
@@ -512,7 +524,7 @@ internal class TextFontSites(
 /**
  * Finds the text the Prism Sans hooks don't reach and checks the extension, reading only (#1042).
  *
- * The helper's styling of a Paint is its one instance (Context, Paint, Typeface, Integer) void
+ * The helper's styling of a Paint is its one instance (Context, Paint, Typeface, weight) void
  * method (`LX/00xE;->A0C` on 386314341), which sets the paint's Typeface. With Prism Sans off for
  * the session and no Typeface handed to it, as for the feed's caption paint, it returns with nothing
  * set. The paint has to still be in its parameter's register at each return.
@@ -527,10 +539,10 @@ internal fun BytecodePatchContext.findTextFontSites(): TextFontSites {
     val helper = helpers.singleOrNull() ?: refuse("expected one class holding \"$PRISM_MARKER\", found ${helpers.size}")
     val stylers = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
-            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, fontWeight(helper))
     }
     val styler = stylers.singleOrNull()
-        ?: refuse("expected one instance (Context, Paint, Typeface, Integer) void in ${helper.type}, found ${stylers.size}")
+        ?: refuse("expected one instance (Context, Paint, Typeface, weight) void in ${helper.type}, found ${stylers.size}")
     val stylerAt = "${helper.type}->${styler.name}"
     val styling = styler.code()
     if (styling.none { it.calls(SET_TYPEFACE) }) refuse("$stylerAt never sets a Paint's Typeface")
@@ -601,7 +613,8 @@ internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeTex
  * static (Context, int) calls answering a Drawable that keeps one TextPaint (`LX/08PP;`). Each is
  * taken in by a move-result, and nothing may jump right past that, where its hook goes. Some
  * builds make the paints in place instead (386314340 inlines the maker as `new TextPaint(int)`),
- * and those are read the same way, right after the constructor.
+ * and those are read the same way, right after the constructor. 460's x86 build has the composer
+ * call a maker taking nothing ([isFixedPaintMaker]).
  */
 internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
     val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
@@ -668,11 +681,22 @@ private fun madeIn(method: Method, maker: (MethodReference) -> Boolean): List<Ma
 private fun MethodReference.isPaintMaker() = returnType == TEXT_PAINT && parameterTypes.map(Any::toString) == listOf("I")
 
 /**
- * Each TextPaint [method] makes: through a static (int) TextPaint maker, or in place with
- * `new TextPaint(int)` where Redex inlined that maker, read right after its constructor (the
- * register it built), refusing one something jumps right past.
+ * Whether [call] is a paint maker that took its flags in: a static taking nothing whose own body
+ * builds one TextPaint with `new TextPaint(int)`, as 460's x86 composer calls (0BUB.A0V on
+ * 386614100, which always builds an antialiased one).
  */
-private fun paintsMadeIn(method: Method): List<MadeText> {
+private fun BytecodePatchContext.isFixedPaintMaker(call: MethodReference): Boolean =
+    call.returnType == TEXT_PAINT && call.parameterTypes.isEmpty() &&
+        classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+            it.name == call.name && it.returnType == TEXT_PAINT && it.parameterTypes.isEmpty()
+        }?.code()?.count { it.callee()?.isPaintConstructor() == true } == 1
+
+/**
+ * Each TextPaint [method] makes: through a static (int) TextPaint maker or one keeping its flags
+ * to itself, or in place with `new TextPaint(int)` where Redex inlined that maker, read right after
+ * its constructor (the register it built), refusing one something jumps right past.
+ */
+private fun BytecodePatchContext.paintsMadeIn(method: Method): List<MadeText> {
     val code = method.code()
     val built = code.indices.filter { at ->
         (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
@@ -687,7 +711,7 @@ private fun paintsMadeIn(method: Method): List<MadeText> {
             MadeText(method, at, paint)
         }
     }
-    return (madeIn(method) { it.isPaintMaker() } + inPlace).sortedBy { it.at }
+    return (madeIn(method) { it.isPaintMaker() || isFixedPaintMaker(it) } + inPlace).sortedBy { it.at }
 }
 
 /** TextPaint's own (int) constructor, which Instagram's paint makers call. */

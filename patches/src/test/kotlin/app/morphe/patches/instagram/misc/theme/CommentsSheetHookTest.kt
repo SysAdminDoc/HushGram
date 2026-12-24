@@ -201,7 +201,9 @@ class CommentsSheetHookTest {
             assertTrue("$label: no CommentListBottomsheetFragment", screens.any { it.originalName() == "CommentListBottomsheetFragment" })
             val context = PatchContexts.of(screens)
             val found = context.findCommentsScreens()
-            assertTrue("$label: the fragment has no onViewCreated", screens.single { it.originalName() == "CommentListBottomsheetFragment" }.type in found)
+            for (name in listOf("CommentListBottomsheetFragment", "CommentListBottomsheetComposeFragment")) {
+                assertTrue("$label: $name has no onViewCreated", screens.single { it.originalName() == name }.type in found)
+            }
             context.blackenCommentsScreens(found)
             for (type in found) {
                 val hooked = context.mutableClassDefBy(type).methods.single { it.name == "onViewCreated" }.implementation!!.instructions.toList()

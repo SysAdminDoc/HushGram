@@ -65,8 +65,8 @@ internal val LAUNCH_FILLS: Map<String, String> = linkedMapOf("BLUE" to "#ff0095f
 internal const val LAUNCH_SCREEN = "$EXTENSION_PACKAGE/misc/LaunchScreen;"
 internal const val INSTAGRAM_LOGO = "$LAUNCH_SCREEN->instagramLogo(I)I"
 
-/** The same hook for a check that answers with a boxed Integer, null meaning no animation (452). */
-internal const val INSTAGRAM_LOGO_MODE = "$LAUNCH_SCREEN->instagramLogo(Ljava/lang/Integer;)Ljava/lang/Integer;"
+/** The same hook for a check that answers with an object, null meaning no animation (452). */
+internal const val INSTAGRAM_LOGO_MODE = "$LAUNCH_SCREEN->instagramLogo(Ljava/lang/Object;)Ljava/lang/Object;"
 
 /** Instagram's main screen, which every launcher alias opens. */
 internal const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainActivity;"
@@ -81,6 +81,7 @@ private const val INTENT = "Landroid/content/Intent;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val BOXED_INT = "Ljava/lang/Integer;"
+private const val ENUM = "Ljava/lang/Enum;"
 
 /**
  * HushGram's mark, drawn from vectors so it's sharp on every screen: the pink to plum tile of the
@@ -192,10 +193,13 @@ private val launchThemePatch = resourcePatch {
 
 /**
  * The one method reading [POST_SPLASH_EXTRA], and the two answers in it the extension filters, by
- * the index of the move-result that takes each one in. [gateBoxed] is true when the check answers
- * with an Integer object (452), false when it answers with a boolean (451).
+ * the index of the move-result that takes each one in. [gateType] is what the check answers with: a
+ * boolean (451), an Integer object (452 to 459) or an enum constant (460).
  */
-internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: Int, val gateBoxed: Boolean)
+internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: Int, val gateType: String) {
+    /** Whether the check answers with an object, null for no animation. */
+    val gateBoxed get() = gateType != "Z"
+}
 
 /**
  * Finds where Instagram decides whether its own logo animation follows Android's launch screen, and
@@ -209,8 +213,9 @@ internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: 
  * true draws Instagram's copy of its launch screen over the app. Otherwise its one (Context,
  * UserSession) check, the test that Android is 12 or newer, animations run and Instagram's flag is
  * on, decides whether Instagram pulses its logo inside Android's screen. The check is a static
- * boolean on 451 and an Integer-returning call on 452 (null for no animation). Each answer is taken
- * in by a move-result right after its call.
+ * boolean on 451, an Integer-returning call from 452 (null for no animation), and on 460 the same call
+ * answering an enum constant (`LX/05jg;->A02` on 386614099, tested for null right after). Each answer
+ * is taken in by a move-result right after its call.
  */
 internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
     // Only methods calling Intent.getBooleanExtra are read, which the patcher's index names. Reading
@@ -241,11 +246,13 @@ internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
         called != null && called.parameterTypes.map(Any::toString) == listOf(CONTEXT, USER_SESSION) &&
             ((code[at].opcode == Opcode.INVOKE_STATIC && called.returnType == "Z") ||
-                (code[at].opcode == Opcode.INVOKE_VIRTUAL && called.returnType == BOXED_INT))
+                (code[at].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (called.returnType == BOXED_INT || classDefByOrNull(called.returnType)?.superclass == ENUM)))
     }
     val gate = gates.singleOrNull()
         ?: refuse("expected one (Context, UserSession) check in ${holder.where()}, found ${gates.size}")
-    val boxed = (code[gate] as ReferenceInstruction).reference.let { (it as MethodReference).returnType == BOXED_INT }
+    val type = ((code[gate] as ReferenceInstruction).reference as MethodReference).returnType
+    val boxed = type != "Z"
 
     if (code.getOrNull(read + 1)?.opcode != Opcode.MOVE_RESULT) refuse("${holder.where()} takes no answer in after instruction $read")
     if (code.getOrNull(gate + 1)?.opcode != if (boxed) Opcode.MOVE_RESULT_OBJECT else Opcode.MOVE_RESULT) {
@@ -263,13 +270,14 @@ internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
         it.name == holder.name && it.parameterTypes.map(Any::toString) == holder.parameterTypes.map(Any::toString) &&
             it.returnType == holder.returnType
     }
-    return LogoAnswers(method, read + 1, gate + 1, boxed)
+    return LogoAnswers(method, read + 1, gate + 1, type)
 }
 
 /**
  * Both answers go through LaunchScreen.instagramLogo right after the move-result that takes each in,
  * the later one first so the earlier index still holds. The range form takes any register, and
- * move-result writes the answer back where Instagram reads it.
+ * move-result writes the answer back where Instagram reads it. An object goes back as the type the
+ * check answered with.
  */
 internal fun BytecodePatchContext.skipInstagramLogo() {
     val found = findLogoAnswers()
@@ -281,6 +289,7 @@ internal fun BytecodePatchContext.skipInstagramLogo() {
             """
                 invoke-static/range { v$register .. v$register }, ${if (boxed) INSTAGRAM_LOGO_MODE else INSTAGRAM_LOGO}
                 ${if (boxed) "move-result-object" else "move-result"} v$register
+                ${if (boxed) "check-cast v$register, ${found.gateType}" else ""}
             """,
         )
     }
