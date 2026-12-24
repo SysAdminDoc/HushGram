@@ -186,13 +186,15 @@ internal const val STORY_SCRUBBER_KEEP = "$STORY_SCRUBBER->keepShown()Z"
 internal const val REBOUND_VIEW_PAGER = "Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;"
 private const val OBJECT_EQUALS = "Ljava/lang/Object;->equals(Ljava/lang/Object;)Z"
 private const val REQUIRE_VIEW = "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
+private const val SCRUBBER_VIEW = "Landroid/view/View;"
 
 /** The scrubber's binder, by class and name, with the index of its reel comparison's answer and of its hide. */
 internal class StoryScrubberBinder(val type: String, val name: String, val compared: Int, val hide: Int)
 
 /**
  * The story viewer scrubber's binder (#1000): the one instance (Object)V method of a class calling into
- * [REBOUND_VIEW_PAGER] that inflates the scrubber's stub (requireViewById), compares the story's reel with
+ * [REBOUND_VIEW_PAGER] that inflates the scrubber's stub (requireViewById, or the helper other builds
+ * moved it into), compares the story's reel with
  * the one it last bound once (Object.equals), moves its pager to an item ((IF)V, and (I)V after building
  * its list) and, at the end of the path that builds the list again, snaps the scrubber's fade spring to 0
  * (a no-argument call on a field it reads right there) before returning. 0W3s.A0B on 460's 386614099.
@@ -224,7 +226,7 @@ private fun Method.scrubberBinder(): Pair<Int, Int>? {
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || scrubberParameters() != listOf("Ljava/lang/Object;")) return null
     val code = scrubberCode()
     val calls = code.map { it.scrubberMethod() }
-    if (calls.none { it?.toString() == REQUIRE_VIEW }) return null
+    if (code.indices.none { code[it].looksUpView(calls[it]) }) return null
     fun pager(parameters: List<String>) = code.indices.filter { at ->
         val called = calls[at]
         code[at].opcode == Opcode.INVOKE_VIRTUAL && called != null && called.definingClass == REBOUND_VIEW_PAGER &&
@@ -246,6 +248,14 @@ private fun Method.scrubberBinder(): Pair<Int, Int>? {
     if (compare + 2 in targets || read in targets) return null
     return compare + 2 to read
 }
+
+/**
+ * Whether this call looks a view up by id: requireViewById itself, as arm64 has it, or the static
+ * (View, int) View helper Redex moved it into on armeabi-v7a (00Wp.A02) and x86 (00Ve.A02).
+ */
+private fun Instruction.looksUpView(called: MethodReference?): Boolean =
+    called != null && (called.toString() == REQUIRE_VIEW || opcode == Opcode.INVOKE_STATIC && called.returnType == SCRUBBER_VIEW &&
+        called.parameterTypes.map(Any::toString) == listOf(SCRUBBER_VIEW, "I"))
 
 /**
  * Tells StoryScrubber whether the binder's reel is the one it last bound, right after the comparison,

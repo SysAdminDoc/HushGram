@@ -153,7 +153,11 @@ class StoryScrubberHookTest {
     private fun asksBeforeHiding(bundle: File, label: String) {
         val owners = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == REBOUND_VIEW_PAGER } }) { method ->
             method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && method.returnType == "V" &&
-                method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == "Landroid/view/View;->requireViewById(I)Landroid/view/View;" } &&
+                // requireViewById on arm64, a static (View, int) View helper Redex moved it into on the others.
+                method.code().any { (it as? ReferenceInstruction)?.reference?.toString().let { called ->
+                    called == "Landroid/view/View;->requireViewById(I)Landroid/view/View;" ||
+                        it.opcode == Opcode.INVOKE_STATIC && called?.endsWith("(Landroid/view/View;I)Landroid/view/View;") == true
+                } } &&
                 method.code().any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == REBOUND_VIEW_PAGER }
         }.map { it.definingClass }.toSet()
         val classes = FixtureDex.classes(bundle, owners).values.toList()
