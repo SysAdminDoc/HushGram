@@ -15,6 +15,7 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -180,6 +181,67 @@ public class SeenChoiceButtonTest {
         SeenChoiceButton.refresh();
         assertEquals(View.VISIBLE, eye.getVisibility());
         assertNothingReported();
+    }
+
+    /**
+     * Instagram's floating chat header has no row of call buttons (#1214). The eye goes in the frame it's drawn in,
+     * left of the view Instagram sizes and moves to its three-dot button, the same size, even when the eye was
+     * picked for the chat menu, which that header has none of ours for. Until Instagram shows a button the eye
+     * stays invisible, so it never sits over the back button.
+     */
+    @Test
+    public void theEyeGoesBesideTheFloatingHeadersButtons() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setId(View.generateViewId());
+        FrameLayout frame = new FrameLayout(activity);
+        frame.addView(new ComposeView(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 132));
+        frame.addView(new View(activity), new FrameLayout.LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        View more = new View(activity);
+        frame.addView(more, new FrameLayout.LayoutParams(110, 110, Gravity.TOP | Gravity.LEFT));
+        more.setTranslationX(950);
+        more.setTranslationY(11);
+        bar.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout chat = new FrameLayout(activity);
+        column.addView(bar);
+        column.addView(chat);
+        activity.setContentView(column);
+        fragment = new MarkReadButtonTest.FakeChatScreen(chat);
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put(FloatingHeader.HEADER, bar.getId());
+        MessagesLock.idsForTests = ids;
+        Settings.CHAT_HEADER_MENU.save(HeaderMenu.SEEN);
+        try {
+            open();
+            ImageView eye = (ImageView) frame.findViewWithTag(SeenChoiceButton.TAG);
+            assertNotNull("the eye is in the floating header", eye);
+            assertEquals(View.VISIBLE, eye.getVisibility());
+            assertEquals("the size of Instagram's button", 110, eye.getLayoutParams().width);
+            assertEquals("left of it", 950f - 110f, eye.getTranslationX(), 0f);
+            assertEquals(11f, eye.getTranslationY(), 0f);
+            String report = HookStatus.report().toString();
+            assertTrue(report, report.contains(FloatingHeader.PLACED));
+
+            more.getLayoutParams().width = 0;
+            FloatingHeader.lay(frame);
+            assertEquals("no button of Instagram's to line up with", View.INVISIBLE, eye.getVisibility());
+            more.getLayoutParams().width = 110;
+            more.setTranslationX(900);
+            FloatingHeader.lay(frame);
+            assertEquals(View.VISIBLE, eye.getVisibility());
+            assertEquals("it follows the button", 900f - 110f, eye.getTranslationX(), 0f);
+        } finally {
+            Settings.CHAT_HEADER_MENU.resetToDefault();
+        }
+    }
+
+    /** Stands in for the ComposeView Instagram draws its floating chat header in, by the end of its name. */
+    static final class ComposeView extends View {
+        ComposeView(android.content.Context context) {
+            super(context);
+        }
     }
 
     @Test

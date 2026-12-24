@@ -14,6 +14,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
@@ -194,16 +195,20 @@ public final class MarkReadButton {
      */
     static ImageView place(View root) {
         View found = ChatPager.nearest(root, ChatPager.BUTTON_ROW);
-        if (!(found instanceof LinearLayout)) return null;
-        LinearLayout row = (LinearLayout) found;
-        View had = row.findViewWithTag(TAG);
+        // Instagram's floating header has no row of call buttons; the check mark goes beside its own buttons (#1214).
+        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
+        if (header == null) return null;
+        View had = header.findViewWithTag(TAG);
         ImageView ours;
         if (had instanceof ImageView) {
             ours = (ImageView) had;
         } else {
-            Drawable glyph = ChatPager.icon(row.getContext(), ICONS);
+            Drawable glyph = ChatPager.icon(header.getContext(), ICONS);
             if (glyph == null) return null;
-            ours = ChatPager.addHeaderButton(row, glyph, L10n.t("Mark as read"), TAG, TAP, KEEP);
+            String description = L10n.t("Mark as read");
+            ours = header instanceof LinearLayout
+                    ? ChatPager.addHeaderButton((LinearLayout) header, glyph, description, TAG, TAP, KEEP)
+                    : FloatingHeader.add((FrameLayout) header, glyph, description, TAG, TAP, KEEP, FamilyNames.THREAD_SEEN);
         }
         button = new WeakReference<>(ours);
         ChatHeaderFit.show(ours, wanted());

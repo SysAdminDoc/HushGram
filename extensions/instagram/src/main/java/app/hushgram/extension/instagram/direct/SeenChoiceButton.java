@@ -12,6 +12,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -78,16 +79,20 @@ public final class SeenChoiceButton {
      */
     static ImageView place(View root, View.OnAttachStateChangeListener keep) {
         View found = ChatPager.nearest(root, ChatPager.BUTTON_ROW);
-        if (!(found instanceof LinearLayout)) return null;
-        LinearLayout row = (LinearLayout) found;
-        View had = row.findViewWithTag(TAG);
+        // Instagram's floating header has no row of call buttons; the eye goes beside its own buttons (#1214).
+        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
+        if (header == null) return null;
+        View had = header.findViewWithTag(TAG);
         ImageView ours;
         if (had instanceof ImageView) {
             ours = (ImageView) had;
         } else {
-            Drawable glyph = ChatPager.icon(row.getContext(), SENDS);
+            Drawable glyph = ChatPager.icon(header.getContext(), SENDS);
             if (glyph == null) return null;
-            ours = ChatPager.addHeaderButton(row, glyph, L10n.t("Seen goes out in this chat"), TAG, TAP, keep);
+            String description = L10n.t("Seen goes out in this chat");
+            ours = header instanceof LinearLayout
+                    ? ChatPager.addHeaderButton((LinearLayout) header, glyph, description, TAG, TAP, keep)
+                    : FloatingHeader.add((FrameLayout) header, glyph, description, TAG, TAP, keep, FamilyNames.THREAD_SEEN);
         }
         button = new WeakReference<>(ours);
         refresh();

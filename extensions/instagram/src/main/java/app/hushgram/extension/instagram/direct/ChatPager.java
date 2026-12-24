@@ -22,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -467,17 +468,20 @@ public final class ChatPager {
      */
     static ImageView placeButton(View root) {
         View found = nearest(root, BUTTON_ROW);
-        if (!(found instanceof LinearLayout)) return null;
-        LinearLayout row = (LinearLayout) found;
-        View had = row.findViewWithTag(BUTTON_TAG);
+        // Instagram's floating header has no row of call buttons; the button goes beside its own buttons (#1214).
+        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
+        if (header == null) return null;
+        View had = header.findViewWithTag(BUTTON_TAG);
         if (had instanceof ImageView) {
             button = new WeakReference<>(had);
             return (ImageView) had;
         }
-        Drawable glyph = icon(row.getContext(), BUTTON_ICONS);
+        Drawable glyph = icon(header.getContext(), BUTTON_ICONS);
         if (glyph == null) return null;
         String description = jumpWanted() ? L10n.t("Jump to the first message or a date") : L10n.t("Export chat");
-        ImageView made = addHeaderButton(row, glyph, description, BUTTON_TAG, TAP, KEEP);
+        ImageView made = header instanceof LinearLayout
+                ? addHeaderButton((LinearLayout) header, glyph, description, BUTTON_TAG, TAP, KEEP)
+                : FloatingHeader.add((FrameLayout) header, glyph, description, BUTTON_TAG, TAP, KEEP, FamilyNames.CHAT_HISTORY);
         button = new WeakReference<>(made);
         ChatHeaderFit.show(made, true);
         return made;
