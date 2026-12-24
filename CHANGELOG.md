@@ -51,6 +51,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* Scrolling Home and Explore with hide switches on does less work on every frame, so long scrolls stay smoother and keep the phone cooler. Reported in #341 and #911.
 * `Pinch for clear mode` works on accounts where Instagram zooms reels on its own. Reported in #1234 and #1206.
 * `Reel buttons in a row` stays beside the name instead of lining up with the whole block under it. Reported in #1161 and #955.
 * A reel's seek bar no longer jumps while you swipe between reels. Reported in #1174 and #1156.
