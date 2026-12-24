@@ -861,6 +861,9 @@ Searching...	Đang tìm...
 No more matches	Không còn kết quả nào
 Open comments without the keyboard	Mở bình luận mà không bật bàn phím
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Bình luận mở với bàn phím thu xuống. Nhấn vào ô bình luận hoặc Trả lời vẫn gọi bàn phím lên.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	Xuống dòng trong bình luận
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	Bàn phím hiện phím Enter thay cho Gửi khi bạn viết bình luận, để bạn có thể xuống dòng. Nút Đăng vẫn gửi bình luận.
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Quay lại đóng ảnh trong bình luận
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Quay lại trên ảnh bạn mở từ một bình luận sẽ đóng ảnh và giữ bình luận mở, thay vì đóng phần bình luận bên dưới.

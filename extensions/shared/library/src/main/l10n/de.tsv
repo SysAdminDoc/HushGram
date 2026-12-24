@@ -865,6 +865,9 @@ Searching...	Suche läuft...
 No more matches	Keine weiteren Treffer
 Open comments without the keyboard	Kommentare ohne Tastatur öffnen
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Kommentare öffnen sich ohne Tastatur. Ein Tippen ins Kommentarfeld oder auf Antworten holt sie weiterhin hervor.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	Zeilenumbrüche in Kommentaren
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	Die Tastatur zeigt Eingabe statt Senden, während du einen Kommentar schreibst, damit du eine neue Zeile beginnen kannst. Posten sendet ihn weiterhin.
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Zurück schließt das Kommentarfoto
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Zurück auf einem Foto, das du aus einem Kommentar geöffnet hast, schließt das Foto und lässt die Kommentare offen, statt die Kommentare darunter zu schließen.

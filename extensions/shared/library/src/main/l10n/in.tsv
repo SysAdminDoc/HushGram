@@ -865,6 +865,9 @@ Searching...	Mencari...
 No more matches	Tidak ada hasil lagi
 Open comments without the keyboard	Buka komentar tanpa keyboard
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Komentar terbuka dengan keyboard tersembunyi. Mengetuk kotak komentar, atau Balas, tetap memunculkannya.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	Baris baru di komentar
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	Keyboard menampilkan Enter, bukan Kirim, saat Anda menulis komentar, sehingga Anda bisa memulai baris baru. Kirim tetap mengirimnya.
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Kembali menutup foto komentar
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Kembali pada foto yang kamu buka dari komentar akan menutup foto itu dan membiarkan komentar tetap terbuka, bukan menutup komentar di bawahnya.

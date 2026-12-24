@@ -471,6 +471,9 @@ Comments and post captions Instagram offers to translate are translated as they 
 Comments are off in Ghost mode.	Комментарии отключены в режиме невидимки.
 Comments aren't looked at	Комментарии не учитываются
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Комментарии открываются со скрытой клавиатурой. Нажатие на поле ввода или «Ответить» по-прежнему откроет её.
+# context: Comments: the switch under Open comments without the keyboard that swaps the keyboard's Send key for Return (Enter) in the comment box, so a comment can have line breaks (#1189). Post is Instagram's own button that sends the comment
+Line breaks in comments	Переносы строк в комментариях
+The keyboard shows Return instead of Send while you write a comment, so you can start a new line. Post still sends it.	Пока вы пишете комментарий, клавиатура показывает Ввод вместо Отправить, и можно начать новую строку. Кнопка «Опубликовать» по-прежнему отправляет его.
 Comments per 1,000 views	Комментариев на 1 000 просмотров
 Compact	Компактный
 Confirm PIN	Подтвердите PIN
