@@ -6,6 +6,15 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Download quality` has a `Best, even above 1080p` choice. For a public post or reel it asks Instagram's website once for its 1440p or 2160p copy when the app's own tops out at 1080p. Asked for in #1159.
+* `{display_name}` is new in `Download file name`. It puts in the name the poster's profile shows, or the account name when there isn't one. Asked for in #1103.
+* `{caption}` in `Download file name` uses the words on a story, since a story has no caption of its own. Asked for in #1172.
+* `Comment media folder` gets a `Choose a folder` row, so photos and GIFs saved from comments can go to an SD card or any folder you like. Asked for in #959.
+* With `Highlight cover and details` on, a highlight's three-dot menu has View the cover. Asked for in #1035.
+* `Mark what you've saved` puts its green dot on a story's Download button too. Asked for in #792.
+* `Choose pages` has one button that ticks every page, or clears them all once they're ticked. Asked for in #1251.
+* The download notification shows the file's name, or the @account, and the Saved toast names the account, so a burst of saves is easy to tell apart. Asked for in #1196.
+* `Line breaks in comments` is new under Comments. The comment keyboard shows Return instead of Send, so a comment can run over several lines, and Post still sends it. From PR #1222 by MatarM0, thanks!
 * `Search only when I tap search` is new under Explore, below `Don't save recent searches`. What you type in search isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results. Starts off. Asked for in #1198.
 * The `Your account could get banned` card at the top of the settings has `See them`, which opens `Settings Meta can see`. That page now starts with `Turn all of these off`, which turns off every switch on it at once, with Undo to put them back. Asked for in #1094.
 * `Keep history for` under Viewing history now also offers `Newest 1,000` and `Newest 2,000`, which keep that many of your newest rows however old they are, instead of a number of days. Asked for in #228.
@@ -31,8 +40,28 @@ Every HushGram release, newest first.
 * `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses or plays it. Watch full reel still works. Starts off. Asked for in #1067.
 
 ### Bug Fixes
-- `Hide AI labels under names` now takes Translated with AI off the line under a reel's name again, and `What to hide under names` on reels tells a song, a place or a suggestion apart again when it's the only label. Reported in #787.
 
+* Chat history tools (Jump, Export chat, Select messages) work again in chats Instagram draws with its newer message list. Reported in #1151.
+* `Glass in chats` and `Blur the chat behind a held message` work in chats Instagram 460 draws with its newer message list. Messages run under the glass top bar again and a held message blurs the rest. Reported in #1210.
+* `Glass in chats` covers chats with the floating header too, its top bar and its message bar. Reported in #1249 and #1205.
+* The Seen eye, the check mark and the history button show in the newer centered chat header, left of its three-dot button. Reported in #1214.
+* A chat opened from a chat bubble stays inside the bubble instead of opening in the app. Reported in #1072.
+* A pinned message's bar no longer shows blurred inside a chat's glass top bar. Reported in discussion #900.
+* A locked chat's top bar no longer lets its messages show through the glass.
+* Holding Share fills its row of people on accounts where it came up empty, and letting go on a face sends to that person with the status bar hidden too. Reported in #889.
+* A tap on an Activity notification about a reel opens that reel first. Reported in #1165.
+* A held message near the top of a chat moves below the status bar, in the newer chat list too. Reported in #684.
+* On Android 9 and 10 the message box and reply boxes no longer sit behind the keyboard when bars are hidden or the glass pill floats. Reported in #1121.
+* `Keep online history` notes people again as they come online and go offline, and fills in their names. Reported in #1105.
+* `Convert to keep the full size` works for HDR stories, so their 1080p copy is saved instead of 720p. A save folder you deleted is made again. Reported in #1093.
+* A failed save says why: no connection, a blocked file server, a slow server, a dropped connection or a full phone, with the server's error number when it sent one. A dropped connection gets one more try. Reported in #1239.
+* A photo takes your `Download file name` template with `{owner}` and `{date}` too, and the example in its dialog fills in every token. Reported in #1213.
+* `Menu order` places and hides Not interested on posts from accounts you follow too. Reported in #1016.
+* Following keeps loading when your filters hide whole pages of it, until a screen's worth of posts is kept. Reported in #1197.
+* With `See-through top bar` on, Home's posts stay where they were when you come back from a profile, a story or Activity. They used to sit too high by the status bar's height. Reported in #1106.
+* Caption lines and hidden Like and Save buttons apply to every feed post, including the ones Instagram draws its newer way. Reported in #1138.
+* Reel comments no longer slide when `Hide search suggestions` takes a suggestion out of the comment sheet. Reported in #1170.
+* `Hide AI labels under names` now takes Translated with AI off the line under a reel's name again, and `What to hide under names` on reels tells a song, a place or a suggestion apart again when it's the only label. Reported in #787.
 * `Date button on search results` now also shows when your results have the search box at the bottom, a layout Instagram is trying on some accounts. The calendar sits in that bottom bar, next to its other buttons. Reported in #898.
 * The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.
 * Fix a reel you open from a chat turning into a different one with `Hide reels with few views` or another reel filter on. `Swipe through a chat's reels` works in more chats too. Reported in #1230 and #1242.
@@ -84,6 +113,8 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* A save that waited its turn starts quietly, so a burst of taps no longer stacks three toasts for every save. Reported in #792.
+* Diagnostics says why a chat's messages stop at the glass top bar. Reported in discussion #1204.
 * `Hide the speed lock message` covers live replays too, `Translate comments automatically` covers the caption at the top of a post's comments again, and the people suggested under a profile's Followed by list are hidden with the other suggestions.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
