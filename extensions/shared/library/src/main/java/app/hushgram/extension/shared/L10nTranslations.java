@@ -18228,7 +18228,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "A\u00fan se guarda o exporta. Reinicia cuando termine.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "Todav\u00eda se est\u00e1 guardando. Prueba el acceso directo otra vez en un momento.");
+                    "A\u00fan guardando. Prueba el atajo en un momento.");
             table.put("Still scroll reels from Search and Explore",
                     "Seguir desplazando reels desde Buscar y Explorar");
             table.put("Still scroll reels from a profile",
@@ -24776,7 +24776,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "Masih menyimpan atau ekspor. Mulai ulang nanti.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "Masih menyimpan. Coba pintasan itu lagi sebentar lagi.");
+                    "Masih menyimpan. Coba pintasan lagi nanti.");
             table.put("Still scroll reels from Search and Explore",
                     "Tetap gulir reel dari Cari dan Jelajahi");
             table.put("Still scroll reels from a profile",
@@ -31324,7 +31324,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "Salvataggio o esportazione in corso. Riavvia dopo.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "Salvataggio in corso. Riprova la scorciatoia tra un momento.");
+                    "Salvataggio in corso. Riprova tra poco.");
             table.put("Still scroll reels from Search and Explore",
                     "Scorri comunque i reel da Cerca ed Esplora");
             table.put("Still scroll reels from a profile",
@@ -44420,7 +44420,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "Salvando ou exportando. Reinicie ao terminar.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "Ainda salvando. Tente o atalho de novo daqui a pouco.");
+                    "Ainda salvando. Tente o atalho daqui a pouco.");
             table.put("Still scroll reels from Search and Explore",
                     "Continuar rolando reels abertos de Busca e Explorar");
             table.put("Still scroll reels from a profile",
@@ -50972,7 +50972,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "\u0418\u0434\u0451\u0442 \u044d\u043a\u0441\u043f\u043e\u0440\u0442. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0435 \u043f\u043e\u0437\u0436\u0435.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "\u0415\u0449\u0451 \u0438\u0434\u0451\u0442 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u044f\u0440\u043b\u044b\u043a \u0441\u043d\u043e\u0432\u0430 \u0447\u0435\u0440\u0435\u0437 \u043c\u0438\u043d\u0443\u0442\u0443.");
+                    "\u0415\u0449\u0451 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u044f\u0440\u043b\u044b\u043a \u043f\u043e\u0437\u0436\u0435.");
             table.put("Still scroll reels from Search and Explore",
                     "\u041f\u0440\u043e\u043b\u0438\u0441\u0442\u044b\u0432\u0430\u0442\u044c Reels \u0438\u0437 \u041f\u043e\u0438\u0441\u043a\u0430 \u0438 \u0418\u043d\u0442\u0435\u0440\u0435\u0441\u043d\u043e\u0433\u043e");
             table.put("Still scroll reels from a profile",
@@ -70640,7 +70640,7 @@ public final class L10nTranslations {
             table.put("Still saving or exporting. Restart once it's done.",
                     "\u0422\u0440\u0438\u0432\u0430\u0454 \u0435\u043a\u0441\u043f\u043e\u0440\u0442. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0456\u0442\u044c \u043f\u0456\u0437\u043d\u0456\u0448\u0435.");
             table.put("Still saving. Try the shortcut again in a moment.",
-                    "\u0429\u0435 \u0442\u0440\u0438\u0432\u0430\u0454 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f. \u0421\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u044f\u0440\u043b\u0438\u043a \u0437\u043d\u043e\u0432\u0443 \u0437\u0430 \u0445\u0432\u0438\u043b\u0438\u043d\u0443.");
+                    "\u0429\u0435 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u0442\u044c\u0441\u044f. \u041d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c \u044f\u0440\u043b\u0438\u043a \u043f\u0456\u0437\u043d\u0456\u0448\u0435.");
             table.put("Still scroll reels from Search and Explore",
                     "\u0414\u043e\u0437\u0432\u043e\u043b\u0438\u0442\u0438 \u0433\u043e\u0440\u0442\u0430\u043d\u043d\u044f Reels \u0456\u0437 \u041f\u043e\u0448\u0443\u043a\u0443 \u0442\u0430 \u00ab\u0426\u0456\u043a\u0430\u0432\u043e\u0433\u043e\u00bb");
             table.put("Still scroll reels from a profile",
