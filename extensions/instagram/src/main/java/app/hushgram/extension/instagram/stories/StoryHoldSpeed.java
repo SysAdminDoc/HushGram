@@ -256,10 +256,10 @@ public final class StoryHoldSpeed {
     /**
      * Injected where the hold handler asks whether the story is of the kind its scrubber is for (a live
      * story's on 457): no while a hold plays fast, so no scrubber is set up and letting go doesn't seek
-     * back, else [ofKind] as it was.
+     * back, else [ofKind] as it was: Instagram's yes or no as an int, non-zero being yes.
      */
-    public static boolean scrubber(boolean ofKind) {
-        return ofKind && !fast;
+    public static boolean scrubber(int ofKind) {
+        return ofKind != 0 && !fast;
     }
 
     /** Injected first thing when a finger lifts off a story: a hold playing fast gets its speed back. Never throws. */

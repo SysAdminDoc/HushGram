@@ -38,7 +38,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val GLASS_TAB_BAR = "$EXTENSION_PACKAGE/misc/GlassTabBar;"
 internal const val CAMERA_NAV_BAR_HEIGHT_HOOK = "$GLASS_TAB_BAR->cameraNavBarHeight(I)I"
-internal const val SOLID_BAR_HOOK = "$GLASS_TAB_BAR->solidBarForReels(Z)Z"
+internal const val SOLID_BAR_HOOK = "$GLASS_TAB_BAR->solidBarForReels(I)Z"
 
 /** What Instagram's helper that turns the window dark for Reels traces its work as (09QO on 386614099). */
 internal const val DARK_WINDOW_THEME = "DarkWindowThemeHelper.setDarkTheme"

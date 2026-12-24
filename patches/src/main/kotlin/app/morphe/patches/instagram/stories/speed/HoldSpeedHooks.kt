@@ -40,7 +40,7 @@ internal const val HOLD_SPEED = "$EXTENSION_PACKAGE/stories/StoryHoldSpeed;"
 internal const val HOLD_SPEED_READER = "$EXTENSION_PACKAGE/stories/StoryHoldSpeedReader;"
 internal const val HOLD_SPEED_STORY = "$HOLD_SPEED->story(Ljava/lang/Object;)V"
 internal const val HOLD_SPEED_SPEEDS = "$HOLD_SPEED->speeds(Ljava/lang/Object;)Z"
-internal const val HOLD_SPEED_SCRUBBER = "$HOLD_SPEED->scrubber(Z)Z"
+internal const val HOLD_SPEED_SCRUBBER = "$HOLD_SPEED->scrubber(I)Z"
 internal const val HOLD_SPEED_RELEASED = "$HOLD_SPEED->released()V"
 internal const val HOLD_SPEED_TOUCHED = "$HOLD_SPEED->touched(F)V"
 

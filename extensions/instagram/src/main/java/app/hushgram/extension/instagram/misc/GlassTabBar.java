@@ -1699,16 +1699,17 @@ public final class GlassTabBar {
      * go on. An account with Instagram's floating bar gets a solid one on Reels from 459, and every screen a
      * bottom margin as tall as that bar, which leaves a black band under the reel. With Run Reels behind the tab
      * bar or a Reels auto-hide on, the glass off and the layout left to Instagram, the bar keeps floating and
-     * {@link PlainReelRoom} keeps the reel's controls clear of it (#1187).
+     * {@link PlainReelRoom} keeps the reel's controls clear of it (#1187). [asked] is Instagram's yes or no as
+     * an int, non-zero being yes.
      */
-    public static boolean solidBarForReels(boolean asked) {
+    public static boolean solidBarForReels(int asked) {
         try {
-            if (!asked || !PlainReelRoom.wantsBehind()) return asked;
+            if (asked == 0 || !PlainReelRoom.wantsBehind()) return asked != 0;
             HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_PLAIN_FLOATS);
             return false;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "solid bar for Reels", failure);
-            return asked;
+            return asked != 0;
         }
     }
 

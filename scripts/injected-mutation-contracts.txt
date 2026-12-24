@@ -1199,7 +1199,7 @@ once-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->playing(Ljava/l
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->touched(F)V in instance (FF)V pooled holding long_pressed reelScrubberController
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->story(Ljava/lang/Object;)V in instance (FF)V pooled holding long_pressed reelScrubberController
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->speeds(Ljava/lang/Object;)Z in instance (FF)V pooled holding long_pressed reelScrubberController
-once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->scrubber(Z)Z in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->scrubber(I)Z in instance (FF)V pooled holding long_pressed reelScrubberController
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->released()V in instance (Landroid/view/View;FFZ)V pooled holding tap_up reelScrubberController
 # Hide suggested stories asks StoriesTray.nextReel() where the story viewer's next-page step gives
 # up on the next reel (#991): the one instance (boolean) method logging
@@ -5856,7 +5856,7 @@ once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeigh
 # before that argument has it make a floating bar solid, which stops every screen above the bar. Left
 # out, Run Reels behind the tab bar does nothing with Instagram's own floating bar and the black band
 # stays under the reel. GlassTabBarHookTest checks every build.
-once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(Z)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V holding LX/*;->*(Landroid/app/Activity;Lcom/instagram/common/session/UserSession;LX/*;)V
+once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V holding LX/*;->*(Landroid/app/Activity;Lcom/instagram/common/session/UserSession;LX/*;)V
 # The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
 # constructor reads the status bar's height Instagram keeps once and asks
 # FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with

@@ -1913,15 +1913,15 @@ public class GlassTabBarTest {
             Settings.GLASS_TAB_BAR_REELS_HIDE.save(GlassReelsHide.NEVER);
             Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
             Settings.GLASS_TAB_BAR_REELS_BEHIND.save(false);
-            assertTrue("switch off: Instagram's solid bar", GlassTabBar.solidBarForReels(true));
+            assertTrue("switch off: Instagram's solid bar", GlassTabBar.solidBarForReels(1));
             Settings.GLASS_TAB_BAR_REELS_BEHIND.save(true);
-            assertFalse("the bar keeps floating", GlassTabBar.solidBarForReels(true));
-            assertFalse("a bar nobody asked to be solid", GlassTabBar.solidBarForReels(false));
+            assertFalse("the bar keeps floating", GlassTabBar.solidBarForReels(1));
+            assertFalse("a bar nobody asked to be solid", GlassTabBar.solidBarForReels(0));
             for (app.hushgram.extension.instagram.reels.TabBarLayoutChoice layout
                     : app.hushgram.extension.instagram.reels.TabBarLayoutChoice.values()) {
                 Settings.TAB_BAR_LAYOUT.save(layout);
                 assertEquals(layout + " keeps its own bar",
-                        layout != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM, GlassTabBar.solidBarForReels(true));
+                        layout != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM, GlassTabBar.solidBarForReels(1));
             }
             Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
 
