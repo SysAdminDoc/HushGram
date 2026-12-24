@@ -74,6 +74,7 @@ public class StoryRingTest {
         Settings.HIDE_OTHER_STORY_RINGS.resetToDefault();
         Settings.HIDE_HIGHLIGHT_RINGS.resetToDefault();
         StoryRing.trayId = 0;
+        StoryRing.floatingTrayId = 0;
         StoryRing.highlightsId = 0;
         Settings.STORY_RING_CUSTOM.resetToDefault();
         Settings.STORY_RING_CUSTOM_END.resetToDefault();
@@ -797,6 +798,7 @@ public class StoryRingTest {
 
     /** A stand-in for the id of Instagram's reels_tray_container, which the test's resources don't have. */
     private static final int TRAY = 0x7f0b3a00;
+    private static final int FLOATING_TRAY = 0x7f0b2ca1;
 
     /**
      * The stories row as Instagram's view tree holds it on 454: the row's container, its list, an
@@ -868,6 +870,21 @@ public class StoryRingTest {
         assertEquals("a post's ring", 1, StoryRing.hides(ringOnAPost()));
         assertEquals("a ring with no parent", 1, StoryRing.hides(new View(RuntimeEnvironment.getApplication())));
         assertEquals("the row's ring", 0, StoryRing.hides(ringInTheRow()));
+    }
+
+    /** #1163: the row floating over Home's feed sits in its own container, and keeps its rings there too. */
+    @Test
+    public void theRowFloatingOverTheFeedKeepsItsRings() {
+        StoryRing.trayId = TRAY;
+        Settings.HIDE_OTHER_STORY_RINGS.save(true);
+        View floating = ringInTheRow();
+        ViewGroup container = (ViewGroup) floating.getParent();
+        while (container.getId() != TRAY) container = (ViewGroup) container.getParent();
+        container.setId(FLOATING_TRAY);
+        assertEquals("without the floating container's id", 1, StoryRing.hides(floating));
+        StoryRing.floatingTrayId = FLOATING_TRAY;
+        assertEquals("the floating row's ring", 0, StoryRing.hides(floating));
+        assertEquals("a post's ring still", 1, StoryRing.hides(ringOnAPost()));
     }
 
     /** Only parents count, and only {@link StoryRing#TRAY_DEPTH} of them. */

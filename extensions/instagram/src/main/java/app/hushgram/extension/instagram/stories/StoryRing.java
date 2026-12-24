@@ -60,6 +60,11 @@ public final class StoryRing {
     public static final String TRAY = "reels_tray_container";
     /** How many levels up from a ring to look for {@link #TRAY}. A ring in the row sits six below it. */
     static final int TRAY_DEPTH = 12;
+    /**
+     * Where Instagram moves the stories row while it floats over Home's feed (#1163), out of
+     * {@link #TRAY}, under the name Instagram's resources give it. Its rings are the row's too.
+     */
+    public static final String FLOATING_TRAY = "overlay_stories_tray_container";
     /** The list of highlights on a profile, under the name Instagram's resources give it (#1036). */
     public static final String HIGHLIGHTS = "highlights_reel_tray_recycler_view";
     /** How many levels up from a ring to look for {@link #HIGHLIGHTS}. A highlight's ring sits four below it. */
@@ -74,6 +79,8 @@ public final class StoryRing {
     private static volatile boolean highlightsLogged;
     /** {@link #TRAY}'s id once found, 0 until then. Tests set it, since their resources don't have it. */
     static volatile int trayId;
+    /** {@link #FLOATING_TRAY}'s id once looked up, -1 when the build has none, 0 before. Tests set it. */
+    static volatile int floatingTrayId;
     /** {@link #HIGHLIGHTS}' id once found, 0 until then. Tests set it, since their resources don't have it. */
     static volatile int highlightsId;
 
@@ -151,7 +158,8 @@ public final class StoryRing {
             if (ring == null || !Utils.settingsReady() || !Settings.STORY_RING.get()) return 0;
             if (Settings.HIDE_OTHER_STORY_RINGS.get()) {
                 int tray = trayId(ring);
-                if (tray != 0 && !inside(ring, tray, TRAY_DEPTH)) {
+                int floating = floatingTrayId(ring);
+                if (tray != 0 && !inside(ring, tray, TRAY_DEPTH) && (floating <= 0 || !inside(ring, floating, TRAY_DEPTH))) {
                     if (!hideLogged) {
                         hideLogged = true;
                         Logger.printDebug(() -> "Story ring size: hiding rings outside the stories row");
@@ -302,6 +310,16 @@ public final class StoryRing {
         }
         trayId = known;
         return known;
+    }
+
+    /** The id of the container the row floats in, looked up once, or -1 when the build has none. */
+    private static int floatingTrayId(View ring) {
+        int known = floatingTrayId;
+        if (known != 0) return known;
+        Context context = ring.getContext();
+        known = context.getResources().getIdentifier(FLOATING_TRAY, "id", Utils.resourcePackage(context));
+        floatingTrayId = known == 0 ? -1 : known;
+        return floatingTrayId;
     }
 
     /** The id of the list of highlights on a profile, looked up once. 0 while it can't be found. */
