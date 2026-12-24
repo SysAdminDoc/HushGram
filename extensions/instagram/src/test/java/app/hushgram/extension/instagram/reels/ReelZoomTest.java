@@ -7,6 +7,9 @@ package app.hushgram.extension.instagram.reels;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
+import java.util.EnumSet;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -15,6 +18,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -84,5 +88,39 @@ public class ReelZoomTest {
         });
 
         assertTrue("back on", ReelZoom.zoom(0));
+    }
+
+    /**
+     * Instagram turns its own zoom on for some accounts, and a zooming reel never hands the pinch to
+     * Pinch for clear mode (#1234). With Pinch for clear mode on and Pinch to zoom off, both flags say
+     * no even where Instagram said yes; Pinch to zoom on still wins, and paused keeps Instagram's yes.
+     */
+    @Test
+    public void pinchForClearModeTurnsInstagramsOwnZoomOff() throws Exception {
+        Field forced = PatchFamily.class.getDeclaredField("inBuildForTests");
+        forced.setAccessible(true);
+        try {
+            forced.set(null, EnumSet.of(PatchFamily.REEL_ZOOM, PatchFamily.REEL_DECLUTTER));
+            Settings.PINCH_ZOOM_REELS.save(false);
+            Settings.PINCH_CLEAR_MODE.save(true);
+            assertFalse("Instagram's own yes gives way to clear mode", ReelZoom.zoom(1));
+            assertFalse("Instagram's no", ReelZoom.zoom(0));
+
+            Settings.PINCH_ZOOM_REELS.save(true);
+            assertTrue("Pinch to zoom on wins", ReelZoom.zoom(0));
+            Settings.PINCH_ZOOM_REELS.save(false);
+
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertTrue("paused keeps Instagram's yes", ReelZoom.zoom(1));
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+
+            forced.set(null, EnumSet.of(PatchFamily.REEL_ZOOM));
+            assertTrue("no clear mode in the build keeps Instagram's yes", ReelZoom.zoom(1));
+        } finally {
+            forced.set(null, null);
+            Settings.PINCH_CLEAR_MODE.resetToDefault();
+        }
     }
 }
