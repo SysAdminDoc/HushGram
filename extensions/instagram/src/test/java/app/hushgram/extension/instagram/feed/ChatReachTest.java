@@ -482,6 +482,45 @@ public class ChatReachTest {
         assertTrue("the report says why (D#1204): " + report, report.contains(ChatReach.NOT_UNDER + "not right below the header"));
     }
 
+    /**
+     * #1249: under Instagram's floating header Instagram runs the list on up under the header itself, by a margin and
+     * padding of its own. The list stays where Instagram put it and the glass records it, with the soft edge below.
+     * Off, Instagram's margin, padding and clip are as it set them.
+     */
+    @Test
+    public void aListInstagramRunsUnderTheHeaderItselfStaysPut() {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) list.getLayoutParams();
+        params.topMargin = -HEADER;
+        list.setLayoutParams(params);
+        list.setPadding(0, PADDING + HEADER, 0, 0);
+        Rect instagrams = new Rect(-100000, -HEADER, 100000, 100000);
+        messages.setClipBounds(instagrams);
+        layout();
+        assertEquals("Instagram's list starts at the header's top", windowTop(header), windowTop(list));
+
+        glaze();
+        assertTrue(GlassTopBar.showing(header));
+        assertEquals("Instagram's margin stays", -HEADER, margin(list));
+        assertEquals("and its padding", PADDING + HEADER, list.getPaddingTop());
+        assertEquals(windowTop(header), windowTop(list));
+        assertFalse(list.getClipToPadding());
+        assertTrue("the soft edge", messages.getForeground() instanceof GlassTopBar.Edge);
+        assertEquals("clipped below the header on screen",
+                new Rect(0, 0, messages.getWidth(), messages.getHeight()), messages.getClipBounds());
+        assertArrayEquals("the glass stays off the status bar", new int[] {0, 0}, GlassTopBar.reach(header));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ChatReach.UNDER));
+        assertFalse(report, report.contains(ChatReach.NOT_UNDER));
+
+        on.set(false);
+        frame();
+        assertEquals(-HEADER, margin(list));
+        assertEquals(PADDING + HEADER, list.getPaddingTop());
+        assertTrue(list.getClipToPadding());
+        assertEquals("Instagram's own clip comes back", instagrams, messages.getClipBounds());
+        assertNull(messages.getForeground());
+    }
+
     @Test
     public void withoutTheIdsTheMessagesAreLeftAlone() {
         GlassTopBar.glazeChat(header, on::get);

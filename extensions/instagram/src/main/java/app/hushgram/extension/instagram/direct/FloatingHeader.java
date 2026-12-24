@@ -55,8 +55,12 @@ final class FloatingHeader {
     @Nullable
     static FrameLayout find(View root) {
         View header = ChatPager.nearest(root, HEADER);
-        if (!(header instanceof ViewGroup)) return null;
-        ViewGroup bar = (ViewGroup) header;
+        return header instanceof ViewGroup ? frameIn((ViewGroup) header) : null;
+    }
+
+    /** The floating header's frame in the chat's header [bar], or null when the bar holds Instagram's older header. */
+    @Nullable
+    static FrameLayout frameIn(ViewGroup bar) {
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
             if (child instanceof FrameLayout && isFrame((FrameLayout) child)) return (FrameLayout) child;

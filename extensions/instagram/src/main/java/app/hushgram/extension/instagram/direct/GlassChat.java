@@ -60,6 +60,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * header shows its tint over the chat's own colour. Each button gets a disc behind it, over whatever
  * background it had, which the disc keeps and gives back.
  *
+ * <p>Some accounts get Instagram's floating header instead (#1249, #1205), drawn in Compose in a frame inside the
+ * chat's header bar, with no back button or row of buttons to find it by, so the glass, the message bar's pill
+ * and the rest never went on there. The bar holding that frame is taken for the header then ({@link FloatingHeader}).
+ * Its buttons are Instagram's own glass already and get no discs. Instagram runs the messages on up under that
+ * header itself, and the glass leaves them where it put them.
+ *
  * <p>The chat's message bar takes the glass too, as a pill over Instagram's own (#391), blurring the messages
  * that scroll under it. Some of Instagram's message bars hide that pill's picture and draw the pill on the row
  * after it, which then takes the glass in place of its fill (#759). With Glass reply box on stories, the Send message box on each story page the viewer
@@ -73,6 +79,8 @@ public final class GlassChat {
     static final String HOOK = "chat header glass";
     static final String STORY_HOOK = "story reply box glass";
     static final String COUNT_HEADERS = "chat headers found";
+    /** Counted once Instagram's floating header is found, which some accounts get in place of the older one. */
+    static final String COUNT_FLOATING = "floating chat headers found";
     static final String COUNT_DISCS = "chat buttons given a disc";
     static final String COUNT_NAMES = "chat names given a shadow";
 
@@ -162,6 +170,7 @@ public final class GlassChat {
     /** The look again a skipped search waits for, while it's waiting. */
     @Nullable private static Runnable lookAgain;
     private static boolean counted;
+    private static boolean floatingCounted;
 
     /** Ids by name, misses included: they don't change while the process runs. */
     private static final Map<String, Integer> IDS = new ConcurrentHashMap<>();
@@ -281,21 +290,36 @@ public final class GlassChat {
     @Nullable
     static View find(Activity activity) {
         int chat = id(activity, CHAT);
-        int back = id(activity, BACK);
-        int buttons = id(activity, BUTTONS);
-        if (chat == 0 || back == 0 || buttons == 0) return null;
+        if (chat == 0) return null;
         View root = activity.findViewById(chat);
         if (root == null || !root.isShown()) return null;
-        View left = nearest(root, back);
-        View right = nearest(root, buttons);
-        if (left == null || right == null) return null;
-        View at = left;
+        int back = id(activity, BACK);
+        int buttons = id(activity, BUTTONS);
+        View left = back == 0 ? null : nearest(root, back);
+        View right = buttons == 0 ? null : nearest(root, buttons);
+        View at = right == null ? null : left;
         for (int up = 0; up < 5 && at != null; up++) {
             if (at != right && contains(at, right)) return at;
             ViewParent parent = at.getParent();
             at = parent instanceof View ? (View) parent : null;
         }
-        return null;
+        return floating(activity, root);
+    }
+
+    /**
+     * The chat's header bar while it holds Instagram's floating header, which has no back button or row of buttons
+     * of its own to find it by (#1249, #1205), else null.
+     */
+    @Nullable
+    private static View floating(Activity activity, View root) {
+        int id = id(activity, FloatingHeader.HEADER);
+        View bar = id == 0 ? null : nearest(root, id);
+        if (!(bar instanceof ViewGroup) || !bar.isShown() || FloatingHeader.frameIn((ViewGroup) bar) == null) return null;
+        if (!floatingCounted) {
+            floatingCounted = true;
+            HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_FLOATING);
+        }
+        return bar;
     }
 
     /** The view with [id] in [root] or in the nearest of its parents, at most {@link #REACH} up. */
