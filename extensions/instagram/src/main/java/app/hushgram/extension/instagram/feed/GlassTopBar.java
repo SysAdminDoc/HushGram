@@ -205,12 +205,21 @@ public final class GlassTopBar {
      * a pinned message's right below the header, stays out of the glass and shows whole (#900).
      */
     public static void glazeChat(@Nullable View header, int messages, int list, int pinned, BooleanSupplier on) {
+        glazeChat(header, messages, list, 0, pinned, on);
+    }
+
+    /**
+     * {@link #glazeChat(View, int, int, int, BooleanSupplier)}, with [lazyList] the id of the Compose list some chats
+     * draw their messages in, taken when the list with the id [list] doesn't show (#1210).
+     */
+    public static void glazeChat(@Nullable View header, int messages, int list, int lazyList, int pinned,
+                                 BooleanSupplier on) {
         try {
             if (header == null || !on.getAsBoolean() || !GLAZED.add(header)) return;
             Glass glass = new Glass(header, on, FamilyNames.GLASS_CHAT, 0, false, Settings.GLASS_CHAT_TOP_BAR_OPACITY, false);
             // Below Android 12 there's no blur, so messages under the header would only be hidden.
-            if (messages != 0 && list != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                glass.chat = new ChatReach(messages, list, pinned);
+            if (messages != 0 && (list != 0 || lazyList != 0) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                glass.chat = new ChatReach(messages, list, lazyList, pinned);
             }
             listen(glass);
             HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_GLAZED);

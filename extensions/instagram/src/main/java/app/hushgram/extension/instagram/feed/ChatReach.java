@@ -57,6 +57,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * itself, by a margin and padding of its own. That list is kept where Instagram put it, with nothing pulled or
  * padded here: the glass records it, the view holding it is clipped to its own bounds the same way, and when the
  * glass comes off only that clip and the list's own clipping and fade go back.
+ *
+ * <p>Instagram 460 draws some chats' messages in a Compose list, with the old list still there but hidden (#1210). That
+ * one is pulled up the same way but not padded, since padding a ComposeView shrinks what it draws in, and not taken
+ * down: the oldest message can scroll up under the glass, and the message bar's glass has messages behind its top
+ * half only, as before #729.
  */
 final class ChatReach {
     /** How many parents up from the header's the one at the window's top is looked for. */
@@ -78,6 +83,8 @@ final class ChatReach {
     /** The ids of the view beside the header holding the messages, of the list in it, and of the pinned message's bar. */
     private final int messagesId;
     private final int listId;
+    /** The id of the Compose list some chats draw their messages in instead, 0 for none (#1210). */
+    private final int lazyListId;
     private final int pinnedId;
     /** The reasons already told, so each is told once. */
     private final Set<String> told = new HashSet<>();
@@ -102,6 +109,11 @@ final class ChatReach {
     private int by;
     /** Whether Instagram ran the list on up under the header itself, so its margin and padding are its own (#1249). */
     private boolean theirs;
+    /**
+     * Whether the list is the Compose one (#1210), which is pulled up but never padded or taken down: padding a
+     * ComposeView shrinks what it draws in, so the messages would still stop at the header.
+     */
+    private boolean lazy;
     /** The parents this reach told not to clip. */
     private final List<ViewGroup> unclipped = new ArrayList<>();
     /** How many of the views that could be pulled didn't move when they were, and whether this one did. */
@@ -127,9 +139,27 @@ final class ChatReach {
     private boolean failedDown;
 
     ChatReach(int messagesId, int listId, int pinnedId) {
+        this(messagesId, listId, 0, pinnedId);
+    }
+
+    ChatReach(int messagesId, int listId, int lazyListId, int pinnedId) {
         this.messagesId = messagesId;
         this.listId = listId;
+        this.lazyListId = lazyListId;
         this.pinnedId = pinnedId;
+    }
+
+    /**
+     * The list showing in [content]: the one with the list's id, else the Compose list some chats draw their messages
+     * in (#1210), else whichever of them is there, for the report. Null when neither is.
+     */
+    @Nullable
+    private View listIn(View content) {
+        View found = listId == 0 ? null : content.findViewById(listId);
+        if (found != null && found.isShown()) return found;
+        View lazy = lazyListId == 0 ? null : content.findViewById(lazyListId);
+        if (lazy != null && lazy.isShown()) return lazy;
+        return found != null ? found : lazy;
     }
 
     /**
@@ -269,7 +299,7 @@ final class ChatReach {
         if (index < 0 || !header.isShown()) return notUnder("header hidden", () -> "at " + index);
         View content = messagesIn(source, index);
         if (content == null) return notUnder("no messages after the header", () -> GlassReach.parents(header));
-        View found = content.findViewById(listId);
+        View found = listIn(content);
         if (found == null || !found.isShown()) {
             return notUnder("no message list", () -> found == null ? "found" : "showing, " + GlassReach.parents(found));
         }
@@ -310,7 +340,8 @@ final class ChatReach {
         theirs = instagrams;
         listPadding = found.getPaddingTop();
         listClipped = !(found instanceof ViewGroup) || ((ViewGroup) found).getClipToPadding();
-        if (!instagrams) pad(found, listPadding + up, found.getPaddingBottom());
+        lazy = lazyListId != 0 && found.getId() == lazyListId;
+        if (!instagrams && !lazy) pad(found, listPadding + up, found.getPaddingBottom());
         if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(false);
         listFaded = found.isVerticalFadingEdgeEnabled();
         if (listFaded) found.setVerticalFadingEdgeEnabled(false);
@@ -320,7 +351,7 @@ final class ChatReach {
         pulled = pull;
         by = up;
         gap = top != null ? status : 0;
-        View stretch = failedDown ? null : stretchable(found, content);
+        View stretch = failedDown || lazy ? null : stretchable(found, content);
         if (stretch != null) {
             unclipBetween(stretch, content, true);
             stretched = stretch;
@@ -425,7 +456,7 @@ final class ChatReach {
             params.topMargin -= by;
             relay(pull, params);
         }
-        if (!theirs && found.getPaddingTop() != listPadding + by) {
+        if (!theirs && !lazy && found.getPaddingTop() != listPadding + by) {
             listPadding = found.getPaddingTop();
             pad(found, listPadding + by, found.getPaddingBottom());
         }
@@ -482,7 +513,7 @@ final class ChatReach {
         }
         View found = list;
         if (found != null) {
-            if (!theirs && found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
+            if (!theirs && !lazy && found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
             if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(listClipped);
             if (listFaded) found.setVerticalFadingEdgeEnabled(true);
         }
@@ -499,12 +530,13 @@ final class ChatReach {
         by = 0;
         gap = 0;
         theirs = false;
+        lazy = false;
     }
 
     /** The view after [index] in [source] with the messages' id, showing, or null. */
     @Nullable
     private View messagesIn(ViewGroup source, int index) {
-        if (messagesId == 0 || listId == 0) return null;
+        if (messagesId == 0 || (listId == 0 && lazyListId == 0)) return null;
         for (int i = index + 1, n = source.getChildCount(); i < n; i++) {
             View child = source.getChildAt(i);
             if (child.getId() == messagesId && child.isShown()) return child;

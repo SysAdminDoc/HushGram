@@ -95,6 +95,11 @@ public final class GlassChat {
     static final String MESSAGE_BOX_BUTTON = "row_thread_composer_shortcut_viewgroup";
     /** The list of messages in it, run on under the header's glass (#684). */
     static final String MESSAGE_LIST = "message_list";
+    /**
+     * The Compose list Instagram 460 draws some chats' messages in, beside the old list, which it hides then (#1210,
+     * #1249). See {@link #shownList}.
+     */
+    static final String LAZY_LIST = "direct_thread_lazy_column_host";
     /** The bar for a pinned message, right below the header over the list (#900). */
     static final String PINNED = "pinned_message_container";
     /** The story viewer, one person's page in it, which draws the story first, and the page's reply box. */
@@ -322,6 +327,26 @@ public final class GlassChat {
         return bar;
     }
 
+    /**
+     * The list a chat's messages show in, in [root] or the nearest of its parents: the old list while it shows, else
+     * the Compose list Instagram 460 draws some chats' messages in (#1210, #1249). Null when neither shows.
+     */
+    @Nullable
+    static View shownList(Activity activity, View root) {
+        for (String name : new String[] {MESSAGE_LIST, LAZY_LIST}) {
+            int id = id(activity, name);
+            View found = id == 0 ? null : nearest(root, id);
+            if (found != null && found.isShown()) return found;
+        }
+        return null;
+    }
+
+    /** Whether [list] is the Compose list, whose messages are no views of their own. */
+    static boolean lazy(Activity activity, View list) {
+        int id = id(activity, LAZY_LIST);
+        return id != 0 && list.getId() == id;
+    }
+
     /** The view with [id] in [root] or in the nearest of its parents, at most {@link #REACH} up. */
     @Nullable
     static View nearest(View root, int id) {
@@ -483,8 +508,8 @@ public final class GlassChat {
     }
 
     private static void dress(View container, Activity activity) {
-        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), id(activity, PINNED),
-                GlassChat::topBarOn);
+        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), id(activity, LAZY_LIST),
+                id(activity, PINNED), GlassChat::topBarOn);
         View box = messageBox(activity);
         View hidden = hiddenPill.get();
         if (box != null && hidden != null) {

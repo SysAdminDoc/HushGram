@@ -66,6 +66,7 @@ public class HeldMessageBlurTest {
     private static final int REACTIONS_ID = 0x7f000015;
     private static final int MENU_ITEM_ID = 0x7f000016;
     private static final int COMPOSER_ID = 0x7f000017;
+    private static final int LAZY_ID = 0x7f000018;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -458,6 +459,43 @@ public class HeldMessageBlurTest {
         HeldMessageBlur.step(activity, 2_000L);
         assertFalse(blurred(header));
         assertNull(frame.getBackground());
+    }
+
+    /**
+     * #1249: Instagram 460 draws some chats' messages in a Compose list, with the older list hidden. The chat still
+     * blurs, the Compose list stays in it, and the frame draws it sharp cut to the held message's Rect.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aComposeListIsDrawnSharpCutToTheHeldMessage() {
+        Settings.HELD_MESSAGE_BLUR.save(true);
+        list.setVisibility(View.GONE);
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(LAZY_ID);
+        View red = new View(activity);
+        red.setBackgroundColor(Color.RED);
+        View blue = new View(activity);
+        blue.setBackgroundColor(Color.BLUE);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(MATCH, ROW);
+        first.topMargin = 400;
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(MATCH, ROW);
+        second.topMargin = 400 + ROW + 20;
+        lazy.addView(red, first);
+        lazy.addView(blue, second);
+        content.addView(lazy, 0, new FrameLayout.LayoutParams(MATCH, MATCH));
+        GlassChat.idsForTests.put(GlassChat.LAZY_LIST, LAZY_ID);
+        layout();
+        hold(red);
+        HeldMessageBlur.step(activity, 1_000L);
+        HeldMessageBlur.step(activity, 1_000L + HeldMessageBlur.FADE_MS);
+
+        assertTrue(blurred(content));
+        assertTrue(frame.getBackground() instanceof HeldMessageBlur.Lift);
+        assertTrue(((HeldMessageBlur.Lift) frame.getBackground()).row.get() == lazy);
+        assertEquals("the Compose list stays in the chat", 1f, lazy.getTransitionAlpha(), 0f);
+        Bitmap picture = frameDrawn();
+        assertEquals(Color.RED, drawnAt(picture, HeldMessageBlur.shownRect(red)));
+        assertEquals("cut to the held message", Color.TRANSPARENT, drawnAt(picture, HeldMessageBlur.shownRect(blue)));
     }
 
     /** The row covering most of the Rect is the held one, and the Rect is read from the first Rect field set. */

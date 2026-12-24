@@ -63,7 +63,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>No part of Instagram's code changes. {@link GlassChat}'s watcher calls {@link #check} before each frame,
  * with or without the glass. It finds the chat's list of messages by the id Instagram's own code looks it up
- * by ({@link GlassChat#MESSAGE_LIST}, near {@link GlassChat#CHAT}) and gives the list a background of ours,
+ * by ({@link GlassChat#MESSAGE_LIST}, near {@link GlassChat#CHAT}), or the Compose list Instagram 460 draws some
+ * chats' messages in while that one is hidden ({@link GlassChat#LAZY_LIST}), and gives the list a background of ours,
  * {@link Cover}: whatever background the list had, then the picture filling the list's bounds from its middle
  * (cropped, never stretched), then a light veil in the chat's own light or dark, so the messages and the times
  * under them stay readable. A background stays put while the messages scroll over it, and the glass of
@@ -193,12 +194,11 @@ public final class ChatBackground {
     @Nullable
     static View find(Activity activity) {
         int chat = GlassChat.id(activity, GlassChat.CHAT);
-        int messages = GlassChat.id(activity, GlassChat.MESSAGE_LIST);
-        if (chat == 0 || messages == 0) return null;
+        if (chat == 0) return null;
         View root = activity.findViewById(chat);
         if (root == null || !root.isShown()) return null;
-        View found = GlassChat.nearest(root, messages);
-        return found != null && found.isShown() ? found : null;
+        // The Compose list Instagram 460 draws some chats' messages in, when the old list is hidden (#1249).
+        return GlassChat.shownList(activity, root);
     }
 
     /** Gives [view] the picture the chat on screen wants, once it's read, or its own background back. */

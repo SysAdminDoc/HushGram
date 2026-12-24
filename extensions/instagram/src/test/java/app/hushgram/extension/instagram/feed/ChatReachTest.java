@@ -521,6 +521,34 @@ public class ChatReachTest {
         assertNull(messages.getForeground());
     }
 
+    /**
+     * #1210: Instagram 460 draws some chats' messages in a Compose list and hides the older one. The Compose list runs
+     * on under the header and behind the status bar, unpadded, since padding a ComposeView shrinks what it draws in.
+     */
+    @Test
+    public void aComposeListRunsOnUnderTheHeaderUnpadded() {
+        list.setVisibility(View.GONE);
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(View.generateViewId());
+        lazy.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, 400));
+        refresh.addView(lazy, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), lazy.getId(), PINNED, on::get);
+        frame();
+        assertEquals("up to the window's top", 0, windowTop(lazy));
+        assertEquals("not padded", 0, lazy.getPaddingTop());
+        assertEquals("the hidden list is left alone", 0, margin(list));
+        assertEquals(PADDING, list.getPaddingTop());
+        assertTrue("the soft edge", messages.getForeground() instanceof GlassTopBar.Edge);
+        assertArrayEquals(new int[] {STATUS, 0}, GlassTopBar.reach(header));
+
+        on.set(false);
+        frame();
+        assertEquals("off, back below the header", STATUS + HEADER, windowTop(lazy));
+        assertNull(messages.getForeground());
+    }
+
     @Test
     public void withoutTheIdsTheMessagesAreLeftAlone() {
         GlassTopBar.glazeChat(header, on::get);
