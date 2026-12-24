@@ -44,6 +44,8 @@ internal const val POST_BLOCK_OPTION = "$FEED_POST_ROWS->blockOption()Ljava/lang
 internal const val BLOCK_POST = "$FEED_POST_ROWS->block(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val POST_SPEED_OPTION = "$FEED_POST_ROWS->speedOption()Ljava/lang/Object;"
 internal const val PICK_POST_SPEED = "$FEED_POST_ROWS->speed(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V"
+internal const val POST_COPY_TEXT_OPTION = "$FEED_POST_ROWS->copyTextOption()Ljava/lang/Object;"
+internal const val COPY_POST_TEXT = "$FEED_POST_ROWS->copyText(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V"
 internal const val FEED_PLAYER_MADE = "$FEED_POST_ROWS->controllerMade(Ljava/lang/Object;)V"
 internal const val RESTING_SPEED = "$FEED_POST_ROWS->restingSpeed(Ljava/lang/Object;F)F"
 
@@ -235,6 +237,18 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
             :speed
             invoke-static {}, $POST_SPEED_OPTION
             move-result-object v1
+            if-eqz v1, :copy
+            if-ne v0, v1, :copy
+            move-object/from16 v0, p0
+            invoke-static { v0 }, $post
+            move-result-object v1
+            iget-object v2, v0, $type->${tap.activity.name}:${tap.activity.type}
+            iget-object v0, v0, ${page.menuState}
+            invoke-static { v1, v0, v2 }, $PICK_POST_SPEED
+            return-void
+            :copy
+            invoke-static {}, $POST_COPY_TEXT_OPTION
+            move-result-object v1
             if-eqz v1, :next
             if-ne v0, v1, :next
             move-object/from16 v0, p0
@@ -242,7 +256,7 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
             move-result-object v1
             iget-object v2, v0, $type->${tap.activity.name}:${tap.activity.type}
             iget-object v0, v0, ${page.menuState}
-            invoke-static { v1, v0, v2 }, $PICK_POST_SPEED
+            invoke-static { v1, v0, v2 }, $COPY_POST_TEXT
             return-void
         """,
         ExternalLabel("next", menu.getInstruction(0)),

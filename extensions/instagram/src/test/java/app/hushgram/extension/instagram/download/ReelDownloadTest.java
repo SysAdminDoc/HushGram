@@ -1076,4 +1076,24 @@ public class ReelDownloadTest {
         assertEquals(Arrays.asList(ReelBlockButton.ICON_NAMES), Arrays.asList(ReelDownload.iconsOf(FeedPostRows.BLOCK_OPTION)));
         assertEquals(Arrays.asList(ReelDownload.DETAILS_ICONS), Arrays.asList(ReelDownload.iconsOf(PostInfo.OPTION)));
     }
+
+    /** #1119: Copy text in a reel's menu is ours even with its switch off, copies the reel when on, and draws Lens. */
+    @Test
+    public void copyTextInTheReelMenuCopiesTheReel() {
+        List<Object> copied = new ArrayList<>();
+        FeedPostRows.copier = copied::add;
+        try {
+            Object reel = new Object();
+            assertTrue(ReelDownload.saveRow(ReelDownload.COPY_TEXT_OPTION, reel, null));
+            assertTrue("off, nothing copied", copied.isEmpty());
+            Settings.POST_MENU_COPY_TEXT.save(true);
+            assertTrue(ReelDownload.saveRow(ReelDownload.COPY_TEXT_OPTION, reel, null));
+            assertEquals(Arrays.asList(reel), copied);
+            assertEquals(Arrays.asList(ReelTextButton.ICON_NAMES), Arrays.asList(ReelDownload.iconsOf(ReelDownload.COPY_TEXT_OPTION)));
+            assertEquals(Arrays.asList(ReelTextButton.ICON_NAMES), Arrays.asList(ReelDownload.iconsOf(FeedPostRows.COPY_TEXT_OPTION)));
+        } finally {
+            FeedPostRows.reset();
+            Settings.POST_MENU_COPY_TEXT.resetToDefault();
+        }
+    }
 }

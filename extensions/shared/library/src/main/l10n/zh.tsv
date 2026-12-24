@@ -4133,3 +4133,7 @@ Items in the comment menu	评论菜单中的项目
 Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	所有项目都会显示。取消勾选你不想在长按评论时出现的菜单中看到的项目。
 # context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
 Left off the comment menu: %1$s.	已从评论菜单中移除：%1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	在帖子菜单中复制文字
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	在帖子和 Reels 的三点菜单中加入复制文字。它会复制 Instagram 在图片中找到的文字，找不到时会打开 Google 智能镜头，让你在那里复制。

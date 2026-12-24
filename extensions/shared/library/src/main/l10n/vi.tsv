@@ -4046,3 +4046,7 @@ Items in the comment menu	Mục trong menu bình luận
 Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Mọi mục đều hiện. Bỏ chọn những mục bạn không muốn trong menu hiện ra khi bạn giữ một bình luận.
 # context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
 Left off the comment menu: %1$s.	Đã bỏ khỏi menu bình luận: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	Sao chép văn bản trong menu bài viết
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Thêm Sao chép văn bản vào menu ba chấm của bài viết và reels. Nó sao chép những từ Instagram tìm thấy trong ảnh, và khi không tìm thấy, Google Lens sẽ mở để bạn sao chép ở đó.

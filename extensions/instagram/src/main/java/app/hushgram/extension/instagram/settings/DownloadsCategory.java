@@ -73,6 +73,9 @@ final class DownloadsCategory {
                 downloads.addPreference(toggle(context, Settings.POST_MENU_SPEED, L10n.t("Speed in a post's menu"),
                         L10n.t("Adds Playback speed to a feed video's menu. Pick a speed from 0.5x to 3x for the "
                                 + "video that's playing.")));
+                downloads.addPreference(toggle(context, Settings.POST_MENU_COPY_TEXT, L10n.t("Copy text in a post's menu"),
+                        L10n.t("Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram "
+                                + "found in the picture, and when it found none, Google Lens opens so you can copy them there.")));
                 downloads.addPreference(toggle(context, Settings.DOWNLOAD_CHOOSE_PAGES, L10n.t("Choose carousel pages"),
                         L10n.t("Adds Choose pages to a carousel's menu, after Save all, and to the download icon. "
                                 + "Tick the pages you want and only those save, in order.")));

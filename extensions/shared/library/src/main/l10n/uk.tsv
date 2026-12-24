@@ -3289,3 +3289,7 @@ Items in the comment menu	Пункти в меню коментаря
 Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Показано всі пункти. Зніміть позначку з тих, які не потрібні в меню, що відкривається, коли утримуєте коментар.
 # context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
 Left off the comment menu: %1$s.	Прибрано з меню коментаря: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	Копіювати текст у меню допису
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Додає «Копіювати текст» у меню з трьома крапками дописів і Reels. Копіює слова, які Instagram знайшов на зображенні, а якщо не знайшов жодного, відкривається Google Lens, де їх можна скопіювати.

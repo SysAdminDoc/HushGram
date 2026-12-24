@@ -3670,3 +3670,7 @@ Items in the comment menu	العناصر في قائمة التعليق
 Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	تظهر كل العناصر. ألغِ تحديد ما لا تريده في القائمة التي تظهر عند الضغط مطولًا على تعليق.
 # context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
 Left off the comment menu: %1$s.	يزيل من قائمة التعليق: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	نسخ النص في قائمة المنشور
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	يضيف نسخ النص إلى قائمة النقاط الثلاث في المنشورات والريلز. ينسخ الكلمات التي وجدها Instagram في الصورة، وإذا لم يجد شيئًا يفتح Google Lens لتنسخها هناك.

@@ -412,7 +412,7 @@ public enum PatchFamily {
             Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.STORY_HIGHLIGHT_COVER, Settings.TEXT_BUTTON_ON_STORIES,
             Settings.STORY_COPY_TEXT_IN_MENU),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null, Settings.DOWNLOAD_VIDEOS, Settings.DOWNLOAD_PHOTOS,
-            Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED,
+            Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED, Settings.POST_MENU_COPY_TEXT,
             Settings.DOWNLOAD_SKIP_SAVED, Settings.VIEWING_HISTORY),
     TAP_TO_PLAY(FamilyNames.TAP_TO_PLAY, "tapToPlay", null, Settings.TAP_TO_PLAY),
     RESUME_LONG_VIDEOS(FamilyNames.RESUME_LONG_VIDEOS, "resumeLongVideos", null, Settings.RESUME_LONG_VIDEOS,

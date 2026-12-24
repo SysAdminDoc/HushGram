@@ -6968,6 +6968,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_post_menu_speed", FALSE);
 
     /**
+     * Copy text in the three-dot menu of posts and reels (#1119), as the story menu has it: the words
+     * Instagram found in the picture go to the clipboard, or Google Lens opens on the screen when it
+     * found none ({@link app.hushgram.extension.instagram.stories.StoryCopyText}). Starts off.
+     */
+    public static final BooleanSetting POST_MENU_COPY_TEXT =
+            new BooleanSetting("hushgram_post_menu_copy_text", FALSE);
+
+    /**
      * Video saves keep to what other apps open: H.264 video with AAC-LC or HE-AAC sound, within
      * {@link #DOWNLOAD_QUALITY}, or the app's single MP4 file when the manifest has no such pair.
      * The sharpest version Meta streams is often AV1 with xHE-AAC sound, which Gallery and VLC play

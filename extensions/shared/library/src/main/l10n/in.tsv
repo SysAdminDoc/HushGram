@@ -4130,3 +4130,7 @@ Items in the comment menu	Item di menu komentar
 Every item shows. Untick the ones you don't want in the menu you get when you hold a comment.	Semua item tampil. Hapus centang yang tidak kamu inginkan di menu yang muncul saat kamu menahan komentar.
 # context: Comments: the summary of Items in the comment menu, naming the items left out (#1114)
 Left off the comment menu: %1$s.	Dihapus dari menu komentar: %1$s.
+# context: Downloads: the switch that adds Copy text to the three-dot menu of posts and reels (#1119)
+Copy text in a post's menu	Salin teks di menu postingan
+# context: Downloads: the summary under Copy text in a post's menu (#1119)
+Adds Copy text to the three-dot menu of posts and reels. It copies the words Instagram found in the picture, and when it found none, Google Lens opens so you can copy them there.	Menambahkan Salin teks ke menu titik tiga postingan dan reel. Ini menyalin kata yang ditemukan Instagram di gambar, dan jika tidak ada, Google Lens terbuka agar kamu bisa menyalinnya di sana.

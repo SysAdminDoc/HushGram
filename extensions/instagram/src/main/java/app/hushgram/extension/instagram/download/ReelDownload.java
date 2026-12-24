@@ -137,6 +137,8 @@ public final class ReelDownload {
      * opens the same sheet a feed post's does, Copy username and Copy caption included.
      */
     static final String DETAILS_OPTION = "HUSHGRAM_REEL_DETAILS";
+    /** Copy text in a reel's menu, for Copy text in a post's menu (#1119). */
+    static final String COPY_TEXT_OPTION = "HUSHGRAM_REEL_COPY_TEXT";
 
     /** Instagram's info glyphs, the Details row's icon, first found wins. */
     static final String[] DETAILS_ICONS = {"instagram_info_outline_24", "instagram_info_pano_outline_24"};
@@ -185,7 +187,7 @@ public final class ReelDownload {
     /** Every row of ours, by name. */
     private static final List<String> OUR_ROWS = Arrays.asList(VIDEO_OPTION, PHOTO_OPTION, REEL_OPTION, COVER_OPTION,
             AUDIO_OPTION, SONG_OPTION, PLAYER_OPTION, DETAILS_OPTION, SPEED_OPTION, LOOP_OPTION, AUTO_SCROLL_OPTION,
-            WHOLE_OPTION);
+            WHOLE_OPTION, COPY_TEXT_OPTION);
 
     /** What the menu found for a reel's cover, and what a tap on Download cover started. */
     static final String HAS_COVER = "has cover";
@@ -329,6 +331,7 @@ public final class ReelDownload {
                 Object player = media != null && ExternalPlayer.offers(media) ? InstagramMedia.reelOption(PLAYER_OPTION) : null;
                 boolean added = player != null && playerRow(menu, context, player, sheet, rowState);
                 added |= detailsRow(menu, media, context, sheet, rowState);
+                added |= copyTextRow(menu, media, context, sheet, rowState);
                 added |= speedRow(menu, media, context, sheet, rowState);
                 added |= loopRow(menu, media, context, sheet, rowState);
                 added |= autoScrollRow(menu, media, context, sheet, rowState);
@@ -360,6 +363,7 @@ public final class ReelDownload {
                 Object song = songOn() ? InstagramMedia.reelOption(SONG_OPTION) : null;
                 if (song != null) songRow(menu, context, song, sheet, rowState);
                 detailsRow(menu, media, context, sheet, rowState);
+                copyTextRow(menu, media, context, sheet, rowState);
                 return went;
             } catch (Throwable t) {
                 // Instagram's own Download row follows the video's then, and a tap on it saves the photo.
@@ -390,23 +394,25 @@ public final class ReelDownload {
         boolean song = songOn() && songUrl(media) != null;
         boolean player = ExternalPlayer.offers(media);
         boolean details = detailsFit(media);
+        boolean copy = copyTextFit(media);
         boolean speed = speedFit(media);
         boolean loop = loopFit(media);
         boolean autoScroll = autoScrollFit(media);
         boolean whole = wholeFit(media);
-        if (!cover && !audio && !song && !player && !details && !speed && !loop && !autoScroll && !whole) return false;
+        if (!cover && !audio && !song && !player && !details && !copy && !speed && !loop && !autoScroll && !whole) return false;
         Object reel = InstagramMedia.reelOption(REEL_OPTION);
         Object coverRow = cover ? InstagramMedia.reelOption(COVER_OPTION) : null;
         Object audioRow = audio ? InstagramMedia.reelOption(AUDIO_OPTION) : null;
         Object songRow = song ? InstagramMedia.reelOption(SONG_OPTION) : null;
         Object playerRow = player ? InstagramMedia.reelOption(PLAYER_OPTION) : null;
         Object detailsOption = details ? InstagramMedia.reelOption(DETAILS_OPTION) : null;
+        Object copyOption = copy ? InstagramMedia.reelOption(COPY_TEXT_OPTION) : null;
         Object speedOption = speed ? InstagramMedia.reelOption(SPEED_OPTION) : null;
         Object loopOption = loop ? InstagramMedia.reelOption(LOOP_OPTION) : null;
         Object autoScrollOption = autoScroll ? InstagramMedia.reelOption(AUTO_SCROLL_OPTION) : null;
         Object wholeOption = whole ? InstagramMedia.reelOption(WHOLE_OPTION) : null;
         if (reel == null || coverRow == null && audioRow == null && songRow == null && playerRow == null
-                && detailsOption == null && speedOption == null && loopOption == null && autoScrollOption == null
+                && detailsOption == null && copyOption == null && speedOption == null && loopOption == null && autoScrollOption == null
                 && wholeOption == null) {
             return false;
         }
@@ -433,6 +439,7 @@ public final class ReelDownload {
         if (songRow != null) songRow(menu, context, songRow, sheet, rowState);
         if (playerRow != null) playerRow(menu, context, playerRow, sheet, rowState);
         if (detailsOption != null) addDetails(menu, context, detailsOption, sheet, rowState);
+        if (copyOption != null) addCopyText(menu, context, copyOption, sheet, rowState);
         if (speedOption != null) addSpeed(menu, context, speedOption, sheet, rowState);
         if (loopOption != null) addLoop(menu, media, context, loopOption, sheet, rowState);
         if (autoScrollOption != null) addAutoScroll(menu, context, autoScrollOption, sheet, rowState);
@@ -448,16 +455,44 @@ public final class ReelDownload {
      * Instagram's row and the answer is false.
      */
     private static boolean withDetails(Object menu, Object media, Object context, Object sheet, Object rowState) {
-        if (!detailsFit(media)) return false;
+        boolean fits = detailsFit(media);
+        if (!fits && !copyTextFit(media)) return false;
         Object reel = InstagramMedia.reelOption(REEL_OPTION);
-        Object details = InstagramMedia.reelOption(DETAILS_OPTION);
-        if (reel == null || details == null) return false;
+        Object details = fits ? InstagramMedia.reelOption(DETAILS_OPTION) : null;
+        if (reel == null || fits && details == null) return false;
         if (!InstagramMedia.addReelRow(menu, context, reel, sheet, rowState,
                 StoryDownload.label(StoryDownload.Choice.STORY))) {
             return false;
         }
-        addDetails(menu, context, details, sheet, rowState);
+        if (details != null) addDetails(menu, context, details, sheet, rowState);
+        copyTextRow(menu, media, context, sheet, rowState);
         return true;
+    }
+
+    /** Whether the reel [media] gets a Copy text row: Copy text in a post's menu is on and there is a reel. */
+    private static boolean copyTextFit(Object media) {
+        return media != null && FeedPostRows.copyTextOn();
+    }
+
+    /** Adds Copy text to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean copyTextRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!copyTextFit(media)) return false;
+            Object option = InstagramMedia.reelOption(COPY_TEXT_OPTION);
+            return option != null && addCopyText(menu, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu copy text row", t);
+            return false;
+        }
+    }
+
+    private static boolean addCopyText(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState, L10n.t(Utils.getContext(), "Copy text"));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu copy text row", t);
+            return false;
+        }
     }
 
     /**
@@ -478,6 +513,7 @@ public final class ReelDownload {
     static String[] iconsOf(String name) {
         if (SPEED_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)) return SPEED_ICONS;
         if (FeedPostRows.BLOCK_OPTION.equals(name)) return ReelBlockButton.ICON_NAMES;
+        if (COPY_TEXT_OPTION.equals(name) || FeedPostRows.COPY_TEXT_OPTION.equals(name)) return ReelTextButton.ICON_NAMES;
         if (AUTO_SCROLL_OPTION.equals(name)) return AUTO_SCROLL_ICONS;
         if (WHOLE_OPTION.equals(name)) return WHOLE_ICONS;
         if (ReelDontSuggest.OPTION.equals(name)) return ReelDontSuggest.ICON_NAMES;
@@ -489,7 +525,8 @@ public final class ReelDownload {
             boolean own = DETAILS_OPTION.equals(name) || PostInfo.OPTION.equals(name) || SPEED_OPTION.equals(name)
                     || LOOP_OPTION.equals(name) || AUTO_SCROLL_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)
                     || WHOLE_OPTION.equals(name) || ReelDontSuggest.OPTION.equals(name)
-                    || FeedPostRows.BLOCK_OPTION.equals(name);
+                    || FeedPostRows.BLOCK_OPTION.equals(name)
+                    || COPY_TEXT_OPTION.equals(name) || FeedPostRows.COPY_TEXT_OPTION.equals(name);
             if (!own || download == 0 || context == null) return download;
             Resources resources = context.getResources();
             String owner = resources.getResourcePackageName(download);
@@ -788,6 +825,11 @@ public final class ReelDownload {
         // Show the whole reel belongs to Whole reel in the reel menu, and goes on the reel on screen.
         if (WHOLE_OPTION.equals(row)) {
             ReelWhole.toggle(activity != null ? activity : Utils.getActivity());
+            return true;
+        }
+        // Copy text has its own switch too, and copies the reel's text or opens Lens on it (#1119).
+        if (COPY_TEXT_OPTION.equals(row)) {
+            if (FeedPostRows.copyTextOn()) FeedPostRows.copier.accept(media);
             return true;
         }
         if (!on()) return false;

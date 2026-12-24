@@ -14,9 +14,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.stories.StoryCopyText;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -42,12 +44,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class FeedPostRows {
     static final String SPEED_OPTION = "HUSHGRAM_POST_SPEED";
     static final String BLOCK_OPTION = "HUSHGRAM_POST_BLOCK";
+    static final String COPY_TEXT_OPTION = "HUSHGRAM_POST_COPY_TEXT";
     /** The feed's module name, which Instagram's block sheet is opened with. */
     static final String MODULE = "feed_timeline";
     private static final float NORMAL_SPEED = 1f;
 
     private static Object speedOption;
     private static Object blockOption;
+    private static Object copyTextOption;
+
+    /** What a Copy text tap does with the post or reel on screen (#1119). Replaced by tests. */
+    static Consumer<Object> copier = StoryCopyText::copy;
 
     /** Every feed's 2x controller still alive, newest first. */
     private static final List<WeakReference<Object>> CONTROLLERS = new ArrayList<>();
@@ -194,6 +201,17 @@ public final class FeedPostRows {
         }
     }
 
+    /** Copy text's option, made once. Null when it can't be made. Never throws. */
+    public static synchronized Object copyTextOption() {
+        try {
+            if (copyTextOption == null) copyTextOption = InstagramMedia.feedOption(COPY_TEXT_OPTION);
+            return copyTextOption;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed copy text option", failure);
+            return null;
+        }
+    }
+
     /** Block's option, made once. Null when it can't be made. Never throws. */
     public static synchronized Object blockOption() {
         try {
@@ -207,7 +225,17 @@ public final class FeedPostRows {
 
     /** Whether either row's switch is on. Paused answers no. Never throws. */
     static boolean on() {
-        return speedOn() || blockOn();
+        return speedOn() || blockOn() || copyTextOn();
+    }
+
+    /** Whether Copy text in a post's menu is on, for posts and reels (#1119). Paused answers no. Never throws. */
+    static boolean copyTextOn() {
+        try {
+            return Utils.settingsReady() && Settings.POST_MENU_COPY_TEXT.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed copy text switch", failure);
+            return false;
+        }
     }
 
     private static boolean speedOn() {
@@ -252,7 +280,8 @@ public final class FeedPostRows {
             if (menu == null || rows == null) return;
             boolean speed = speedOn();
             boolean block = blockOn();
-            if (!speed && !block) return;
+            boolean copy = copyTextOn();
+            if (!speed && !block && !copy) return;
             HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
             Object post = InstagramMedia.feedMenuMedia(menu);
             if (post == null) return;
@@ -263,6 +292,10 @@ public final class FeedPostRows {
             if (block && offersBlock(post)) {
                 Object option = blockOption();
                 if (option != null) InstagramMedia.addSaveAllRow(menu, rows, option, L10n.t("Block"));
+            }
+            if (copy) {
+                Object option = copyTextOption();
+                if (option != null) InstagramMedia.addSaveAllRow(menu, rows, option, L10n.t("Copy text"));
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed post rows", failure);
@@ -336,6 +369,13 @@ public final class FeedPostRows {
             System.arraycopy(ours, 0, before, 0, ours.length);
             before[ours.length] = speed;
             allowed = placed(allowed, blockOption(), before);
+        }
+        if (copyTextOn()) {
+            Object[] before = new Object[ours.length + 2];
+            System.arraycopy(ours, 0, before, 0, ours.length);
+            before[ours.length] = speed;
+            before[ours.length + 1] = blockOn() && bridge.canBlock() ? blockOption() : null;
+            allowed = placed(allowed, copyTextOption(), before);
         }
         return allowed;
     }
@@ -434,8 +474,25 @@ public final class FeedPostRows {
         }
     }
 
+    /**
+     * Copies the text of [media], or of the carousel page on screen that [itemState] names, when its
+     * Copy text row is tapped (#1119): the words Instagram found in the picture, or Google Lens on the
+     * screen once the menu has closed. Never throws.
+     */
+    public static void copyText(Object media, Object itemState, Activity activity) {
+        try {
+            if (!copyTextOn() || media == null) return;
+            HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
+            Object shown = VideoDownload.shown(media, itemState);
+            copier.accept(shown != null ? shown : media);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed copy text tap", failure);
+        }
+    }
+
     /** Forgets every controller and pick. For tests. */
     static void reset() {
+        copier = StoryCopyText::copy;
         synchronized (CONTROLLERS) {
             CONTROLLERS.clear();
             offeredManager = null;

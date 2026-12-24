@@ -961,6 +961,9 @@ public class DownloadSettingsTest {
             assertEquals(details + 2, indexOfKey(rows, Settings.POST_MENU_SPEED.key));
             assertEquals("Block in a post's menu", String.valueOf(rows.get(details + 1).getTitle()));
             assertEquals("Speed in a post's menu", String.valueOf(rows.get(details + 2).getTitle()));
+            assertEquals("#1119", details + 3, indexOfKey(rows, Settings.POST_MENU_COPY_TEXT.key));
+            assertFalse(((SwitchPreference) rows.get(details + 3)).isChecked());
+            assertTrue(PatchFamily.VIDEO_DOWNLOAD.switches.contains(Settings.POST_MENU_COPY_TEXT));
             assertFalse(((SwitchPreference) rows.get(details + 1)).isChecked());
             assertFalse(((SwitchPreference) rows.get(details + 2)).isChecked());
             assertTrue(PatchFamily.VIDEO_DOWNLOAD.switches.contains(Settings.POST_MENU_BLOCK));
@@ -1056,7 +1059,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(pageIn(controller));
             int choose = indexOfKey(rows, Settings.DOWNLOAD_CHOOSE_PAGES.key);
-            assertEquals(indexOfKey(rows, Settings.POST_MENU_SPEED.key) + 1, choose);
+            assertEquals(indexOfKey(rows, Settings.POST_MENU_COPY_TEXT.key) + 1, choose);
             SwitchPreference row = (SwitchPreference) rows.get(choose);
             assertEquals("Choose carousel pages", String.valueOf(row.getTitle()));
             assertFalse("Choose carousel pages starts off", row.isChecked());

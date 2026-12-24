@@ -241,6 +241,9 @@ public final class MenuItems {
                 return "ABOUT";
             case "HUSHGRAM_POST_BLOCK":
                 return "BLOCK";
+            case "HUSHGRAM_POST_COPY_TEXT":
+            case "HUSHGRAM_REEL_COPY_TEXT":
+                return "COPY_TEXT";
             case "HUSHGRAM_HIDE_ACCOUNT":
                 return "HIDE_ACCOUNT";
             case "GEN_AI_INFO":

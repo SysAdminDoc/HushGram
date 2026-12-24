@@ -103,7 +103,8 @@ class DownloadVideoHookTest {
         for (hook in listOf(OFFER_VIDEO, SAVE_VIDEO, ALLOW_VIDEO, OFFER_ALL, SAVE_ALL, ALL_OPTION, OWN_POST, OFFER_PLAYER, PLAYER_OPTION, PLAY_VIDEO,
             OFFER_DETAILS, DETAILS_OPTION, SHOW_DETAILS, OFFER_COVER, COVER_OPTION, SAVE_COVER, CHOOSE_OPTION, CHOOSE_PAGES,
             OFFER_LOOP, LOOP_OPTION, TOGGLE_LOOP,
-            OFFER_POST_ROWS, POST_BLOCK_OPTION, BLOCK_POST, POST_SPEED_OPTION, PICK_POST_SPEED, FEED_PLAYER_MADE, RESTING_SPEED)) {
+            OFFER_POST_ROWS, POST_BLOCK_OPTION, BLOCK_POST, POST_SPEED_OPTION, PICK_POST_SPEED, POST_COPY_TEXT_OPTION, COPY_POST_TEXT,
+            FEED_PLAYER_MADE, RESTING_SPEED)) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -157,8 +158,8 @@ class DownloadVideoHookTest {
         assertEquals("a Block tap ends there", Opcode.RETURN_VOID, code[9].opcode)
 
         assertEquals(POST_SPEED_OPTION, code[10].referenceText())
-        assertEquals("no speed row goes on to the handler", 21, code.target(12))
-        assertEquals("another row goes on to the handler", 21, code.target(13))
+        assertEquals("no speed row goes on to Copy text", 21, code.target(12))
+        assertEquals("another row goes on to Copy text", 21, code.target(13))
         assertEquals("the post", "$helper->A01($helper)$MEDIA", code[15].referenceText())
         assertEquals("the activity", "$helper->activity:$activity", code[17].referenceText())
         assertEquals("the feed state", page.menuState.toString(), code[18].referenceText())
@@ -166,7 +167,19 @@ class DownloadVideoHookTest {
         assertEquals("the post, the feed state, the activity", listOf(1, 0, 2),
             (code[19] as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE) })
         assertEquals("a speed tap ends there", Opcode.RETURN_VOID, code[20].opcode)
-        assertEquals("the handler is as it was", before.map { it.opcode to it.referenceText() }, code.drop(21).map { it.opcode to it.referenceText() })
+
+        // #1119: Copy text, after Playback speed, with the same three values.
+        assertEquals(POST_COPY_TEXT_OPTION, code[21].referenceText())
+        assertEquals("no Copy text row goes on to the handler", 32, code.target(23))
+        assertEquals("another row goes on to the handler", 32, code.target(24))
+        assertEquals("the post", "$helper->A01($helper)$MEDIA", code[26].referenceText())
+        assertEquals("the activity", "$helper->activity:$activity", code[28].referenceText())
+        assertEquals("the feed state", page.menuState.toString(), code[29].referenceText())
+        assertEquals(COPY_POST_TEXT, code[30].referenceText())
+        assertEquals("the post, the feed state, the activity", listOf(1, 0, 2),
+            (code[30] as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE) })
+        assertEquals("a Copy text tap ends there", Opcode.RETURN_VOID, code[31].opcode)
+        assertEquals("the handler is as it was", before.map { it.opcode to it.referenceText() }, code.drop(32).map { it.opcode to it.referenceText() })
     }
 
     /** The bridges go through Instagram's own block sheet and the player its hold for 2x sets. */
@@ -1219,6 +1232,7 @@ class DownloadVideoHookTest {
         assertEquals("$label: Block is asked about first", POST_BLOCK_OPTION, code[1].referenceText())
         assertEquals("$label: one Block tap", 1, code.count { it.referenceText() == BLOCK_POST })
         assertEquals("$label: one speed tap", 1, code.count { it.referenceText() == PICK_POST_SPEED })
+        assertEquals("$label: one Copy text tap (#1119)", 1, code.count { it.referenceText() == COPY_POST_TEXT })
         assertEquals("$label: Block can open", 1, blockReady(context))
         val opens = context.method(FEED_POST_ROWS, "blockRun").code().single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         assertTrue("$label: ${opens.referenceText()}", opens.referenceText()!!.endsWith("$session${user}Ljava/lang/String;Ljava/lang/String;)V"))

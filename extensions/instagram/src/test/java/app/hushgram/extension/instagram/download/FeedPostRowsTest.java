@@ -122,6 +122,7 @@ public class FeedPostRowsTest {
         DownloadHistory.accounts = originalAccounts;
         Settings.POST_MENU_SPEED.resetToDefault();
         Settings.POST_MENU_BLOCK.resetToDefault();
+        Settings.POST_MENU_COPY_TEXT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         PostInfoTest.Bridges.label = null;
@@ -467,5 +468,27 @@ public class FeedPostRowsTest {
         FeedPostRows.block(post, new Object());
         FeedPostRows.controllerMade(null);
         assertEquals("the end of a hold keeps Instagram's speed", 1f, afterAHold(), 0f);
+    }
+
+    /**
+     * #1119: Copy text goes on any post with its switch on, after Block in the short menu, and its tap
+     * copies the post on screen. Off, nothing is offered or copied.
+     */
+    @Test
+    public void copyTextGoesOnEveryPostAndCopiesWhatsShown() {
+        assertTrue("switch off", offered(post(THEIRS)).isEmpty());
+        Settings.POST_MENU_COPY_TEXT.save(true);
+        assertEquals(Collections.singletonList(FeedPostRows.copyTextOption()), offered(post(MINE)));
+        Settings.POST_MENU_BLOCK.save(true);
+        assertEquals(Arrays.asList("DOWNLOAD", FeedPostRows.blockOption(), FeedPostRows.copyTextOption(), "WHY"),
+                FeedPostRows.withRows(Arrays.asList("DOWNLOAD", "WHY"), "DOWNLOAD"));
+        List<Object> copied = new ArrayList<>();
+        FeedPostRows.copier = copied::add;
+        PostInfoTest.Post post = post(THEIRS);
+        FeedPostRows.copyText(post, null, activity);
+        assertEquals(Collections.singletonList(post), copied);
+        Settings.POST_MENU_COPY_TEXT.save(false);
+        FeedPostRows.copyText(post, null, activity);
+        assertEquals("off, nothing more is copied", 1, copied.size());
     }
 }
