@@ -3576,3 +3576,5 @@ Lower the button row	خفض صف الأزرار
 Shadow behind the reel's name	ظل خلف اسم صاحب Reels
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	يضع ظلًا داكنًا خفيفًا حول اسم صاحب Reels والأسطر التي تحته، فيبقى النص الأبيض مقروءًا على Reels أبيض.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	إلى أي مدى ينزل صف الأزرار بجانب الاسم. لا يتجاوز أبدًا الأسطر الموجودة تحت الاسم.

@@ -4039,3 +4039,5 @@ Lower the button row	降低按鈕列
 Shadow behind the reel's name	Reels 名稱後方的陰影
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	在 Reels 作者名稱和下方文字周圍加上柔和的深色陰影，讓白色文字在白色畫面上也看得清楚。
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	名稱旁的按鈕列往下移多少。它不會超過名稱下方的文字行。

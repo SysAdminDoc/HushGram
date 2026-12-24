@@ -4036,3 +4036,5 @@ Lower the button row	Tastenreihe tiefer setzen
 Shadow behind the reel's name	Schatten hinter dem Namen im Reel
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Legt einen weichen dunklen Schatten um den Namen des Reel-Autors und die Zeilen darunter, damit weißer Text auf einem weißen Reel lesbar bleibt.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Wie weit die Tastenreihe neben dem Namen nach unten rückt. Sie geht nie über die Zeilen unter dem Namen hinaus.

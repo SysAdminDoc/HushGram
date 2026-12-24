@@ -4036,3 +4036,5 @@ Lower the button row	Abbassa la fila di pulsanti
 Shadow behind the reel's name	Ombra dietro il nome del reel
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Mette un'ombra scura e morbida attorno al nome dell'autore del reel e alle righe sotto, così il testo bianco resta leggibile su un reel bianco.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Quanto scende la fila di pulsanti accanto al nome. Non va mai oltre le righe sotto il nome.

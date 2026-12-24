@@ -3185,3 +3185,5 @@ Lower the button row	Опустить ряд кнопок
 Shadow behind the reel's name	Тень за именем в Reels
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Добавляет мягкую тёмную тень вокруг имени автора Reels и строк под ним, чтобы белый текст читался на белом видео.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Насколько ниже опускается ряд кнопок рядом с именем. Он никогда не заходит за строки под именем.

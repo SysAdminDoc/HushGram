@@ -73,6 +73,7 @@ final class ValueHelp {
         t.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, () -> L10n.t("How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges."));
         t.put(Settings.REEL_CAP_COUNT.key, () -> L10n.t("How many reels you can swipe through before swiping stops."));
         t.put(Settings.REEL_CAP_BREAK.key, () -> L10n.t("How long Instagram has to stay in the background before swiping in Reels works again."));
+        t.put(Settings.REEL_ROW_LOWER.key, () -> L10n.t("How far down the row of buttons beside the name sits. It never goes past the lines under the name."));
         t.put(Settings.TEXT_SIZE.key, () -> L10n.t("How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change."));
         // Rows of choices.
         t.put(Settings.LOCK_AGAIN.key, () -> L10n.t("How long after you leave Instagram your chats lock again."));

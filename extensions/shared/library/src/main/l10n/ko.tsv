@@ -4035,3 +4035,5 @@ Lower the button row	버튼 줄 내리기
 Shadow behind the reel's name	릴스 이름 뒤 그림자
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	릴스 작성자 이름과 그 아래 줄에 부드럽고 어두운 그림자를 넣어 흰 릴스에서도 흰 글자가 잘 보이게 합니다.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	이름 옆 버튼 줄이 얼마나 아래로 내려가는지 정합니다. 이름 아래 줄을 넘어가지는 않습니다

@@ -4036,3 +4036,5 @@ Lower the button row	Düğme sırasını aşağı al
 Shadow behind the reel's name	Reels adının arkasında gölge
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Reels sahibinin adının ve altındaki satırların çevresine yumuşak koyu bir gölge koyar, böylece beyaz yazı beyaz bir videoda da okunur.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	İsmin yanındaki düğme sırasının ne kadar aşağı ineceği. İsmin altındaki satırları asla geçmez.

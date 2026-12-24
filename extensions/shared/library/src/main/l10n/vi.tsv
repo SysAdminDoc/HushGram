@@ -3952,3 +3952,5 @@ Lower the button row	Hạ hàng nút xuống
 Shadow behind the reel's name	Bóng sau tên trên reel
 # context: Reels page > summary of Shadow behind the reel's name (#1113)
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Thêm bóng tối mềm quanh tên tác giả reel và các dòng bên dưới, để chữ trắng vẫn đọc được trên reel màu trắng.
+# context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
+How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Hàng nút cạnh tên dịch xuống bao xa. Nó không bao giờ vượt quá các dòng dưới tên.
