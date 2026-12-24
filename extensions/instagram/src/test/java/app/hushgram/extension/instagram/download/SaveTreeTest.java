@@ -97,6 +97,7 @@ public class SaveTreeTest {
     @After
     public void tearDown() {
         SaveTree.forget(context);
+        SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
@@ -244,6 +245,44 @@ public class SaveTreeTest {
         write(post.open("image/jpeg"), bytes(100, 'p'));
         post.commit();
         assertEquals("a post's save went to the comment media folder", Tree.ROOT, tree.doc(post.publishedItem()).parent);
+    }
+
+    /**
+     * Comment media in a folder of its own (#959), the other saves where they were. One folder can be
+     * both, and letting one go keeps the grant the other needs. Out of reach, comment media goes with
+     * the other saves and the person is told.
+     */
+    @Test
+    public void commentMediaCanHaveAFolderPickedForIt() throws IOException {
+        Uri other = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, Tree.OTHER);
+        assertTrue(SaveTree.keep(context, treeUri));
+        assertTrue(SaveTree.keep(context, other, Settings.COMMENT_SAVE_TREE));
+        Settings.COMMENT_SAVE_FOLDER.save("Comments");
+        PostDetails comment = PostDetails.of(null, "some.one", null).fromComment();
+
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, comment);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        photo.commit();
+        assertEquals("Download/Other", photo.savedLocation());
+        assertEquals(Tree.OTHER, tree.doc(photo.publishedItem()).parent);
+        MediaStoreWriter post = new MediaStoreWriter(context, false, PostDetails.of("1_2"));
+        write(post.open("image/jpeg"), bytes(100, 'p'));
+        post.commit();
+        assertEquals(Tree.ROOT, tree.doc(post.publishedItem()).parent);
+
+        assertTrue(SaveTree.keep(context, treeUri, Settings.COMMENT_SAVE_TREE));
+        assertFalse("the folder left behind kept its grant", persisted(other));
+        SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        assertTrue("the grant every other save uses went too", persisted(treeUri));
+
+        Settings.COMMENT_SAVE_TREE.save(other.toString());
+        photo = new MediaStoreWriter(context, false, comment);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        photo.commit();
+        assertEquals("Download/.Insta/Comments", photo.savedLocation());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("HushGram can't reach " + L10n.isolate("Download/Other") + " anymore, so comment media goes with "
+                + "your other saves. Pick the folder again.", ShadowToast.getTextOfLatestToast());
     }
 
     /**

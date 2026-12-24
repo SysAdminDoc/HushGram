@@ -232,9 +232,14 @@ Save folder	Kayıt klasörü
 Comment media folder	Yorum medyası klasörü
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar, Movies ve Pictures altında ya da seçtiğin klasörün içinde bu klasöre gider. Geçersiz karakterler alt çizgiye dönüşür. Diğer kayıtlarınla birlikte tutmak için boş bırak.
 Photos, GIFs and videos you save from comments go with your other saves.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar diğer kayıtlarınla aynı yere gider.
+Comment media goes with your other saves again.	Yorum medyası yine diğer kayıtlarınla aynı yere gider.
+Stop using that folder for comments	Bu klasörü yorumlar için kullanmayı bırak
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar için telefonunda veya SD kartta istediğin klasörü seç. Diğer kayıtların yerinde kalır.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar seçtiğin klasörün içindeki %1$s klasörüne gider.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Movies ve Pictures altında bir klasör adı seç. Geçersiz karakterler alt çizgiye dönüşür. Varsayılan %1$s klasörünü kullanmak için boş bırak. SD kart veya başka bir yer için Klasör seç seçeneğini kullan.
 Use Choose a folder for a path or an SD card.	Yol veya SD kart için: Klasör seç.
+Use Choose a comment media folder for a path.	Yol için: Yorum medyası için klasör seç.
 Save	Kaydet
 Folder name	Klasör adı
 Folder set to %1$s.	Klasör %1$s olarak ayarlandı.
@@ -1828,14 +1833,17 @@ Take suggestions and Featured off the Notifications page.	Önerileri ve Öne Ç�
 Version warnings	Sürüm uyarıları
 Pause HushGram, lock these settings, or make a report when something breaks.	HushGram'u duraklat, bu ayarları kilitle veya bir sorun olduğunda rapor oluştur.
 Choose a folder	Klasör seç
+Choose a comment media folder	Yorum medyası için klasör seç
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Kaydedilenler Movies ve Pictures klasörlerine gider. Bunun yerine gizli olanlar dahil herhangi bir klasör seç, her fotoğraf ve video oraya gitsin.
 Photos and videos go to %1$s. Tap to pick another folder.	Fotoğraflar ve videolar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram artık %1$s klasörüne erişemiyor, bu yüzden kaydedilenler Movies ve Pictures klasörlerine gidiyor. Klasörü yeniden seç.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram artık %1$s klasörüne erişemiyor, bu yüzden yorum medyası diğer kayıtlarınla aynı yere gidiyor. Klasörü yeniden seç.
 Use Movies and Pictures	Movies ve Pictures kullan
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Seçtiğin klasörü kullanmayı bırak. Kaydedilenler yeniden Movies ve Pictures klasörlerine gider.
 Couldn't use that folder. Saves go where they did.	O klasör kullanılamadı. Kayıtlar eski yere gidiyor.
 Saves go to Movies and Pictures again.	Kayıtlar yine Movies ve Pictures'a gidiyor.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s bu kaydı kabul etmedi, bu yüzden Movies ve Pictures klasörlerine gitti.
+%1$s didn't take this save, so it went with your other saves.	%1$s bu kaydı kabul etmedi, bu yüzden diğer kayıtlarının yanına gitti.
 Start reels with sound	Reel'leri sesli başlat
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Reels sekmesinden, bir profilden, bir sohbetten veya Ana Sayfa'daki bir gönderiden açtığınız reel sesli oynar ve geri döndüğünüzde Ana Sayfa yeniden sessize alınır. Telefonunuzun zil modu ve ses düzeyi yine geçerlidir.
 Keep your place in Home	Ana sayfadaki yerini koru

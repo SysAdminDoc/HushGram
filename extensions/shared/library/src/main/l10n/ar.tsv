@@ -45,6 +45,7 @@ Matched as plain words: %1$s	تُطابَق ككلمات عادية: %1$s
 %1$s becomes the date and time of the save, %2$s the video's number on Instagram, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s يصبح تاريخ ووقت الحفظ، و%2$s رقم الفيديو على Instagram، و%3$s من نشره، و%4$s يوم نشره. ما لا يعرفه الحفظ يُترك، ويُضاف التاريخ إلى الاسم الذي لا يحتوي أياً من هذه. وعندما يكون الاسم موجوداً في المجلد، يُضاف وقت الحفظ في النهاية. الأحرف غير الصالحة تصبح شرطة سفلية. اتركه فارغاً لاستخدام الافتراضي، %5$s.
 %1$s by %2$s	%1$s بواسطة %2$s
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s لم يقم بهذا الحفظ، لذلك ذهب إلى Movies وPictures.
+%1$s didn't take this save, so it went with your other saves.	%1$s لم يقبل هذا الحفظ، لذلك ذهب مع باقي محفوظاتك.
 %1$s followed you again, %2$s	بدأ %1$s متابعتك من جديد، %2$s
 %1$s is hidden	%1$s مخفي
 %1$s is locked	%1$s مقفل
@@ -432,6 +433,7 @@ Choose a file for the settings export.	اختر ملفًا لتصدير الإع
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	اختر ملفًا لإعدادات الباتشات المثبتة والملفات الشخصية المحفوظة. يبقى تسجيل الدخول والسجل على هذا الجهاز.
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	اختر ملفًا لإعدادات الباتشات المثبتة. تبقى الحسابات والسجل على هذا الجهاز.
 Choose a folder	اختر مجلدًا
+Choose a comment media folder	اختر مجلدًا لوسائط التعليقات
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	اختر اسم مجلد ضمن Movies وPictures. تصبح الأحرف غير الصالحة شرطات سفلية. اتركه فارغًا لاستخدام المجلد الافتراضي، %1$s. لبطاقة SD أو أي مكان آخر، استخدم اختر مجلدًا.
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	اختر ملف إعدادات. تُطبق كل الخيارات الصالحة معًا، وتُتخطى الخيارات التي لا تعرفها هذه النسخة. يوضح صف التراجع المدة التي يمكنك فيها التراجع.
 Choose a tab	اختر تبويبًا
@@ -1076,6 +1078,7 @@ How you open HushGram and lay out settings.	كيفية فتح HushGram وترت�
 HushGram %1$s on Instagram %2$s	HushGram %1$s على Instagram %2$s
 HushGram PIN	رمز PIN لـHushGram
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	لم يعد بإمكان HushGram الوصول إلى %1$s، لذا تُحفظ الملفات في Movies وPictures. اختر المجلد مجددًا.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	لم يعد بإمكان HushGram الوصول إلى %1$s، لذا تُحفظ وسائط التعليقات مع باقي محفوظاتك. اختر المجلد مجددًا.
 HushGram is on	HushGram مُفعّل
 HushGram is paused	HushGram متوقف مؤقتًا
 HushGram launch screen	شاشة تشغيل HushGram
@@ -1834,6 +1837,10 @@ Save folder	مجلد الحفظ
 Comment media folder	مجلد وسائط التعليقات
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ في هذا المجلد، ضمن Movies وPictures أو داخل المجلد الذي اخترته. تصبح الأحرف غير الصالحة شرطات سفلية. اتركه فارغًا لإبقائها مع باقي محفوظاتك.
 Photos, GIFs and videos you save from comments go with your other saves.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ مع باقي محفوظاتك.
+Comment media goes with your other saves again.	تعود وسائط التعليقات إلى مكان باقي محفوظاتك.
+Stop using that folder for comments	إيقاف استخدام هذا المجلد للتعليقات
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	تُحفظ الصور وصور GIF والفيديوهات من التعليقات في %1$s. اضغط لاختيار مجلد آخر.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	اختر أي مجلد على هاتفك أو بطاقة SD للصور وصور GIF والفيديوهات التي تحفظها من التعليقات. تبقى باقي محفوظاتك في مكانها.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ في %1$s داخل المجلد الذي اخترته.
 Save full report	حفظ التقرير الكامل
 Save in the post menu	الحفظ في قائمة المنشور
@@ -2519,6 +2526,7 @@ Upload quality applies to	جودة الرفع تسري على
 Upload stories at full quality	رفع القصص بجودة كاملة
 Use 4 to 8 digits.	استخدم 4 إلى 8 أرقام.
 Use Choose a folder for a path or an SD card.	استخدم «اختر مجلداً لمسار أو بطاقة SD.»
+Use Choose a comment media folder for a path.	للمسار استخدم «اختر مجلدًا لوسائط التعليقات».
 Use Movies and Pictures	استخدم «الأفلام والصور»
 Use as reference	استخدم كمرجع
 Use template	استخدم القالب

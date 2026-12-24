@@ -6737,6 +6737,12 @@ public class Settings extends BaseSettings {
     public static final StringSetting SAVE_TREE = new StringSetting("hushgram_save_tree", "");
 
     /**
+     * As {@link #SAVE_TREE}, for media saved from a comment alone (#959), or empty while it goes with
+     * the other saves. It outranks {@link #COMMENT_SAVE_FOLDER}, and a settings export leaves it out too.
+     */
+    public static final StringSetting COMMENT_SAVE_TREE = new StringSetting("hushgram_comment_save_tree", "");
+
+    /**
      * Every save, photo or video, is named for the account that posted it and when it was posted,
      * with a carousel page's number on the end, when the save knows both (#20). It takes the place
      * of the {@code IG_IMG_} name and of {@link #FILENAME_TEMPLATE}. Starts off, so saves keep the

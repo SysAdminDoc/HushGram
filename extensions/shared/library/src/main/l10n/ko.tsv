@@ -233,9 +233,14 @@ Save folder	폴더 저장
 Comment media folder	댓글 미디어 폴더
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	댓글에서 저장한 사진, GIF, 동영상은 Movies 및 Pictures 아래 또는 선택한 폴더 안의 이 폴더에 저장됩니다. 사용할 수 없는 문자는 밑줄로 변경됩니다. 비워 두면 다른 저장 항목과 함께 저장됩니다.
 Photos, GIFs and videos you save from comments go with your other saves.	댓글에서 저장한 사진, GIF, 동영상은 다른 저장 항목과 함께 저장됩니다.
+Comment media goes with your other saves again.	댓글 미디어가 다시 다른 저장 항목과 함께 저장됩니다.
+Stop using that folder for comments	댓글에 이 폴더를 더 이상 사용하지 않기
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	댓글에서 저장한 사진, GIF, 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	댓글에서 저장한 사진, GIF, 동영상을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	댓글에서 저장한 사진, GIF, 동영상은 선택한 폴더 안의 %1$s에 저장됩니다.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Movies 및 Pictures 폴더 아래에 사용할 폴더 이름을 입력하세요. 사용할 수 없는 문자는 밑줄로 변경됩니다. 비워 두면 기본 폴더인 %1$s를 사용합니다. SD 카드나 다른 위치에는 ‘폴더 선택’을 사용하세요.
 Use Choose a folder for a path or an SD card.	경로나 SD 카드에는 ‘폴더 선택’을 사용하세요.
+Use Choose a comment media folder for a path.	경로에는 ‘댓글 미디어 폴더 선택’을 사용하세요.
 Save	저장
 Folder name	폴더 이름
 Folder set to %1$s.	폴더가 %1$s로 설정되었습니다
@@ -1827,14 +1832,17 @@ Take suggestions and Featured off the Notifications page.	알림 페이지에서
 Version warnings	버전 경고
 Pause HushGram, lock these settings, or make a report when something breaks.	HushGram을 일시 정지하거나, 이 설정을 잠그거나, 문제가 생기면 보고서를 만듭니다.
 Choose a folder	폴더 선택
+Choose a comment media folder	댓글 미디어 폴더 선택
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	저장한 항목은 Movies와 Pictures에 들어갑니다. 대신 숨겨진 폴더를 포함해 아무 폴더나 선택하면 모든 사진과 동영상이 그곳에 저장됩니다.
 Photos and videos go to %1$s. Tap to pick another folder.	사진과 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 저장한 항목이 Movies와 Pictures에 들어갑니다. 폴더를 다시 선택하세요.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 댓글 미디어가 다른 저장 항목과 함께 저장됩니다. 폴더를 다시 선택하세요.
 Use Movies and Pictures	Movies와 Pictures 사용
 Stop using the folder you picked. Saves go back to Movies and Pictures.	선택한 폴더를 더 이상 사용하지 않습니다. 저장한 항목이 다시 Movies와 Pictures에 들어갑니다.
 Couldn't use that folder. Saves go where they did.	그 폴더를 사용할 수 없습니다. 저장한 항목은 원래 위치에 계속 저장됩니다.
 Saves go to Movies and Pictures again.	저장한 항목이 다시 Movies와 Pictures에 들어갑니다.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s에서 이 항목을 저장하지 못해 Movies와 Pictures에 저장했습니다.
+%1$s didn't take this save, so it went with your other saves.	%1$s에서 이 항목을 저장하지 못해 다른 저장 항목과 함께 저장했습니다.
 Start reels with sound	릴스를 소리와 함께 시작
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	릴스 탭, 프로필, 채팅 또는 홈의 게시물에서 연 릴스는 소리와 함께 재생되고, 돌아가면 홈은 다시 음소거됩니다. 휴대폰의 벨소리 모드와 볼륨은 그대로 적용됩니다.
 Keep your place in Home	홈에서 보던 위치 유지

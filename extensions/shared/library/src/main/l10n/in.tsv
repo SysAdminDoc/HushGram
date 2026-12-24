@@ -232,9 +232,14 @@ Save folder	Folder simpan
 Comment media folder	Folder media komentar
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Foto, GIF, dan video yang kamu simpan dari komentar masuk ke folder ini, di Movies dan Pictures atau di dalam folder yang kamu pilih. Karakter yang tidak valid menjadi garis bawah. Kosongkan agar tetap bersama simpananmu yang lain.
 Photos, GIFs and videos you save from comments go with your other saves.	Foto, GIF, dan video yang kamu simpan dari komentar masuk bersama simpananmu yang lain.
+Comment media goes with your other saves again.	Media komentar kembali masuk bersama simpananmu yang lain.
+Stop using that folder for comments	Berhenti memakai folder itu untuk komentar
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Foto, GIF, dan video dari komentar masuk ke %1$s. Ketuk untuk memilih folder lain.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Pilih folder mana pun di ponsel atau kartu SD untuk foto, GIF, dan video yang kamu simpan dari komentar. Simpananmu yang lain tetap di tempatnya.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Foto, GIF, dan video yang kamu simpan dari komentar masuk ke %1$s di dalam folder yang kamu pilih.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Pilih nama folder di Movies dan Pictures. Karakter yang tidak valid menjadi garis bawah. Kosongkan untuk memakai folder bawaan, %1$s. Untuk kartu SD atau tempat lain, gunakan Pilih folder.
 Use Choose a folder for a path or an SD card.	Untuk jalur atau kartu SD: Pilih folder.
+Use Choose a comment media folder for a path.	Untuk jalur: Pilih folder media komentar.
 Save	Simpan
 Folder name	Nama folder
 Folder set to %1$s.	Folder diatur menjadi %1$s.
@@ -1828,14 +1833,17 @@ Take suggestions and Featured off the Notifications page.	Hapus saran dan Unggul
 Version warnings	Peringatan versi
 Pause HushGram, lock these settings, or make a report when something breaks.	Jeda HushGram, kunci pengaturan ini, atau buat laporan saat ada yang rusak.
 Choose a folder	Pilih folder
+Choose a comment media folder	Pilih folder media komentar
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Simpanan masuk ke Movies dan Pictures. Pilih folder mana saja sebagai gantinya, termasuk folder tersembunyi, dan setiap foto serta video akan masuk ke sana.
 Photos and videos go to %1$s. Tap to pick another folder.	Foto dan video masuk ke %1$s. Ketuk untuk memilih folder lain.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram tidak bisa lagi menjangkau %1$s, jadi simpanan masuk ke Movies dan Pictures. Pilih foldernya lagi.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram tidak bisa lagi menjangkau %1$s, jadi media komentar masuk bersama simpananmu yang lain. Pilih foldernya lagi.
 Use Movies and Pictures	Gunakan Movies dan Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Berhenti memakai folder yang kamu pilih. Simpanan kembali masuk ke Movies dan Pictures.
 Couldn't use that folder. Saves go where they did.	Folder tidak bisa dipakai. Lokasi simpan tidak berubah.
 Saves go to Movies and Pictures again.	Simpanan kembali masuk ke Movies dan Pictures.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s tidak menerima simpanan ini, jadi simpanan masuk ke Movies dan Pictures.
+%1$s didn't take this save, so it went with your other saves.	%1$s tidak menerima simpanan ini, jadi masuk bersama simpananmu yang lain.
 Start reels with sound	Mulai reel dengan suara
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Reel yang kamu buka dari tab Reels, profil, chat, atau postingan di Beranda diputar dengan suara, dan Beranda kembali bisu saat kamu kembali. Mode dering dan volume ponselmu tetap berlaku.
 Keep your place in Home	Tetap di posisi Anda di Beranda

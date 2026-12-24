@@ -1582,7 +1582,15 @@ public class DownloadSettingsTest {
             List<Preference> rows = rowsOf(pageIn(controller));
             int at = indexOfKey(rows, Settings.COMMENT_SAVE_FOLDER.key);
             assertEquals("the row isn't under the file name", indexOfKey(rows, Settings.FILENAME_TEMPLATE.key) + 1, at);
-            assertEquals("Folder per account isn't under it", at + 1, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            // A folder of its own anywhere on the phone (#959), and the way back.
+            Preference pick = rows.get(at + 1);
+            assertEquals(Settings.COMMENT_SAVE_TREE.key, pick.getKey());
+            assertEquals("Choose a comment media folder", String.valueOf(pick.getTitle()));
+            assertEquals("Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. "
+                    + "Your other saves stay where they are.", String.valueOf(pick.getSummary()));
+            assertEquals("Stop using that folder for comments", String.valueOf(rows.get(at + 2).getTitle()));
+            assertFalse("a way back from no folder", rows.get(at + 2).isEnabled());
+            assertEquals("Folder per account isn't under it", at + 3, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
             HushgramPreferenceFragment.FolderRow folder = (HushgramPreferenceFragment.FolderRow) rows.get(at);
             assertEquals("Comment media folder", String.valueOf(folder.getTitle()));
             assertEquals("Folder name", String.valueOf(folder.getEditText().getHint()));
@@ -1601,7 +1609,7 @@ public class DownloadSettingsTest {
             assertFalse("a path was kept", ok.onPreferenceChange(folder, "Instagram/Comments"));
             ShadowLooper.idleMainLooper();
             assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
-            assertEquals("Use Choose a folder for a path or an SD card.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Use Choose a comment media folder for a path.", ShadowToast.getTextOfLatestToast());
 
             assertFalse("blank text was kept as typed", ok.onPreferenceChange(folder, "   "));
             ShadowLooper.idleMainLooper();
@@ -1615,8 +1623,21 @@ public class DownloadSettingsTest {
             assertEquals("Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
         }
 
-        // With a folder picked, the comment media folder is a folder inside it.
+        // With a folder picked for comments, that's where they go, and the name isn't used.
         SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE, Settings.COMMENT_SAVE_TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertEquals("Photos, GIFs and videos you save from comments go to " + L10n.isolate("Download/.Insta")
+                    + ". Tap to pick another folder.",
+                    String.valueOf(page.findPreference(Settings.COMMENT_SAVE_TREE.key).getSummary()));
+            assertEquals("Not used while you've picked a folder. Saves go there.",
+                    String.valueOf(page.findPreference(Settings.COMMENT_SAVE_FOLDER.key).getSummary()));
+        } finally {
+            SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        }
+
+        // With a folder picked for every save, the comment media folder is a folder inside it.
         assertTrue(SaveTree.keep(context, SaveTreeTest.TREE));
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Preference row = pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key);

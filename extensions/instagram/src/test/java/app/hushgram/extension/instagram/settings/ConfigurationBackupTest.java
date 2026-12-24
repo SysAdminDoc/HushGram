@@ -146,7 +146,8 @@ public class ConfigurationBackupTest {
      */
     @Test public void everySettingButTheOnesLeftOutOnPurposeIsBackedUp() throws Exception {
         java.util.Set<String> leftOut = java.util.Set.of(Settings.RISK_NOTICE_DISMISSED.key, Settings.LOCK_AGAIN.key,
-                Settings.FRIENDS_TAB_SEEN.key, Settings.STORY_BUTTONS_BY_THUMB.key, Settings.SAVE_TREE.key);
+                Settings.FRIENDS_TAB_SEEN.key, Settings.STORY_BUTTONS_BY_THUMB.key, Settings.SAVE_TREE.key,
+                Settings.COMMENT_SAVE_TREE.key);
         java.util.Map<String, Setting<?>> eligible = ConfigurationBackup.eligible();
         java.util.List<String> missing = new java.util.ArrayList<>();
         for (Field field : Settings.class.getDeclaredFields()) {

@@ -232,9 +232,14 @@ Save folder	Carpeta de guardado
 Comment media folder	Carpeta de contenido de comentarios
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Las fotos, GIF y videos que guardes de los comentarios van a esta carpeta, dentro de Movies y Pictures o de la carpeta que elegiste. Los caracteres no válidos se convierten en guiones bajos. Déjalo vacío para mantenerlos con el resto de lo que guardas.
 Photos, GIFs and videos you save from comments go with your other saves.	Las fotos, GIF y videos que guardes de los comentarios van con el resto de lo que guardas.
+Comment media goes with your other saves again.	El contenido de los comentarios vuelve a ir con lo demás.
+Stop using that folder for comments	Dejar de usar esa carpeta para los comentarios
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Las fotos, GIF y videos de los comentarios van a %1$s. Toca para elegir otra carpeta.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Elige cualquier carpeta del teléfono o la tarjeta SD para las fotos, GIF y videos que guardes de los comentarios. Lo demás se queda donde está.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Las fotos, GIF y videos que guardes de los comentarios van a %1$s dentro de la carpeta que elegiste.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Elige un nombre de carpeta en Movies y Pictures. Los caracteres no válidos se convierten en guiones bajos. Déjalo vacío para usar la carpeta predeterminada, %1$s. Para una tarjeta SD u otro lugar, usa Elegir una carpeta.
 Use Choose a folder for a path or an SD card.	Para una ruta o tarjeta SD: Elegir una carpeta.
+Use Choose a comment media folder for a path.	Para una ruta: Elegir una carpeta para los comentarios.
 Save	Guardar
 Folder name	Nombre de carpeta
 Folder set to %1$s.	Carpeta establecida en %1$s.
@@ -1828,14 +1833,17 @@ Take suggestions and Featured off the Notifications page.	Quita las sugerencias 
 Version warnings	Avisos de versión
 Pause HushGram, lock these settings, or make a report when something breaks.	Pausa HushGram, bloquea estos ajustes o crea un informe cuando algo falle.
 Choose a folder	Elegir una carpeta
+Choose a comment media folder	Elegir una carpeta para los comentarios
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Lo que guardas va a Movies y Pictures. Elige cualquier carpeta en su lugar, incluso una oculta, y cada foto y video irá allí.
 Photos and videos go to %1$s. Tap to pick another folder.	Las fotos y los videos van a %1$s. Toca para elegir otra carpeta.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram ya no puede acceder a %1$s, así que lo que guardas va a Movies y Pictures. Vuelve a elegir la carpeta.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram ya no puede acceder a %1$s, así que el contenido de los comentarios va con lo demás. Vuelve a elegir la carpeta.
 Use Movies and Pictures	Usar Movies y Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Deja de usar la carpeta que elegiste. Lo que guardas vuelve a Movies y Pictures.
 Couldn't use that folder. Saves go where they did.	No se pudo usar la carpeta. Se guarda donde siempre.
 Saves go to Movies and Pictures again.	Lo que guardas vuelve a ir a Movies y Pictures.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s no aceptó este guardado, así que fue a Movies y Pictures.
+%1$s didn't take this save, so it went with your other saves.	%1$s no aceptó este guardado, así que fue con los demás.
 Start reels with sound	Iniciar los reels con sonido
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Un reel que abres desde la pestaña Reels, un perfil, un chat o una publicación en Inicio se reproduce con sonido, e Inicio vuelve a estar silenciado cuando regresas. El modo de timbre y el volumen del teléfono siguen contando.
 Keep your place in Home	Mantener tu lugar en Inicio

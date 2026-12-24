@@ -230,9 +230,14 @@ Save folder	Thư mục lưu
 Comment media folder	Thư mục phương tiện từ bình luận
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào thư mục này, trong Movies và Pictures hoặc bên trong thư mục bạn đã chọn. Ký tự không hợp lệ sẽ thành dấu gạch dưới. Để trống để giữ chúng cùng các bản lưu khác.
 Photos, GIFs and videos you save from comments go with your other saves.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào cùng chỗ với các bản lưu khác.
+Comment media goes with your other saves again.	Phương tiện từ bình luận lại vào cùng chỗ với các bản lưu khác.
+Stop using that folder for comments	Ngừng dùng thư mục đó cho bình luận
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Ảnh, GIF và video từ bình luận vào %1$s. Nhấn để chọn thư mục khác.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Chọn bất kỳ thư mục nào trên điện thoại hoặc thẻ SD cho ảnh, GIF và video bạn lưu từ bình luận. Các bản lưu khác vẫn ở chỗ cũ.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào %1$s bên trong thư mục bạn đã chọn.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Chọn tên thư mục trong Movies và Pictures. Ký tự không hợp lệ sẽ thành dấu gạch dưới. Để trống để dùng thư mục mặc định, %1$s. Với thẻ SD hoặc nơi khác, hãy dùng Chọn thư mục.
 Use Choose a folder for a path or an SD card.	Dùng Chọn thư mục cho một đường dẫn hoặc thẻ SD.
+Use Choose a comment media folder for a path.	Với đường dẫn, dùng Chọn thư mục phương tiện từ bình luận.
 Save	Lưu
 Folder name	Tên thư mục
 Folder set to %1$s.	Đã đặt thư mục là %1$s.
@@ -1771,14 +1776,17 @@ Take suggestions and Featured off the Notifications page.	Gỡ gợi ý và Nổ
 Version warnings	Cảnh báo phiên bản
 Pause HushGram, lock these settings, or make a report when something breaks.	Tạm dừng HushGram, khóa các cài đặt này, hoặc tạo báo cáo khi có gì hỏng.
 Choose a folder	Chọn thư mục
+Choose a comment media folder	Chọn thư mục phương tiện từ bình luận
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Bản lưu vào Movies và Pictures. Hãy chọn thư mục bất kỳ, kể cả thư mục ẩn, và mọi ảnh, video sẽ vào đó.
 Photos and videos go to %1$s. Tap to pick another folder.	Ảnh và video vào %1$s. Nhấn để chọn thư mục khác.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram không truy cập được %1$s nữa nên bản lưu vào Movies và Pictures. Hãy chọn lại thư mục.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram không truy cập được %1$s nữa nên phương tiện từ bình luận vào cùng chỗ với các bản lưu khác. Hãy chọn lại thư mục.
 Use Movies and Pictures	Dùng Movies và Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Ngừng dùng thư mục bạn đã chọn. Bản lưu quay lại Movies và Pictures.
 Couldn't use that folder. Saves go where they did.	Không dùng được thư mục đó. Bản lưu vẫn vào nơi cũ.
 Saves go to Movies and Pictures again.	Bản lưu lại vào Movies và Pictures.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s không nhận bản lưu này nên nó vào Movies và Pictures.
+%1$s didn't take this save, so it went with your other saves.	%1$s không nhận bản lưu này nên nó vào cùng chỗ với các bản lưu khác.
 Start reels with sound	Bắt đầu reel có tiếng
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Reel bạn mở từ tab Reels, từ trang cá nhân, từ cuộc trò chuyện hoặc từ bài viết trên trang chủ phát có tiếng, và trang chủ tắt tiếng lại khi bạn quay về. Chuông và âm lượng điện thoại vẫn có tác dụng.
 Keep your place in Home	Giữ vị trí của bạn trên trang chủ

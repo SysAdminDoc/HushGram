@@ -233,9 +233,14 @@ Save folder	โฟลเดอร์บันทึก
 Comment media folder	โฟลเดอร์สื่อจากความคิดเห็น
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยังโฟลเดอร์นี้ ภายใต้ Movies และ Pictures หรือภายในโฟลเดอร์ที่คุณเลือก อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อเก็บไว้รวมกับรายการที่บันทึกอื่นๆ
 Photos, GIFs and videos you save from comments go with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปอยู่รวมกับรายการที่บันทึกอื่นๆ
+Comment media goes with your other saves again.	สื่อจากความคิดเห็นจะกลับไปอยู่รวมกับรายการที่บันทึกอื่นๆ
+Stop using that folder for comments	เลิกใช้โฟลเดอร์นั้นสำหรับความคิดเห็น
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	รูปภาพ GIF และวิดีโอจากความคิดเห็นจะถูกบันทึกไปยัง %1$s แตะเพื่อเลือกโฟลเดอร์อื่น
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	เลือกโฟลเดอร์ใดก็ได้ในโทรศัพท์หรือการ์ด SD สำหรับรูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็น รายการที่บันทึกอื่นๆ จะอยู่ที่เดิม
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยัง %1$s ภายในโฟลเดอร์ที่คุณเลือก
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	เลือกชื่อโฟลเดอร์ภายใต้ Movies และ Pictures อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อใช้โฟลเดอร์เริ่มต้น (%1$s) สำหรับการ์ด SD หรือตำแหน่งอื่น ให้ใช้ "เลือกโฟลเดอร์"
 Use Choose a folder for a path or an SD card.	ใช้ "เลือกโฟลเดอร์" สำหรับระบุเส้นทางหรือการ์ด SD
+Use Choose a comment media folder for a path.	ใช้ "เลือกโฟลเดอร์สื่อจากความคิดเห็น" สำหรับระบุเส้นทาง
 Save	บันทึก
 Folder name	ชื่อโฟลเดอร์
 Folder set to %1$s.	ตั้งค่าโฟลเดอร์เป็น %1$s แล้ว
@@ -1814,14 +1819,17 @@ Take suggestions and Featured off the Notifications page.	นำคำแนะ�
 Version warnings	การแจ้งเตือนเวอร์ชัน
 Pause HushGram, lock these settings, or make a report when something breaks.	หยุดการทำงานของ HushGram ชั่วคราว ล็อกการตั้งค่าเหล่านี้ หรือส่งรายงานเมื่อเกิดข้อผิดพลาด
 Choose a folder	เลือกโฟลเดอร์
+Choose a comment media folder	เลือกโฟลเดอร์สื่อจากความคิดเห็น
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	การบันทึกจะไปยัง Movies และ Pictures คุณสามารถเลือกโฟลเดอร์อื่นแทนได้ รวมถึงโฟลเดอร์ที่ซ่อนอยู่ และรูปภาพกับวิดีโอทั้งหมดจะถูกบันทึกไปที่นั่น
 Photos and videos go to %1$s. Tap to pick another folder.	รูปภาพและวิดีโอจะถูกบันทึกไปยัง %1$s แตะเพื่อเลือกโฟลเดอร์อื่น
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram ไม่สามารถเข้าถึง %1$s ได้อีกต่อไป การบันทึกจึงจะไปยัง Movies และ Pictures โปรดเลือกโฟลเดอร์ใหม่อีกครั้ง
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram ไม่สามารถเข้าถึง %1$s ได้อีกต่อไป สื่อจากความคิดเห็นจึงไปอยู่รวมกับรายการที่บันทึกอื่นๆ โปรดเลือกโฟลเดอร์ใหม่อีกครั้ง
 Use Movies and Pictures	ใช้ Movies และ Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	หยุดใช้โฟลเดอร์ที่คุณเลือก การบันทึกจะกลับไปที่ Movies และ Pictures
 Couldn't use that folder. Saves go where they did.	ไม่สามารถใช้โฟลเดอร์ดังกล่าวได้ การบันทึกจะไปยังตำแหน่งเดิม
 Saves go to Movies and Pictures again.	การบันทึกจะกลับไปยัง Movies และ Pictures อีกครั้ง
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s ไม่ยอมรับการบันทึกนี้ ข้อมูลจึงถูกบันทึกไปยัง Movies และ Pictures แทน
+%1$s didn't take this save, so it went with your other saves.	%1$s ไม่ยอมรับการบันทึกนี้ จึงถูกบันทึกรวมกับรายการอื่นๆ แทน
 Start reels with sound	เริ่มเล่นรีลส์แบบมีเสียง
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	รีลส์ที่คุณเปิดจากแท็บรีลส์ จากโปรไฟล์ จากแชท หรือจากโพสต์บนหน้าหลักจะเล่นแบบมีเสียง และหน้าหลักจะปิดเสียงอีกครั้งเมื่อคุณกลับไป โดยโหมดเสียงเรียกเข้าและระดับเสียงของโทรศัพท์จะยังมีผลอยู่
 Keep your place in Home	คงตำแหน่งเดิมของคุณบนหน้าหลัก

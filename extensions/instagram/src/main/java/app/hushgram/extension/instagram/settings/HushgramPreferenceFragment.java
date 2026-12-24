@@ -363,6 +363,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_STORY_FONT = 0x484e;
     private static final int PICK_STORY_EMOJI = 0x484f;
     private static final int PICK_SAVE_FOLDER = 0x4850;
+    private static final int PICK_COMMENT_FOLDER = 0x4860;
     private static final int PICK_EMOJI = 0x4851;
     private static final int PICK_ICON_PICTURE = 0x4852;
     private static final int PICK_HEADER_PICTURE = 0x4853;
@@ -487,6 +488,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** Choose a folder (#333) and Use Movies and Pictures, under Save folder. */
     @Nullable Row saveTree;
     @Nullable Row galleryFolders;
+    /** The same pair for media saved from comments (#959), under Comment media folder. */
+    @Nullable Row commentTree;
+    @Nullable Row commentsWithSaves;
     @Nullable Row headerPicture;
     @Nullable Row removeHeaderPicture;
     @Nullable Row likePicture;
@@ -1192,7 +1196,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && (Settings.DOWNLOAD_QUALITY.key.equals(key)
                             || Settings.SAVE_FOLDER.key.equals(key) || Settings.FILENAME_TEMPLATE.key.equals(key)
                             || Settings.DOWNLOAD_COMPATIBLE.key.equals(key) || Settings.DOWNLOAD_CONVERT.key.equals(key));
-                    belongs |= family == PatchFamily.COMMENT_PHOTO && Settings.COMMENT_SAVE_FOLDER.key.equals(key);
+                    belongs |= family == PatchFamily.COMMENT_PHOTO && (Settings.COMMENT_SAVE_FOLDER.key.equals(key)
+                            || Settings.COMMENT_SAVE_TREE.key.equals(key) || COMMENTS_WITH_SAVES.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
@@ -3512,10 +3517,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (result == Activity.RESULT_OK) keepSettingsLogo(data == null ? null : data.getData());
             return;
         }
-        if (request == PICK_SAVE_FOLDER) {
+        if (request == PICK_SAVE_FOLDER || request == PICK_COMMENT_FOLDER) {
             documentRequest = 0;
             documentCode = 0;
-            if (result == Activity.RESULT_OK) keepSaveFolder(data == null ? null : data.getData());
+            if (result == Activity.RESULT_OK) {
+                keepSaveFolder(data == null ? null : data.getData(),
+                        request == PICK_COMMENT_FOLDER ? Settings.COMMENT_SAVE_TREE : Settings.SAVE_TREE);
+            }
             showConfiguration();
             return;
         }
@@ -3583,12 +3591,48 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.actsAtOnce = true;
         row.setTitle(L10n.t("Choose a folder"));
         row.setOnPreferenceClickListener(p -> {
-            pickSaveFolder();
+            pickSaveFolder(PICK_SAVE_FOLDER, Settings.SAVE_TREE);
             return true;
         });
         saveTree = row;
         return row;
     }
+
+    /** Choose a folder, for media saved from comments alone (#959). */
+    Row commentTreeRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.COMMENT_SAVE_TREE.key);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Choose a comment media folder"));
+        row.setOnPreferenceClickListener(p -> {
+            pickSaveFolder(PICK_COMMENT_FOLDER, Settings.COMMENT_SAVE_TREE);
+            return true;
+        });
+        commentTree = row;
+        return row;
+    }
+
+    /** Forgets the folder picked for comment media, there only while one is picked. */
+    Row commentsWithSavesRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(COMMENTS_WITH_SAVES);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Stop using that folder for comments"));
+        row.setSummary(L10n.t("Comment media goes with your other saves again."));
+        row.setOnPreferenceClickListener(p -> {
+            if (!allowMutation() || !SaveTree.picked(Settings.COMMENT_SAVE_TREE)) return true;
+            SaveTree.forget(p.getContext(), Settings.COMMENT_SAVE_TREE);
+            showConfiguration();
+            Utils.showToastShort(L10n.t("Comment media goes with your other saves again."));
+            return true;
+        });
+        commentsWithSaves = row;
+        return row;
+    }
+
+    static final String COMMENTS_WITH_SAVES = "hushgram_comments_with_saves";
 
     /** Use Movies and Pictures: forgets the picked folder, there only while one is picked. */
     Row galleryFoldersRow(Context context) {
@@ -4314,20 +4358,20 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    private void pickSaveFolder() {
+    private void pickSaveFolder(int request, StringSetting place) {
         if (documentRequest != 0 || changingConfiguration || ExportStatus.CONFIGURATION.active() || Fonts.importActive()) return;
         if (!allowMutation()) return;
         if (documentSequence == Integer.MAX_VALUE) {
             Utils.showToastLong(L10n.t("Couldn't start that. Try again."));
             return;
         }
-        documentRequest = PICK_SAVE_FOLDER;
+        documentRequest = request;
         documentCode = ++documentSequence;
         showConfiguration();
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        Uri current = SaveTree.saved();
+        Uri current = SaveTree.saved(place);
         if (current != null) picker.putExtra(DocumentsContract.EXTRA_INITIAL_URI, SaveTree.root(current));
         try {
             startActivityForResult(picker, documentCode);
@@ -4340,18 +4384,31 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /** The picker's answer [tree]: kept, and said where saves go now, or said it couldn't be. */
-    private void keepSaveFolder(@Nullable Uri tree) {
+    private void keepSaveFolder(@Nullable Uri tree, StringSetting place) {
         Context context = getContext();
         if (context == null || !allowMutation()) return;
-        if (!SaveTree.keep(context, tree)) {
+        if (!SaveTree.keep(context, tree, place)) {
             Utils.showToastLong(L10n.t("Couldn't use that folder. Saves go where they did."));
             return;
         }
         Utils.showToastShort(L10n.f("Folder set to %1$s.", L10n.isolate(SaveTree.label(context, tree))));
     }
 
-    /** What the two folder rows say and allow now, for the picked folder or none. */
+    /** What the folder rows say and allow now, for the picked folders or none. */
     private void showSaveTree(boolean busy) {
+        Row comment = commentTree;
+        if (comment != null) {
+            Context context = comment.getContext();
+            comment.setEnabled(!busy);
+            comment.setSummary(!SaveTree.picked(Settings.COMMENT_SAVE_TREE)
+                    ? L10n.t("Pick any folder on your phone or SD card for the photos, GIFs and videos you save from "
+                            + "comments. Your other saves stay where they are.")
+                    : SaveTree.reachable(context, Settings.COMMENT_SAVE_TREE)
+                    ? L10n.f("Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.",
+                            L10n.isolate(SaveTree.label(context, SaveTree.saved(Settings.COMMENT_SAVE_TREE))))
+                    : SaveTree.lostMessage(context, Settings.COMMENT_SAVE_TREE));
+        }
+        if (commentsWithSaves != null) commentsWithSaves.setEnabled(!busy && SaveTree.picked(Settings.COMMENT_SAVE_TREE));
         Row row = saveTree;
         if (row != null) {
             Context context = row.getContext();
@@ -4364,7 +4421,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 row.setSummary(L10n.f("Photos and videos go to %1$s. Tap to pick another folder.",
                         L10n.isolate(SaveTree.label(context, picked))));
             } else {
-                row.setSummary(SaveTree.lostMessage(context, picked));
+                row.setSummary(SaveTree.lostMessage(context, Settings.SAVE_TREE));
             }
         }
         if (galleryFolders != null) galleryFolders.setEnabled(!busy && SaveTree.picked());
@@ -10090,7 +10147,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setOnPreferenceChangeListener((preference, typed) -> {
             String raw = typed == null ? "" : typed.toString();
             if (raw.indexOf('/') >= 0 || raw.indexOf('\\') >= 0) {
-                Utils.showToastShort(L10n.t("Use Choose a folder for a path or an SD card."));
+                Utils.showToastShort(L10n.t("Use Choose a comment media folder for a path."));
                 return false;
             }
             String clean = SaveFolder.cleanName(raw);
@@ -11366,7 +11423,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         @Override
         void showWhere() {
             String name = SaveFolder.cleanName(getText());
-            if (name.isEmpty()) {
+            if (SaveTree.reachable(getContext(), Settings.COMMENT_SAVE_TREE)) {
+                setSummary(L10n.t("Not used while you've picked a folder. Saves go there."));
+            } else if (name.isEmpty()) {
                 setSummary(L10n.t("Photos, GIFs and videos you save from comments go with your other saves."));
             } else if (SaveTree.reachable(getContext())) {
                 setSummary(L10n.f("Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.",

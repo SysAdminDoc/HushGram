@@ -237,9 +237,14 @@ Save folder	儲存資料夾
 Comment media folder	留言媒體資料夾
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	你從留言儲存的相片、GIF 和影片會存到這個資料夾，位於 Movies 與 Pictures 底下或你選擇的資料夾內。無效字元會替換為底線。留空則與其他儲存的檔案放在一起。
 Photos, GIFs and videos you save from comments go with your other saves.	你從留言儲存的相片、GIF 和影片會和其他儲存的檔案放在一起。
+Comment media goes with your other saves again.	留言媒體會再次和其他儲存的檔案放在一起。
+Stop using that folder for comments	不再將該資料夾用於留言
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	從留言儲存的相片、GIF 和影片會存到 %1$s。輕觸即可選擇其他資料夾。
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	為你從留言儲存的相片、GIF 和影片選擇手機或 SD 卡上的任何資料夾。其他儲存的檔案維持原位。
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	你從留言儲存的相片、GIF 和影片會存到你選擇的資料夾內的 %1$s。
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	選擇 Movies 與 Pictures 底下的資料夾名稱。無效字元會替換為底線。留空則使用預設資料夾 %1$s。 若要存到 SD 卡或其他位置，請使用「選擇資料夾」。
 Use Choose a folder for a path or an SD card.	路徑或 SD 卡請使用「選擇資料夾」。
+Use Choose a comment media folder for a path.	路徑請使用「選擇留言媒體資料夾」。
 Save	儲存
 Folder name	資料夾名稱
 Folder set to %1$s.	資料夾已設為 %1$s。
@@ -1831,14 +1836,17 @@ Take suggestions and Featured off the Notifications page.	移除通知頁面上�
 Version warnings	版本警告
 Pause HushGram, lock these settings, or make a report when something breaks.	暫停 HushGram、鎖定這些設定，或在出問題時製作報告。
 Choose a folder	選擇資料夾
+Choose a comment media folder	選擇留言媒體資料夾
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	儲存的內容會放在 Movies 和 Pictures。你可以改選任何資料夾，包括隱藏資料夾，所有相片和影片都會存到那裡。
 Photos and videos go to %1$s. Tap to pick another folder.	相片和影片會存到 %1$s。輕觸即可選擇其他資料夾。
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram 已無法存取 %1$s，因此儲存的內容會放在 Movies 和 Pictures。請重新選擇資料夾。
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram 已無法存取 %1$s，因此留言媒體會和其他儲存的檔案放在一起。請重新選擇資料夾。
 Use Movies and Pictures	使用 Movies 和 Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	停止使用你選擇的資料夾。儲存的內容會改回放在 Movies 和 Pictures。
 Couldn't use that folder. Saves go where they did.	無法使用該資料夾。儲存的內容仍會存到原本的位置。
 Saves go to Movies and Pictures again.	儲存的內容已改回放在 Movies 和 Pictures。
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s 無法存放這次儲存的內容，因此改放在 Movies 和 Pictures。
+%1$s didn't take this save, so it went with your other saves.	%1$s 無法存放這次儲存的內容，因此改和其他儲存的檔案放在一起。
 Start reels with sound	Reels 預設開啟聲音
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	從 Reels 分頁、個人檔案、聊天室或首頁貼文開啟的 Reel 會有聲音播放，返回後首頁會再次靜音。手機的鈴聲模式和音量仍然有效。
 Keep your place in Home	保留首頁的瀏覽位置

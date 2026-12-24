@@ -43,6 +43,7 @@
 %1$s by %2$s	%1$s от %2$s
 %1$s days	%1$s дн.
 %1$s didn't take this save, so it went to Movies and Pictures.	Папка «%1$s» не приняла этот файл, поэтому он сохранён в Movies и Pictures.
+%1$s didn't take this save, so it went with your other saves.	Папка «%1$s» не приняла этот файл, поэтому он сохранён вместе с остальными.
 %1$s followed you again, %2$s	%1$s снова подписался(-ась) на вас, %2$s
 %1$s has a picture of its own. Tap to pick another.	У чата %1$s уже есть свой фон. Нажмите, чтобы выбрать другой.
 %1$s has its own background now.	Для %1$s теперь установлен свой фон.
@@ -436,6 +437,7 @@ Choose a file for the settings export.	Выберите файл для эксп
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Выберите файл для настроек установленных патчей и сохранённых профилей. Данные входа и история останутся на этом устройстве.
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Выберите файл для настроек установленных патчей. Аккаунты и история останутся на этом устройстве.
 Choose a folder	Выбрать папку
+Choose a comment media folder	Выбрать папку для комментариев
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Укажите имя папки в Movies и Pictures. Недопустимые символы будут заменены на подчёркивания. Оставьте пустым для папки по умолчанию (%1$s). Для SD-карты или другого места нажмите «Выбрать папку».
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Выберите файл настроек. Все допустимые параметры применятся сразу, а неизвестные этой версии будут пропущены. В строке отмены указано, сколько времени доступно для отката.
 Choose a tab	Выбрать вкладку
@@ -1172,6 +1174,7 @@ How you open HushGram and lay out settings.	Как открывать HushGram �
 HushGram %1$s on Instagram %2$s	HushGram %1$s на Instagram %2$s
 HushGram PIN	PIN-код HushGram
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram больше не может получить доступ к %1$s, поэтому файлы сохраняются в Movies и Pictures. Выберите папку заново.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram больше не может получить доступ к %1$s, поэтому медиа из комментариев сохраняются вместе с остальными. Выберите папку заново.
 HushGram is on	HushGram включён
 HushGram is paused	HushGram приостановлен
 HushGram launch screen	Экран запуска HushGram
@@ -1755,6 +1758,10 @@ Photos and videos sent as view once or replayable stay in the chat so you can op
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Фото, GIF и видео, сохранённые из комментариев, попадают в папку %1$s внутри выбранной папки.
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Фото, GIF и видео, сохранённые из комментариев, попадают в эту папку внутри Movies и Pictures или внутри выбранной вами папки. Недопустимые символы заменяются подчёркиванием. Оставьте пустым, чтобы сохранять их вместе с остальными файлами.
 Photos, GIFs and videos you save from comments go with your other saves.	Фото, GIF и видео из комментариев сохраняются вместе с остальными загрузками.
+Comment media goes with your other saves again.	Медиа из комментариев снова сохраняются вместе с остальными.
+Stop using that folder for comments	Не использовать эту папку для комментариев
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Фото, GIF и видео из комментариев сохраняются в %1$s. Нажмите, чтобы выбрать другую папку.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Выберите любую папку на телефоне или SD-карте для фото, GIF и видео из комментариев. Остальные загрузки останутся на месте.
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Сначала выберите чат. Удерживайте его во входящих и нажмите «Ярлык».
 Pick a message first.	Сначала выберите сообщение.
 Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Выберите изображение или GIF с телефона, которое будет появляться вместо сердца при двойном нажатии на публикацию.
@@ -2793,6 +2800,7 @@ Upload quality applies to	Качество загрузки применяетс
 Upload stories at full quality	Загружать истории в полном качестве
 Use 4 to 8 digits.	Используйте от 4 до 8 цифр.
 Use Choose a folder for a path or an SD card.	Путь и SD-карта в «Выбрать папку».
+Use Choose a comment media folder for a path.	Путь: «Выбрать папку для комментариев».
 Use Movies and Pictures	Использовать Movies и Pictures
 Use as reference	Использовать как образец
 Use template	Использовать шаблон

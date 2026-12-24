@@ -237,9 +237,14 @@ Save folder	保存文件夹
 Comment media folder	评论媒体文件夹
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	你从评论保存的照片、GIF 和视频会存到这个文件夹，位于 Movies 与 Pictures 底下或你选择的文件夹内。无效字符会替换为下划线。留空则与其他保存的文件放在一起。
 Photos, GIFs and videos you save from comments go with your other saves.	你从评论保存的照片、GIF 和视频会和其他保存的文件放在一起。
+Comment media goes with your other saves again.	评论媒体会再次和其他保存的文件放在一起。
+Stop using that folder for comments	不再将该文件夹用于评论
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	从评论保存的照片、GIF 和视频会存到 %1$s。轻触即可选择其他文件夹。
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	为你从评论保存的照片、GIF 和视频选择手机或 SD 卡上的任意文件夹。其他保存的文件保持原位。
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	你从评论保存的照片、GIF 和视频会存到你选择的文件夹内的 %1$s。
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	选择 Movies 与 Pictures 底下的文件夹名称。无效字符会替换为下划线。留空则使用默认文件夹 %1$s。 若要存到 SD 卡或其他位置，请使用“选择文件夹”。
 Use Choose a folder for a path or an SD card.	路径或 SD 卡请使用“选择文件夹”。
+Use Choose a comment media folder for a path.	路径请使用“选择评论媒体文件夹”。
 Save	保存
 Folder name	文件夹名称
 Folder set to %1$s.	文件夹已设为 %1$s。
@@ -1831,14 +1836,17 @@ Take suggestions and Featured off the Notifications page.	移除通知页面上�
 Version warnings	版本警告
 Pause HushGram, lock these settings, or make a report when something breaks.	暂停 HushGram、锁定这些设置，或在出问题时制作报告。
 Choose a folder	选择文件夹
+Choose a comment media folder	选择评论媒体文件夹
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	保存的内容会放在 Movies 和 Pictures。你可以改选任何文件夹，包括隐藏文件夹，所有照片和视频都会存到那里。
 Photos and videos go to %1$s. Tap to pick another folder.	照片和视频会存到 %1$s。轻触即可选择其他文件夹。
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram 已无法访问 %1$s，因此保存的内容会放在 Movies 和 Pictures。请重新选择文件夹。
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram 已无法访问 %1$s，因此评论媒体会和其他保存的文件放在一起。请重新选择文件夹。
 Use Movies and Pictures	使用 Movies 和 Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	停止使用你选择的文件夹。保存的内容会改回放在 Movies 和 Pictures。
 Couldn't use that folder. Saves go where they did.	无法使用该文件夹。保存的内容仍会存到原本的位置。
 Saves go to Movies and Pictures again.	保存的内容已改回放在 Movies 和 Pictures。
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s 无法存放这次保存的内容，因此改放在 Movies 和 Pictures。
+%1$s didn't take this save, so it went with your other saves.	%1$s 无法存放这次保存的内容，因此改和其他保存的文件放在一起。
 Start reels with sound	Reels 默认打开声音
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	从 Reels 标签页、主页、聊天或首页帖子打开的 Reel 会有声音播放，返回后首页会再次静音。手机的铃声模式和音量仍然有效.
 Keep your place in Home	保留首页的浏览位置

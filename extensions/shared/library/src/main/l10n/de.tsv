@@ -232,9 +232,14 @@ Save folder	Speicherordner
 Comment media folder	Ordner für Kommentarmedien
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Fotos, GIFs und Videos, die du aus Kommentaren speicherst, landen in diesem Ordner, unter Movies und Pictures oder in dem Ordner, den du gewählt hast. Ungültige Zeichen werden zu Unterstrichen. Lass das Feld leer, damit sie bei deinen anderen Speicherungen bleiben.
 Photos, GIFs and videos you save from comments go with your other saves.	Fotos, GIFs und Videos, die du aus Kommentaren speicherst, landen bei deinen anderen Speicherungen.
+Comment media goes with your other saves again.	Kommentarmedien landen wieder bei deinen anderen Speicherungen.
+Stop using that folder for comments	Diesen Ordner nicht mehr für Kommentare nutzen
+Photos, GIFs and videos you save from comments go to %1$s. Tap to pick another folder.	Fotos, GIFs und Videos aus Kommentaren landen in %1$s. Tippe, um einen anderen Ordner zu wählen.
+Pick any folder on your phone or SD card for the photos, GIFs and videos you save from comments. Your other saves stay where they are.	Wähle einen beliebigen Ordner auf deinem Handy oder der SD-Karte für Fotos, GIFs und Videos aus Kommentaren. Deine anderen Speicherungen bleiben, wo sie sind.
 Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Fotos, GIFs und Videos, die du aus Kommentaren speicherst, landen in %1$s in dem Ordner, den du gewählt hast.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Wähle einen Ordnernamen unter Movies und Pictures. Ungültige Zeichen werden zu Unterstrichen. Lass das Feld leer, um den Standardordner %1$s zu verwenden. Für eine SD-Karte oder einen anderen Ort nimm Ordner auswählen.
 Use Choose a folder for a path or an SD card.	Für Pfad oder SD-Karte: Ordner auswählen.
+Use Choose a comment media folder for a path.	Für einen Pfad: Ordner für Kommentarmedien auswählen.
 Save	Speichern
 Folder name	Ordnername
 Folder set to %1$s.	Ordner auf %1$s gesetzt.
@@ -1828,14 +1833,17 @@ Take suggestions and Featured off the Notifications page.	Nimm Vorschläge und �
 Version warnings	Versionswarnungen
 Pause HushGram, lock these settings, or make a report when something breaks.	HushGram pausieren, diese Einstellungen sperren oder einen Bericht erstellen, wenn etwas nicht funktioniert.
 Choose a folder	Ordner auswählen
+Choose a comment media folder	Ordner für Kommentarmedien auswählen
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Speicherungen landen in Movies und Pictures. Wähle stattdessen einen beliebigen Ordner, auch einen versteckten, und jedes Foto und Video landet dort.
 Photos and videos go to %1$s. Tap to pick another folder.	Fotos und Videos landen in %1$s. Tippe, um einen anderen Ordner zu wählen.
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram erreicht %1$s nicht mehr, deshalb landen Speicherungen in Movies und Pictures. Wähle den Ordner noch einmal.
+HushGram can't reach %1$s anymore, so comment media goes with your other saves. Pick the folder again.	HushGram erreicht %1$s nicht mehr, deshalb landen Kommentarmedien bei deinen anderen Speicherungen. Wähle den Ordner noch einmal.
 Use Movies and Pictures	Movies und Pictures verwenden
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Den gewählten Ordner nicht mehr verwenden. Speicherungen landen wieder in Movies und Pictures.
 Couldn't use that folder. Saves go where they did.	Ordner nicht nutzbar. Gespeichert wird wie bisher.
 Saves go to Movies and Pictures again.	Speicherungen landen wieder in Movies und Pictures.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s hat diese Speicherung nicht angenommen, deshalb ist sie in Movies und Pictures gelandet.
+%1$s didn't take this save, so it went with your other saves.	%1$s hat diese Speicherung nicht angenommen, deshalb liegt sie bei deinen anderen.
 Start reels with sound	Reels mit Ton starten
 A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Ein Reel, das du im Reels-Tab, auf einem Profil, in einem Chat oder über einen Beitrag auf der Startseite öffnest, spielt mit Ton, und die Startseite ist wieder stumm, wenn du zurückgehst. Klingelmodus und Lautstärke deines Telefons zählen weiterhin.
 Keep your place in Home	Deine Stelle auf der Startseite behalten
