@@ -379,6 +379,8 @@ public final class SaveControl {
         private int shownPercent = -2;
         private boolean ended;
         private boolean revealed;
+        /** Whether it waited its turn behind running saves ({@link #waiting}) before it started. */
+        private volatile boolean waited;
         /** What the notification calls the save, set before it's shown: see {@link MediaSave#label}. */
         volatile String label;
 
@@ -419,6 +421,7 @@ public final class SaveControl {
          */
         void waiting(boolean notify) {
             phase = Phase.WAITING;
+            waited = true;
             if (notify) {
                 reveal();
                 return;
@@ -428,6 +431,11 @@ public final class SaveControl {
                 revealed = true;
             }
             tell();
+        }
+
+        /** Whether it waited its turn in line before it started. */
+        boolean waited() {
+            return waited;
         }
 
         /** Its turn came: it starts downloading. */

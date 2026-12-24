@@ -1972,9 +1972,14 @@ public final class MediaSave {
      * The start's toast, naming the account the media is from when that's known (#792). With no
      * notification to cancel it from, the list of saves in the settings is the only way to stop
      * it, so the start says where that is in a second toast, for long enough to read.
+     *
+     * <p>A save that waited its turn already said Queued with the account, and its notification
+     * shows it running, so its start says nothing more: a burst of taps gets one word per save
+     * before its result, not two (#792).
      */
     private static void announce(Context application, SaveControl.Save save, String poster) {
         save.reveal();
+        if (save.waited() && save.manager != null) return;
         if (poster == null) {
             Feedback.note(application, save.manager != null ? L10n.t(application, "Saving...")
                     : L10n.t(application, "Saving... You can cancel from Downloads in HushGram settings."),

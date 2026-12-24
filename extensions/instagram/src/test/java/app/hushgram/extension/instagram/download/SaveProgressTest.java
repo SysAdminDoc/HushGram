@@ -253,6 +253,9 @@ public class SaveProgressTest {
             // The first save ends: the oldest waiting one takes its turn, and the next still waits.
             gates.get(0).countDown();
             waitFor(() -> began.contains(3), () -> "the first waiting save never started: " + began);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("a save that said Queued said it started too", ShadowToast.showedToast(
+                    "Saving from @" + L10n.isolate("poster3") + "..."));
             Thread.sleep(300);
             assertFalse("the second waiting save started out of turn: " + began, began.contains(4));
             gates.get(1).countDown();
