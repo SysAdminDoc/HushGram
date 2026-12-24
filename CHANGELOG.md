@@ -61,6 +61,8 @@ Every HushGram release, newest first.
 
 * `Light bars on Reels` is new under Reels, below `Space above the tab bar`. In Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar the other tabs have. Starts off. Asked for in #1173.
 * `Keep the zoom` is new under Reels, below `Pinch to zoom`. A reel stays zoomed in when you lift your fingers. Drag with one finger to look around, and a tap lets it go back. Starts off. Asked for in #1233.
+* `Tab names` is new under Tab bar, below `Full-size Reels icon`. Each tab's name shows under its icon in Instagram's language, and the open tab's name is bold. Starts off. Asked for in #1038.
+* `Dark grey highlight` is new under Liquid glass. The highlight round the open tab is drawn in dark grey in place of light glass. Starts off. Asked for in #1257.
 
 ### Bug Fixes
 
@@ -159,6 +161,8 @@ Every HushGram release, newest first.
 * With `Stories fill the screen` on and three-button navigation, a story shown whole starts below its header instead of under the name and progress bar. Reported in #1076 and #618.
 * With `Hide the reply box on stories` on, a story's card takes the room the hidden box leaves. On a short phone it used to shrink. Reported in #1076.
 * `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
+* A picked font now reaches the text Instagram draws with Litho and Bloks, like post authors and comment rows, which kept the phone's font. Reported in #1042.
+* `Tall` and `Extra tall` make the glass tab bar taller again on Instagram 459 and newer, where every size looked like Standard. Reported in #1256.
 
 ### Improvements
 
@@ -171,6 +175,8 @@ Every HushGram release, newest first.
 * `See-through top bar` blurs softly under the top bars of the Messages inbox and profiles too. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
 * `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
+* `Tab icon size` also sizes the heart and the other buttons in Home's top bar now. Asked for in #1258.
+* `Glass reply box on stories` now says to turn on `Stories fill the screen`, so the story runs on behind the frosted box. Reported in #1110.
 
 ## 0.0.27 (2026-12-24)
 
