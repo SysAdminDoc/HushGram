@@ -34,6 +34,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -115,6 +116,11 @@ public class GlassReachTest {
 
     private void layout() {
         ShadowLooper.idleMainLooper();
+        place();
+    }
+
+    /** Lays Home out with nothing the window has waiting run first, so the frame after it is the test's own. */
+    private void place() {
         screen.measure(View.MeasureSpec.makeMeasureSpec(WIDE, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(TALL, View.MeasureSpec.EXACTLY));
         screen.layout(0, 0, WIDE, TALL);
@@ -546,9 +552,62 @@ public class GlassReachTest {
         }
     }
 
-    private static final class MainFeedRecyclerView extends RecyclerView {
+    private static class MainFeedRecyclerView extends RecyclerView {
         MainFeedRecyclerView(Context context) {
             super(context);
+        }
+    }
+
+    /**
+     * Instagram's list as it lays its posts out again: from where the first one sits in it, wherever its padding went,
+     * and never with room above the first post.
+     */
+    private static final class PostsList extends MainFeedRecyclerView {
+        private static final int POST = 700;
+
+        PostsList(Context context) {
+            super(context);
+            for (int i = 0; i < 4; i++) addView(new View(context));
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int at = getChildAt(0).getHeight() == 0 ? getPaddingTop() : Math.min(getChildAt(0).getTop(), getPaddingTop());
+            for (int i = 0; i < getChildCount(); i++, at += POST) getChildAt(i).layout(0, at, right - left, at + POST);
+        }
+
+        void scrollPosts(int by) {
+            for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetTopAndBottom(-by);
+        }
+    }
+
+    /** Leaving Home for a profile, a story or Activity and coming back leaves every post where it was (#1106). */
+    @Test
+    public void comingBackToHomeMovesNoPost() {
+        for (int scrolled : new int[] {0, 400}) {
+            feed.removeAllViews();
+            PostsList posts = new PostsList(screen.getContext());
+            feed.addView(posts, new FrameLayout.LayoutParams(MATCH, MATCH));
+            layout();
+            glaze();
+            assertEquals(STATUS, posts.getPaddingTop());
+            posts.scrollPosts(scrolled);
+            layout();
+            int first = windowTop(posts.getChildAt(0));
+            assertEquals("the first post starts below the clock", STATUS - scrolled, first);
+
+            List<Integer> seen = new ArrayList<>();
+            for (int visible : new int[] {View.INVISIBLE, View.VISIBLE}) {
+                panel.setVisibility(visible);
+                for (int i = 0; i < 3; i++) {
+                    place();
+                    boolean drawn = !header.getViewTreeObserver().dispatchOnPreDraw();
+                    if (drawn && visible == View.VISIBLE) seen.add(windowTop(posts.getChildAt(0)));
+                }
+                assertEquals(visible == View.VISIBLE ? -STATUS : 0, margin(feed));
+            }
+            assertEquals("the frame laid out before the feed moved isn't drawn", 2, seen.size());
+            for (int at : seen) assertEquals("scrolled by " + scrolled, first, at);
         }
     }
 

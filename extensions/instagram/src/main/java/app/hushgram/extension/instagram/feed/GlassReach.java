@@ -12,6 +12,7 @@ import android.view.WindowInsets;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -31,7 +32,8 @@ import app.hushgram.extension.instagram.misc.HomeTopReport;
  * <p>In the first, the view drawn before the header that holds Home's list is pulled up by that gap, the
  * list is padded by it so the first post starts where it did, and every parent from the header's up to
  * the one at the window's top stops clipping. The posts then run on behind the status bar and the glass
- * reaches up over them. In the second nothing moves, only the parents stop clipping so the glass gets
+ * reaches up over them. The posts in the list move with its padding, both ways, so none of them moves on
+ * screen (#1106). In the second nothing moves, only the parents stop clipping so the glass gets
  * up there. Nothing moves unless the gap is exactly the status bar's height, and only for Home's own
  * list: another tab in the same panel or beside Home's page in the tab pager, Reels full screen or the
  * header gone puts everything back until Home is showing again, and so does the glass coming off. Main
@@ -71,6 +73,11 @@ final class GlassReach {
     private int panelTop;
     /** How far the glass reaches up behind the status bar, 0 while it doesn't. */
     int gap;
+    /** Whether the feed was moved since {@link #moved()} was last asked, which only the next layout takes. */
+    private boolean moved;
+    /** The first post in Home's list as Home was last let go, and where it sat in the window, for the report. */
+    @Nullable private WeakReference<View> leftOn;
+    private int leftAt;
 
     static int statusBar(View view) {
         WindowInsets insets = view.getRootWindowInsets();
@@ -134,6 +141,7 @@ final class GlassReach {
                     || !(feed.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
             View list = homeIn(feed);
             if (list == null) continue;
+            noteReturn(list);
             unclipUpTo(header, top);
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) feed.getLayoutParams();
             pulled.put(feed, params.topMargin);
@@ -306,6 +314,51 @@ final class GlassReach {
                 + (list.getPaddingTop() + status));
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop() + status, list.getPaddingRight(), list.getPaddingBottom());
         if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding(false);
+        shift(list, status);
+        moved = true;
+    }
+
+    /**
+     * Moves the posts in [list] by [by], as far as its padding moved and the feed didn't. Instagram's list lays its
+     * posts out again from where they sit in it, so without this Home came back from a profile, a story or Activity
+     * with every post the status bar's height too high, the first ones under the header (#1106).
+     */
+    private static void shift(View list, int by) {
+        if (!(list instanceof ViewGroup)) return;
+        ViewGroup posts = (ViewGroup) list;
+        for (int i = 0, n = posts.getChildCount(); i < n; i++) posts.getChildAt(i).offsetTopAndBottom(by);
+    }
+
+    /**
+     * Whether Home's feed was moved since last asked. The frame laid out before that would show the posts the status
+     * bar's height off, so it's better not drawn.
+     */
+    boolean moved() {
+        boolean was = moved;
+        moved = false;
+        return was;
+    }
+
+    /** Remembers the first post in Home's [list] and where it is, before Home is let go. */
+    private void noteLeft(View list) {
+        View first = list instanceof ViewGroup ? ((ViewGroup) list).getChildAt(0) : null;
+        leftOn = first == null ? null : new WeakReference<>(first);
+        leftAt = first == null ? 0 : windowTop(first);
+    }
+
+    /** Notes for the report how far Home's [list] is from where it was let go, before anything moves it (#1106). */
+    private void noteReturn(View list) {
+        if (leftOn == null) return;
+        View first = leftOn.get();
+        HomeTopReport.note(WHO + ", coming back", list, first == null || first.getParent() != list
+                ? "on other posts than it was left on" : "with its posts " + (windowTop(first) - leftAt) + " from where they were");
+        leftOn = null;
+    }
+
+    private static int windowTop(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
     }
 
     /** How far [header]'s top is below the window's top, through the parent at the window's top. */
@@ -339,6 +392,7 @@ final class GlassReach {
 
     /** Puts everything back as Instagram had it. */
     void retreat() {
+        if (home != null && padded.containsKey(home)) noteLeft(home);
         for (Map.Entry<View, Integer> entry : pulled.entrySet()) {
             View feed = entry.getKey();
             if (!(feed.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
@@ -351,6 +405,8 @@ final class GlassReach {
             View list = entry.getKey();
             list.setPadding(list.getPaddingLeft(), (Integer) entry.getValue()[0], list.getPaddingRight(), list.getPaddingBottom());
             if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding((Boolean) entry.getValue()[1]);
+            shift(list, -gap);
+            moved = true;
             HomeTopReport.note(WHO, list, "put back, top padding " + list.getPaddingTop());
         }
         if (home != null && !padded.containsKey(home)) HomeTopReport.note(WHO, home, "let go, nothing to put back");
