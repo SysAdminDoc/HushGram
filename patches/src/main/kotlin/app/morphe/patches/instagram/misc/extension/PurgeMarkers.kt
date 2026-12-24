@@ -32,9 +32,10 @@ internal fun Method.markers(): List<String> =
  * The name Instagram's build kept for [this] class, or null. Some classes keep it in a static
  * field, "ReelOptionsOverflowHelper" or "MediaOptionsOverflowHelper", however short their own
  * name became. A class Redex left its own name has no such field: 460's comments sheet screen
- * in Compose is CommentListBottomsheetComposeFragment again, so there the type says it.
+ * in Compose is CommentListBottomsheetComposeFragment again, so there the type says it. A renamed
+ * class sits straight in a package of one word.
  */
 internal fun ClassDef.originalName(): String? =
     fields.firstOrNull { it.name == "__redex_internal_original_name" && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?.let { (it.initialValue as? StringEncodedValue)?.value }
-        ?: type.takeUnless { it.startsWith("LX/") }?.substringAfterLast('/')?.removeSuffix(";")
+        ?: type.takeIf { it.count('/'::equals) > 1 }?.substringAfterLast('/')?.removeSuffix(";")

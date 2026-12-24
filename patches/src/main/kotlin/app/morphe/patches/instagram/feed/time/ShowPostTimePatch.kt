@@ -105,6 +105,9 @@ internal object RelativeTimeFingerprint : Fingerprint(
     },
 )
 
+/** Where the platform's own classes live, which the style's never does. */
+private val PLATFORM = listOf("Ljava/", "Landroid/", "Lkotlin/")
+
 /**
  * The style's type among the parameters of one of [formatter]'s static methods: an Integer after
  * the formatter, or a class of Instagram's before it. Null for any other parameters.
@@ -113,7 +116,7 @@ private fun styleBesideFormatter(parameters: List<CharSequence>, formatter: Stri
     val (before, after) = parameters.drop(2).map(CharSequence::toString)
     return when {
         before == formatter && after == INTEGER -> after
-        after == formatter && before != formatter && before.startsWith("LX/") -> before
+        after == formatter && before != formatter && before.startsWith("L") && PLATFORM.none(before::startsWith) -> before
         else -> null
     }
 }
