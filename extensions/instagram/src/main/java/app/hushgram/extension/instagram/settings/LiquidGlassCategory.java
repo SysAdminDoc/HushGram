@@ -114,10 +114,6 @@ final class LiquidGlassCategory {
                 slowsOlderPhones(L10n.t("Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint."))));
         glass.addPreference(glassBlurRow(context));
         glass.addPreference(glassSaturationRow(context));
-        glass.addPreference(toggle(context, Settings.GLASS_KEEP_REEL_HDR, L10n.t("Keep HDR on reels under glass"),
-                L10n.t("Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes "
-                        + "a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, "
-                        + "Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.")));
         SliderRow tintRow = glassOpacityRow(context);
         preview.follow(tintRow, GlassPreview.TINT);
         glass.addPreference(tintRow);
@@ -178,6 +174,10 @@ final class LiquidGlassCategory {
                 L10n.t("Home, Reels and the other tabs run down behind the pill, so the glass has real content "
                         + "to blur.")));
         glass.addPreference(glassLiftRow(context));
+        glass.addPreference(toggle(context, Settings.GLASS_KEEP_REEL_HDR, L10n.t("Keep HDR on reels under glass"),
+                L10n.t("Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes "
+                        + "a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, "
+                        + "Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.")));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
                 L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. "
                         + "With Glass tab bar off, it works with Instagram's own floating bar.")));
