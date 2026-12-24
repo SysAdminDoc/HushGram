@@ -2779,6 +2779,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE, true);
 
     /**
+     * Light bars on Reels (#1173): in Instagram's light theme the Reels tab keeps the light status bar, tab bar
+     * and navigation bar the other tabs wear, instead of turning them black
+     * ({@link app.hushgram.extension.instagram.reels.ReelsLightBars}). See-through status bar on Reels wins
+     * while on. Read each time the tab comes to the front, so no restart. Off to start.
+     */
+    public static final BooleanSetting REELS_LIGHT_BARS =
+            new BooleanSetting("hushgram_reels_light_bars", FALSE);
+
+    /**
      * Space above the tab bar (#1092): how many dp a reel and its name, caption, buttons and seek bar keep above the
      * tab bar, from a slider ({@link app.hushgram.extension.instagram.misc.ReelGap}). 0, the start, is where
      * Instagram puts them. Read as the screen is drawn, so no restart.

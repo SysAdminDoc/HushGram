@@ -110,6 +110,7 @@ public final class Sketches {
         toggle("hushgram_full_screen_home", Sketches::fullScreenHome);
         toggle("hushgram_full_screen_reels", Sketches::fullScreenReels);
         toggle("hushgram_see_through_status_bar_reels", Sketches::seeThroughStatusBarReels);
+        toggle("hushgram_reels_light_bars", Sketches::lightBarsOnReels);
         toggle("hushgram_full_screen_explore", Sketches::fullScreenExplore);
         toggle("hushgram_full_screen_messages", Sketches::fullScreenMessages);
         // Feed.
@@ -418,6 +419,18 @@ public final class Sketches {
         p.reel(pageTop(on), tabsTop(on), tabsTop(on));
         p.tabBar(tabsTop(on), false);
         systemBars(p, on);
+    }
+
+    /**
+     * A reel between the Reels tab's status bar, tab bar and navigation bar, then with those three in the light look
+     * the other tabs wear, in the accent (#1173).
+     */
+    private static void lightBarsOnReels(Phone p, boolean on) {
+        float tabs = tabsTop(false);
+        p.reel(STATUS, tabs, tabs);
+        p.statusBar(on);
+        p.tabBar(tabs, on);
+        p.navigationBar(on);
     }
 
     /**

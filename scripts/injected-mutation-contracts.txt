@@ -5957,6 +5957,17 @@ once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeigh
 # out, Run Reels behind the tab bar does nothing with Instagram's own floating bar and the black band
 # stays under the reel. GlassTabBarHookTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V holding LX/*;->*(Landroid/app/Activity;Lcom/instagram/common/session/UserSession;LX/*;)V
+# Light bars on Reels (#1173), under Full screen Reels and Home: Instagram's dark look for the window
+# (A01 of 09QO on 460's 386614099, the static that the Reels tab's setDarkTheme and the Reels viewer's
+# theme controller both end in) and its blend toward that look as a sheet slides up (A0B, the one taking
+# a float after the activity, the fragment and the session) each ask ReelsLightBars.keepLight first, with
+# the activity, the fragment and whether it is the Reels tab, and return on a yes. Left out, the Reels tab
+# still turns its status bar, tab bar and navigation bar black in the light theme with the switch on.
+# ReelsLightBarsHookTest checks every build.
+start-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
+once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
+start-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;F*)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
+once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;F*)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
 # The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
 # constructor reads the status bar's height Instagram keeps once and asks
 # FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with

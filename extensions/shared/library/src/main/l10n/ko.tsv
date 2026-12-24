@@ -4101,3 +4101,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	스토리 답장 바 슬림하게
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	다른 사람 스토리 아래쪽 메시지 보내기 상자의 테두리를 없애고, 글자를 조금 더 크고 흐리게 바꾸며 앞에 메시지 아이콘을 붙입니다. 좋아요와 공유 버튼은 그대로입니다.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	릴스에서 밝은 바
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	밝은 테마에서 릴스 탭의 상태 표시줄, 탭 바, 탐색 막대가 다른 탭처럼 밝게 유지됩니다. 릴스에서 투명한 상태 표시줄이 우선합니다.

@@ -3251,3 +3251,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	Тонкая строка ответа в историях
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Убирает рамку у поля «Отправить сообщение» внизу чужих историй, делает текст чуть крупнее и серее и ставит перед ним значок сообщения. Кнопки «Нравится» и «Поделиться» остаются как есть.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	Светлые панели в Reels
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	В светлой теме строка состояния, панель вкладок и панель навигации на вкладке Reels остаются светлыми, как на других вкладках. Прозрачная строка состояния в Reels важнее.

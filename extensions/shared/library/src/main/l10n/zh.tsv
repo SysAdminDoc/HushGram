@@ -4105,3 +4105,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	更纤细的快拍回复栏
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	去掉他人快拍底部“发送消息”框的边框，让文字稍大一点、颜色变淡，并在前面加上消息图标。点赞和分享按钮保持不变。
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	Reels 浅色栏
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	在浅色主题中，Reels 标签页的状态栏、标签栏与导航栏会像其他标签页一样保持浅色。Reels 透明状态栏优先。

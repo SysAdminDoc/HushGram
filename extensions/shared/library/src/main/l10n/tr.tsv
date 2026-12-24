@@ -4102,3 +4102,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	Hikayelerde daha ince yanıt çubuğu
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Başkalarının hikayelerinin altındaki Mesaj gönder kutusunun çerçevesini kaldırır, yazısını biraz büyütüp grileştirir ve önüne bir mesaj simgesi koyar. Beğen ve paylaş düğmeleri olduğu gibi kalır.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	Reels'te açık çubuklar
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	Açık temada Reels sekmesindeki durum çubuğu, sekme çubuğu ve gezinme çubuğu diğer sekmelerdeki gibi açık kalır. Reels'te saydam durum çubuğu önceliklidir.

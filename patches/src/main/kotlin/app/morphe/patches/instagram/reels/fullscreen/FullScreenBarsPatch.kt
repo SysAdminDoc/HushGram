@@ -173,6 +173,8 @@ val fullScreenBarsPatch = bytecodePatch(
         fillStoryScreen()
         layStoriesOutAsTheyBind()
         closeChatThemeStrip()
+        requireStatusMethod(LIGHT_BARS_STATUS)
+        if (addReelsLightBars()) enableStatus(LIGHT_BARS_STATUS)
         enableStatus("fullScreenBars")
     }
 }

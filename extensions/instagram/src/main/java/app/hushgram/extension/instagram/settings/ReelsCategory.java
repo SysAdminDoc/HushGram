@@ -397,6 +397,12 @@ final class ReelsCategory {
                             + "top so the clock stays easy to read. The Reels top bar sits below the clock. When Full "
                             + "screen Reels hides the status bar, that comes first.")));
             reels.add(reelTabBarGapRow(context));
+            // Its hooks can miss a build the rest of the patch fits (#1173).
+            if (PatchFamily.reelsLightBarsInBuild()) {
+                reels.add(toggle(context, Settings.REELS_LIGHT_BARS, L10n.t("Light bars on Reels"),
+                        L10n.t("In the light theme, the status bar, the tab bar and the navigation bar stay light on "
+                                + "the Reels tab, like on the other tabs. See-through status bar on Reels comes first.")));
+            }
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),

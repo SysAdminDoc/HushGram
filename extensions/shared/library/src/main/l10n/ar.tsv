@@ -3642,3 +3642,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	شريط رد أنحف في القصص
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	يزيل الإطار عن مربع إرسال رسالة أسفل قصص الآخرين، ويجعل كلماته أكبر قليلًا وأفتح لونًا ويضع أمامها أيقونة رسالة. يبقى زرا الإعجاب والمشاركة كما هما.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	أشرطة فاتحة في Reels
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	في المظهر الفاتح، يبقى شريط الحالة وشريط التبويبات وشريط التنقل فاتحة في تبويب Reels، كما في التبويبات الأخرى. شريط حالة شفاف في Reels يأتي أولًا.

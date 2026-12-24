@@ -778,6 +778,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Light bars on Reels, the Full screen Reels and Home patch's hooks in Instagram's dark look, which a build can lack (#1173). */
+    public static boolean reelsLightBars() {
+        return false;
+    }
+
     public static boolean savedOnProfile() {
         return false;
     }

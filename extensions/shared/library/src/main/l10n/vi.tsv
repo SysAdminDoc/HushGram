@@ -4018,3 +4018,7 @@ Usernames, one on each line. Their stories won't show you on the viewer list, ev
 Slimmer reply bar on stories	Thanh trả lời gọn hơn trong tin
 # context: Stories: the summary under the Slimmer reply bar on stories switch (#1145)
 Takes the outline off the Send message box at the bottom of other people's stories, makes its words a little bigger and grayer and puts a message icon in front of them. The like and share buttons stay as they are.	Bỏ viền của ô Gửi tin nhắn ở cuối tin của người khác, làm chữ to hơn một chút và nhạt hơn, rồi đặt biểu tượng tin nhắn phía trước. Nút thích và chia sẻ vẫn giữ nguyên.
+# context: Reels page > title of a switch under Space above the tab bar: in Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar instead of turning them black (#1173)
+Light bars on Reels	Thanh sáng trên Reels
+# context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
+In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	Với giao diện sáng, thanh trạng thái, thanh tab và thanh điều hướng ở tab Reels vẫn sáng như ở các tab khác. Thanh trạng thái trong suốt trên Reels được ưu tiên.

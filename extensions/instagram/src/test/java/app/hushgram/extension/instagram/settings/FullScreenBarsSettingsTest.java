@@ -70,6 +70,8 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_HIDES.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR_REELS.resetToDefault();
+        Settings.REELS_LIGHT_BARS.resetToDefault();
+        PatchFamily.reelsLightBarsForTests = null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -459,5 +461,58 @@ public class FullScreenBarsSettingsTest {
         } finally {
             Settings.REEL_TAB_BAR_GAP.resetToDefault();
         }
+    }
+
+    /**
+     * #1173: Light bars on Reels sits right under Space above the tab bar, starts off, needs no other switch and no
+     * restart, goes in a backup, has a picture, answers off while paused, and is gone without the patch.
+     */
+    @Test public void lightBarsOnReelsSitsUnderSpaceAboveTheTabBarAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference gap = page.getPreferenceScreen().findPreference(Settings.REEL_TAB_BAR_GAP.key);
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REELS_LIGHT_BARS.key);
+        assertNotNull(row);
+        PreferenceGroup group = (PreferenceGroup) gap.getParent();
+        assertSame(group, row.getParent());
+        assertEquals("Reels", group.getTitle().toString());
+        int at = -1;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            if (group.getPreference(i) == gap) at = i;
+        }
+        assertSame("right under Space above the tab bar", row, group.getPreference(at + 1));
+        assertEquals("Light bars on Reels", row.getTitle().toString());
+        assertEquals("In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, "
+                + "like on the other tabs. See-through status bar on Reels comes first.", row.getSummary().toString());
+        assertTrue(PatchFamily.FULL_SCREEN_BARS.switches.contains(Settings.REELS_LIGHT_BARS));
+        assertFalse(Settings.REELS_LIGHT_BARS.defaultValue);
+        assertFalse(Settings.REELS_LIGHT_BARS.get());
+        assertFalse("read as the tab comes to the front, so no restart", Settings.REELS_LIGHT_BARS.rebootApp);
+        assertTrue("needs no other switch", Settings.REELS_LIGHT_BARS.isAvailable());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REELS_LIGHT_BARS.key));
+        assertTrue("a picture of the bars", SettingPictures.has(Settings.REELS_LIGHT_BARS.key));
+
+        Settings.REELS_LIGHT_BARS.save(true);
+        assertTrue(Settings.REELS_LIGHT_BARS.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.REELS_LIGHT_BARS.get());
+        assertTrue(Settings.REELS_LIGHT_BARS.savedValue());
+        controller.close();
+        controller = null;
+
+        open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REELS_LIGHT_BARS.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REELS_LIGHT_BARS.key));
+    }
+
+    /** A build whose dark look didn't match keeps Full screen Reels, offers no Light bars switch that does nothing, and says so. */
+    @Test public void aBuildWithoutTheLightBarsHooksHasNoSwitchAndSaysSo() throws Exception {
+        PatchFamily.reelsLightBarsForTests = false;
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_REELS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REELS_LIGHT_BARS.key));
+        java.util.List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.FULL_SCREEN_BARS), false);
+        assertTrue(report.toString(), report.contains(
+                "  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)"));
     }
 }

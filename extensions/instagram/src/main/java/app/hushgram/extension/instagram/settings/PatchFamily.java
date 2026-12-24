@@ -229,7 +229,8 @@ public enum PatchFamily {
             Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
             Settings.FULL_SCREEN_MESSAGES,
             Settings.FILL_STORY_SCREEN, Settings.FULL_SCREEN_STORIES, Settings.FULL_SCREEN_EXPLORE,
-            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS),
+            Settings.FULL_SCREEN_PROFILE, Settings.SEE_THROUGH_STATUS_BAR, Settings.SEE_THROUGH_STATUS_BAR_REELS,
+            Settings.REELS_LIGHT_BARS),
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED,
@@ -957,6 +958,22 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.savedTileUnsave();
     }
 
+    /** Whether a test says this build keeps the Reels tab's bars light, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelsLightBarsForTests;
+
+    /**
+     * Whether this build keeps the Reels tab's bars light (#1173). Full screen Reels and Home goes in without it
+     * when Instagram's dark look for the window has moved, so its switch isn't offered then.
+     */
+    public static boolean reelsLightBarsInBuild() {
+        Boolean forced = reelsLightBarsForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FULL_SCREEN_BARS);
+        return FULL_SCREEN_BARS.inBuild() && SettingsStatus.reelsLightBars();
+    }
+
     /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelHoldSlideForTests;
@@ -1160,6 +1177,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
+                }
+                if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
+                    lines.add("  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
                 }
                 if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
                     lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
