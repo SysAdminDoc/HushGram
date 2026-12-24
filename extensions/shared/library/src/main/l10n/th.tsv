@@ -131,6 +131,7 @@ Save canceled	ยกเลิกการบันทึกแล้ว
 Save full report	บันทึกรายงานฉบับเต็ม
 Save the full report in %1$s.	บันทึกรายงานฉบับเต็มไว้ใน %1$s
 Saved to %1$s	บันทึกไปยัง %1$s แล้ว
+Saved from @%1$s to %2$s	บันทึกจาก @%1$s ไปยัง %2$s แล้ว
 Saved to %1$s in lower quality than on Instagram	บันทึกไปยัง %1$s ในคุณภาพที่ต่ำกว่าบน Instagram
 Saved to the gallery	บันทึกไปยังแกลเลอรีแล้ว
 Saved to the gallery in lower quality than on Instagram	บันทึกไปยังแกลเลอรีในคุณภาพที่ต่ำกว่าบน Instagram
@@ -585,6 +586,7 @@ Page %1$d of %2$d	หน้า %1$d จาก %2$d
 Not saved: a carousel can have at most %1$d pages	ไม่ได้บันทึก: ภาพหมุนสามารถมีได้สูงสุด %1$d หน้า
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	ยกเลิกภาพหมุนแล้ว บันทึกสำเร็จ %1$d ล้มเหลว %2$d ข้าม %3$d
 Saved %1$d. Failed %2$d. Skipped %3$d.	บันทึกสำเร็จ %1$d ล้มเหลว %2$d ข้าม %3$d
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	บันทึกจาก @%2$s สำเร็จ %1$d ล้มเหลว %3$d ข้าม %4$d
 %1$d saved in lower quality than on Instagram.	บันทึกแล้ว %1$d รายการด้วยคุณภาพที่ต่ำกว่าบน Instagram
 Last carousel save	การบันทึกภาพหมุนล่าสุด
 Comments	ความคิดเห็น

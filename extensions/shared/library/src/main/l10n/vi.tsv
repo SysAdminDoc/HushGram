@@ -128,6 +128,7 @@ Save canceled	Đã hủy lưu
 Save full report	Lưu báo cáo đầy đủ
 Save the full report in %1$s.	Lưu báo cáo đầy đủ vào %1$s.
 Saved to %1$s	Đã lưu vào %1$s
+Saved from @%1$s to %2$s	Đã lưu từ @%1$s vào %2$s
 Saved to %1$s in lower quality than on Instagram	Đã lưu vào %1$s với chất lượng thấp hơn trên Instagram
 Saved to the gallery	Đã lưu vào thư viện
 Saved to the gallery in lower quality than on Instagram	Đã lưu vào thư viện với chất lượng thấp hơn trên Instagram
@@ -588,6 +589,7 @@ Page %1$d of %2$d	Trang %1$d/%2$d
 Not saved: a carousel can have at most %1$d pages	Chưa lưu: ảnh nhiều trang có tối đa %1$d trang
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	Đã hủy lưu ảnh nhiều trang. Đã lưu %1$d. Lỗi %2$d. Bỏ qua %3$d.
 Saved %1$d. Failed %2$d. Skipped %3$d.	Đã lưu %1$d. Lỗi %2$d. Bỏ qua %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Đã lưu %1$d từ @%2$s. Lỗi %3$d. Bỏ qua %4$d.
 %1$d saved in lower quality than on Instagram.	%1$d mục được lưu ở chất lượng thấp hơn trên Instagram.
 Last carousel save	Lần lưu ảnh nhiều trang gần nhất
 Comments	Bình luận

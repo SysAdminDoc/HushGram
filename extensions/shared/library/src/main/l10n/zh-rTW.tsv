@@ -135,6 +135,7 @@ Save canceled	已取消儲存
 Save full report	儲存完整報告
 Save the full report in %1$s.	將完整報告儲存至 %1$s。
 Saved to %1$s	已儲存至 %1$s
+Saved from @%1$s to %2$s	已將 @%1$s 的內容儲存至 %2$s
 Saved to %1$s in lower quality than on Instagram	已儲存至 %1$s，畫質低於 Instagram 上的版本
 Saved to the gallery	已儲存至相簿
 Saved to the gallery in lower quality than on Instagram	已儲存至相簿，畫質低於 Instagram 上的版本
@@ -593,6 +594,7 @@ Page %1$d of %2$d	第 %1$d 頁，共 %2$d 頁
 Not saved: a carousel can have at most %1$d pages	未儲存：輪播貼文最多只能有 %1$d 頁
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	已取消輪播貼文儲存。已儲存 %1$d 頁，失敗 %2$d 頁，略過 %3$d 頁。
 Saved %1$d. Failed %2$d. Skipped %3$d.	已儲存 %1$d 頁，失敗 %2$d 頁，略過 %3$d 頁。
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	已儲存 @%2$s 的 %1$d 頁，失敗 %3$d 頁，略過 %4$d 頁。
 %1$d saved in lower quality than on Instagram.	其中 %1$d 頁的儲存畫質低於 Instagram 上的版本。
 Last carousel save	上次輪播貼文儲存結果
 Comments	留言

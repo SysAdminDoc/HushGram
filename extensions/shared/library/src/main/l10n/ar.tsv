@@ -1847,6 +1847,7 @@ Save videos other apps can open	حفظ مقاطع فيديو يمكن لتطبي
 Save your HushGram choices to a file, or bring them back.	احفظ خيارات HushGram في ملف، أو استرجعها.
 Saved	تم الحفظ
 Saved %1$d. Failed %2$d. Skipped %3$d.	تم حفظ %1$d. فشل %2$d. تم تخطي %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	تم حفظ %1$d من @%2$s. فشل %3$d. تم تخطي %4$d.
 Saved @%1$s to %2$d folders	تم حفظ @%1$s في %2$d مجلدات
 Saved @%1$s to %2$s	تم حفظ @%1$s في %2$s
 Saved @%s	تم حفظ @%s
@@ -1865,6 +1866,7 @@ Saved profiles added: %d.	الملفات الشخصية المحفوظة الم�
 Saved profiles is full.	الملفات الشخصية المحفوظة ممتلئة.
 Saved tab on your profile	تبويب المحفوظات في ملفك الشخصي
 Saved to %1$s	تم الحفظ في %1$s
+Saved from @%1$s to %2$s	تم الحفظ من @%1$s في %2$s
 Saved to %1$s in lower quality because storage is low	تم الحفظ في %1$s بجودة أقل لأن المساحة منخفضة
 Saved to %1$s in lower quality than on Instagram	تم الحفظ في %1$s بجودة أقل من Instagram
 Saved to the gallery	تم الحفظ في المعرض

@@ -130,6 +130,7 @@ Save canceled	Kaydetme iptal edildi
 Save full report	Tam raporu kaydet
 Save the full report in %1$s.	Tam raporu %1$s konumuna kaydeder.
 Saved to %1$s	Şuraya kaydedildi: %1$s
+Saved from @%1$s to %2$s	@%1$s hesabından şuraya kaydedildi: %2$s
 Saved to %1$s in lower quality than on Instagram	Şuraya Instagram'dakinden düşük kalitede kaydedildi: %1$s
 Saved to the gallery	Galeriye kaydedildi
 Saved to the gallery in lower quality than on Instagram	Galeriye Instagram'dakinden düşük kalitede kaydedildi
@@ -588,6 +589,7 @@ Page %1$d of %2$d	%1$d / %2$d sayfa
 Not saved: a carousel can have at most %1$d pages	Kaydedilmedi: çoklu gönderide en fazla %1$d sayfa olabilir
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	Çoklu gönderi iptal edildi. Kaydedilen %1$d. Başarısız %2$d. Atlanan %3$d.
 Saved %1$d. Failed %2$d. Skipped %3$d.	Kaydedilen %1$d. Başarısız %2$d. Atlanan %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	@%2$s: kaydedilen %1$d. Başarısız %3$d. Atlanan %4$d.
 %1$d saved in lower quality than on Instagram.	%1$d öğe Instagram'dakinden daha düşük kalitede kaydedildi.
 Last carousel save	Son çoklu gönderi kaydı
 Comments	Yorumlar

@@ -131,6 +131,7 @@ Save canceled	저장이 취소됨
 Save full report	전체 보고서 저장
 Save the full report in %1$s.	전체 보고서를 %1$s에 저장합니다
 Saved to %1$s	%1$s에 저장됨
+Saved from @%1$s to %2$s	@%1$s의 미디어가 %2$s에 저장됨
 Saved to %1$s in lower quality than on Instagram	Instagram보다 낮은 화질로 %1$s에 저장됨
 Saved to the gallery	갤러리에 저장됨
 Saved to the gallery in lower quality than on Instagram	Instagram보다 낮은 화질로 갤러리에 저장됨
@@ -589,6 +590,7 @@ Page %1$d of %2$d	%2$d 페이지 중 %1$d 페이지
 Not saved: a carousel can have at most %1$d pages	저장되지 않음: 캐러셀에는 최대 %1$d 개의 페이지까지 포함할 수 있습니다.
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	캐러셀 저장이 취소됨. %1$d 개 저장됨. %2$d 개 실패. %3$d 개 건너뜀
 Saved %1$d. Failed %2$d. Skipped %3$d.	%1$d 개 저장됨. %2$d개 실패. %3$d 개 건너뜀
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	@%2$s %1$d개 저장됨. %3$d개 실패. %4$d개 건너뜀
 %1$d saved in lower quality than on Instagram.	%1$d 개가 Instagram에서 제공되는 것보다 낮은 화질로 저장되었습니다
 Last carousel save	마지막 캐러셀 저장
 Comments	댓글

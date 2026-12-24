@@ -130,6 +130,7 @@ Save canceled	Speichern abgebrochen
 Save full report	Vollständigen Bericht speichern
 Save the full report in %1$s.	Vollständigen Bericht unter %1$s speichern.
 Saved to %1$s	Gespeichert unter %1$s
+Saved from @%1$s to %2$s	Von @%1$s gespeichert unter %2$s
 Saved to %1$s in lower quality than on Instagram	Gespeichert unter %1$s, in geringerer Qualität als auf Instagram
 Saved to the gallery	In der Galerie gespeichert
 Saved to the gallery in lower quality than on Instagram	In der Galerie gespeichert, in geringerer Qualität als auf Instagram
@@ -588,6 +589,7 @@ Page %1$d of %2$d	Seite %1$d von %2$d
 Not saved: a carousel can have at most %1$d pages	Nicht gespeichert: Ein Karussell darf höchstens %1$d Seiten haben
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	Karussell abgebrochen. Gespeichert %1$d. Fehlgeschlagen %2$d. Übersprungen %3$d.
 Saved %1$d. Failed %2$d. Skipped %3$d.	Gespeichert %1$d. Fehlgeschlagen %2$d. Übersprungen %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Gespeichert %1$d von @%2$s. Fehlgeschlagen %3$d. Übersprungen %4$d.
 %1$d saved in lower quality than on Instagram.	%1$d in niedrigerer Qualität als auf Instagram gespeichert.
 Last carousel save	Letzter gespeicherter Karussellbeitrag
 Comments	Kommentare

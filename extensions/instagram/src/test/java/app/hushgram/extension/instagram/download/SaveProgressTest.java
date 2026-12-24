@@ -57,6 +57,7 @@ import java.util.function.Predicate;
 
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /**
@@ -708,6 +709,39 @@ public class SaveProgressTest {
         assertEquals(Integer.valueOf(0), gallery.rows.get(1L).getAsInteger(MediaStore.MediaColumns.IS_PENDING));
         assertTrue("a published row is still on the pending list", pendingList().isEmpty());
         assertEquals(0, workFiles());
+    }
+
+    /**
+     * The notification says whose save it is, or the file's name when the template gives one that
+     * doesn't wait for the clock, and the toast at the end names the account too (#1196, #1115).
+     */
+    @Test
+    public void aSaveNamesItsAccountOrFileWhileItRunsAndWhenItEnds() throws Exception {
+        PostDetails post = new PostDetails("101", "natgeo", new java.util.Date(1_780_000_000_000L));
+        server.serveGenerated("/big.mp4", "video/mp4", MP4_HEAD, 100 * MIB, 4 * MIB, release);
+        MediaSave.Job job = MediaSave.fileJob(context, server.origin() + "/big.mp4", Downloader.Kind.VIDEO);
+        Thread worker = MediaSave.start(context, true, post, job);
+        assertEquals("@natgeo", String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("Saving a video",
+                String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_SUB_TEXT)));
+        assertTrue(SaveControl.cancel(SaveControl.running().get(0).id));
+        finish(worker);
+
+        Settings.FILENAME_TEMPLATE.save("{owner}_{video_id}");
+        assertEquals("natgeo_101", MediaSave.label(true, false, post));
+        Settings.FILENAME_TEMPLATE.save("a name that's far too long for one line of it {video_id}");
+        assertEquals("@natgeo", MediaSave.label(true, false, post));
+        assertNull(MediaSave.label(true, false, PostDetails.NONE));
+
+        String folder = L10n.isolate("Movies/Instagram");
+        assertEquals("Saved from @" + L10n.isolate("natgeo") + " to " + folder,
+                MediaSave.savedText(context, "natgeo", "Movies/Instagram"));
+        assertEquals("Saved to " + folder, MediaSave.savedText(context, null, "Movies/Instagram"));
+        // A long name gives way, and the message keeps to the 68 characters two lines hold.
+        String cut = MediaSave.savedText(context, "a.photographer.with.a.long.name", "Pictures/Instagram Saves");
+        assertEquals("Saved from @" + L10n.isolate("a.photographer.with.a.long.\u2026") + " to "
+                + L10n.isolate("Pictures/Instagram Saves"), cut);
+        assertEquals(68, cut.length() - 4);
     }
 
     @Test

@@ -193,6 +193,8 @@ public final class MediaSave {
         public final int already;
         /** What the first failed page ran into, for the person saving, or null when nothing more is known (#1239). */
         private final String why;
+        /** The account the pages are from, or null (#1115). Set before the result is shown. */
+        private String owner;
 
         BatchResult(int saved, int failed, int skipped, int lower, boolean cancelled) {
             this(saved, failed, skipped, lower, cancelled, 0);
@@ -222,6 +224,10 @@ public final class MediaSave {
             String text = cancelled
                     ? L10n.f(application, "Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped)
                     : L10n.f(application, "Saved %1$d. Failed %2$d. Skipped %3$d.", saved, failed, skipped);
+            if (!cancelled && saved > 0) {
+                text = withHandle(owner, handle -> L10n.f(application,
+                        "Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.", saved, handle, failed, skipped), text);
+            }
             if (failed > 0 && why != null) text += "\n" + why;
             if (lower > 0) text += "\n" + L10n.f(application, "%1$d saved in lower quality than on Instagram.", lower);
             if (lowStorage > 0) {
@@ -422,6 +428,7 @@ public final class MediaSave {
                 BatchResult result = outcome[0] != null ? outcome[0]
                         : save.cancelled() ? new BatchResult(0, 0, snapshot.size(), 0, true)
                         : new BatchResult(0, snapshot.size(), 0, 0, false);
+                result.owner = poster(snapshot);
                 outcome[0] = result;
                 DownloadHistory.release(held);
                 // Asked again within the time the message gives, the pages passed over are saved.
@@ -1880,7 +1887,7 @@ public final class MediaSave {
         // Read on the tap, for the account in front now. Null with Skip what's already saved off,
         // or for a save that doesn't know the media's id: it's saved as it always was.
         final String key = DownloadHistory.key(DownloadHistory.ownerIfOn(), known, kind);
-        return launch(application, video, audio, 0, key != null, known.owner, null, save -> {
+        return launch(application, video, audio, 0, key != null, known.owner, label(video, audio, known), null, save -> {
             if (key != null && DownloadHistory.saved(application, key)) {
                 info(() -> "save skipped: already saved");
                 DownloadHistory.offerAgain(Collections.singletonList(key));
@@ -1912,7 +1919,8 @@ public final class MediaSave {
                     if (published != null) published(published, writer.publishedItem());
                 }
                 String why = result.ok() || cancelled ? null : failureText(application, result);
-                Feedback.show(application, why != null ? why
+                Feedback.show(application, why != null ? why : result.ok() && !result.lower
+                        ? savedText(application, known.owner, writer.savedLocation())
                         : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
                         !result.ok() && !cancelled);
             } finally {
@@ -1936,8 +1944,26 @@ public final class MediaSave {
     /** Atomically admits one logical save and retires it for every normal result. */
     private static Thread launch(Context application, boolean video, int pages, String poster,
             SaveLeftovers.Waiting line, Work work, Consumer<SaveControl.Save> finishing, Runnable finished) {
-        return launch(application, video, false, pages, false, poster, line, work, finishing, finished);
+        return launch(application, video, false, pages, false, poster, poster == null ? null : "@" + poster, line, work,
+                finishing, finished);
     }
+
+    /**
+     * What the notification of a save of [details] calls it (#1196): its file's name when that's known
+     * ahead and short enough to read on one line, else the account it's from, or null for neither.
+     */
+    static String label(boolean video, boolean audio, PostDetails details) {
+        try {
+            String name = MediaStoreWriter.nameAhead(video && !audio, audio, details);
+            if (name != null && name.codePointCount(0, name.length()) <= MAX_LABEL) return name;
+        } catch (Throwable failure) {
+            failure(() -> "could not tell the file's name ahead", failure);
+        }
+        return details.hasOwner() ? "@" + details.owner : null;
+    }
+
+    /** The longest file name a notification's title shows whole on a phone. */
+    private static final int MAX_LABEL = 40;
 
     /**
      * The start's toast, naming the account the media is from when that's known (#792). With no
@@ -1961,16 +1987,18 @@ public final class MediaSave {
     /**
      * As above. [quiet] leaves the start's toast to [work], for a save that may turn out to be
      * one already saved and should say only that. [poster] is the account the media is from, or
-     * null. With {@link #MAX_IN_FLIGHT} saves running it waits its turn in line, and the answer is
+     * null, and [label] what the notification calls the save, or null.
+     * With {@link #MAX_IN_FLIGHT} saves running it waits its turn in line, and the answer is
      * its worker, which starts when a save before it ends. Null when the line is full too.
      * [held] is the place on the list of a save that already waited, as a Download all does for
      * its turn, or null; a save that waits here gets one, and it's crossed off when it starts.
      */
     private static Thread launch(Context application, boolean video, boolean audio, int pages, boolean quiet,
-            String poster, SaveLeftovers.Waiting held, Work work, Consumer<SaveControl.Save> finishing,
+            String poster, String label, SaveLeftovers.Waiting held, Work work, Consumer<SaveControl.Save> finishing,
             Runnable finished) {
         // Shown once it's known whether the save starts now or waits.
         SaveControl.Save save = SaveControl.begin(application, video && !audio, audio, pages, false);
+        save.label = label;
         boolean[] queued = new boolean[1];
         SaveLeftovers.Waiting[] line = { held };
         Thread worker;
@@ -2104,6 +2132,42 @@ public final class MediaSave {
     /** A reason for the report, cut to 160 characters. */
     private static String bounded(String reason) {
         return reason.length() <= 160 ? reason : reason.substring(0, 157) + "...";
+    }
+
+    /** The most a toast shows on the two lines Android gives it. */
+    private static final int TOAST_CHARACTERS = 68;
+
+    /** The least of a long account name worth showing in a toast that has no room for all of it. */
+    private static final int SHORTEST_HANDLE = 6;
+
+    /**
+     * What the toast of a save that went well says: the account it's from and where the file went
+     * (#1115), or only the folder when the account isn't known.
+     */
+    static String savedText(Context application, String owner, String location) {
+        String plain = message(application, Downloader.Status.OK, location, false);
+        return location == null ? plain : withHandle(owner, handle -> L10n.f(application, "Saved from @%1$s to %2$s",
+                handle, L10n.isolate(location)), plain);
+    }
+
+    /**
+     * [text] with [owner]'s name, cut to keep the toast on its two lines, or [plain] when the name
+     * isn't known or there's no room for enough of it. It's the name that gives way, never the message.
+     */
+    private static String withHandle(String owner, java.util.function.UnaryOperator<String> text, String plain) {
+        if (owner == null || owner.isEmpty()) return plain;
+        // The marks around a name and a folder take no room.
+        String whole = text.apply(L10n.isolate(owner));
+        int over = shown(whole) - TOAST_CHARACTERS;
+        if (over <= 0) return whole;
+        int kept = owner.codePointCount(0, owner.length()) - over - 1;
+        if (kept < SHORTEST_HANDLE) return plain;
+        return text.apply(L10n.isolate(owner.substring(0, owner.offsetByCodePoints(0, kept)) + "\u2026"));
+    }
+
+    /** How many characters of [text] a person sees. */
+    private static int shown(String text) {
+        return (int) text.codePoints().filter(c -> Character.getType(c) != Character.FORMAT).count();
     }
 
     /**

@@ -49,7 +49,9 @@ import app.hushgram.extension.shared.Utils;
  * end and no notification, and the first toast says where to cancel it. HushGram's settings are
  * to list every running save under Downloads, with what it's doing and a Cancel of its own
  * ({@link #running}, {@link #watch}), so a save can be stopped either way. The latest carousel's
- * counts stay in memory for the settings to show in full. No media identity or address is kept.
+ * counts stay in memory for the settings to show in full. A running save keeps the name its
+ * notification shows, the file's or the account's (#1196), which goes with it. No address is kept,
+ * and none of it reaches a report.
  */
 public final class SaveControl {
 
@@ -377,6 +379,8 @@ public final class SaveControl {
         private int shownPercent = -2;
         private boolean ended;
         private boolean revealed;
+        /** What the notification calls the save, set before it's shown: see {@link MediaSave#label}. */
+        volatile String label;
 
         Save(Context application, int id, boolean video, NotificationManager manager) {
             this(application, id, video, 0, manager);
@@ -555,12 +559,16 @@ public final class SaveControl {
             shownAt = System.nanoTime();
             shownPercent = percent;
             try {
+                String kind = batchPages > 0 ? L10n.t(application, "Saving a carousel")
+                    : audio ? L10n.t(application, "Saving a voice message") : video
+                    ? L10n.t(application, "Saving a video")
+                    : L10n.t(application, "Saving a photo");
+                // With a name to show, what's being saved goes beside Instagram's name in the header.
+                String named = label;
                 Notification.Builder builder = new Notification.Builder(application, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download)
-                    .setContentTitle(batchPages > 0 ? L10n.t(application, "Saving a carousel")
-                        : audio ? L10n.t(application, "Saving a voice message") : video
-                        ? L10n.t(application, "Saving a video")
-                        : L10n.t(application, "Saving a photo"))
+                    .setContentTitle(named == null ? kind : named)
+                    .setSubText(named == null ? null : kind)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setShowWhen(false)

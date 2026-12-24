@@ -130,6 +130,7 @@ Save canceled	Penyimpanan dibatalkan
 Save full report	Simpan laporan lengkap
 Save the full report in %1$s.	Simpan laporan lengkap di %1$s.
 Saved to %1$s	Disimpan ke %1$s
+Saved from @%1$s to %2$s	Disimpan dari @%1$s ke %2$s
 Saved to %1$s in lower quality than on Instagram	Disimpan ke %1$s dengan kualitas lebih rendah daripada di Instagram
 Saved to the gallery	Disimpan ke galeri
 Saved to the gallery in lower quality than on Instagram	Disimpan ke galeri dengan kualitas lebih rendah daripada di Instagram
@@ -588,6 +589,7 @@ Page %1$d of %2$d	Halaman %1$d dari %2$d
 Not saved: a carousel can have at most %1$d pages	Tidak disimpan: carousel hanya boleh memiliki paling banyak %1$d halaman
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	Carousel dibatalkan. Disimpan %1$d. Gagal %2$d. Dilewati %3$d.
 Saved %1$d. Failed %2$d. Skipped %3$d.	Disimpan %1$d. Gagal %2$d. Dilewati %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Disimpan %1$d dari @%2$s. Gagal %3$d. Dilewati %4$d.
 %1$d saved in lower quality than on Instagram.	%1$d disimpan dengan kualitas lebih rendah daripada di Instagram.
 Last carousel save	Penyimpanan carousel terakhir
 Comments	Komentar

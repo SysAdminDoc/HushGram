@@ -2064,6 +2064,7 @@ Save videos other apps can open	Зберігати відео, сумісні з
 Save your HushGram choices to a file, or bring them back.	Збережіть налаштування HushGram у файл або відновіть їх.
 Saved	Збережено
 Saved %1$d. Failed %2$d. Skipped %3$d.	Збережено: %1$d. Помилок: %2$d. Пропущено: %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Збережено від @%2$s: %1$d. Помилок: %3$d. Пропущено: %4$d.
 Saved @%1$s to %2$d folders	Збережено @%1$s у %2$d папок
 Saved @%1$s to %2$s	Збережено @%1$s у %2$s
 Saved @%s	Збережено @%s
@@ -2075,6 +2076,7 @@ Saved profiles added: %d.	Додано збережених профілів: %d
 Saved profiles is full.	Список збережених профілів заповнений.
 Saved tab on your profile	Вкладка «Збережене» у вашому профілі
 Saved to %1$s	Збережено в %1$s
+Saved from @%1$s to %2$s	Збережено від @%1$s в %2$s
 Saved to %1$s in lower quality because storage is low	Збережено в %1$s у нижчій якості через брак пам'яті
 Saved to %1$s in lower quality than on Instagram	Збережено в %1$s у нижчій якості, ніж в Instagram
 Saved to the gallery	Збережено в галерею

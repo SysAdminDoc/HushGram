@@ -130,6 +130,7 @@ Save canceled	Salvataggio annullato
 Save full report	Salva il report completo
 Save the full report in %1$s.	Salva il report completo in %1$s.
 Saved to %1$s	Salvato in %1$s
+Saved from @%1$s to %2$s	Salvato da @%1$s in %2$s
 Saved to %1$s in lower quality than on Instagram	Salvato in %1$s a qualità inferiore rispetto a Instagram
 Saved to the gallery	Salvato nella galleria
 Saved to the gallery in lower quality than on Instagram	Salvato nella galleria a qualità inferiore rispetto a Instagram
@@ -588,6 +589,7 @@ Page %1$d of %2$d	Pagina %1$d di %2$d
 Not saved: a carousel can have at most %1$d pages	Non salvato: un carosello può avere al massimo %1$d pagine
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	Carosello annullato. Salvati %1$d. Falliti %2$d. Saltati %3$d.
 Saved %1$d. Failed %2$d. Skipped %3$d.	Salvati %1$d. Falliti %2$d. Saltati %3$d.
+Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.	Salvati %1$d da @%2$s. Falliti %3$d. Saltati %4$d.
 %1$d saved in lower quality than on Instagram.	%1$d salvati a qualità inferiore rispetto a Instagram.
 Last carousel save	Ultimo salvataggio di un carosello
 Comments	Commenti

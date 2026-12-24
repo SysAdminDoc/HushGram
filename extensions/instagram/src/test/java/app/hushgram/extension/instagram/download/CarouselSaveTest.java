@@ -82,6 +82,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
@@ -1027,7 +1028,7 @@ public class CarouselSaveTest {
 
         VideoDownload.saveAll(MediaBridge.post, null);
         waitForSaves();
-        assertEquals("Saved 3. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 3 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
         String base = "stevi.ous_20260901_120000";
         assertEquals(Arrays.asList(base + "_1.jpg", base + "_2.mp4", base + "_3.jpg"), savedNames());
 
@@ -1229,7 +1230,7 @@ public class CarouselSaveTest {
         boxes.get(3).setChecked(true);
         list.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         waitForSaves();
-        assertEquals("Saved 2. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Saved 2 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
         String base = "stevi.ous_20260901_120000";
         assertEquals(Arrays.asList(base + "_2.jpg", base + "_4.mp4"), savedNames());
         for (String path : new String[]{"/p1.jpg", "/p3.jpg", "/p5.jpg"}) assertEquals(path, 0, server.hits(path));

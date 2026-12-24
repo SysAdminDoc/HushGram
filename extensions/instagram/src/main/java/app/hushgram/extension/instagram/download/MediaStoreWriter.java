@@ -481,6 +481,29 @@ final class MediaStoreWriter implements Downloader.Sink {
         return video ? "video/mp4" : "image/jpeg";
     }
 
+    /**
+     * What a save of [details] is going to be called, without its ending, when that's known before its
+     * file is opened: null for a name with the time of the save in it (#1196). A name already in the
+     * save folder gets that time added in the end.
+     */
+    static String nameAhead(boolean video, boolean audio, PostDetails details) {
+        Date now = new Date();
+        String name = nameAt(now, video, audio, details);
+        return name != null && name.equals(nameAt(new Date(now.getTime() + 86_401_000L), video, audio, details))
+                ? name : null;
+    }
+
+    private static String nameAt(Date when, boolean video, boolean audio, PostDetails details) {
+        if (FileNameTemplate.byPost()) {
+            String byPost = FileNameTemplate.postName(when, details, false);
+            if (byPost != null) return byPost;
+        }
+        if (audio) return null;
+        String template = FileNameTemplate.current();
+        return video ? FileNameTemplate.videoName(template, when, details)
+                : FileNameTemplate.namesPhotos(template) ? FileNameTemplate.photoName(template, when, details, false) : null;
+    }
+
     private String name(String mime, Uri collection) {
         String suffix = audio ? AUDIO_SUFFIX : EXTENSIONS.get(mime);
         if (suffix == null) suffix = video ? ".mp4" : ".jpg";

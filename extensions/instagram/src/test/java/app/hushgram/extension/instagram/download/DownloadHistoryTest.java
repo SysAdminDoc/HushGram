@@ -56,6 +56,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
@@ -72,6 +73,7 @@ public class DownloadHistoryTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     private static final String ALREADY = "Already saved. Download again within 30 seconds for a copy.";
+    private static final String SAVED = "Saved from @" + L10n.isolate("someone") + " to ";
     private static final String MEDIA = "3100000000000000001";
     private static final String ACCOUNT_A = "17841400000000001";
     private static final String ACCOUNT_B = "17841400000000002";
@@ -126,7 +128,7 @@ public class DownloadHistoryTest {
         assertTrue(saveClip());
         waitForSaves();
         assertEquals(1, server.hits("/clip.mp4"));
-        assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith("Saved to "));
+        assertTrue(ShadowToast.getTextOfLatestToast(), ShadowToast.getTextOfLatestToast().startsWith(SAVED));
         assertEquals(1, DownloadHistory.count(context));
         assertEquals(1, gallery.rows.size());
 
@@ -143,7 +145,7 @@ public class DownloadHistoryTest {
         waitForSaves();
         assertEquals(2, server.hits("/clip.mp4"));
         assertEquals(2, gallery.rows.size());
-        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Saved to "));
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith(SAVED));
 
         // The second ask was spent on that copy, so the next is a skip again.
         assertTrue(saveClip());
@@ -179,7 +181,7 @@ public class DownloadHistoryTest {
         saveClip();
         waitForSaves();
         assertEquals("a deleted file kept a save from happening", 2, server.hits("/clip.mp4"));
-        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Saved to "));
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith(SAVED));
         assertEquals(1, DownloadHistory.count(context));
 
         // MediaStore keeps the folder with a slash on its end: still the same folder.
