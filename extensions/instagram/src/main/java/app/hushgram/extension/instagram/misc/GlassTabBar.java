@@ -2620,6 +2620,8 @@ public final class GlassTabBar {
         private int originalBarHeight = -1;
         /** The height this last gave the bar, to tell Instagram's changes from ours, or -1 before the first. */
         private int lastBarHeight = -1;
+        /** The navigation bar Instagram's bar counted in {@link #originalBarHeight} as it took it (#1062). */
+        private int barNav;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
         @Nullable private WeakReference<View> lastSelected;
         /** The line above the bar and the screens' container, found once: looking them up costs a walk of the whole screen. */
@@ -3568,7 +3570,14 @@ public final class GlassTabBar {
             // knows its height, and the first height seen, from before, left the tabs no room over it without a
             // floating pill.
             ViewGroup.LayoutParams params = bar.getLayoutParams();
-            if (params != null && params.height > 0 && params.height != lastBarHeight) originalBarHeight = params.height;
+            if (params != null && params.height > 0 && params.height != lastBarHeight) {
+                // What the bar counts of the navigation bar is the answer it had when it took this height, kept
+                // while it takes the same height again under a 0 answer (#1062).
+                if (navGiven > 0 || params.height != originalBarHeight) {
+                    barNav = navGiven > 0 && originalBottom >= navGiven && params.height > navGiven ? navGiven : 0;
+                }
+                originalBarHeight = params.height;
+            }
             // Instagram's newer bar is taller than its tabs and keeps them at its bottom, with a little padding under
             // them, all room for its own pill. Left in ours, that room made the pill taller than the tabs and put their
             // icons below its middle, so the pill wraps the tabs instead, as it did on the bar before. The gaps above
@@ -3889,14 +3898,14 @@ public final class GlassTabBar {
         }
 
         /**
-         * How much of Instagram's bar's own height is the navigation bar: its newer bar pads itself for the
-         * window's navigation bar and counts it in its height (#997), the height it was given, and on 459 also
-         * while it was answered 0 for a floating pill, so the height answered 0 for counts too (#1062). The older
-         * bar, with no padding that tall, counts none.
+         * How much of Instagram's bar's own height is the navigation bar: its newer bar counts the height it was
+         * given in its own (#997). That's the answer it had when it took its height ({@link #barNav}), not the last
+         * one: given the real height on Reels, it keeps that height on Home after a floating pill has it answered
+         * 0, and a Tall pill read that 0 as nothing counted and the cap took its extra (#1062). The older bar, with
+         * no padding that tall, counts none.
          */
         private int navCounted() {
-            int nav = navGiven > 0 ? navGiven : navTaken;
-            return nav > 0 && originalBottom >= nav && originalBarHeight > nav ? nav : 0;
+            return barNav;
         }
 
         /**

@@ -285,9 +285,10 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * #1062 again (459): Instagram's newer bar counts the navigation bar it pads itself for in its own height even
-     * while it was answered 0 for a floating pill, so the cap took a Tall or Extra tall pill's extra away and only
-     * the standard height ever showed. The part counted is the navigation bar HushGram answered 0 for.
+     * #1062 again (459): back on Home a floating pill has Instagram answered 0 for the navigation bar, while
+     * Instagram's newer bar keeps the height it took with the real one, and takes it again. Read from the 0, the
+     * bar counted no navigation bar, so the cap took a Tall or Extra tall pill's extra away and only the standard
+     * height ever showed.
      */
     @Test
     public void aTallPillTakesItsHeightWhenInstagramsBarCountsTheNavigationBarItWasntGiven() {
@@ -297,10 +298,16 @@ public class GlassPaddedTabBarTest {
             try (Bar host = new Bar(1080, NEW_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
                 host.apply();
                 float tall = TAB + GlassTabBar.barHeightPx(height, NEW_BAR, host.density) - NEW_BAR;
-                // Answered 0, the bar still pads itself for the window's navigation bar and counts it.
+                host.controller.pause();
+                host.instagram(GlassTabBar.navBarHeight(host.nav));
+                host.controller.resume();
+                assertEquals(height + ": Home's answer", 0, GlassTabBar.navBarHeight(host.nav));
+                for (int i = 0; i < 4; i++) host.settle();
+                assertEquals(height + ": the pill under a 0 answer", tall, host.pill().height(), 1f);
+                // Instagram lays its bar out again at the height it had.
                 host.instagram(host.nav);
                 for (int i = 0; i < 4; i++) host.settle();
-                assertEquals(height + ": the pill", tall, host.pill().height(), 1f);
+                assertEquals(height + ": the pill once Instagram lays its bar out again", tall, host.pill().height(), 1f);
                 assertTrue(height + ": above the navigation bar", host.pill().bottom <= host.bar.getHeight() - GESTURE);
             }
             GlassTabBar.resetForTests();
