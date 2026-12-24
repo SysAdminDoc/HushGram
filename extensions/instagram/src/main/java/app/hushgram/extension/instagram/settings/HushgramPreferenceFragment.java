@@ -6671,8 +6671,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
-    /** What the list shows for [quality]: a word for the two ends, the label itself between them. */
-    static String qualityLabel(DownloadQuality quality) {
+    /**
+     * What the list shows for [quality]: a word for the two ends, the label itself between them. A
+     * Download button's hold lists the same (#1135).
+     */
+    public static String qualityLabel(DownloadQuality quality) {
         switch (quality) {
             case BEST:
                 return L10n.t("Best");
@@ -12160,7 +12163,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             for (DownloadQuality candidate : DownloadQuality.values()) {
                 if (candidate.name().equals(getValue())) quality = candidate;
             }
-            setSummary(qualitySummary(quality));
+            // Holding a Download button picks another quality for one save (#1135).
+            setSummary(qualitySummary(quality) + " " + L10n.t("Hold a Download button to pick the quality for one save."));
         }
 
         @Override

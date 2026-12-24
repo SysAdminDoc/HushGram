@@ -228,6 +228,8 @@ Each video saves at the best quality Instagram offers for it.	Cada video se guar
 A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	Una publicación o un reel público también se busca en el sitio web de Instagram, que puede tenerlo con más nitidez que la app, en 1440p o más. Esas descargas empiezan un momento después.
 Each video saves at its lowest quality, for the smallest file.	Cada video se guarda con su calidad más baja, para que el archivo sea lo más pequeño posible.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Cada video se guarda en %1$s o en la calidad más cercana por debajo. Si un video no tiene ninguna tan baja, se guarda en la más cercana por encima.
+# context: Downloads > Download quality summary, the closing sentence after what the choice does; holding a Download button lists the qualities for one save (#1135)
+Hold a Download button to pick the quality for one save.	Mantén pulsado un botón Descargar para elegir la calidad de una sola descarga.
 Save folder	Carpeta de guardado
 Comment media folder	Carpeta de contenido de comentarios
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Las fotos, GIF y videos que guardes de los comentarios van a esta carpeta, dentro de Movies y Pictures o de la carpeta que elegiste. Los caracteres no válidos se convierten en guiones bajos. Déjalo vacío para mantenerlos con el resto de lo que guardas.

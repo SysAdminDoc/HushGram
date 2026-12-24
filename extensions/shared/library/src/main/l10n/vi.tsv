@@ -226,6 +226,8 @@ Each video saves at the best quality Instagram offers for it.	Mỗi video đư�
 A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	Bài viết hoặc thước phim công khai cũng được tìm trên trang web của Instagram, nơi có thể có bản sắc nét hơn trong ứng dụng, ở 1440p trở lên. Những lần lưu đó bắt đầu chậm hơn một chút.
 Each video saves at its lowest quality, for the smallest file.	Mỗi video được lưu ở chất lượng thấp nhất để tệp nhỏ nhất.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Mỗi video được lưu ở %1$s hoặc chất lượng gần nhất bên dưới. Nếu không có chất lượng nào thấp đến vậy thì lưu ở chất lượng gần nhất bên trên.
+# context: Downloads > Download quality summary, the closing sentence after what the choice does; holding a Download button lists the qualities for one save (#1135)
+Hold a Download button to pick the quality for one save.	Nhấn giữ nút Tải xuống để chọn chất lượng cho một lần lưu.
 Save folder	Thư mục lưu
 Comment media folder	Thư mục phương tiện từ bình luận
 Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào thư mục này, trong Movies và Pictures hoặc bên trong thư mục bạn đã chọn. Ký tự không hợp lệ sẽ thành dấu gạch dưới. Để trống để giữ chúng cùng các bản lưu khác.

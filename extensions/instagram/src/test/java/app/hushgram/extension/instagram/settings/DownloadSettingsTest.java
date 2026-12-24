@@ -811,7 +811,10 @@ public class DownloadSettingsTest {
             assertEquals(names, values);
 
             assertEquals("BEST", quality.getValue());
-            assertEquals("Each video saves at the best quality Instagram offers for it.", String.valueOf(quality.getSummary()));
+            // Each summary ends by saying a hold on a Download button picks the quality of one save (#1135).
+            String hold = " Hold a Download button to pick the quality for one save.";
+            assertEquals("Each video saves at the best quality Instagram offers for it." + hold,
+                    String.valueOf(quality.getSummary()));
 
             // A pick in the list, the way its dialog sends one.
             quality.setValue("P480");
@@ -820,20 +823,20 @@ public class DownloadSettingsTest {
             // A cap prefers anything at or under it, so the summary can't promise the nearest
             // quality: under 720p a video with 1080p and 240p saves at 240p.
             assertEquals("Each video saves at " + L10n.isolate("480p") + " or the closest quality below it. A video "
-                            + "with nothing that low saves at the closest quality above.",
+                            + "with nothing that low saves at the closest quality above." + hold,
                     String.valueOf(quality.getSummary()));
 
             quality.setValue("SMALLEST");
             ShadowLooper.idleMainLooper();
             assertEquals(DownloadQuality.SMALLEST, Settings.DOWNLOAD_QUALITY.savedValue());
-            assertEquals("Each video saves at its lowest quality, for the smallest file.",
+            assertEquals("Each video saves at its lowest quality, for the smallest file." + hold,
                     String.valueOf(quality.getSummary()));
 
             // A value saved behind the row shows on it once the page hears of it.
             Settings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
             ShadowLooper.idleMainLooper();
             assertEquals("P720", quality.getValue());
-            assertEquals(HushgramPreferenceFragment.qualitySummary(DownloadQuality.P720),
+            assertEquals(HushgramPreferenceFragment.qualitySummary(DownloadQuality.P720) + hold,
                     String.valueOf(quality.getSummary()));
         }
     }

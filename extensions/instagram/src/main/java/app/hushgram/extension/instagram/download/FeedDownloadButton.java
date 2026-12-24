@@ -35,7 +35,9 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import kotlin.jvm.functions.Function1;
 
@@ -67,7 +69,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * asks first: Download saves the page on screen, as its menu row does, and Save all saves every
  * page, as its other row does. With Choose carousel pages on, it also offers Choose pages, the
  * menu's list of pages to tick ({@link CarouselPages}). With Save every page without asking on, a
- * carousel skips the question and saves every page (#190).
+ * carousel skips the question and saves every page (#190). A press and hold on a video lists the
+ * qualities it comes in, and the one tapped saves it at that quality this once ({@link QualityPick},
+ * #1135); on anything else a hold does what a tap does.
  *
  * <p>Most of Home draws the same row as components instead: a Litho host that only Instagram's
  * own mounting may add children to (addView on it throws), whose Save button is a component spec
@@ -95,6 +99,7 @@ public final class FeedDownloadButton {
     private static final String COUNT_LITHO_REFUSED = "feed button not placed (litho row)";
     private static final String COUNT_TYPE_OFF = "feed button left off a post whose type is switched off";
     private static final String COUNT_ICON_KEPT = "row icon kept at its own size";
+    static final String COUNT_HELD = "feed button held for a quality";
     /** Instagram's download glyphs, by resource name since the numbers change; the first one found is used. */
     private static final String[] ICON_NAMES = {"instagram_download_outline_24", "instagram_download_pano_outline_24"};
     /** The theme attribute Instagram colors its action-row icons with; looked up by name since the numbers change. */
@@ -164,6 +169,19 @@ public final class FeedDownloadButton {
         void chooseMusic(View anchor, Runnable video, Runnable photo);
 
         void nothing(Context context);
+
+        /**
+         * The qualities a hold offers for [post]'s video, or the carousel page's on screen, or none
+         * for a photo or a video with only one (#1135).
+         */
+        default List<DownloadQuality> qualities(Object post, Object itemState) {
+            return Collections.emptyList();
+        }
+
+        /** Lists [offered] at [anchor]; the one tapped runs [save] at that quality, then [nothing] if it didn't start. */
+        default void pickQuality(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing) {
+            QualityPick.ask(anchor, offered, save, nothing);
+        }
     }
 
     static Actions actions = new Actions() {
@@ -181,6 +199,12 @@ public final class FeedDownloadButton {
 
         @Override public void saveAll(Object post, Activity activity) {
             VideoDownload.saveAll(post, activity);
+        }
+
+        @Override public List<DownloadQuality> qualities(Object post, Object itemState) {
+            if (!VideoDownload.videos()) return Collections.emptyList();
+            Object shown = VideoDownload.shown(post, itemState);
+            return VideoDownload.hasVideo(shown) ? QualityPick.offered(shown, true) : Collections.<DownloadQuality>emptyList();
         }
 
         @Override public void choose(View anchor, Runnable page, Runnable all) {
@@ -325,8 +349,8 @@ public final class FeedDownloadButton {
 
     /**
      * A spec for the Download icon made from [save], Instagram's spec for Save: its scale type,
-     * color and flag, with [modifier] given the id [id], the tap [click], a long press that does
-     * nothing and the description, and [drawable]. The patch replaces this body.
+     * color and flag, with [modifier] given the id [id], the tap [click], the long press [consume]
+     * and the description, and [drawable]. The patch replaces this body.
      */
     public static Object lithoIcon(Object save, Object modifier, Object click, Object consume, int id,
                                    CharSequence description, int drawable) {
@@ -406,9 +430,10 @@ public final class FeedDownloadButton {
         if (drawable == 0) return null;
         Object modifier = iconModifier(save);
         if (modifier == null) return null;
-        Click click = new Click(litho.post(state), litho.item(state));
+        Object post = litho.post(state);
+        Object item = litho.item(state);
         if (lithoId == 0) lithoId = View.generateViewId();
-        return litho.icon(save, modifier, click, Consume.INSTANCE, lithoId, description(context), drawable);
+        return litho.icon(save, modifier, new Click(post, item), new Hold(post, item), lithoId, description(context), drawable);
     }
 
     /**
@@ -490,11 +515,28 @@ public final class FeedDownloadButton {
         }
     }
 
-    /** The long press on the icon: taken, so Save's own menu doesn't open from it. */
-    static final class Consume implements Function1<Object, Object> {
-        static final Consume INSTANCE = new Consume();
+    /**
+     * The long press on the component icon: what the bound icon's hold does (#1135). Always taken, so
+     * Save's own menu doesn't open from it.
+     */
+    static final class Hold implements Function1<Object, Object> {
+        final Object post;
+        final Object itemState;
+
+        Hold(Object post, Object itemState) {
+            this.post = post;
+            this.itemState = itemState;
+        }
 
         @Override public Object invoke(Object event) {
+            try {
+                View anchor = viewOf(event);
+                Activity activity = activityOf(anchor);
+                if (anchor == null && activity != null) anchor = activity.getWindow().getDecorView();
+                if (anchor != null) held(anchor, post, itemState, activity);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button hold (litho row)", failure);
+            }
             return Boolean.TRUE;
         }
     }
@@ -627,6 +669,7 @@ public final class FeedDownloadButton {
         }
         button.setTag(new Target());
         button.setOnClickListener(FeedDownloadButton::tap);
+        button.setOnLongClickListener(FeedDownloadButton::held);
         return button;
     }
 
@@ -720,6 +763,38 @@ public final class FeedDownloadButton {
             tap(button, target.post, target.itemState, target.activity.get());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button tap", failure);
+        }
+    }
+
+    private static boolean held(View button) {
+        try {
+            if (!(button.getTag() instanceof Target)) return false;
+            Target target = (Target) button.getTag();
+            held(button, target.post, target.itemState, target.activity.get());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button hold", failure);
+        }
+        return true;
+    }
+
+    /**
+     * What a press and hold does with [post] (#1135): on a video, or a carousel page with one on
+     * screen, it lists the qualities that video comes in, and the one tapped saves it at that quality
+     * for this save only. Anything with nothing to pick between does what a tap does. Never throws.
+     */
+    static void held(View anchor, Object post, Object itemState, @Nullable Activity activity) {
+        try {
+            List<DownloadQuality> offered = enabled() && actions.saves(post)
+                    ? actions.qualities(post, itemState) : Collections.emptyList();
+            if (offered.isEmpty()) {
+                tap(anchor, post, itemState, activity);
+                return;
+            }
+            HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_HELD);
+            actions.pickQuality(anchor, offered, () -> actions.save(post, itemState, activity),
+                    () -> actions.nothing(contextOf(anchor, activity)));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button hold", failure);
         }
     }
 

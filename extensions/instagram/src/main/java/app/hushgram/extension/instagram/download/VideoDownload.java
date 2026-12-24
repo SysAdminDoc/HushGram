@@ -803,7 +803,7 @@ public final class VideoDownload {
         return picture && photos ? Save.PHOTO : Save.NONE;
     }
 
-    private static boolean videos() {
+    static boolean videos() {
         return on(Settings.DOWNLOAD_VIDEOS);
     }
 

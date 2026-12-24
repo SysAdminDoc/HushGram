@@ -116,8 +116,15 @@ public class FeedDownloadButtonTest {
         }
 
         @Override public boolean save(Object post, Object itemState, Activity activity) {
-            calls.add("save " + post + " " + itemState);
+            DownloadQuality picked = QualityPick.picked();
+            calls.add("save " + post + " " + itemState + (picked == null ? "" : " at " + picked.fileValue));
             return saves;
+        }
+
+        List<DownloadQuality> qualities = Collections.emptyList();
+
+        @Override public List<DownloadQuality> qualities(Object post, Object itemState) {
+            return qualities;
         }
 
         @Override public void saveAll(Object post, Activity activity) {
@@ -873,6 +880,39 @@ public class FeedDownloadButtonTest {
         List<Object> collected = new ArrayList<>();
         assertNull(new FeedDownloadButton.Collect(collected).invoke("part"));
         assertEquals(Collections.singletonList("part"), collected);
+    }
+
+    /** A hold on a video lists the qualities it comes in, and the one tapped saves it at that quality this once (#1135). */
+    @Test
+    public void aHoldOnAVideoPicksTheQualityOfThatOneSave() {
+        recorder.qualities = Arrays.asList(DownloadQuality.BEST, DownloadQuality.P720);
+        List<String> shown = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        QualityPick.Shows originalShows = QualityPick.shows;
+        QualityPick.shows = (anchor, labels, rows) -> {
+            for (CharSequence label : labels) shown.add(String.valueOf(label));
+            runs.addAll(rows);
+            return null;
+        };
+        try {
+            ImageView save = save(activity);
+            LinearLayout row = linearRow(save);
+            FeedDownloadButton.bind(save, "post", "state", activity);
+            assertTrue(buttonOf(row).performLongClick());
+            assertEquals(Arrays.asList("Best", app.hushgram.extension.shared.L10n.isolate("720p")), shown);
+            assertTrue("nothing saves before a pick", recorder.calls.isEmpty());
+            runs.get(1).run();
+            assertEquals(Collections.singletonList("save post state at 720p"), recorder.calls);
+            assertNull("the pick ends with its save", QualityPick.picked());
+
+            // A photo, or a video with one quality, saves on a hold as a tap does.
+            recorder.qualities = Collections.emptyList();
+            recorder.calls.clear();
+            assertTrue(buttonOf(row).performLongClick());
+            assertEquals(Collections.singletonList("save post state"), recorder.calls);
+        } finally {
+            QualityPick.shows = originalShows;
+        }
     }
 
     @Test

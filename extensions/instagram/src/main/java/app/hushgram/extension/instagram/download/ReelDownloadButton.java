@@ -15,7 +15,9 @@ import android.widget.PopupMenu;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import kotlin.jvm.functions.Function1;
 
@@ -194,11 +196,25 @@ public final class ReelDownloadButton {
         default List<String> pageIds(Object media) {
             return null;
         }
+
+        /** The qualities a hold offers for [media]'s video, or none for a photo or a video with only one (#1135). */
+        default List<DownloadQuality> qualities(Object media) {
+            return Collections.emptyList();
+        }
+
+        /** Lists [offered] at [anchor]; the one tapped runs [save] at that quality, then [nothing] if it didn't start. */
+        default void pickQuality(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing) {
+            QualityPick.ask(anchor, offered, save, nothing);
+        }
     }
 
     static Actions actions = new Actions() {
         @Override public boolean savable(Object media) {
             return ReelDownload.savable(media);
+        }
+
+        @Override public List<DownloadQuality> qualities(Object media) {
+            return QualityPick.offered(media, true);
         }
 
         @Override public String mediaId(Object media) {
@@ -593,7 +609,7 @@ public final class ReelDownloadButton {
                         () -> save(anchor, ReelDownload.PHOTO_OPTION, media, activity));
                 return;
             }
-            if (!everyPage && asks() && ask(anchor, media, activity)) return;
+            if (!everyPage && asks() && ask(anchor, media, activity, false)) return;
             save(anchor, null, media, activity);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel download button tap", failure);
@@ -620,7 +636,7 @@ public final class ReelDownloadButton {
                         () -> save(anchor, ReelDownload.PHOTO_OPTION, media, activity));
                 return;
             }
-            if (!ask(anchor, media, activity)) save(anchor, null, media, activity);
+            if (!ask(anchor, media, activity, true)) save(anchor, null, media, activity);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel download button hold", failure);
         }
@@ -631,9 +647,11 @@ public final class ReelDownloadButton {
      * cover, its sound and its whole song (#735), whichever [media] has, the way Download, Download
      * cover, Download audio and Download full song sit in its menu, and answers whether it asked. A
      * reel with only itself to save isn't asked about. Each row saves through the menu's own row, so
-     * the toasts and the file names are the menu's.
+     * the toasts and the file names are the menu's. On a press and hold ([held]) a video that comes in
+     * more than one quality also gets Download quality, which lists them and saves the reel at the
+     * one tapped, this once (#1135).
      */
-    private static boolean ask(View anchor, Object media, @Nullable Activity activity) {
+    private static boolean ask(View anchor, Object media, @Nullable Activity activity, boolean held) {
         Context context = contextOf(anchor, activity);
         List<CharSequence> labels = new ArrayList<>(4);
         List<Runnable> runs = new ArrayList<>(4);
@@ -650,6 +668,12 @@ public final class ReelDownloadButton {
         if (actions.song(media)) {
             labels.add(L10n.t(context, "Download full song"));
             runs.add(() -> save(anchor, ReelDownload.SONG_OPTION, media, activity));
+        }
+        List<DownloadQuality> qualities = held ? actions.qualities(media) : Collections.emptyList();
+        if (!qualities.isEmpty()) {
+            labels.add(L10n.t(context, "Download quality"));
+            runs.add(() -> actions.pickQuality(anchor, qualities, () -> actions.save(null, media, activity),
+                    () -> actions.nothing(contextOf(anchor, activity))));
         }
         if (labels.size() < 2) return false;
         actions.pick(anchor, labels, runs);

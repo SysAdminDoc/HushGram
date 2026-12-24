@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,8 +31,10 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.hushgram.extension.instagram.download.DownloadQuality;
 import app.hushgram.extension.instagram.download.DownloadTick;
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.download.QualityPick;
 import app.hushgram.extension.instagram.download.SavedDot;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
@@ -110,9 +113,29 @@ public final class StoryDownloadButton {
         default String mediaId(Object media) {
             return null;
         }
+
+        /** The qualities a press and hold offers for the video story [media], or none (#1135). */
+        default List<DownloadQuality> qualities(Object media) {
+            return Collections.emptyList();
+        }
+
+        /** Lists [offered] under [button]; the one tapped runs [save] at that quality. */
+        default void pickQuality(View button, List<DownloadQuality> offered, Runnable save) {
+            PopupMenu list = QualityPick.ask(button, offered, () -> {
+                save.run();
+                return true;
+            }, () -> {});
+            // The story holds still while the list is open, so the one in front is the one saved.
+            if (list != null) StoryListHold.over(list);
+        }
     }
 
     static final Reader PATCHED = new Reader() {
+        @Override
+        public List<DownloadQuality> qualities(Object media) {
+            return QualityPick.offered(media, false);
+        }
+
         @Override
         public Object media(Object item) {
             return StoryDownloadButton.media(item);
@@ -258,7 +281,8 @@ public final class StoryDownloadButton {
     /**
      * A press and hold on [button] (#745): on a reel with more than one story, asks whether to save
      * the one in front or all of them, and on a highlight with Highlight cover and details on also
-     * offers its cover and what Instagram said about it (#1035). A lone story with nothing more to
+     * offers its cover and what Instagram said about it (#1035), and a video story that comes in more
+     * than one quality offers Download quality, saved this once at the one picked (#1135). A lone story with nothing more to
      * offer, or a reel that can't be read, saves as a tap does. Answers whether the press was used,
      * so the lift doesn't tap as well. Never throws.
      */
@@ -276,7 +300,13 @@ public final class StoryDownloadButton {
                 return true;
             }
             List<Object> stories = stories(bound, reader);
-            List<StoryDownload.Row> more = reader.highlight(bound.reel.get(), button, media);
+            List<StoryDownload.Row> more = new ArrayList<>(reader.highlight(bound.reel.get(), button, media));
+            // A video story that comes in more than one quality gets Download quality (#1135).
+            List<DownloadQuality> qualities = reader.qualities(media);
+            if (!qualities.isEmpty()) {
+                more.add(new StoryDownload.Row(L10n.t("Download quality"),
+                        () -> reader.pickQuality(button, qualities, () -> saver.accept(button, media))));
+            }
             if (stories.size() < 2 && more.isEmpty()) {
                 HookStatus.counted(FamilyNames.STORY_DOWNLOAD, "story button tapped");
                 saver.accept(button, media);

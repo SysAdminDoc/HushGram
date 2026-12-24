@@ -960,10 +960,13 @@ public final class MediaSave {
 
     /**
      * The quality the save starting now asks for. Read once per save, when it starts, so a save
-     * already running keeps the one it began with. Never throws: before the settings are ready,
+     * already running keeps the one it began with. A quality picked for this one save by holding
+     * Download comes first ({@link QualityPick}). Never throws: before the settings are ready,
      * or when they can't be read, it's the best.
      */
     static DownloadQuality quality() {
+        DownloadQuality picked = QualityPick.picked();
+        if (picked != null) return picked;
         try {
             if (!Utils.settingsReady()) return DownloadQuality.BEST;
             DownloadQuality chosen = Settings.DOWNLOAD_QUALITY.get();
@@ -975,6 +978,7 @@ public final class MediaSave {
 
     /** What the report adds to a save line for a quality below the best. */
     private static String qualityNote(DownloadQuality quality) {
+        if (QualityPick.picked() != null) return ", quality picked " + quality.fileValue;
         return quality == DownloadQuality.BEST ? "" : ", quality setting " + quality.fileValue;
     }
 
@@ -2009,10 +2013,12 @@ public final class MediaSave {
         save.label = label;
         boolean[] queued = new boolean[1];
         SaveLeftovers.Waiting[] line = { held };
+        // A quality picked on the tap for this one save goes with it to its worker (#1135).
+        DownloadQuality picked = QualityPick.picked();
         Thread worker;
         try {
-            worker = new Thread(() -> runSave(application, save, pages, quiet, queued[0], line[0], poster, work,
-                    finishing, finished), "hushgram-save");
+            worker = new Thread(QualityPick.carried(picked, () -> runSave(application, save, pages, quiet, queued[0],
+                    line[0], poster, work, finishing, finished)), "hushgram-save");
             // A thread that ends when the copy ends leaves nothing behind in a process that is not
             // ours. A pool parks a thread there for as long as the app runs.
             worker.setDaemon(true);
