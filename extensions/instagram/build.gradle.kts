@@ -63,8 +63,10 @@ val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
 // all the same, because one reviewed release in the graph is easier to hold than two.
 // Resolving every graph also reaches AGP's device-test tooling, which requests 1.79.
 // Its known affected range is reviewed in settings.gradle.kts; the common override
-// selects 1.86 here too. This records the request without permitting the old result.
-val reviewedBouncyCastleRequests = setOf("1.79", "1.85", safeBouncyCastleVersion)
+// selects 1.87 here too. This records the request without permitting the old result.
+// Lint in the same run brings AGP 9.5.3's own tools, which ask for 1.80.2, reviewed in
+// settings.gradle.kts as well and rewritten the same way.
+val reviewedBouncyCastleRequests = setOf("1.79", "1.80.2", "1.85", safeBouncyCastleVersion)
 // Modules Robolectric declares with no version of its own, because the BOM it imports carries
 // the version for them. Reviewing that BOM is what covers these, so they are named here rather
 // than by a version: the BOM's own request is reviewed above, and a module that turns up here
