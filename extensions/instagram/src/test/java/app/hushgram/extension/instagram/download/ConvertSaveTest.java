@@ -513,6 +513,30 @@ public class ConvertSaveTest {
         assertFalse(report, report.contains("not converting"));
     }
 
+    /**
+     * #1093's story: its 1080p only as VP9 in HDR and its only DASH sound xHE-AAC, beside a 720p
+     * single file. It's saved at 1080p with the switches off, and converted at 1080p with Convert on.
+     * A standard range picture of the same size is the one converted.
+     */
+    @Test
+    public void anHdrStoryKeepsItsFullSize() throws Exception {
+        String hlg = "vp09.02.40.10.00.09.18.09.00";
+        String picture = representation(hlg, 1080, 1920, 4_294_000, "1080p", "v1080");
+        String story = manifest(picture, sound("mp4a.40.42", 84_000, "xhe"));
+        String line = "saving the video from its DASH manifest: video/mp4 " + hlg
+                + " 1080x1920 4294kbps 1080p HDR + the sound of mp4 (720p), instead of mp4 (720p)";
+        String report = save(false, false, story, HD);
+        assertTrue(report, report.contains(line));
+        assertFalse(report, report.contains(CONVERTED));
+        report = save(false, true, story, HD);
+        assertTrue(report, report.contains(line + CONVERTED));
+
+        String vp9 = "vp09.00.40.08.01.01.01.01.00";
+        report = save(false, true, manifest(picture + representation(vp9, 1080, 1920, 1_525_000, "1080p", "sdr"),
+                sound("mp4a.40.42", 84_000, "xhe")), HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + vp9));
+    }
+
     /** A save that converts says in the report why it passed the largest VP9 or AV1 picture over (#236). */
     @Test
     public void theReportSaysWhyNothingWasConverted() throws Exception {
@@ -531,7 +555,7 @@ public class ConvertSaveTest {
 
         VideoConvert.convertibleForTests = track -> false;
         String url = "https://video-iad3-1.xx.fbcdn.net/o1/v/t2/f2/m69/v.mp4?oh=1&oe=2";
-        assertEquals("it's HDR", VideoConvert.whyNot(
+        assertEquals("it's HDR, which this phone can't convert", VideoConvert.whyNot(
                 new DashManifest.Track("video/mp4", "vp09.02.10.10.01.09.16.09.01", 1080, 1920, 1, url), true));
         assertEquals("its VP9 isn't in an MP4", VideoConvert.whyNot(
                 new DashManifest.Track("video/webm", "vp09.00.40.08", 1080, 1920, 1, url), true));

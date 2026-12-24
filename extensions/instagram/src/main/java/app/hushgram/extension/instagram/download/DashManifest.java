@@ -497,6 +497,17 @@ final class DashManifest {
         }
         Track video = pickVideo(pictures, allowAv1, quality);
         if (video == null) return null;
+        if (video.hdr) {
+            // Converted, HDR only loses its range: a standard range picture that suits as well is
+            // the better source (#1093).
+            List<Track> standard = new ArrayList<>();
+            for (Track track : pictures) if (!track.hdr) standard.add(track);
+            Track plain = pickVideo(standard, allowAv1, quality);
+            if (plain != null && (quality == DownloadQuality.BEST ? plain.shortSide() >= video.shortSide()
+                    : quality.compare(plain.quality(), video.quality()) <= 0)) {
+                video = plain;
+            }
+        }
 
         Track audio = bestCompatibleAudio(tracks);
         if (audio == null && hasSound(tracks) && !soundElsewhere) return null;

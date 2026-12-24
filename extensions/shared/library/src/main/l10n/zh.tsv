@@ -222,7 +222,7 @@ For apps that show HDR with a yellow or green cast, such as Messenger. A video I
 # context: Downloads settings: a switch that saves joined videos as Matroska (.mkv) files instead of .mp4 (#547)
 Save videos as MKV	将视频保存为 MKV
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	将视频保存为 .mkv 档而非 .mp4，适用于不会显示 VP9 或 AV1 视频缩略图的相册。不会重新编码。Instagram 以单一文件发送的视频仍会是 .mp4。
-Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes or in HDR stay smaller.	以完整尺寸保存其他应用程序可打开的视频。若 Instagram 仅提供 VP9 或 AV1，会在手机上转换为 H.264，而非保存较小的版本。处理较慢，超过 3 分钟或 HDR 的视频仍会保存较小的版本。
+Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes stay smaller. So does HDR your phone can't convert.	以完整尺寸保存其他应用程序可打开的视频。若 Instagram 仅提供 VP9 或 AV1，会在手机上转换为 H.264，而非保存较小的版本。处理较慢，超过 3 分钟的视频，以及手机无法转换的 HDR 视频，仍会保存较小的版本。
 Converting to H.264	正在转换为 H.264
 Download quality	下载画质
 Best	最佳

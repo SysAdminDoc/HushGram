@@ -56,26 +56,28 @@ public class VideoConvertTest {
 
     @Test
     public void shortSdrPicturesWithASizeAreConverted() {
-        assertNull(VideoConvert.refusal(picture(MediaFormat.MIMETYPE_VIDEO_VP9, 1080, 1920, 30_000_000L)));
+        assertNull(VideoConvert.refusal(picture(MediaFormat.MIMETYPE_VIDEO_VP9, 1080, 1920, 30_000_000L), false, false));
         assertNull("a picture that doesn't give its length is held to it as it goes",
-                VideoConvert.refusal(picture("video/av01", 1080, 1920, -1)));
-        assertNull(VideoConvert.refusal(picture("video/av01", 1080, 1920, VideoConvert.MAX_LENGTH_US)));
+                VideoConvert.refusal(picture("video/av01", 1080, 1920, -1), false, false));
+        assertNull(VideoConvert.refusal(picture("video/av01", 1080, 1920, VideoConvert.MAX_LENGTH_US), false, false));
     }
 
     @Test
     public void longHdrAndSizelessPicturesAreRefused() {
-        assertEquals("the file holds no picture", VideoConvert.refusal(null));
-        assertEquals("the picture has no size", VideoConvert.refusal(picture("video/av01", 0, 1920, 1_000_000L)));
+        assertEquals("the file holds no picture", VideoConvert.refusal(null, false, false));
+        assertEquals("the picture has no size", VideoConvert.refusal(picture("video/av01", 0, 1920, 1_000_000L), false, false));
         assertEquals("the picture runs 181 s, longer than the 180 s a conversion takes",
-                VideoConvert.refusal(picture("video/av01", 1080, 1920, 181_000_000L)));
+                VideoConvert.refusal(picture("video/av01", 1080, 1920, 181_000_000L), false, false));
 
         MediaFormat hdr = picture(MediaFormat.MIMETYPE_VIDEO_VP9, 1080, 1920, 30_000_000L);
         hdr.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_ST2084);
-        assertEquals("the picture is HDR", VideoConvert.refusal(hdr));
+        assertEquals("the picture is HDR", VideoConvert.refusal(hdr, false, false));
         hdr.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_HLG);
-        assertEquals("the picture is HDR", VideoConvert.refusal(hdr));
+        assertEquals("the picture is HDR", VideoConvert.refusal(hdr, false, false));
+        assertNull("a decoder that gives it back in standard range (#1093)", VideoConvert.refusal(hdr, true, true));
         hdr.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
-        assertNull(VideoConvert.refusal(hdr));
+        assertNull(VideoConvert.refusal(hdr, false, false));
+        assertEquals("the picture is HDR and its file doesn't say which kind", VideoConvert.refusal(hdr, true, true));
     }
 
     /** An HDR picture is known from its codecs before it's fetched, so the save keeps the H.264 instead. */

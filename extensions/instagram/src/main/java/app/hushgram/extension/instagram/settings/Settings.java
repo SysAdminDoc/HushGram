@@ -6825,8 +6825,8 @@ public class Settings extends BaseSettings {
     /**
      * Saves what {@link #DOWNLOAD_COMPATIBLE} saves, whether that's on or not, and a video whose full
      * size Instagram has only as VP9 or AV1 is converted to H.264 on the phone rather than saved at
-     * the smaller H.264 size (#236). Slower, and a picture over three minutes or in HDR keeps the
-     * smaller H.264. Starts off.
+     * the smaller H.264 size (#236). Slower, and a picture over three minutes, or in HDR the phone's
+     * decoder can't give back in standard range (#1093), keeps the smaller H.264. Starts off.
      */
     public static final BooleanSetting DOWNLOAD_CONVERT =
             new BooleanSetting("hushgram_download_convert", FALSE);

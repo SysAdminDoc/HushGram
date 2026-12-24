@@ -10,6 +10,7 @@ import android.media.MediaCodecList;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Surface;
 
@@ -35,8 +36,9 @@ import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
  * pass through this process. The sound isn't touched: the save joins it to the converted picture
  * as it joins any picture.
  *
- * <p>Pictures over {@link #MAX_LENGTH_US} and HDR ones aren't converted, and the save keeps the
- * H.264 the manifest has. Cancel is read on every turn of the loop.
+ * <p>An HDR picture is converted only where the decoder gives it back in standard range
+ * ({@link #toneMaps}). One it can't, and pictures over {@link #MAX_LENGTH_US}, aren't converted, and
+ * the save keeps the H.264 the manifest has. Cancel is read on every turn of the loop.
  */
 final class VideoConvert {
     private VideoConvert() {
@@ -76,19 +78,31 @@ final class VideoConvert {
     private static final Map<String, String[]> FOUND = new ConcurrentHashMap<>();
     private static final String[] NONE = new String[0];
 
+    /** Set once a decoder turned the request for standard range down, so later saves don't fetch an HDR picture for it. */
+    private static volatile boolean keepsHdr;
+
+    /**
+     * Whether an HDR picture can be asked of the decoder in standard range (#1093): Android 12 has
+     * the request, and only the decoder, once configured, says whether it takes it.
+     */
+    static boolean toneMaps() {
+        return Build.VERSION.SDK_INT >= 31 && !keepsHdr;
+    }
+
     /** Whether a picture of [codecs] is one this converts: VP9 or AV1. */
     static boolean needsConversion(String codecs) {
         return codecs.startsWith("vp09") || codecs.startsWith("av01");
     }
 
     /**
-     * Whether this phone can convert [track]: an SDR VP9 or AV1 picture it has a decoder for, beside
-     * an H.264 encoder that takes its size. Looked up once for each type and size.
+     * Whether this phone can convert [track]: a VP9 or AV1 picture it has a decoder for, beside an
+     * H.264 encoder that takes its size. An HDR one also needs {@link #toneMaps}. The codecs are
+     * looked up once for each type and size.
      */
     static boolean canConvert(DashManifest.Track track) {
         Predicate<DashManifest.Track> forTests = convertibleForTests;
         if (forTests != null) return forTests.test(track);
-        if (!track.isVideo() || !needsConversion(track.codecs) || track.hdr) return false;
+        if (!track.isVideo() || !needsConversion(track.codecs) || track.hdr && !toneMaps()) return false;
         if (track.width <= 0 || track.height <= 0) return false;
         return codecs(track.codecs.startsWith("vp09") ? VP9 : AV1, track.width, track.height) != null;
     }
@@ -102,7 +116,7 @@ final class VideoConvert {
         if (track.codecs.startsWith("vp09") && !"video/mp4".equals(track.mime)) return "its VP9 isn't in an MP4";
         if (track.codecs.startsWith("av01") && !allowAv1) return "this phone can't read AV1 tracks";
         if (canConvert(track)) return null;
-        if (track.hdr) return "it's HDR";
+        if (track.hdr) return "it's HDR, which this phone can't convert";
         if (track.width <= 0 || track.height <= 0) return "the manifest gives no size";
         return "this phone has no " + (track.codecs.startsWith("vp09") ? "VP9" : "AV1")
             + " decoder and H.264 encoder for " + track.width + "x" + track.height;
@@ -207,9 +221,11 @@ final class VideoConvert {
 
     /**
      * Why the picture [format] describes isn't converted, or null when it is: no picture, no size,
-     * longer than {@link #MAX_LENGTH_US}, or HDR, which the encoder would write as washed out SDR.
+     * longer than {@link #MAX_LENGTH_US}, or HDR without [toneMaps], which the encoder would write as
+     * washed out SDR. A picture the manifest calls HDR ([hdr]) whose file doesn't say which kind is
+     * refused too, since the decoder would take it for standard range.
      */
-    static String refusal(MediaFormat format) {
+    static String refusal(MediaFormat format, boolean hdr, boolean toneMaps) {
         if (format == null) return "the file holds no picture";
         Integer width = integer(format, MediaFormat.KEY_WIDTH);
         Integer height = integer(format, MediaFormat.KEY_HEIGHT);
@@ -218,21 +234,28 @@ final class VideoConvert {
             return "the picture runs " + duration(format) / 1_000_000L + " s, longer than the "
                 + MAX_LENGTH_US / 1_000_000L + " s a conversion takes";
         }
-        Integer transfer = integer(format, MediaFormat.KEY_COLOR_TRANSFER);
-        if (transfer != null && (transfer == MediaFormat.COLOR_TRANSFER_ST2084 || transfer == MediaFormat.COLOR_TRANSFER_HLG)) {
-            return "the picture is HDR";
-        }
+        boolean named = hdr(format);
+        if (named && !toneMaps) return "the picture is HDR";
+        if (hdr && !named) return "the picture is HDR and its file doesn't say which kind";
         return null;
+    }
+
+    /** Whether the file itself gives its picture as PQ or HLG. */
+    private static boolean hdr(MediaFormat format) {
+        Integer transfer = integer(format, MediaFormat.KEY_COLOR_TRANSFER);
+        return transfer != null
+            && (transfer == MediaFormat.COLOR_TRANSFER_ST2084 || transfer == MediaFormat.COLOR_TRANSFER_HLG);
     }
 
     /**
      * Writes the picture of [in] as H.264 to [out], reporting how far it has got to [progress].
-     * [sourceBps] is the bitrate the manifest gives the picture, or 0. Blocks and never throws: a
-     * failure that isn't a cancel is a build error, and the save keeps the H.264 the manifest has.
+     * [sourceBps] is the bitrate the manifest gives the picture, or 0, and [hdr] whether it calls the
+     * picture HDR. Blocks and never throws: a failure that isn't a cancel is a build error, and the
+     * save keeps the H.264 the manifest has.
      */
-    static Downloader.Result convert(File in, File out, long sourceBps, Downloader.Progress progress) {
+    static Downloader.Result convert(File in, File out, long sourceBps, boolean hdr, Downloader.Progress progress) {
         try {
-            return transcode(in, out, sourceBps, progress);
+            return transcode(in, out, sourceBps, hdr, progress);
         } catch (Throwable t) {
             // A cancel can end the codecs in a failure of their own. It's still the person's cancel.
             if (progress.cancelled()) return cancelled();
@@ -255,8 +278,8 @@ final class VideoConvert {
         return Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled during the conversion");
     }
 
-    private static Downloader.Result transcode(File in, File out, long sourceBps, Downloader.Progress progress)
-            throws IOException {
+    private static Downloader.Result transcode(File in, File out, long sourceBps, boolean hdr,
+            Downloader.Progress progress) throws IOException {
         MediaExtractor extractor = null;
         MediaCodec decoder = null;
         MediaCodec encoder = null;
@@ -272,8 +295,9 @@ final class VideoConvert {
             extractor = new MediaExtractor();
             extractor.setDataSource(in.getPath());
             MediaFormat source = DashSave.selectTrack(extractor, "video/");
-            String refused = refusal(source);
+            String refused = refusal(source, hdr, toneMaps());
             if (refused != null) throw new Stop(refused);
+            boolean toneMap = hdr(source);
             String type = source.getString(MediaFormat.KEY_MIME);
             int width = source.getInteger(MediaFormat.KEY_WIDTH);
             int height = source.getInteger(MediaFormat.KEY_HEIGHT);
@@ -321,7 +345,22 @@ final class VideoConvert {
             encoder.setParameters(rateNow);
 
             decoder = MediaCodec.createByCodecName(names[0]);
-            decoder.configure(source, surface, null, 0);
+            if (toneMap) {
+                source.setInteger(MediaFormat.KEY_COLOR_TRANSFER_REQUEST, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
+            }
+            try {
+                decoder.configure(source, surface, null, 0);
+            } catch (IllegalArgumentException | MediaCodec.CodecException e) {
+                // A decoder can take the type and still not HDR's own profile of it.
+                if (toneMap) keepsHdr = true;
+                throw e;
+            }
+            // The request is only a request: a decoder that takes it repeats it in its input format.
+            if (toneMap && !Integer.valueOf(MediaFormat.COLOR_TRANSFER_SDR_VIDEO).equals(
+                    integer(decoder.getInputFormat(), MediaFormat.KEY_COLOR_TRANSFER_REQUEST))) {
+                keepsHdr = true;
+                throw new Stop("the phone's decoder doesn't turn HDR into standard range");
+            }
             decoder.start();
             decoding = true;
 
@@ -413,7 +452,7 @@ final class VideoConvert {
             }
             if (written == 0) throw new Stop("the encoder wrote no frame");
             // Said once the muxer has finished the file, below.
-            done = "converted " + written + " frame(s) of " + type + " at " + width + "x" + height
+            done = "converted " + written + " frame(s) of " + (toneMap ? "HDR " : "") + type + " at " + width + "x" + height
                 + (rate == null || rate <= 0 ? " (" + frameRate + " fps assumed)" : " (" + frameRate + " fps)")
                 + " to H.264 at " + bitrate / 1000 + "kbps " + modeName(mode) + ", wrote "
                 + achievedKbps(bytes, lastUs, durationUs) + "kbps";

@@ -1238,10 +1238,11 @@ public final class MediaSave {
         List<DashManifest.Track> picks = skipHdr ? withoutHdr(tracks) : tracks;
         // What a save below is weighed against when it tells the person it's lower. Not with saves
         // other apps can open on: that switch passes better pictures over by choice, and its own
-        // report lines say so. Nor an AV1 picture with Never save AV1 video on (#379), nor an HDR
-        // one with Never save HDR video on: the save line names what the switch passed over, and a
-        // choice isn't a shortfall.
-        List<DashManifest.Track> offered = compatible ? Collections.emptyList()
+        // report lines say so. Convert to keep the full size does promise the size, so one it
+        // couldn't convert is told (#1093). Nor an AV1 picture with Never save AV1 video on (#379),
+        // nor an HDR one with Never save HDR video on: the save line names what the switch passed
+        // over, and a choice isn't a shortfall.
+        List<DashManifest.Track> offered = compatible && !convert ? Collections.emptyList()
             : skipAv1 ? withoutAv1(picks) : picks;
 
         // What the pick below chose from, as each track's type, codec, size and bitrate. Never its

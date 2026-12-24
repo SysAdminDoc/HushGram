@@ -192,7 +192,7 @@ final class DashSave {
                     return Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before the conversion");
                 }
                 converted = File.createTempFile("converted", ".mp4", folder);
-                result = VideoConvert.convert(videoFile, converted, video.bandwidth, progress);
+                result = VideoConvert.convert(videoFile, converted, video.bandwidth, video.hdr, progress);
                 if (result.ok()) {
                     // The picture is in the converted file now, which grows no more.
                     videoFile = discard(videoFile);

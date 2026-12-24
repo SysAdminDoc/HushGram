@@ -11,9 +11,11 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
@@ -49,6 +51,9 @@ public final class SaveTree {
 
     /** Where the phone's own storage keeps its trees. Its document ids are the folder's path. */
     private static final String EXTERNAL_STORAGE = "com.android.externalstorage.documents";
+
+    /** What the ids of folders on the phone's own storage start with, before their path. */
+    private static final String PRIMARY = "primary:";
 
     /** One account folder per name, however many saves of that account start together. */
     private static final Object FOLDERS = new Object();
@@ -94,6 +99,35 @@ public final class SaveTree {
     public static boolean reachable(Context context) {
         Uri tree = usable(context);
         return tree != null && takesFiles(context, tree, false);
+    }
+
+    /** Whether the folder [tree] names was deleted or moved. Its grant outlives it. */
+    static boolean gone(Context context, Uri tree) {
+        return !exists(context, root(tree));
+    }
+
+    /**
+     * Makes the picked folder again when it's {@link #gone} (#1093), and answers whether it takes
+     * files now. The grant names the folder by its path, so one made there is the one it covers. It
+     * covers nothing above the folder though, so the folder's app can't be asked for it: Android lets
+     * any app make a folder inside Download, Documents and the media folders. Only on the phone's own
+     * storage. Never throws.
+     */
+    static boolean madeAgain(Context context, Uri tree) {
+        try {
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            if (!EXTERNAL_STORAGE.equals(tree.getAuthority()) || !id.startsWith(PRIMARY)
+                    || id.length() == PRIMARY.length() || !gone(context, tree)) {
+                return false;
+            }
+            File folder = new File(Environment.getExternalStorageDirectory(), id.substring(PRIMARY.length()));
+            boolean made = (folder.mkdirs() || folder.isDirectory()) && takesFiles(context, tree, true);
+            MediaSave.info(() -> "the folder that was picked is gone" + (made ? ", so it was made again" : " and could not be made again"));
+            return made;
+        } catch (Throwable t) {
+            MediaSave.failure(() -> "could not make the folder that was picked again", t);
+            return false;
+        }
     }
 
     private static boolean granted(Context context, Uri tree) {
@@ -213,8 +247,15 @@ public final class SaveTree {
         Feedback.show(context, lostMessage(context, saved()), true);
     }
 
-    /** The picked folder, reachable, wouldn't take a save, which went to Movies or Pictures: said once per process. */
+    /**
+     * The picked folder wouldn't take a save, which went to Movies or Pictures: said once per
+     * process, as a folder out of reach when it was deleted.
+     */
     static void tellRefused(Context context, Uri tree) {
+        if (gone(context, tree)) {
+            tellIfLost(context);
+            return;
+        }
         if (toldRefused) return;
         toldRefused = true;
         Feedback.show(context, L10n.f("%1$s didn't take this save, so it went to Movies and Pictures.",

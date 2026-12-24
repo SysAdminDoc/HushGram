@@ -181,11 +181,19 @@ final class MediaStoreWriter implements Downloader.Sink {
         } else {
             try {
                 return openTree(picked, mime);
-            } catch (IOException | RuntimeException failure) {
-                // The folder went, or won't take the file: the save goes where it would without one.
-                abandon();
-                tree = null;
-                treeParent = null;
+            } catch (IOException | RuntimeException first) {
+                dropTree();
+                Exception failure = first;
+                // A folder deleted since it was picked is made again, and the save goes in after all.
+                if (SaveTree.madeAgain(context, picked)) {
+                    try {
+                        return openTree(picked, mime);
+                    } catch (IOException | RuntimeException second) {
+                        dropTree();
+                        failure = second;
+                    }
+                }
+                // It's gone, or won't take the file: the save goes where it would without one.
                 MediaSave.failure(() -> "could not save into the folder that was picked, so the save goes "
                         + "to Movies or Pictures", failure);
                 SaveTree.tellRefused(context, picked);
@@ -280,6 +288,13 @@ final class MediaStoreWriter implements Downloader.Sink {
             throw e;
         }
         return stream;
+    }
+
+    /** Lets go of a save's start in the picked folder, before it goes somewhere else. */
+    private void dropTree() {
+        abandon();
+        tree = null;
+        treeParent = null;
     }
 
     /**
