@@ -19,6 +19,7 @@ import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -118,6 +119,15 @@ public final class ReelBlurBars {
     static final long SETTLE_MILLIS = 250;
     /** How long between looks while the viewer is on screen. */
     static final long REFRESH_MILLIS = 1000;
+    /**
+     * How long a fresh copy takes to fade in over the last one (#1201). A copy that replaced the last at once
+     * made the bars jump once a second, which read as a glow running at a few frames a second. The fade costs
+     * draws of the two tiny copies, never another copy of the frame, so phones that run warm (#341) copy no
+     * more often than before.
+     */
+    static final long FADE_MILLIS = 500;
+    /** How often a fading copy is drawn again, in milliseconds. */
+    static final long FADE_FRAME = 16;
     /** The frame is copied at 1 over this much of the video's size. */
     static final int SCALE = 16;
     /** How much of a page a video has to leave empty, as a share of the page, to count as bars. */
@@ -177,6 +187,10 @@ public final class ReelBlurBars {
      */
     @Nullable private static Controller stripOwner;
     @Nullable private static Bitmap stripFrame;
+    /** The strip's last frame, kept while {@link #stripFrame} fades in over it (#1201), and when that fade started. */
+    @Nullable private static Bitmap stripBefore;
+    private static long stripFadeStart = Long.MIN_VALUE;
+    private static final Paint FADE_PAINT = new Paint(Paint.FILTER_BITMAP_FLAG);
     /**
      * The size of the page whose bars show {@link #stripFrame} stretched to cover it, or 0 when the frame
      * is a reel that fills its page ({@link #drawMirrored}). Set for the strip's owner, on the main thread.
@@ -230,7 +244,7 @@ public final class ReelBlurBars {
             }
             int saved = canvas.save();
             canvas.clipRect(left, top, right, bottom);
-            drawMirrored(canvas, shown, left, right, top, true);
+            drawFading(canvas, shown, left, right, top, true);
             canvas.restoreToCount(saved);
             canvas.drawRect(left, top, right, bottom, STRIP_DIM);
             return true;
@@ -261,7 +275,7 @@ public final class ReelBlurBars {
             if (bandTop > top) {
                 int saved = canvas.save();
                 canvas.clipRect(left, top, right, bandTop);
-                drawMirrored(canvas, shown, left, right, bandTop, false);
+                drawFading(canvas, shown, left, right, bandTop, false);
                 canvas.restoreToCount(saved);
                 View host = bandsHost == null ? null : bandsHost.get();
                 boolean darkIcons = host != null && darkStatusIcons.test(host);
@@ -272,7 +286,7 @@ public final class ReelBlurBars {
             if (bandBottom < bottom) {
                 int saved = canvas.save();
                 canvas.clipRect(left, bandBottom, right, bottom);
-                drawMirrored(canvas, shown, left, right, bandAnchor, true);
+                drawFading(canvas, shown, left, right, bandAnchor, true);
                 canvas.restoreToCount(saved);
                 canvas.drawRect(left, bandBottom, right, bottom, STRIP_DIM);
                 drew = true;
@@ -292,7 +306,70 @@ public final class ReelBlurBars {
      * with the same middle cut out, and the bars' edge row meets the edge. Drawn at the screen's width,
      * a wide reel's whole frame sat over the middle of it the bars show, in another place and size (#584).
      */
-    private static void drawMirrored(Canvas canvas, Bitmap shown, float left, float right, float edge, boolean below) {
+    private static void drawFading(Canvas canvas, Bitmap shown, float left, float right, float edge, boolean below) {
+        int alpha = fadeAlpha(stripFadeStart, SystemClock.uptimeMillis());
+        Bitmap before = stripBefore;
+        if (alpha >= 255 || before == null || before.isRecycled()) {
+            drawMirrored(canvas, shown, left, right, edge, below, STRIP_PAINT);
+            return;
+        }
+        int saved = canvas.save();
+        drawMirrored(canvas, before, left, right, edge, below, STRIP_PAINT);
+        canvas.restoreToCount(saved);
+        FADE_PAINT.setAlpha(alpha);
+        drawMirrored(canvas, shown, left, right, edge, below, FADE_PAINT);
+    }
+
+    /** Whether the strip's frame is still fading in over the last one at [now], so its views draw again. */
+    static boolean stripFading(long now) {
+        Bitmap before = stripBefore;
+        return before != null && !before.isRecycled() && fadeAlpha(stripFadeStart, now) < 255;
+    }
+
+    /** Has [drawable] draw again next frame while the strip's frame still fades in. */
+    private static void drawAgainWhileFading(Drawable drawable, Runnable again) {
+        long now = SystemClock.uptimeMillis();
+        if (!stripFading(now)) return;
+        drawable.unscheduleSelf(again);
+        drawable.scheduleSelf(again, now + FADE_FRAME);
+    }
+
+    /** Whether two copies hold the same pixels, as a paused reel's do, which then need no fade or redraws. */
+    static boolean same(@Nullable Bitmap a, @Nullable Bitmap b) {
+        if (a == null || b == null || a.isRecycled() || b.isRecycled()) return false;
+        return a.getWidth() == b.getWidth() && a.getHeight() == b.getHeight() && a.sameAs(b);
+    }
+
+    /** How opaque a copy that started fading in at [start] is at [now], 0 to 255. One with no fade is whole. */
+    static int fadeAlpha(long start, long now) {
+        if (start == Long.MIN_VALUE || now - start >= FADE_MILLIS) return 255;
+        if (now <= start) return 0;
+        return Math.round(255f * (now - start) / FADE_MILLIS);
+    }
+
+    /**
+     * [from]'s pixels in [into] when that's the same size and can be written, else in a new copy, so the
+     * copy shown now is kept as the last one when the next is written over it. Null with nothing to copy.
+     */
+    @Nullable
+    static Bitmap snapshot(@Nullable Bitmap from, @Nullable Bitmap into) {
+        if (from == null || from.isRecycled()) {
+            if (into != null && !into.isRecycled()) into.recycle();
+            return null;
+        }
+        int width = from.getWidth();
+        int height = from.getHeight();
+        if (into == null || into.isRecycled() || !into.isMutable() || into.getWidth() != width || into.getHeight() != height) {
+            if (into != null && !into.isRecycled()) into.recycle();
+            into = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        }
+        int[] pixels = new int[width * height];
+        from.getPixels(pixels, 0, width, 0, 0, width, height);
+        into.setPixels(pixels, 0, width, 0, 0, width, height);
+        return into;
+    }
+
+    private static void drawMirrored(Canvas canvas, Bitmap shown, float left, float right, float edge, boolean below, Paint paint) {
         float columns = shown.getWidth();
         float firstColumn = 0f;
         float topRow = 0f;
@@ -308,7 +385,7 @@ public final class ReelBlurBars {
         float scale = (right - left) / columns;
         canvas.translate(left - firstColumn * scale, edge + (below ? bottomRow : topRow) * scale);
         canvas.scale(scale, -scale);
-        canvas.drawBitmap(shown, 0, 0, STRIP_PAINT);
+        canvas.drawBitmap(shown, 0, 0, paint);
     }
 
     /** The system bars' insets on [decor]'s window while they show, or null before it has any. */
@@ -504,6 +581,8 @@ public final class ReelBlurBars {
         bandsBackground = null;
         stripOwner = null;
         stripFrame = null;
+        stripBefore = null;
+        stripFadeStart = Long.MIN_VALUE;
         tabBarId = -1;
     }
 
@@ -740,6 +819,8 @@ public final class ReelBlurBars {
         }
 
         private void scan(ViewGroup group) {
+            // The strip's frame can be a page's copy, which painting writes over, so it's kept first (#1201).
+            if (stripOwner == this) stripBefore = snapshot(stripFrame, stripBefore);
             List<View> kept = new ArrayList<>();
             View bar = stripBar(group);
             Bands bands = bands(group, bar);
@@ -849,8 +930,10 @@ public final class ReelBlurBars {
                 dropStrip();
                 return;
             }
+            if (stripOwner != this) stripBefore = snapshot(null, stripBefore);
             stripOwner = this;
             stripFrame = frame;
+            stripFadeStart = stripBefore == null || same(stripBefore, frame) ? Long.MIN_VALUE : SystemClock.uptimeMillis();
             coverWidth = page == null ? 0 : page.getWidth();
             coverHeight = page == null ? 0 : page.getHeight();
             if (bar != null) {
@@ -886,6 +969,8 @@ public final class ReelBlurBars {
             if (stripOwner == this) {
                 stripOwner = null;
                 stripFrame = null;
+                stripBefore = snapshot(null, stripBefore);
+                stripFadeStart = Long.MIN_VALUE;
                 coverWidth = 0;
                 coverHeight = 0;
                 if (bar != null) bar.invalidate();
@@ -980,6 +1065,8 @@ public final class ReelBlurBars {
             int width = Math.max(2, video.getWidth() / SCALE);
             int height = Math.max(2, video.getHeight() / SCALE);
             Bitmap raw = source.frame(video, backdrop == null ? null : backdrop.raw, width, height);
+            // The blur writes over the copy shown now, so it's kept first to fade from (#1201).
+            if (raw != null && backdrop != null) backdrop.drawable.keepBefore();
             Bitmap blurred = raw == null ? null : blur(raw, backdrop == null ? null : backdrop.blurred);
             if (blurred == null) {
                 HookStatus.counted(FamilyNames.REEL_BLUR_BARS, NO_FRAME);
@@ -1073,15 +1160,32 @@ public final class ReelBlurBars {
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final Paint dim = new Paint();
         @Nullable private Bitmap bitmap;
+        /** The last copy, kept while the one shown fades in over it (#1201), and when that fade started. */
+        @Nullable private Bitmap before;
+        private long fadeStart = Long.MIN_VALUE;
+        private final Runnable again = this::invalidateSelf;
 
         BackdropDrawable() {
             dim.setColor(0xFF000000);
             dim.setAlpha(DIM_ALPHA);
         }
 
+        /** Keeps the copy shown now as the last one. Called before the next copy is written over it. */
+        void keepBefore() {
+            before = snapshot(bitmap, before);
+        }
+
+        /** Shows [next], fading it in over the last copy when one was kept and it differs, or shows nothing with null. */
         void show(@Nullable Bitmap next) {
             bitmap = next;
+            if (next == null) before = snapshot(null, before);
+            fadeStart = before == null || same(before, next) ? Long.MIN_VALUE : SystemClock.uptimeMillis();
             invalidateSelf();
+        }
+
+        /** Whether the copy shown is still fading in at [now]. */
+        boolean fading(long now) {
+            return before != null && !before.isRecycled() && fadeAlpha(fadeStart, now) < 255;
         }
 
         @Nullable
@@ -1097,6 +1201,21 @@ public final class ReelBlurBars {
                 canvas.drawColor(0xFF000000);
                 return;
             }
+            long now = SystemClock.uptimeMillis();
+            if (fading(now)) {
+                cover(canvas, before, bounds, paint);
+                FADE_PAINT.setAlpha(fadeAlpha(fadeStart, now));
+                cover(canvas, shown, bounds, FADE_PAINT);
+                unscheduleSelf(again);
+                scheduleSelf(again, now + FADE_FRAME);
+            } else {
+                cover(canvas, shown, bounds, paint);
+            }
+            canvas.drawRect(bounds, dim);
+        }
+
+        /** Draws [shown] stretched to cover [bounds], centered. */
+        private static void cover(Canvas canvas, Bitmap shown, Rect bounds, Paint paint) {
             float scale = Math.max(bounds.width() / (float) shown.getWidth(), bounds.height() / (float) shown.getHeight());
             canvas.save();
             canvas.clipRect(bounds);
@@ -1106,7 +1225,6 @@ public final class ReelBlurBars {
             canvas.scale(scale, scale);
             canvas.drawBitmap(shown, 0, 0, paint);
             canvas.restore();
-            canvas.drawRect(bounds, dim);
         }
 
         @Override
@@ -1131,11 +1249,15 @@ public final class ReelBlurBars {
      */
     static final class StripDrawable extends Drawable {
         @Nullable Drawable original;
+        private final Runnable again = this::invalidateSelf;
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect bounds = getBounds();
-            if (drawStrip(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom)) return;
+            if (drawStrip(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom)) {
+                drawAgainWhileFading(this, again);
+                return;
+            }
             Drawable covered = original;
             if (covered != null) {
                 covered.setBounds(bounds);
@@ -1188,6 +1310,7 @@ public final class ReelBlurBars {
         @Nullable Drawable original;
         /** Set while drawing, so a covered background that somehow leads back here draws once. */
         private boolean drawing;
+        private final Runnable again = this::invalidateSelf;
 
         @Override
         public void draw(@NonNull Canvas canvas) {
@@ -1200,7 +1323,7 @@ public final class ReelBlurBars {
                     covered.setBounds(bounds);
                     covered.draw(canvas);
                 }
-                drawBands(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom);
+                if (drawBands(canvas, bounds.left, bounds.top, bounds.right, bounds.bottom)) drawAgainWhileFading(this, again);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.REEL_BLUR_BARS, DRAW_BANDS, failure);
             } finally {

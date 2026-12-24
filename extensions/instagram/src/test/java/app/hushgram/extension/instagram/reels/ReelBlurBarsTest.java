@@ -223,6 +223,47 @@ public class ReelBlurBarsTest {
     }
 
     /**
+     * #1201: each look replaced the bars' picture at once, so the bars jumped once a second and read as
+     * a glow running at a few frames a second. A fresh copy now fades in over the last one: red, then
+     * blue a look later, is still mostly red right after that look and all blue once the fade is done.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aFreshCopyFadesInOverTheLastOne() {
+        int[] color = {Color.RED};
+        ReelBlurBars.source = (view, reuse, width, height) -> {
+            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            bitmap.eraseColor(color[0]);
+            return bitmap;
+        };
+        ReelBlurBars.pager(pager);
+        advance(400);
+        assertTrue(backdropShows());
+        int first = drawnBackdrop();
+        assertTrue("red first: " + Integer.toHexString(first), Color.red(first) > Color.blue(first));
+
+        color[0] = Color.BLUE;
+        advance(ReelBlurBars.REFRESH_MILLIS);
+        int fading = drawnBackdrop();
+        assertTrue("still mostly the last copy right after the look: " + Integer.toHexString(fading),
+                Color.red(fading) > Color.blue(fading));
+
+        advance(ReelBlurBars.FADE_MILLIS);
+        int done = drawnBackdrop();
+        assertTrue("the fresh copy once the fade is done: " + Integer.toHexString(done), Color.blue(done) > Color.red(done));
+        assertFalse(((ReelBlurBars.BackdropDrawable) page.getBackground()).fading(android.os.SystemClock.uptimeMillis()));
+    }
+
+    /** The color the page's backdrop draws in its top bar, where the video leaves it. */
+    private int drawnBackdrop() {
+        Bitmap drawn = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        Drawable background = page.getBackground();
+        background.setBounds(0, 0, WIDTH, HEIGHT);
+        background.draw(new android.graphics.Canvas(drawn));
+        return drawn.getPixel(WIDTH / 2, 100);
+    }
+
+    /**
      * #197: the viewer stops above the tab bar, so most reels, which fill their page, still had a black
      * strip under them. The bar's background becomes the reel running on: the frame mirrored, so the
      * strip's top edge shows the reel's bottom (red here) and not its top (blue).
