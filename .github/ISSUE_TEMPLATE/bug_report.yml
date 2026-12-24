@@ -26,7 +26,7 @@ body:
     attributes:
       label: Which Instagram file did you patch?
       description: The APKMirror variant and build number, if you know them. Most bugs on a build that should work come from a different variant.
-      placeholder: arm64-v8a, 160-480dpi, Android 9.0+, build 386513489
+      placeholder: arm64-v8a, 320-640dpi, Android 9.0+, build 386614099
   - type: dropdown
     id: manager
     attributes:
