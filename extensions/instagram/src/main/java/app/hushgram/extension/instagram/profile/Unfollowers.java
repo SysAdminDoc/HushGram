@@ -266,10 +266,11 @@ public final class Unfollowers {
             if (!viewer.equals(parts.viewer(binder)) || !viewer.equals(parts.owner(binder))
                     || !Boolean.FALSE.equals(parts.hasMore(list))
                     || !count.equals(parts.followerCount(account))) return false;
-            long generation = firstTake(viewer, followers, now);
+            boolean whole = followers.size() == count;
+            long generation = firstTake(viewer, followers, whole, now);
             if (generation == 0) return false;
             try {
-                keeper.keep(viewer, Collections.unmodifiableMap(followers), followers.size() == count, now, generation);
+                keeper.keep(viewer, Collections.unmodifiableMap(followers), whole, now, generation);
             } catch (Throwable failure) {
                 forgetTaken(viewer, generation);
                 throw failure;
@@ -303,9 +304,11 @@ public final class Unfollowers {
 
     /**
      * Whether [followers] isn't the list last taken for [viewer] in this run, and marks it taken. The same list
-     * counts again after {@link #AGAIN_MS}, since it can settle who it was missing.
+     * counts again after {@link #AGAIN_MS}, since it can settle who it was missing, and at once when it stops or
+     * starts being [whole]: Instagram can put the count right a moment after the rows, and a list queued as whole
+     * would call someone gone on one look (#1240).
      */
-    private static long firstTake(String viewer, Map<String, String> followers, long now) throws Exception {
+    private static long firstTake(String viewer, Map<String, String> followers, boolean whole, long now) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         for (String id : new TreeSet<>(followers.keySet())) {
             for (String value : new String[]{id, followers.get(id)}) {
@@ -314,7 +317,7 @@ public final class Unfollowers {
                 digest.update(bytes);
             }
         }
-        StringBuilder hex = new StringBuilder(64);
+        StringBuilder hex = new StringBuilder(65).append(whole ? '=' : '<');
         for (byte value : digest.digest()) {
             hex.append(Character.forDigit((value >> 4) & 0xF, 16)).append(Character.forDigit(value & 0xF, 16));
         }

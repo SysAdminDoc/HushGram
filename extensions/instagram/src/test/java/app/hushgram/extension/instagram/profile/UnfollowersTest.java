@@ -267,24 +267,68 @@ public class UnfollowersTest {
     /**
      * #624: Instagram counted 550 followers but listed 548, and 547 once someone left with the count
      * still at 550, so no list was ever kept. The ones it never lists never show up as left, and
-     * someone who really leaves still does.
+     * someone who really leaves does once a second list an hour later misses them too (#1240).
      */
     @Test
-    public void aListThatNeverReachesTheCountIsStillKept() {
+    public void aListThatNeverReachesTheCountIsStillKept() throws Exception {
+        Settings.TRACK_UNFOLLOWERS.save(true);
         List<User> all = new ArrayList<>();
         for (int i = 0; i < 548; i++) all.add(new User("id" + i, "user" + i));
         FakeList list = new FakeList();
         list.count = 550;
-        Unfollowers.Keeper save = (viewer, followers, whole, when, generation) -> Unfollowers.take(context, viewer, followers, when);
 
-        assertTrue(Unfollowers.seen(all, list, list, ON, save, 100));
+        assertTrue(Unfollowers.seen(all, list, list, ON, Unfollowers.STORED, 100));
+        Utils.awaitBackgroundTasksForTests();
         assertEquals(548, Unfollowers.shown(context).followers.size());
         assertEquals(100, Unfollowers.shown(context).checked);
         assertTrue(Unfollowers.shown(context).left.isEmpty());
 
-        assertTrue(Unfollowers.seen(all.subList(1, 548), list, list, ON, save, 200));
+        assertTrue(Unfollowers.seen(all.subList(1, 548), list, list, ON, Unfollowers.STORED, 200));
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(Collections.singletonMap("id0", 200L), Unfollowers.shown(context).missing);
+        assertTrue(Unfollowers.shown(context).left.isEmpty());
+
+        assertTrue(Unfollowers.seen(all.subList(1, 548), list, list, ON, Unfollowers.STORED, 200 + Unfollowers.AGAIN_MS));
+        Utils.awaitBackgroundTasksForTests();
         assertEquals(1, Unfollowers.shown(context).left.size());
         assertEquals("id0", Unfollowers.shown(context).left.get(0).id);
+        assertEquals(1, Unfollowers.history(context).size());
+    }
+
+    /**
+     * #1240: Instagram drops one of 583 rows with the count at 582, then puts the count back to 583 a few
+     * milliseconds later over the same rows. The second list is a short one, so it takes over from the queued
+     * one and the person missing waits for a second look.
+     */
+    @Test
+    public void theSameRowsUnderAHigherCountTakeOverFromTheWholeList() throws Exception {
+        Settings.TRACK_UNFOLLOWERS.save(true);
+        List<User> all = new ArrayList<>();
+        for (int i = 0; i < 583; i++) all.add(new User("id" + i, "user" + i));
+        List<User> short582 = all.subList(1, 583);
+        FakeList list = new FakeList();
+        list.count = 583;
+        assertTrue(Unfollowers.seen(all, list, list, ON, Unfollowers.STORED, 100));
+        Utils.awaitBackgroundTasksForTests();
+
+        List<Runnable> waiting = new ArrayList<>();
+        Unfollowers.later = (task, delay) -> waiting.add(task);
+        list.count = 582;
+        assertTrue(Unfollowers.seen(short582, list, list, ON, Unfollowers.STORED, 200));
+        list.count = 583;
+        assertTrue(Unfollowers.seen(short582, list, list, ON, Unfollowers.STORED, 203));
+        for (Runnable task : waiting) task.run();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(Collections.singletonMap("id0", 203L), Unfollowers.shown(context).missing);
+        assertTrue(Unfollowers.shown(context).left.isEmpty());
+        assertTrue(Unfollowers.history(context).isEmpty());
+
+        waiting.clear();
+        assertTrue(Unfollowers.seen(short582, list, list, ON, Unfollowers.STORED, 203 + Unfollowers.AGAIN_MS));
+        for (Runnable task : waiting) task.run();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(1, Unfollowers.shown(context).left.size());
+        assertEquals(1, Unfollowers.history(context).size());
     }
 
     @Test
