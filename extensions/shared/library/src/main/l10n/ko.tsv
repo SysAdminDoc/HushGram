@@ -4031,3 +4031,7 @@ Which of Instagram's own animations plays when you like something.	무언가에 
 Who can ring your phone with an Instagram call.	Instagram 전화로 내 휴대폰을 울릴 수 있는 사람
 # context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
 Lower the button row	버튼 줄 내리기
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	릴스 이름 뒤 그림자
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	릴스 작성자 이름과 그 아래 줄에 부드럽고 어두운 그림자를 넣어 흰 릴스에서도 흰 글자가 잘 보이게 합니다.

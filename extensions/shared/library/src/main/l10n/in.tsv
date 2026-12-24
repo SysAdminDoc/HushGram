@@ -4032,3 +4032,7 @@ Which of Instagram's own animations plays when you like something.	Animasi bawaa
 Who can ring your phone with an Instagram call.	Siapa yang bisa membuat ponselmu berdering lewat panggilan Instagram.
 # context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
 Lower the button row	Turunkan baris tombol
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	Bayangan di belakang nama reel
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Menambahkan bayangan gelap yang lembut di sekitar nama pembuat reel dan baris di bawahnya, agar teks putih tetap terbaca di reel yang putih.

@@ -291,6 +291,9 @@ final class ReelsCategory {
                     L10n.t("Moves the column of buttons beside a reel into a row next to the author's name, so they're "
                             + "off the video. They still fade in clear mode and with Burn-in guard.")));
             reels.add(reelRowLowerRow(context));
+            reels.add(toggle(context, Settings.REEL_NAME_SHADOW, L10n.t("Shadow behind the reel's name"),
+                    L10n.t("Puts a soft dark shadow round a reel's author name and the lines under it, so white text "
+                            + "stays readable on a white reel.")));
             reels.add(burnInGuardRow(context));
             reels.add(burnInWaitRow(context));
             reels.add(toggle(context, Settings.BURN_IN_STAY_DIM, L10n.t("Stay dim when I tap"),

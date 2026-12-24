@@ -3948,3 +3948,7 @@ Which of Instagram's own animations plays when you like something.	Hoạt ảnh 
 Who can ring your phone with an Instagram call.	Ai có thể làm điện thoại bạn đổ chuông bằng cuộc gọi Instagram.
 # context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
 Lower the button row	Hạ hàng nút xuống
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	Bóng sau tên trên reel
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Thêm bóng tối mềm quanh tên tác giả reel và các dòng bên dưới, để chữ trắng vẫn đọc được trên reel màu trắng.

@@ -105,6 +105,11 @@ public class ReelLikeCommentButtonsSettingsTest {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -9);
     }
+    /** Shadow behind the reel's name (#1113) comes right after Lower the button row, starts off, and goes in a backup. */
+    @Test public void theNameShadowSwitchFollowsTheRowSliderAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertRow(Settings.REEL_NAME_SHADOW, "Shadow behind the reel's name", "readable on a white reel", -11);
+    }
     /**
      * #1157: Lower the button row is a slider right under Reel buttons in a row, 0 to 48 dp in 2 dp notches. It
      * starts at 0, needs no restart, goes in a backup, has a picture, and is gone without the patch.

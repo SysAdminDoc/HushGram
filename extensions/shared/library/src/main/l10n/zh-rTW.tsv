@@ -4035,3 +4035,7 @@ Which of Instagram's own animations plays when you like something.	按讚時播�
 Who can ring your phone with an Instagram call.	誰可以用 Instagram 通話讓你的手機響鈴。
 # context: Reels page > title of a slider in dp right under Reel buttons in a row: how much lower the row of reel buttons beside the author's name sits, down to the bottom of the name block, never over the caption (#1157)
 Lower the button row	降低按鈕列
+# context: Reels page > title of a switch right under Lower the button row: a dark text shadow round the author's name and the lines under it at the bottom of a reel (#1113)
+Shadow behind the reel's name	Reels 名稱後方的陰影
+# context: Reels page > summary of Shadow behind the reel's name (#1113)
+Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	在 Reels 作者名稱和下方文字周圍加上柔和的深色陰影，讓白色文字在白色畫面上也看得清楚。

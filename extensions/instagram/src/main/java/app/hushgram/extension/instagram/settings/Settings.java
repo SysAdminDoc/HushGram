@@ -5175,6 +5175,14 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushgram_reel_row_lower", 0, false, parent(REEL_BUTTONS_IN_A_ROW)).withRange(0, 48);
 
     /**
+     * Shadow behind the reel's name (#1113): a soft dark shadow round the author's name and the lines under
+     * it at the bottom of a reel, so white text stays readable on a white reel
+     * ({@link app.hushgram.extension.instagram.reels.ReelNameShadow}). Read before each frame. Off to start.
+     */
+    public static final BooleanSetting REEL_NAME_SHADOW =
+            new BooleanSetting("hushgram_reel_name_shadow", FALSE);
+
+    /**
      * The number under each button in the right-hand column of a reel, one switch per button, with
      * the button itself kept. The Like, Comment and Save button switches take their count too. Off to
      * start (#719).

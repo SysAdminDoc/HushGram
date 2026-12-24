@@ -87,7 +87,8 @@ public class BurnInGuardSettingsTest {
             if (Settings.REEL_BUTTONS_IN_A_ROW.key.equals(key)) save = i;
             if (Settings.BURN_IN_GUARD.key.equals(key)) guard = i;
         }
-        assertEquals("right after Reel buttons in a row (#904) and its Lower the button row slider (#1157)", save + 2, guard);
+        assertEquals("right after Reel buttons in a row (#904), its Lower the button row slider (#1157) and Shadow behind the reel's name (#1113)",
+                save + 3, guard);
 
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());

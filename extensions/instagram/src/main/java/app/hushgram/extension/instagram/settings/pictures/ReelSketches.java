@@ -214,6 +214,22 @@ final class ReelSketches {
         bars(p);
     }
 
+    /** The author's name and the line under it, white on a white reel, then with a dark shadow lifting them off it. */
+    static void nameShadow(Phone p, boolean on) {
+        video(p);
+        // A white stretch of the reel behind the name, where white text gets lost.
+        p.rect(0, BASE - 12, WIDTH, BASE + 4, 0, 0xFFF4F4F4);
+        float name = BASE - 6;
+        if (on) {
+            p.rect(9.5f, name - 2.6f, 30.5f, name + 2.6f, 2.6f, 0x88000000);
+            p.rect(2.5f, BASE - 2.6f, 55.5f, BASE + 2.6f, 2.6f, 0x88000000);
+        }
+        p.circle(6, name, 2.6f, 0xFFDDDDDD);
+        p.text(11, name, 18, 0xFFFFFFFF);
+        p.text(4, BASE, 50, 0xFFFFFFFF);
+        bars(p);
+    }
+
     /** The row of buttons beside the author's name, then the same row lower, under the name and over no caption. */
     static void lowerButtonRow(Phone p, boolean on) {
         video(p);
