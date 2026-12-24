@@ -6,6 +6,9 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Lower the button row` is new under `Reel buttons in a row`. It moves the row of buttons down beside the name, as far as the lines under it. Asked for in #1157.
+* `Shadow behind the reel's name` is new. It puts a soft dark shadow around a reel's author name, so white text stays readable on white reels. Starts off. Asked for in #1113.
+* With `Show the pause button first`, a speaker button shows above the pause button on reels. A tap flips the sound and the reel keeps playing. Asked for in #706.
 * `Priority accounts` takes a number from 1 to 10 after a name to rank it, lower numbers first. A name without one counts as 5. Asked for in #1188.
 * `Keep HDR on reels under glass` is new, next to the other Reels rows. With glass on, HDR reels stay on Instagram's own video view, so they still play in HDR. Asked for in #1209.
 * `Docked tab bar` is new. On accounts Instagram gives the floating tab bar, it keeps Instagram's own bar flat along the bottom. Asked for in #1134.
@@ -48,6 +51,16 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* `Pinch for clear mode` works on accounts where Instagram zooms reels on its own. Reported in #1234 and #1206.
+* `Reel buttons in a row` stays beside the name instead of lining up with the whole block under it. Reported in #1161 and #955.
+* A reel's seek bar no longer jumps while you swipe between reels. Reported in #1174 and #1156.
+* `Blur the bars around a reel` changes smoothly instead of in jumps. Reported in #1201.
+* `Ambient light` no longer shows green corners on dark reels. Reported in #1148.
+* `Hide reels with few views` lets at most one reel past your numbers when Instagram sends a batch where none pass, instead of the whole batch. Reported in #921.
+* `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses and Cutouts labels in the line under a reel's caption. Reported in #1046.
+* `Start reels with sound` works for the reels friends sent you, opened from the shared reels row in Messages. Reported in #986.
+* `Full screen Reels` hides the status bar on a reel opened from Saved or a profile after you've been on the Reels tab. Reported in discussion #1090.
+* `Find the reel you came from` keeps looking on a profile whose owner rearranged their grid. Reported in #1130.
 * With `Move story controls off the story` or `Keep story buttons below the story` on, the first story you open no longer shows its name and progress bar on the story for a moment before they jump into place. Reported in #1076 and #948.
 * `Scrub through stories` stays open as you move through new stories opened straight from a profile, instead of closing at every story. Reported in #1000.
 * With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story on either side, even before its avatar has loaded. Reported in #823.
