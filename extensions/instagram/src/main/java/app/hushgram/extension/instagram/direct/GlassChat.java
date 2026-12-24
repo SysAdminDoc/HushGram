@@ -332,9 +332,9 @@ public final class GlassChat {
      * the Compose list Instagram 460 draws some chats' messages in (#1210, #1249). Null when neither shows.
      */
     @Nullable
-    static View shownList(Activity activity, View root) {
+    static View shownList(Context context, View root) {
         for (String name : new String[] {MESSAGE_LIST, LAZY_LIST}) {
-            int id = id(activity, name);
+            int id = id(context, name);
             View found = id == 0 ? null : nearest(root, id);
             if (found != null && found.isShown()) return found;
         }
@@ -342,8 +342,8 @@ public final class GlassChat {
     }
 
     /** Whether [list] is the Compose list, whose messages are no views of their own. */
-    static boolean lazy(Activity activity, View list) {
-        int id = id(activity, LAZY_LIST);
+    static boolean lazy(Context context, View list) {
+        int id = id(context, LAZY_LIST);
         return id != 0 && list.getId() == id;
     }
 

@@ -1076,6 +1076,30 @@ public class ChatPagerTest {
         assertSame(messages, ChatPager.ListSource.find(chat));
     }
 
+    /**
+     * #1151: Instagram 460 draws some chats' messages in a Compose list and hides the old one, with no adapter. The
+     * hidden list isn't taken, so a jump or an export says at once that it found the chat's messages nowhere.
+     */
+    @Test public void aChatDrawnInTheComposeListGivesNoListToRead() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().visible().get();
+        int listId = View.generateViewId();
+        int lazyId = View.generateViewId();
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put(GlassChat.MESSAGE_LIST, listId);
+        ids.put(GlassChat.LAZY_LIST, lazyId);
+        GlassChat.idsForTests = ids;
+        FrameLayout chat = new FrameLayout(activity);
+        activity.setContentView(chat);
+        MessageList hidden = sized(chat, new MessageList(-1), 2000);
+        hidden.setId(listId);
+        hidden.setVisibility(View.GONE);
+        assertSame("with no Compose list, the hidden one as before", hidden, ChatPager.ListSource.find(chat));
+
+        FrameLayout lazy = sized(chat, new FrameLayout(activity), 2000);
+        lazy.setId(lazyId);
+        assertNull(ChatPager.ListSource.find(chat));
+    }
+
     /** A list with Instagram's old-end row in it, the row inside a plain frame the way the adapter hands it over. */
     private static final class EndList {
         final FrameLayout list = new FrameLayout(RuntimeEnvironment.getApplication());

@@ -911,6 +911,13 @@ public final class ChatPager {
                     return best;
                 }
             }
+            // Instagram 460 draws some chats' messages in a Compose list with no rows to read, and hides the old list:
+            // searching that one only ran ten seconds and ended on "Here it is." with nothing loaded (#1151).
+            View shown = GlassChat.shownList(root.getContext(), root);
+            if (shown != null && GlassChat.lazy(root.getContext(), shown)) {
+                log("the chat's messages are in Instagram's Compose list, which has no rows to read");
+                return null;
+            }
             for (View candidate : found) {
                 log("a list with no rows: " + candidate.getClass().getName() + " id " + candidate.getId() + ", message list id "
                         + id + ", " + candidate.getWidth() + "x" + candidate.getHeight() + ", shown " + candidate.isShown());
