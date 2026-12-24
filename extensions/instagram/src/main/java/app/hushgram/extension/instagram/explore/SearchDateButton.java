@@ -9,7 +9,13 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
@@ -20,6 +26,7 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -61,6 +68,17 @@ public final class SearchDateButton {
     /** The first day the calendars offer: Instagram's first year, as the From and To rows have it. */
     static final int FIRST_YEAR = 2010;
 
+    /** The More button of the bottom search bar some accounts' results have in place of the top bar (#898). */
+    static final String BOTTOM_MORE = "bottom_bar_more_button";
+    static final String BOTTOM_PLACED = "Search date button placed in the bottom bar";
+    static final String BOTTOM_NOT_PLACED = "Search date button not placed in the bottom bar";
+    /** The tag on the bottom bar's calendar, so a later look doesn't add a second one. */
+    static final String BOTTOM_TAG = "hushgram_search_date_bottom";
+    /** When the bottom bar is looked for after a set up, in milliseconds. */
+    static final long[] BOTTOM_LOOKS = {0, 300, 1200};
+
+    private static final ResourceIdCache ids = new ResourceIdCache();
+
     /** How the stub puts a button on a bar, so a test can stand in for the patched one. */
     interface Adder {
         @Nullable
@@ -95,12 +113,70 @@ public final class SearchDateButton {
                 HookStatus.counted(ROUTE, NOT_PLACED);
                 return;
             }
-            ((View) button).setContentDescription(L10n.t("Filter search results by date"));
+            View top = (View) button;
+            top.setContentDescription(L10n.t("Filter search results by date"));
             HookStatus.counted(ROUTE, PLACED);
+            // Some accounts get results with the search box at the bottom, and Instagram hides the top bar
+            // there, button and all (#898). Its stub can inflate after this set up, so it's looked for a few times.
+            Handler main = new Handler(Looper.getMainLooper());
+            for (long delay : BOTTOM_LOOKS) main.postDelayed(() -> intoBottomBar(top), delay);
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "search date button", failure);
             Logger.printException(() -> "Explore: could not put the date button on the search results bar", failure);
         }
+    }
+
+    /**
+     * While the top bar holding [top] is hidden and the results' bottom search bar shows, puts a
+     * calendar in that bar's row, right before its More button, sized and padded like it (#898). Once
+     * per row: a second look finds it by its tag. A row that isn't a plain horizontal row is left as
+     * it is and counted, so a report says which kind it was. Never throws.
+     */
+    static void intoBottomBar(View top) {
+        try {
+            if (!wanted() || top.isShown()) return;
+            Context context = top.getContext();
+            String owner = Utils.resourcePackage(context);
+            int moreId = ids.resolve(context.getResources(), owner, BOTTOM_MORE, true);
+            if (moreId == 0) return;
+            View more = top.getRootView().findViewById(moreId);
+            if (more == null || !(more.getParent() instanceof ViewGroup)) return;
+            ViewGroup row = (ViewGroup) more.getParent();
+            if (!row.isShown() || row.findViewWithTag(BOTTOM_TAG) != null) return;
+            if (!(row instanceof LinearLayout) || ((LinearLayout) row).getOrientation() != LinearLayout.HORIZONTAL
+                    || !(more.getLayoutParams() instanceof LinearLayout.LayoutParams)) {
+                HookStatus.counted(ROUTE, BOTTOM_NOT_PLACED + " (" + row.getClass().getSimpleName() + ")");
+                return;
+            }
+            ImageView calendar = new ImageView(more.getContext());
+            calendar.setTag(BOTTOM_TAG);
+            calendar.setImageResource(icon(context));
+            if (more instanceof ImageView) {
+                ImageView like = (ImageView) more;
+                calendar.setScaleType(like.getScaleType());
+                calendar.setImageTintList(like.getImageTintList());
+                calendar.setColorFilter(like.getColorFilter());
+            }
+            calendar.setPadding(more.getPaddingLeft(), more.getPaddingTop(), more.getPaddingRight(), more.getPaddingBottom());
+            Drawable background = more.getBackground();
+            Drawable.ConstantState state = background != null ? background.getConstantState() : null;
+            if (state != null) calendar.setBackground(state.newDrawable(more.getResources()).mutate());
+            calendar.setContentDescription(L10n.t("Filter search results by date"));
+            calendar.setOnClickListener(SearchDateButton::press);
+            row.addView(calendar, row.indexOfChild(more), new LinearLayout.LayoutParams((LinearLayout.LayoutParams) more.getLayoutParams()));
+            HookStatus.counted(ROUTE, BOTTOM_PLACED);
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "search date button in the bottom bar", failure);
+        }
+    }
+
+    /** Tests give the bottom bar's More button an id of their own, since a test app has none of Instagram's. */
+    static void idForTests(Context context, String name, int id) {
+        ids.putForTests(Utils.resourcePackage(context), name, id);
+    }
+
+    static void resetForTests() {
+        ids.clear();
     }
 
     private static boolean wanted() {

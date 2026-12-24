@@ -142,6 +142,71 @@ public class SearchDateButtonTest {
         assertEquals(1, added.size());
     }
 
+    /**
+     * #898: results with the search box at the bottom hide the top bar, button and all, so the calendar
+     * also goes in the bottom bar's row right before its More button, once, and opens the From calendar.
+     */
+    @Test public void aHiddenTopBarPutsTheCalendarInTheBottomBar() {
+        android.widget.FrameLayout root = new android.widget.FrameLayout(activity);
+        android.widget.LinearLayout top = new android.widget.LinearLayout(activity);
+        top.addView(button);
+        top.setVisibility(View.GONE);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        View hints = new android.widget.FrameLayout(activity);
+        ImageView more = new ImageView(activity);
+        more.setId(0x7f0b0647);
+        more.setPadding(3, 4, 5, 6);
+        row.addView(hints, new android.widget.LinearLayout.LayoutParams(0, 40, 1f));
+        row.addView(more, new android.widget.LinearLayout.LayoutParams(48, 48));
+        root.addView(top);
+        root.addView(row);
+        activity.setContentView(root);
+        SearchDateButton.idForTests(activity, SearchDateButton.BOTTOM_MORE, 0x7f0b0647);
+        try {
+            Settings.SEARCH_DATE_BUTTON.save(true);
+            build();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+
+            assertEquals("one calendar for every look", 3, row.getChildCount());
+            View calendar = row.getChildAt(1);
+            assertSame(more, row.getChildAt(2));
+            assertEquals(SearchDateButton.BOTTOM_TAG, calendar.getTag());
+            assertEquals("Filter search results by date", String.valueOf(calendar.getContentDescription()));
+            assertEquals(3, calendar.getPaddingLeft());
+            assertEquals(48, calendar.getLayoutParams().width);
+            assertTrue(report(), report().contains(SearchDateButton.BOTTOM_PLACED + " 1"));
+
+            calendar.performClick();
+            latest();
+        } finally {
+            SearchDateButton.resetForTests();
+        }
+    }
+
+    /** A top bar that shows keeps the calendar to itself. */
+    @Test public void aShownTopBarLeavesTheBottomBarAlone() {
+        android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+        android.widget.LinearLayout top = new android.widget.LinearLayout(activity);
+        top.addView(button);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        ImageView more = new ImageView(activity);
+        more.setId(0x7f0b0647);
+        row.addView(more, new android.widget.LinearLayout.LayoutParams(48, 48));
+        root.addView(top);
+        root.addView(row);
+        activity.setContentView(root);
+        SearchDateButton.idForTests(activity, SearchDateButton.BOTTOM_MORE, 0x7f0b0647);
+        try {
+            Settings.SEARCH_DATE_BUTTON.save(true);
+            build();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(1, row.getChildCount());
+        } finally {
+            SearchDateButton.resetForTests();
+        }
+    }
+
     @Test public void whilePausedTheBarIsLeftAlone() {
         Settings.SEARCH_DATE_BUTTON.save(true);
         BaseSettings.PAUSED.save(true);
