@@ -61,6 +61,7 @@ class FontHookTest {
         assertTrue("$COMPOSE_TYPEFACE is not in the extension: $declared", COMPOSE_TYPEFACE in declared)
         assertTrue("$CARD_PAINT is not in the extension: $declared", CARD_PAINT in declared)
         assertTrue("$CARD_TEXT is not in the extension: $declared", CARD_TEXT in declared)
+        assertTrue("$LAYOUT_TYPEFACE is not in the extension: $declared", LAYOUT_TYPEFACE in declared)
     }
 
     @Test
@@ -230,6 +231,65 @@ class FontHookTest {
             }, COMPOSE_TYPEFACE, stockAnswers)
         }
         assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    /** The Typeface Litho's TextLayoutBuilder is handed goes through the extension before it's read (#1042). */
+    @Test
+    fun theLayoutBuildersTypefaceGoesThroughTheExtensionFirst() {
+        val context = PatchContexts.of(listOf(layoutBuilder(), extension()))
+        context.hookLayoutTypeface(context.findLayoutTypefaceSite())
+
+        assertTypefaceSwappedFirst("stand-in", context.mutableClassDefBy(LAYOUT).methods.single { it.name == "A08" }, 3)
+        assertEquals("the stock code follows", Opcode.CONST_4, context.mutableClassDefBy(LAYOUT).methods.single { it.name == "A08" }.code()[2].opcode)
+    }
+
+    @Test
+    fun anythingTheLayoutHookCantFindExactlyFailsThePatch() {
+        for ((case, classes) in listOf(
+            "no builder" to listOf(extension()),
+            "two builders" to listOf(layoutBuilder(), layoutBuilder(type = "Lfixture/OtherLayout;"), extension()),
+            "no setTypeface" to listOf(layoutBuilder(setters = 0), extension()),
+            "two setTypefaces" to listOf(layoutBuilder(setters = 2), extension()),
+            "a setTypeface that never sets a Paint's" to listOf(layoutBuilder(setsTypeface = false), extension()),
+            "a jump to its start" to listOf(layoutBuilder(jumpToStart = true), extension()),
+            "no hook in the extension" to listOf(layoutBuilder()),
+        )) {
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findLayoutTypefaceSite() }
+            assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
+        }
+    }
+
+    /** Every fixture build: TextLayoutBuilder's setTypeface hands its Typeface to the extension first thing (#1042). */
+    @Test
+    fun everyBuildSwapsTheLayoutBuildersTypeface() {
+        val bundles = declaredBundles() + Fixtures.otherBuilds()
+        for (bundle in bundles) {
+            val label = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
+            val builders = FixtureDex.classesHolding(bundle, LAYOUT_MARKER)
+            assertEquals("$label: classes holding the marker", 1, builders.size)
+            val context = PatchContexts.of(builders + extension())
+            val setter = context.findLayoutTypefaceSite()
+            val stock = setter.code().size
+            context.hookLayoutTypeface(setter)
+
+            val hooked = context.mutableClassDefBy(setter.definingClass).methods.single {
+                it.name == setter.name && it.parameterTypes.map(Any::toString) == listOf(TYPEFACE)
+            }
+            assertTypefaceSwappedFirst(label, hooked, setter.implementation!!.registerCount - 1)
+            assertEquals("$label: the stock code follows", stock + 2, hooked.code().size)
+        }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    /** [method] starts by handing [register] alone to the layout hook and taking its answer back there, once. */
+    private fun assertTypefaceSwappedFirst(what: String, method: MutableMethod, register: Int) {
+        val code = method.code()
+        assertTrue("$what: the hook first", code[0].isHook(LAYOUT_TYPEFACE))
+        assertEquals("$what: handed the Typeface", register, (code[0] as RegisterRangeInstruction).startRegister)
+        assertEquals("$what: alone", 1, (code[0] as RegisterRangeInstruction).registerCount)
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[1].opcode)
+        assertEquals("$what: kept as the Typeface", register, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: hooks", 1, code.count { it.isHook(LAYOUT_TYPEFACE) })
     }
 
     /**
@@ -922,6 +982,43 @@ class FontHookTest {
                     ),
                 ),
             )
+        }
+
+        const val LAYOUT = "Lfixture/TextLayoutBuilder;"
+
+        /**
+         * A stand-in shaped like 460's TextLayoutBuilder (`LX/08dV;`): the marker in a void of its own,
+         * and [setters] instance (Typeface) voids that set a Paint's Typeface, or only read it when
+         * [setsTypeface] is false, with a jump back to the first instruction when [jumpToStart] is.
+         */
+        fun layoutBuilder(type: String = LAYOUT, setters: Int = 1, setsTypeface: Boolean = true, jumpToStart: Boolean = false): ClassDef {
+            val methods = mutableListOf(
+                method(
+                    type, "A00", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 2,
+                    """
+                        const-string v0, "$LAYOUT_MARKER"
+                        return-void
+                    """,
+                ),
+            )
+            repeat(setters) { i ->
+                methods += method(
+                    type, "A0" + ('8' + i), listOf(TYPEFACE), "V", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 4,
+                    buildString {
+                        appendLine(":start")
+                        appendLine("const/4 v0, 0x0")
+                        if (setsTypeface) {
+                            appendLine("invoke-virtual { v0, p1 }, $PAINT->setTypeface($TYPEFACE)$TYPEFACE")
+                        } else {
+                            appendLine("invoke-virtual { v0 }, $PAINT->getTypeface()$TYPEFACE")
+                        }
+                        appendLine("const-string v1, \"$LAYOUT_MARKER\"")
+                        if (jumpToStart) appendLine("if-eqz p1, :start")
+                        appendLine("return-void")
+                    },
+                )
+            }
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null, methods)
         }
 
         const val COMPOSER = "Lfixture/StoryComposer;"

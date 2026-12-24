@@ -270,6 +270,30 @@ public final class Fonts {
     }
 
     /**
+     * Injected at the start of Litho's TextLayoutBuilder setTypeface (#1042). Litho and Bloks text,
+     * a post's author and its comment rows among it, sets the Typeface it's given there, the phone's
+     * sans at the text's style when it's given none, so it drew in the phone's font under a picked
+     * file. Answers the chosen font at the weight and slant of [typeface] when that's the phone's sans
+     * or none, and [typeface] as it is otherwise. Never throws.
+     */
+    @Nullable
+    public static Typeface layoutTypeface(@Nullable Typeface typeface) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (!Utils.settingsReady()) return typeface;
+            Typeface base = chosen();
+            if (base == null || base == Typeface.DEFAULT) return typeface;
+            if ((typeface != null && OURS.contains(typeface)) || !systemSans(typeface)) return typeface;
+            Typeface swapped = styled(base, typeface);
+            HookStatus.counted(FamilyNames.FONT, counted());
+            return swapped;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Litho text", failure);
+            return typeface;
+        }
+    }
+
+    /**
      * Gives [paint] the chosen font at its weight and slant when it's in the phone's sans or none,
      * and answers whether it did. The phone's font chosen leaves it, since it draws in that already.
      */

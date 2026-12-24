@@ -4074,6 +4074,14 @@ once-call Lapp/hushgram/extension/instagram/misc/Fonts;->textView(Landroid/widge
 # 460 names the weight with an enum in place of the Integer (00SM.A0F on 386614099).
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/Paint;Landroid/graphics/Typeface;LX/*;)V sites returns class-holding IgdsPrismFontHelper_setTextAppearance_UnsupportedOperationException
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling static Landroidx/compose/ui/text/font/FontFamilyResolverImpl;->*(Landroidx/compose/ui/text/font/FontFamilyResolverImpl;LX/*;)LX/*; sites returns pooled holding null\scannot\sbe\scast\sto\snon-null\stype\sandroid.graphics.Typeface
+# Litho's TextLayoutBuilder (08dV.A08 on 386614099, its one instance (Typeface) void, holding the
+# NPE message it logs when a phone's font breaks Paint.setTypeface) sets the Typeface Litho and Bloks
+# text is handed, the phone's sans at the text's style when the text names none, a post's author and
+# its comment rows among it. The patch hands it to Fonts.layoutTypeface first thing and sets the
+# answer (#1042). Left out, that text keeps the phone's sans under a picked file. FontHookTest checks
+# every fixture build.
+start-call Lapp/hushgram/extension/instagram/misc/Fonts;->layoutTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/graphics/Typeface;)V holding Hit\sOEM\sfont\sNPE\sin\sPaint.setTypeface,\skeeping\sprevious\stypeface
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->layoutTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/graphics/Typeface;)V holding Hit\sOEM\sfont\sNPE\sin\sPaint.setTypeface,\skeeping\sprevious\stypeface
 # A post shared to a story draws its text with paints and text drawables Instagram gives no Typeface
 # (#1032). The story composer (0TYA.A00 on 386314341, the static build in the class holding the
 # width error) makes the caption's TextPaint once, and the sticker (0H7a) makes two more in its

@@ -57,6 +57,10 @@ internal const val PRISM_PAINT = "$FONTS->prismPaint(Landroid/graphics/Paint;)V"
 internal const val COMPOSE_TYPEFACE = "$FONTS->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val CARD_PAINT = "$FONTS->cardPaint(Landroid/graphics/Paint;)V"
 internal const val CARD_TEXT = "$FONTS->cardText(Ljava/lang/Object;)V"
+internal const val LAYOUT_TYPEFACE = "$FONTS->layoutTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+
+/** What Litho's TextLayoutBuilder logs when a phone's font breaks Paint.setTypeface, held only in its setTypeface. */
+internal const val LAYOUT_MARKER = "Hit OEM font NPE in Paint.setTypeface, keeping previous typeface"
 
 /** What the sticker of a post shared to a story is built from, besides the context and drawables. */
 internal val CARD_STICKER_PARAMETERS = listOf(
@@ -169,6 +173,12 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
  * phone's sans for the Messages chat's bubbles; each Typeface Compose resolves for a paragraph
  * goes through the extension before it's used.
  *
+ * Litho and Bloks text, a post's author and its comment rows among it, lays itself out through
+ * Litho's TextLayoutBuilder, which sets the Typeface it's handed on its paint, the phone's sans at
+ * the text's style when the text names none. None of the hooks above reach it, so that text drew
+ * in the phone's font under a picked file (#1042). The Typeface goes through the extension as the
+ * builder's setTypeface starts.
+ *
  * A post shared to a story is drawn as a sticker whose text Instagram gives no Typeface: the
  * composer's paint for the caption and the sticker's own paints and text drawables, the account's
  * name among them, so they drew in the phone's font under a picked file (#1032). Each goes to the
@@ -192,6 +202,7 @@ val fontPatch = bytecodePatch(
         requireStatusMethod("font")
         val textScale = findTextScaleSite()
         val text = findTextFontSites()
+        val layout = findLayoutTypefaceSite()
         val cards = findCardTextSites()
         val media = findSharedMediaTextSites((cards.paints + cards.texts).mapTo(HashSet()) { it.method.definingClass })
         // The card's places first: swapFonts finds its own places as it writes, so they stay right.
@@ -200,6 +211,7 @@ val fontPatch = bytecodePatch(
         swapFonts()
         keepTextScale(textScale)
         hookTextFonts(text)
+        hookLayoutTypeface(layout)
         enableStatus("font")
     }
 }
@@ -598,6 +610,39 @@ internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
             """,
         )
     }
+}
+
+/**
+ * Finds Litho's TextLayoutBuilder setTypeface and checks the extension, reading only (#1042): the
+ * one instance (Typeface) void (`LX/08dV;->A08` on 386614099) of the one class holding
+ * [LAYOUT_MARKER], which sets the Paint's Typeface. Nothing may jump to its first instruction,
+ * where the hook goes.
+ */
+internal fun BytecodePatchContext.findLayoutTypefaceSite(): Method {
+    val builders = classesHolding(LAYOUT_MARKER)
+    val builder = builders.singleOrNull() ?: refuse("expected one class holding \"$LAYOUT_MARKER\", found ${builders.size}")
+    val setters = builder.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(TYPEFACE) && it.code().any { instruction -> instruction.calls(SET_TYPEFACE) }
+    }
+    val setter = setters.singleOrNull()
+        ?: refuse("expected one instance (Typeface) void setting a Paint's Typeface in ${builder.type}, found ${setters.size}")
+    if (0 in setter.jumpTargets()) refuse("${builder.type}->${setter.name} has a jump to its first instruction")
+    if (setter.parameterRegisterNumber(0) > 255) refuse("${builder.type}->${setter.name} takes its Typeface past v255")
+    requireHooks(LAYOUT_TYPEFACE)
+    return setter
+}
+
+/** The Typeface TextLayoutBuilder is handed goes through Fonts.layoutTypeface before anything reads it. */
+internal fun BytecodePatchContext.hookLayoutTypeface(setter: Method) {
+    val typeface = setter.parameterRegisterNumber(0)
+    mutable(setter).addInstructions(
+        0,
+        """
+            invoke-static/range { v$typeface .. v$typeface }, $LAYOUT_TYPEFACE
+            move-result-object v$typeface
+        """,
+    )
 }
 
 /**

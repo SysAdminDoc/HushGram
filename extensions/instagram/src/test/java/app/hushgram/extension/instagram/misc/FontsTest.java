@@ -358,6 +358,25 @@ public class FontsTest {
     }
 
     /**
+     * Each Typeface Litho's TextLayoutBuilder is handed in the phone's sans, or none, takes the picked
+     * file at its weight and slant: a post's author and its comment rows (#1042). Another face and
+     * one already ours go back as they came.
+     */
+    @Test
+    public void lithoTextInThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        Typeface regular = Fonts.layoutTypeface(null);
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), regular);
+        assertSame("ours already", regular, Fonts.layoutTypeface(regular));
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), Fonts.layoutTypeface(Typeface.DEFAULT));
+        assertSame(Typeface.create(Typeface.SERIF, 600, true), Fonts.layoutTypeface(Typeface.create(Typeface.DEFAULT, 600, true)));
+        assertSame(Typeface.MONOSPACE, Fonts.layoutTypeface(Typeface.MONOSPACE));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 5, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
      * The phone's font chosen leaves a paint and Compose text in the phone's sans, which draw in it
      * already, and Instagram's font chosen leaves them too. The choice is read once for the process,
      * so a layout Instagram keeps draws in the font chosen when it started.
@@ -368,6 +387,7 @@ public class FontsTest {
         Fonts.prismPaint(caption);
         assertNull(caption.getTypeface());
         assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
+        assertNull(Fonts.layoutTypeface(null));
         Settings.FONT.save(FontChoice.SYSTEM);
         Fonts.prismPaint(caption);
         assertNull("the choice waits for a restart", caption.getTypeface());
@@ -375,7 +395,8 @@ public class FontsTest {
         Fonts.prismPaint(caption);
         assertNull(caption.getTypeface());
         assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
-        assertEquals(List.of(FamilyNames.FONT + ": invoked 5, 0 found, 0 missing"), HookStatus.report());
+        assertSame(Typeface.DEFAULT, Fonts.layoutTypeface(Typeface.DEFAULT));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 7, 0 found, 0 missing"), HookStatus.report());
     }
 
     /** A text drawable keeping one TextPaint, as Instagram's does. */
