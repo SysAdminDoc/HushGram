@@ -54,6 +54,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
  */
 @RunWith(RobolectricTestRunner.class)
 public class ChatHeaderFitTest {
+    /** Held here because ThreadSeen keeps a receipt's session weakly: an inline one could be
+     * collected between the hold and the tap, and the tap then said "Couldn't mark as read". */
+    private final ThreadSeenTest.Session session = new ThreadSeenTest.Session("a1");
     /** Every size here is at density 3, so 48dp is 144 pixels. */
     private static final int BUTTON = 144;
     private static final int TALL = 2400;
@@ -171,7 +174,7 @@ public class ChatHeaderFitTest {
 
     /** Instagram sends a receipt of the chat on the first account, and the hold keeps it for the check mark. */
     private void held() {
-        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), new ThreadSeenTest.Session("a1"),
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), session,
                 () -> true, () -> false, () -> false, () -> true, chats, () -> 5_000L));
         settle();
     }

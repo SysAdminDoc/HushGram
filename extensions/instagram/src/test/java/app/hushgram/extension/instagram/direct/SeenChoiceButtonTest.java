@@ -52,6 +52,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /** The eye in a chat's header while Choose Seen in each chat is on (#13). */
 @RunWith(RobolectricTestRunner.class)
 public class SeenChoiceButtonTest {
+    /** Held here because ThreadSeen keeps a receipt's session weakly: an inline one could be
+     * collected between the hold and the tap, and the tap then said "Couldn't mark as read". */
+    private final ThreadSeenTest.Session session = new ThreadSeenTest.Session("a1");
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private LinearLayout row;
@@ -124,7 +127,7 @@ public class SeenChoiceButtonTest {
 
     /** Instagram sends a receipt of [thread] on the first account, and the hold keeps it for the check mark. */
     private void held(String thread) {
-        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt(thread, "m1"), new ThreadSeenTest.Session("a1"),
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt(thread, "m1"), session,
                 () -> true, () -> false, () -> false, () -> true, chats, () -> 5_000L));
         ShadowLooper.idleMainLooper();
     }
@@ -252,7 +255,7 @@ public class SeenChoiceButtonTest {
     public void withTheCheckMarkOffTheEyesMenuStillMarksRead() {
         Settings.MARK_READ_IN_CHAT.save(false);
         open();
-        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), new ThreadSeenTest.Session("a1"),
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), session,
                 () -> true, () -> false, () -> false, chats, () -> 5_000L));
         ShadowLooper.idleMainLooper();
         assertNull("no check mark of its own", checkMark());

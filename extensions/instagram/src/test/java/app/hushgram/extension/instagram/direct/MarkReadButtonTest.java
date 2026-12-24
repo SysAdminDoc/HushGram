@@ -43,6 +43,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /** The check mark in a chat's header while its seen receipt is held (#458). */
 @RunWith(RobolectricTestRunner.class)
 public class MarkReadButtonTest {
+    /** Held here because ThreadSeen keeps a receipt's session weakly: an inline one could be
+     * collected between the hold and the tap, and the tap then said "Couldn't mark as read". */
+    private final ThreadSeenTest.Session session = new ThreadSeenTest.Session("a1");
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     /** The chat screen the patch hands over: only its view is read, by name. */
@@ -122,7 +125,7 @@ public class MarkReadButtonTest {
 
     /** Instagram sends a receipt of [thread] on the first account, and the hold keeps it. */
     private void held(String thread) {
-        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt(thread, "m1"), new ThreadSeenTest.Session("a1"),
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt(thread, "m1"), session,
                 () -> true, () -> false, () -> false, () -> true, chats, () -> 5_000L));
         ShadowLooper.idleMainLooper();
     }
