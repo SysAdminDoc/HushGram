@@ -141,10 +141,11 @@ public final class PlayerSurfaces {
             }
             boolean drawn = false;
             try {
+                int[] picture = unpadded(frame);
                 synchronized (SIZES) {
-                    SIZES.put(player, new Size(frame.getWidth(), frame.getHeight(), SystemClock.uptimeMillis()));
+                    SIZES.put(player, new Size(picture[0], picture[1], SystemClock.uptimeMillis()));
                 }
-                drawShown(frame, width, height, into);
+                drawShown(frame, picture[0], picture[1], width, height, into);
                 drawn = true;
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "player surface", failure);
@@ -157,8 +158,59 @@ public final class PlayerSurfaces {
 
     /** Draws the part of [frame] a [width] by [height] view shows over the whole of [into]. */
     static void drawShown(Bitmap frame, int width, int height, Bitmap into) {
-        Rect shown = shownPart(frame.getWidth(), frame.getHeight(), width, height);
+        drawShown(frame, frame.getWidth(), frame.getHeight(), width, height, into);
+    }
+
+    /** {@link #drawShown(Bitmap, int, int, Bitmap)} for a frame whose picture is its top left [pictureWidth] by [pictureHeight]. */
+    static void drawShown(Bitmap frame, int pictureWidth, int pictureHeight, int width, int height, Bitmap into) {
+        Rect shown = shownPart(pictureWidth, pictureHeight, width, height);
         new Canvas(into).drawBitmap(frame, shown, new Rect(0, 0, into.getWidth(), into.getHeight()), FILTER);
+    }
+
+    /** The most columns or rows of a decoder's padding {@link #unpadded} looks for at a frame's right and bottom. */
+    static final int MOST_PADDING = 64;
+
+    /** The rows or columns {@link #unpadded} reads across a frame to tell padding from the picture. */
+    static final int PADDING_PROBES = 9;
+
+    /**
+     * The width and height of [frame]'s picture without the decoder's padding at its right and bottom edges (#1148).
+     * A decoder lays a video out in a buffer rounded up to its own block size and marks the picture inside it,
+     * and on some phones a copy of the player's surface came back with that unwritten padding on: all zero, which
+     * as YUV reads as a deep green. The glow and the blurs took it in at the reel's right edge, so the corners there
+     * shone green whenever the reel was dark. A column or row counts as padding when every pixel read across it is
+     * that green, and at most {@link #MOST_PADDING} of each are taken off.
+     */
+    static int[] unpadded(Bitmap frame) {
+        int width = frame.getWidth();
+        int height = frame.getHeight();
+        int right = width;
+        while (right > 1 && width - right < MOST_PADDING && paddingColumn(frame, right - 1, height)) right--;
+        int bottom = height;
+        while (bottom > 1 && height - bottom < MOST_PADDING && paddingRow(frame, bottom - 1, right)) bottom--;
+        return new int[]{right, bottom};
+    }
+
+    private static boolean paddingColumn(Bitmap frame, int x, int height) {
+        for (int i = 0; i < PADDING_PROBES; i++) {
+            if (!zeroYuv(frame.getPixel(x, (int) ((long) (height - 1) * i / (PADDING_PROBES - 1))))) return false;
+        }
+        return true;
+    }
+
+    private static boolean paddingRow(Bitmap frame, int y, int width) {
+        for (int i = 0; i < PADDING_PROBES; i++) {
+            if (!zeroYuv(frame.getPixel((int) ((long) (width - 1) * i / (PADDING_PROBES - 1)), y))) return false;
+        }
+        return true;
+    }
+
+    /** Whether [color] is what an all-zero YUV pixel turns into, about 0, 135, 0, by either range's conversion. */
+    static boolean zeroYuv(int color) {
+        int red = (color >> 16) & 0xFF;
+        int green = (color >> 8) & 0xFF;
+        int blue = color & 0xFF;
+        return red <= 16 && blue <= 16 && green >= 120 && green <= 150;
     }
 
     /**

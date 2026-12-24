@@ -91,4 +91,36 @@ public class PlayerSurfacesTest {
         assertEquals(Color.GREEN, into.getPixel(10, 10));
         assertEquals(Color.GREEN, into.getPixel(18, 18));
     }
+
+    /**
+     * #1148: a copy that came back with the decoder's unwritten padding at its right and bottom, all zero
+     * and so a deep green as YUV, lit a dark reel's right corners green. The padding is left out of the
+     * picture, and a dark frame with no padding keeps its whole size.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 34)
+    public void theDecodersGreenPaddingIsLeftOutOfTheCopy() {
+        int padding = Color.rgb(0, 135, 0);
+        Bitmap frame = Bitmap.createBitmap(1088, 1936, Bitmap.Config.ARGB_8888);
+        frame.eraseColor(padding);
+        android.graphics.Paint dim = new android.graphics.Paint();
+        dim.setColor(Color.rgb(8, 8, 8));
+        new android.graphics.Canvas(frame).drawRect(0, 0, 1080, 1920, dim);
+
+        int[] picture = PlayerSurfaces.unpadded(frame);
+        assertEquals(1080, picture[0]);
+        assertEquals(1920, picture[1]);
+
+        Bitmap into = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+        PlayerSurfaces.drawShown(frame, picture[0], picture[1], 1080, 1920, into);
+        int corner = into.getPixel(15, 0);
+        assertEquals("no green at the right edge: " + Integer.toHexString(corner), Color.red(corner), Color.green(corner), 2);
+
+        Bitmap dark = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888);
+        dark.eraseColor(Color.rgb(8, 8, 8));
+        int[] whole = PlayerSurfaces.unpadded(dark);
+        assertEquals(1080, whole[0]);
+        assertEquals(1920, whole[1]);
+    }
 }
