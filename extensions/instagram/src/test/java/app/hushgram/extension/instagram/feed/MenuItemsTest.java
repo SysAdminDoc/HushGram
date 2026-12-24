@@ -48,7 +48,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 public class MenuItemsTest {
     /** Stand-in for Instagram's option enum: the names are all the hooks read. */
     private enum Option { REPORT, REPORT_AD, MUTE_USER, UNFOLLOW_USER, NOT_INTERESTED, INTERESTED, WHY_AM_I_SEEING_THIS,
-        PLAYBACK_SPEED, PLAYBACK_CONTROLS, SAVE, DOWNLOAD, SEE_MORE, SEE_FEWER, ABOUT_THIS_ACCOUNT, QR_CODE,
+        PLAYBACK_SPEED, PLAYBACK_CONTROLS, SAVE, DOWNLOAD, SEE_MORE, SEE_FEWER, SEE_FEWER_CONNECTED, ABOUT_THIS_ACCOUNT, QR_CODE,
         HUSHGRAM_POST_DETAILS, HUSHGRAM_POST_BLOCK, HUSHGRAM_HIDE_ACCOUNT, GEN_AI_INFO, CONTENT_DEEP_DIVE, AI_REMIX }
 
     /** A feed menu row the way Instagram's hold theirs: the option in a field of its own type. */
@@ -415,6 +415,23 @@ public class MenuItemsTest {
         assertSame("and in order already, too", sorted, MenuItems.shortOptions(sorted, () -> order));
         assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
         assertEquals("a list that isn't there stays so", null, MenuItems.shortOptions(null, () -> order));
+    }
+
+    /**
+     * #1016: a post from an account the user follows gives Not interested an option of its own,
+     * SEE_FEWER_CONNECTED, which stood after the ordered rows and couldn't be left out.
+     */
+    @Test
+    public void aFollowedAccountsNotInterestedTakesItsPlaceToo() {
+        List<Object> kept = Arrays.asList(Option.SEE_MORE, Option.SEE_FEWER_CONNECTED, Option.REPORT, Option.DOWNLOAD,
+                Option.HUSHGRAM_POST_DETAILS, Option.PLAYBACK_SPEED);
+        List<String> order = MenuItems.postOrder("NOT_INTERESTED,DETAILS,DOWNLOAD,PLAYBACK_SPEED");
+        assertEquals(Arrays.asList(Option.SEE_FEWER_CONNECTED, Option.HUSHGRAM_POST_DETAILS, Option.DOWNLOAD,
+                Option.PLAYBACK_SPEED, Option.SEE_MORE, Option.REPORT), MenuItems.shortOptions(kept, () -> order));
+
+        List<Row> rows = new ArrayList<>(Arrays.asList(new Row("Not interested", Option.SEE_FEWER_CONNECTED), new Row("Report", Option.REPORT)));
+        MenuItems.feedRows(rows, () -> hiding("NOT_INTERESTED"), Collections::emptyList, () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Report/REPORT]", rows.toString());
     }
 
     @Test

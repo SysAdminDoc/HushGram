@@ -193,7 +193,8 @@ public final class MenuItems {
      * The item Instagram's option named [option] is, or null when the setting doesn't offer it. The
      * rows HushGram adds to these menus carry options of its own, named HUSHGRAM_ and the rest, and go
      * by the same names. Instagram 456 gives a feed video's Interested and Not interested rows SEE_MORE
-     * and SEE_FEWER (#707).
+     * and SEE_FEWER (#707), and a post from an account the user follows has SEE_FEWER_CONNECTED
+     * for Not interested (#1016).
      */
     @Nullable
     static String itemOf(@Nullable String option) {
@@ -208,6 +209,7 @@ public final class MenuItems {
                 return "UNFOLLOW";
             case "NOT_INTERESTED":
             case "SEE_FEWER":
+            case "SEE_FEWER_CONNECTED":
                 return "NOT_INTERESTED";
             case "INTERESTED":
             case "SEE_MORE":
