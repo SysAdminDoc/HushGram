@@ -6,11 +6,9 @@ Every HushGram release, newest first.
 
 ### Features
 
-* `Where story buttons sit` under Stories can move Mark as seen and Download into a story's three-dot menu, with Mark as seen first. `Where the mention pill goes` can put the mention count there too. Asked for in #1012.
 * `Hide Recent stories in Search` under Explore takes the Recent row of story circles off Search before you type, header and all, so no gap is left. Recent searches shown as a list stay. Starts off. Asked for in #1014.
-* `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too, along with Instagram's Report and Mute. Asked for in #1017.
 * `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
-* `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
+* `Liquid glass` gains `Stretch between tabs`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
 * `Dim the like animation too` is new under Reels, below `Dim stories too`. The double tap heart, or your own picture, stays as faded as the buttons while `Burn-in guard` dims them. Starts off. Asked for in #937.
 * `Hide Instagram's countdown` is new under Feed. A feed video that shows the seek bar's time stops showing Instagram's countdown in the corner too. Starts off. Asked for in #788.
 * `Comment media folder` is new under Downloads, below `Download file name`. Media you save from a comment goes to a folder of its own. Blank keeps it with your other saves. Asked for in #959.
@@ -26,16 +24,13 @@ Every HushGram release, newest first.
 * `Your font on stickers` is new under Stories, below `Your story fonts`. Location, mention and hashtag stickers use the first of your story fonts, and viewers see it too. Starts off. Asked for in #275.
 * iOS look for shared posts now puts a soft shadow under the post's name too, with a Shadow strength slider and a Your font on shared posts switch that uses your first story font. Asked for in #968.
 * Items in the three-dot menus can now leave out AI info and the Meta AI rows on posts and reels. Asked for in #1017.
-* `Toasts above the tab bar` is new under Tab bar. HushGram's own short messages, like Saved, show just above the tab bar, in its glass or its color. Asked for in #1084.
 * `Keep hidden accounts' reels` and `Keep hidden accounts' photos and carousels` are new under Hidden accounts. Each keeps that kind of post from your hidden accounts in Home. Asked for in #1056.
-* `Interested button on reels` puts an Interested icon above Not interested beside a reel. It does what Interested in the reel's menu does. Asked for in #1002.
 * `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses or plays it. Watch full reel still works. Starts off. Asked for in #1067.
 
 ### Bug Fixes
 
 * The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.
 * Fix a reel you open from a chat turning into a different one with `Hide reels with few views` or another reel filter on. `Swipe through a chat's reels` works in more chats too. Reported in #1230 and #1242.
-* Holding Share and letting go on someone sends the post again with `Full screen Home`, Reels or Messages on. The bottom half of each face used to do nothing. Reported in #1231.
 * `Recent unfollowers` no longer lists people who still follow you. When Instagram's list comes up a few names short, someone has to be missing from two lists at least an hour apart before they count as gone. Reported in #1240.
 * `Export a chat as text`, `Jump to the first message or a date` and Select messages find a chat's messages when Instagram keeps an empty list beside them. They sat at 0 older messages before. Reported in #1151.
 * Photos and carousels with a song no longer show black in Reels with `Hide the cover before a reel plays` on. Reported in #1028.
@@ -75,24 +70,43 @@ Every HushGram release, newest first.
 * Fix the comments button on stories missing its frosted disc, and neighboring discs touching. Each disc now sits a little in from its button. Reported in #1083.
 * Fix `Hide Meta AI in the share sheet` leaving a blank in the share sheet's app row. Reported in #899.
 * In Russian and Ukrainian, a count like 21 no longer shows the line meant for exactly one, and Ukrainian gets the right word for 2 to 4 on nine more lines. Thanks to MANCrimSon for the translations in #978.
-* `Mark what you've saved` puts the green dot on a reel's Download icon as soon as the save finishes, and on the first reels after a restart. A carousel with any page saved gets it too. Reported in #792.
+* `Mark what you've saved` marks the first reels after a restart too, and a carousel with any page saved. Reported in #792.
 * With `A story ring opens the story` on, a tap on a live ring opens the live, even before the profile has finished loading. Reported in #823.
 * With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story from its avatar side too. About three taps in five used to miss it. Reported in #823.
 * With `Stories fill the screen` on and three-button navigation, a story shown whole starts below its header instead of under the name and progress bar. Reported in #1076 and #618.
 * With `Hide the reply box on stories` on, a story's card takes the room the hidden box leaves. On a short phone it used to shrink. Reported in #1076.
 * `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
+
+### Improvements
+
+* `Hide the speed lock message` covers live replays too, `Translate comments automatically` covers the caption at the top of a post's comments again, and the people suggested under a profile's Followed by list are hidden with the other suggestions.
+* Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
+* Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
+* `See-through top bar` blurs softly under the top bars of the Messages inbox and profiles too. Asked for in #1070.
+* Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
+* `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
+
+## 0.0.27 (2026-12-24)
+
+### Features
+
+* `Where story buttons sit` under Stories can move Mark as seen and Download into a story's three-dot menu, with Mark as seen first. `Where the mention pill goes` can put the mention count there too. Asked for in #1012.
+* `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too, along with Instagram's Report and Mute. Asked for in #1017.
+* `Glass buttons on Home's header` and `Glass share and comments sheets` are new under Liquid glass. The sheets blur the screen behind them, and a reel playing above its comments stays sharp. Both start off. Asked for in #912.
+* `Toasts above the tab bar` is new under Tab bar. HushGram's own short messages, like Saved, show just above the tab bar, in its glass or its color. Asked for in #1084.
+* `Interested button on reels` puts an Interested icon above Not interested beside a reel. It does what Interested in the reel's menu does. Asked for in #1002.
+
+### Bug Fixes
+
+* Holding Share and letting go on someone sends the post again with `Full screen Home`, Reels or Messages on. The bottom half of each face used to do nothing. Reported in #1231.
+* `Mark what you've saved` puts the green dot on a reel's Download icon as soon as the save finishes. Reported in #792.
 * `Run Reels behind the tab bar` works with Instagram's own floating tab bar too, with `Glass tab bar` off. The reel fills the black band, and its caption, buttons and seek bar stay visible. Reported in #1187.
 
 ### Improvements
 
 * HushGram now patches Instagram 460.0.0.45.74 instead of 459.0.0.47.68. Get APKMirror's arm64-v8a bundle, build 386614099. 32-bit phones take build 386614098 (armeabi-v7a) and x86 emulators build 386614100.
-* `Hide the speed lock message` covers live replays too, `Translate comments automatically` covers the caption at the top of a post's comments again, and the people suggested under a profile's Followed by list are hidden with the other suggestions.
 * HushGram now builds on Morphe patcher 2.9.1, so patching needs Morphe Manager 2.12.0 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.8.0 or newer.
-* Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
-* Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
-* `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
-* Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
-* `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
+* `See-through top bar` now also blurs softly under Explore's top bar, the way Activity does. Asked for in #1070.
 * **Tooling:** The diagnostics report counts each time another view sits over an open story and the tab bar stays up for it, and the debug log names the view. Refs #1236.
 * **Tooling:** The extension's unit test runs empty their temp folder first. Test JVMs left their extracted class files there on every run, and over 16,000 had piled up.
 
