@@ -19,7 +19,7 @@ Every HushGram release, newest first.
 * `{caption}` in `Download file name` uses the words on a story, since a story has no caption of its own. Asked for in #1172.
 * `Comment media folder` gets a `Choose a folder` row, so photos and GIFs saved from comments can go to an SD card or any folder you like. Asked for in #959.
 * With `Highlight cover and details` on, a highlight's three-dot menu has View the cover. Asked for in #1035.
-* `Mark what you've saved` puts its green dot on a story's Download button too. Asked for in #792.
+* `Mark what you've saved` puts its green dot on a story's Download button and a feed post's Download icon too. Asked for in #792.
 * `Choose pages` has one button that ticks every page, or clears them all once they're ticked. Asked for in #1251.
 * The download notification shows the file's name, or the @account, and the Saved toast names the account, so a burst of saves is easy to tell apart. Asked for in #1196.
 * `Line breaks in comments` is new under Comments. The comment keyboard shows Return instead of Send, so a comment can run over several lines, and Post still sends it. From PR #1222 by MatarM0, thanks!
@@ -49,8 +49,20 @@ Every HushGram release, newest first.
 * `Keep hidden accounts' reels` and `Keep hidden accounts' photos and carousels` are new under Hidden accounts. Each keeps that kind of post from your hidden accounts in Home. Asked for in #1056.
 * `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses or plays it. Watch full reel still works. Starts off. Asked for in #1067.
 
+* Holding a Download button picks the quality for that one save. A feed post's button lists only the qualities its video has, and the hold menus on reels and stories get a `Download quality` row. Asked for in #1135.
+* `Download log` is new under Downloads. It lists your recent saves and how each one ended, with tabs for failed, lower quality and each kind of post. Tap a failed save to try it again. Asked for in #1116 and #1169.
+* With `Mark what you've saved` on, the posts you saved get the green dot on a profile's grid too. Asked for in #1097.
+* `Save quietly` is new under Downloads. A save shows no message when it starts or ends well. One that fails, comes out in lower quality or was saved before still says so. Starts off. Asked for in #1259.
+* `Settings per account` is new on the Settings backup page. Each Instagram account you switch to keeps its own HushGram settings, starting from the ones you have now. Starts off. Asked for in #1199.
+* `Unsave button in Saved` is new under Profiles. It puts a bookmark on the corner of each post in Saved and your collections, and one tap unsaves that post. Starts off. Asked for in #1142.
+* Details has `Share to WhatsApp status` under Open with. It sends the post's photo or video itself to your WhatsApp status, not a link. Asked for in #1111.
+* `Hide my views from` is new under `View stories anonymously`. People on the list don't see you on their viewer list, even with the switch off. Asked for in #1217.
+* `Slimmer reply bar on stories` is new below `Hide the reply box on stories`. It takes the outline off the Send message box on other people's stories. Starts off. Asked for in #1145.
+
 ### Bug Fixes
 
+* Coming back to Home hours after watching stories no longer leaves the ones you watched ahead of the new ones in the row. Reported in #241.
+* The comment media folder's toasts fit on two lines in every language again. Reported in #959.
 * Scrolling Home and Explore with hide switches on does less work on every frame, so long scrolls stay smoother and keep the phone cooler. Reported in #341 and #911.
 * `Pinch for clear mode` works on accounts where Instagram zooms reels on its own. Reported in #1234 and #1206.
 * `Reel buttons in a row` stays beside the name instead of lining up with the whole block under it. Reported in #1161 and #955.
