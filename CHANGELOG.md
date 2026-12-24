@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Keep history for` under Viewing history now also offers `Newest 1,000` and `Newest 2,000`, which keep that many of your newest rows however old they are, instead of a number of days. Asked for in #228.
 * `Hide Recent stories in Search` under Explore takes the Recent row of story circles off Search before you type, header and all, so no gap is left. Recent searches shown as a list stay. Starts off. Asked for in #1014.
 * `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
 * `Liquid glass` gains `Stretch between tabs`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.

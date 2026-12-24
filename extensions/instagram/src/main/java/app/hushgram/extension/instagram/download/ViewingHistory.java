@@ -284,8 +284,23 @@ public final class ViewingHistory {
     }
 
     /**
+     * The most rows kept with no time limit: {@link #MAX_ENTRIES}, or the 1,000 or 2,000 a Newest
+     * choice of Keep history for saves as that number below zero, never past {@link #CEILING} (#228).
+     * {@link #CEILING} while the settings can't be read.
+     */
+    static int keptRows() {
+        try {
+            if (!Utils.settingsReady()) return CEILING;
+            int value = Settings.VIEWING_HISTORY_DAYS.get();
+            return value < 0 ? Math.min(CEILING, Math.max(MAX_ENTRIES, -value)) : MAX_ENTRIES;
+        } catch (Throwable failure) {
+            return CEILING;
+        }
+    }
+
+    /**
      * Drops into [dropped] the rows Keep history for no longer keeps at [now]: those older than its days,
-     * then the oldest past {@link #CEILING}, or past {@link #MAX_ENTRIES} with no time limit (#228). A row
+     * then the oldest past {@link #CEILING}, or past {@link #keptRows} with no time limit (#228). A row
      * from later than [now], after the phone's clock went back, stays. Hold {@link #LOCK}.
      */
     private static void prune(long now, List<Row> dropped) {
@@ -299,7 +314,7 @@ public final class ViewingHistory {
                 rows.remove();
             }
         }
-        int most = days == 0 ? MAX_ENTRIES : CEILING;
+        int most = days == 0 ? keptRows() : CEILING;
         while (ROWS.size() > most) dropped.add(ROWS.remove(ROWS.size() - 1));
     }
 

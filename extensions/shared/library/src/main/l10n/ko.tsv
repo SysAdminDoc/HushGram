@@ -3236,6 +3236,8 @@ Newest 500	최근 500개
 Type how many days to keep, from 1 to 365.	보관할 일수를 1에서 365 사이로 입력하세요.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	기간과 상관없이 최근 500개를 남겨요.
+Newest %1$s	최근 %1$s개
+The newest %1$s stay, however old they are.	기간과 상관없이 최근 %1$s개를 남겨요.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	본 지 하루가 넘은 항목은 지워져요. 최대 2000개까지 남아요.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

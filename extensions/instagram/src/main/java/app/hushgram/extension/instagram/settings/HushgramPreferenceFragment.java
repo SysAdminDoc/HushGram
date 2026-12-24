@@ -6858,8 +6858,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final int VIEWING_HISTORY_SHOWN = 3;
 
     /**
-     * Keep history for (#228): the newest 500 whatever their age, the start, or 3, 7, 15 or 30 days,
-     * or Custom, which asks for a number of days. A list of everything ever seen isn't offered.
+     * Keep history for (#228): the newest 500 whatever their age, the start, the newest 1,000 or 2,000,
+     * 3, 7, 15 or 30 days, or Custom, which asks for a number of days. A list of everything ever seen
+     * isn't offered.
      */
     static HistoryDaysRow historyDaysRow(Context context) {
         HistoryDaysRow row = new HistoryDaysRow(context);
@@ -6918,9 +6919,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         fitAboveKeyboard(dialog);
     }
 
-    /** What Keep history for's list calls [days]: Newest 500 for 0, else the days. */
+    /** What Keep history for's list calls [days]: Newest 500 for 0, Newest and the count below 0, else the days. */
     static String historyDaysLabel(int days) {
-        if (days <= 0) return L10n.t("Newest 500");
+        if (days < 0) return L10n.f("Newest %1$s", NumberFormat.getIntegerInstance(L10n.locale()).format(-days));
+        if (days == 0) return L10n.t("Newest 500");
         if (days == 1) return L10n.t("1 day");
         return L10n.f("%1$s days", NumberFormat.getIntegerInstance(L10n.locale()).format(days));
     }
@@ -12190,12 +12192,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * Keep history for (#228). Its value is the days as a number, 0 for the newest 500, and a number
-     * that isn't one of the list's shows as Custom.
+     * Keep history for (#228). Its value is the days as a number, 0 for the newest 500, the count below
+     * zero for the newest 1,000 or 2,000, and a number of days that isn't one of the list's shows as Custom.
      */
     static final class HistoryDaysRow extends ListPreference {
-        /** The list's choices in days, 0 first for the newest 500. */
-        static final int[] PRESETS = {0, 3, 7, 15, 30};
+        /** The list's choices: 0 first for the newest 500, the newest 1,000 and 2,000, then days. */
+        static final int[] PRESETS = {0, -1000, -2000, 3, 7, 15, 30};
 
         /** The value of the list's Custom entry, never saved: picking it asks for a number instead. */
         static final String CUSTOM = "custom";
@@ -12214,10 +12216,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
         }
 
-        /** The days a value names, 0 for one that isn't a number. */
+        /** The days a value names, 0 for one that isn't a number or keeps a number of rows instead. */
         static int daysOf(@Nullable String value) {
+            return Math.max(0, valueOf(value));
+        }
+
+        /** The number a value holds, below zero for a count of rows, 0 for one that isn't a number. */
+        static int valueOf(@Nullable String value) {
             try {
-                return Math.max(0, Integer.parseInt(value == null ? "" : value.trim()));
+                return Integer.parseInt(value == null ? "" : value.trim());
             } catch (NumberFormatException notANumber) {
                 return 0;
             }
@@ -12238,8 +12245,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
 
         void showSummary() {
-            int days = daysOf(getValue());
-            if (days == 0) setSummary(L10n.t("The newest 500 stay, however old they are."));
+            int value = valueOf(getValue());
+            int days = Math.max(0, value);
+            if (value < 0) setSummary(L10n.f("The newest %1$s stay, however old they are.",
+                    NumberFormat.getIntegerInstance(L10n.locale()).format(-value)));
+            else if (days == 0) setSummary(L10n.t("The newest 500 stay, however old they are."));
             else if (days == 1) setSummary(L10n.t("Anything seen more than a day ago goes. At most 2000 stay."));
             else setSummary(L10n.f("Anything seen more than %1$s days ago goes. At most 2000 stay.",
                     NumberFormat.getIntegerInstance(L10n.locale()).format(days)));

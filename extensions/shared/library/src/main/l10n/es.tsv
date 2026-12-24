@@ -3237,6 +3237,8 @@ Newest 500	Los 500 más recientes
 Type how many days to keep, from 1 to 365.	Escribe cuántos días guardar, de 1 a 365.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	Se quedan los 500 más recientes, sin importar su antigüedad.
+Newest %1$s	Los %1$s más recientes
+The newest %1$s stay, however old they are.	Se quedan los %1$s más recientes, sin importar su antigüedad.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	Lo visto hace más de un día se borra. Se quedan 2000 como máximo.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

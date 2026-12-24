@@ -3234,6 +3234,8 @@ Newest 500	ล่าสุด 500 รายการ
 Type how many days to keep, from 1 to 365.	พิมพ์จำนวนวันที่จะเก็บ ตั้งแต่ 1 ถึง 365
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	เก็บ 500 รายการล่าสุดไว้ ไม่ว่าจะเก่าแค่ไหน
+Newest %1$s	ล่าสุด %1$s รายการ
+The newest %1$s stay, however old they are.	เก็บ %1$s รายการล่าสุดไว้ ไม่ว่าจะเก่าแค่ไหน
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	รายการที่ดูไปนานกว่า 1 วันจะถูกลบ เก็บไว้มากสุด 2000 รายการ
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

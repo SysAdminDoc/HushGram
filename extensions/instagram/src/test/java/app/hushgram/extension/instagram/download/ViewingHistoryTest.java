@@ -165,6 +165,29 @@ public class ViewingHistoryTest {
         assertEquals("the oldest went", "52_9", rows.get(rows.size() - 1).id);
     }
 
+    /** #228: Newest 1,000 keeps that many whatever their age, and a count past the ceiling keeps the ceiling. */
+    @Test public void aCountInsteadOfDaysKeepsThatManyOfTheNewest() throws Exception {
+        Settings.VIEWING_HISTORY_DAYS.save(-1000);
+        long now = 100 * ViewingHistory.DAY;
+        File file = new File(new File(context.getFilesDir(), "hushgram-viewing"), "history.tsv");
+        assertTrue(file.getParentFile().isDirectory() || file.getParentFile().mkdirs());
+        StringBuilder text = new StringBuilder();
+        for (int i = 1003; i > 0; i--) {
+            text.append(now - 90 * ViewingHistory.DAY - 60_000L * (1013 - i)).append("\tPOST\t").append(i).append("_7\tann\t\n");
+        }
+        java.nio.file.Files.write(file.toPath(), text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        ViewingHistory.forgetForTests();
+        List<ViewingHistory.Row> rows = ViewingHistory.entries(context, now);
+        assertEquals("however old they are", 1000, rows.size());
+        assertEquals("the newest first", "1003_7", rows.get(0).id);
+        assertEquals("the oldest went", "4_7", rows.get(rows.size() - 1).id);
+        assertEquals(1000, ViewingHistory.keptRows());
+        Settings.VIEWING_HISTORY_DAYS.save(-2000);
+        assertEquals(2000, ViewingHistory.keptRows());
+        Settings.VIEWING_HISTORY_DAYS.save(0);
+        assertEquals(ViewingHistory.MAX_ENTRIES, ViewingHistory.keptRows());
+    }
+
     /** #228: while the settings can't be read, nothing goes for its age and the ceiling still holds. */
     @Test public void unreadableSettingsDropNothingForAge() {
         Settings.VIEWING_HISTORY_DAYS.save(3);

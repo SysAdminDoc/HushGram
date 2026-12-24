@@ -79,7 +79,8 @@ public class ViewingHistorySettingsTest {
             assertFalse("it waits for the switch", days.isEnabled());
             java.util.List<String> entries = new java.util.ArrayList<>();
             for (CharSequence entry : days.getEntries()) entries.add(entry.toString());
-            assertEquals(Arrays.asList("Newest 500", "3 days", "7 days", "15 days", "30 days", "Custom"), entries);
+            assertEquals(Arrays.asList("Newest 500", "Newest 1,000", "Newest 2,000", "3 days", "7 days", "15 days", "30 days", "Custom"),
+                    entries);
             assertEquals("0", days.getValue());
             assertEquals("The newest 500 stay, however old they are.", String.valueOf(days.getSummary()));
 
@@ -97,9 +98,15 @@ public class ViewingHistorySettingsTest {
             ShadowLooper.idleMainLooper();
             assertEquals(12, (int) Settings.VIEWING_HISTORY_DAYS.get());
             assertEquals("12", days.getValue());
-            assertEquals("a number the list doesn't have marks Custom", 5, days.findIndexOfValue("12"));
-            assertEquals(2, days.findIndexOfValue("7"));
+            assertEquals("a number the list doesn't have marks Custom", 7, days.findIndexOfValue("12"));
+            assertEquals(4, days.findIndexOfValue("7"));
             assertEquals("Anything seen more than 12 days ago goes. At most 2000 stay.", String.valueOf(days.getSummary()));
+
+            // A count instead of days (#228): Newest 1,000 saves -1000 and says how many stay.
+            assertTrue(days.getOnPreferenceChangeListener().onPreferenceChange(days, "-1000"));
+            days.setValue("-1000");
+            assertEquals(1, days.findIndexOfValue("-1000"));
+            assertEquals("The newest 1,000 stay, however old they are.", String.valueOf(days.getSummary()));
         }
         assertEquals(0, HushgramPreferenceFragment.HistoryDaysRow.customDays("0"));
         assertEquals(0, HushgramPreferenceFragment.HistoryDaysRow.customDays(""));

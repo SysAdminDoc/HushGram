@@ -3153,6 +3153,8 @@ Newest 500	500 mục mới nhất
 Type how many days to keep, from 1 to 365.	Nhập số ngày muốn giữ, từ 1 đến 365.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	Giữ 500 mục mới nhất, dù cũ đến đâu.
+Newest %1$s	%1$s mục mới nhất
+The newest %1$s stay, however old they are.	Giữ %1$s mục mới nhất, dù cũ đến đâu.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	Mục đã xem hơn một ngày trước sẽ bị xóa. Giữ tối đa 2000 mục.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

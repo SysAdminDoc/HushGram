@@ -6917,12 +6917,13 @@ public class Settings extends BaseSettings {
 
     /**
      * Under {@link #VIEWING_HISTORY}: how many days a row stays in the viewing history (#228). 0, the
-     * start, keeps the newest 500 whatever their age, as the history always did. A number of days drops
-     * each row once it's that old instead and keeps at most 2000, so the list and its pictures stay small.
+     * start, keeps the newest 500 whatever their age, as the history always did, and -1000 or -2000 the
+     * newest 1,000 or 2,000. A number of days drops each row once it's that old instead and keeps at most
+     * 2000, so the list and its pictures stay small.
      */
     public static final IntegerSetting VIEWING_HISTORY_DAYS =
             new IntegerSetting("hushgram_viewing_history_days", 0, false, parent(VIEWING_HISTORY))
-                    .withRange(0, 365);
+                    .withRange(-2000, 365);
 
     /**
      * Whether the viewing history page shows its rows as a grid of big pictures, from the button

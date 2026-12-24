@@ -3237,6 +3237,8 @@ Newest 500	500 terbaru
 Type how many days to keep, from 1 to 365.	Ketik berapa hari yang disimpan, dari 1 sampai 365.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	500 terbaru tetap disimpan, berapa pun umurnya.
+Newest %1$s	%1$s terbaru
+The newest %1$s stay, however old they are.	%1$s terbaru tetap disimpan, berapa pun umurnya.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	Yang dilihat lebih dari sehari lalu dihapus. Paling banyak 2000 disimpan.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

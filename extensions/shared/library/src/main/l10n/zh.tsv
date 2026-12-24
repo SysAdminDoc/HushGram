@@ -3240,6 +3240,8 @@ Newest 500	最新 500 条
 Type how many days to keep, from 1 to 365.	输入要保留的天数，1 到 365。
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	保留最新 500 条，不论多久以前。
+Newest %1$s	最新 %1$s 条
+The newest %1$s stay, however old they are.	保留最新 %1$s 条，不论多久以前。
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	超过一天前看过的会移除，最多保留 2000 条。
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number

@@ -3237,6 +3237,8 @@ Newest 500	En yeni 500
 Type how many days to keep, from 1 to 365.	Kaç gün tutulacağını yaz, 1 ile 365 arası.
 # context: Keep history for (#228): the row's summary with Newest 500 chosen
 The newest 500 stay, however old they are.	Ne kadar eski olursa olsun en yeni 500 kalır.
+Newest %1$s	En yeni %1$s
+The newest %1$s stay, however old they are.	Ne kadar eski olursa olsun en yeni %1$s kalır.
 # context: Keep history for (#228): the row's summary with one day chosen
 Anything seen more than a day ago goes. At most 2000 stay.	Bir günden önce görülenler silinir. En fazla 2000 kalır.
 # context: Keep history for (#228): the row's summary with some days chosen; %1$s is the number
