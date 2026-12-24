@@ -4117,3 +4117,7 @@ Dark grey highlight	ไฮไลต์สีเทาเข้ม
 Draws the highlight round the tab you're on in dark grey in place of light glass.	วาดไฮไลต์รอบแท็บที่คุณอยู่เป็นสีเทาเข้มแทนกระจกสีอ่อน
 Tab names	ชื่อแท็บ
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	เขียนชื่อของแต่ละแท็บไว้ใต้ไอคอน ตามที่ Instagram เรียกในภาษาของคุณ ไอคอนจะขยับขึ้นเพื่อเว้นที่ เมื่อใช้แถบแท็บกระจก ขนาดสูงจะให้ที่กับชื่อมากขึ้น
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	เก็บตัวเลขไว้ในความคิดเห็น
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	เมื่อเปิดซ่อนตอบกลับหรือซ่อนการถูกใจในความคิดเห็น แต่ละความคิดเห็นจะยังมีหัวใจ จำนวนถูกใจและจำนวนการตอบกลับ และการแตะจะไม่ทำอะไร

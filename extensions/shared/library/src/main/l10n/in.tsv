@@ -4120,3 +4120,7 @@ Dark grey highlight	Sorotan abu-abu gelap
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Menggambar sorotan di sekitar tab yang sedang dibuka dengan abu-abu gelap, bukan kaca terang.
 Tab names	Nama tab
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Menulis nama setiap tab di bawah ikonnya, seperti Instagram menamainya dalam bahasamu. Ikon bergeser ke atas untuk memberi ruang. Dengan Bilah tab kaca, Tinggi memberi nama lebih banyak ruang.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Pertahankan jumlah di komentar
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Dengan Sembunyikan Balas atau Sembunyikan suka di komentar aktif, setiap komentar tetap menampilkan hati, jumlah suka dan jumlah balasan, dan mengetuknya tidak melakukan apa pun.

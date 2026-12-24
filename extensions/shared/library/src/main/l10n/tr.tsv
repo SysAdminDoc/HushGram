@@ -4120,3 +4120,7 @@ Dark grey highlight	Koyu gri vurgu
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Bulunduğun sekmenin vurgusunu açık cam yerine koyu gri çizer.
 Tab names	Sekme adları
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Her sekmenin adını, Instagram'ın senin dilinde verdiği adla simgesinin altına yazar. Simgeler yer açmak için yukarı kayar. Cam sekme çubuğunda Yüksek boyut adlara daha çok yer bırakır.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Yorumlardaki sayıları koru
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Yorumlarda Yanıtla'yı gizle veya beğenileri gizle açıkken her yorum kalbini, beğeni ve yanıt sayısını korur ve bunlara dokunmak hiçbir şey yapmaz.

@@ -45,9 +45,33 @@ public class CommentReplyTest {
         HookStatus.clear();
     }
 
+    /**
+     * #1082: Hide Reply on comments takes the reply icon, which shows the reply count, with the
+     * Reply text, and starts every reply its button asks for. With Keep the counts on comments on too,
+     * the icon stays and its tap starts nothing. Keep the counts alone changes nothing.
+     */
+    @Test
+    public void keepTheCountsLeavesTheReplyIconAndDropsItsTap() {
+        Settings.HIDE_COMMENT_REPLY.save(true);
+        assertTrue(CommentReply.iconHidden());
+        assertEquals(0, CommentReply.tapLeftOut());
+        Settings.COMMENT_KEEP_COUNTS.save(true);
+        assertTrue("the Reply text still goes", CommentReply.hidden());
+        assertFalse("the icon with its count stays", CommentReply.iconHidden());
+        assertEquals("its tap starts no reply", 1, CommentReply.tapLeftOut());
+        Settings.HIDE_COMMENT_REPLY.resetToDefault();
+        assertFalse(CommentReply.iconHidden());
+        assertEquals("Keep the counts alone", 0, CommentReply.tapLeftOut());
+        assertEquals(0, CommentReply.tapLeftOut(() -> {
+            throw new IllegalStateException("settings went away");
+        }));
+        Settings.COMMENT_KEEP_COUNTS.resetToDefault();
+    }
+
     @After
     public void restore() {
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
+        Settings.COMMENT_KEEP_COUNTS.resetToDefault();
         Settings.HIDE_COMMENTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();

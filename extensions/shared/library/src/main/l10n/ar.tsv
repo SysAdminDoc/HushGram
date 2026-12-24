@@ -3660,3 +3660,7 @@ Dark grey highlight	تمييز رمادي داكن
 Draws the highlight round the tab you're on in dark grey in place of light glass.	يرسم التمييز حول التبويب الذي أنت عليه باللون الرمادي الداكن بدل الزجاج الفاتح.
 Tab names	أسماء التبويبات
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	يكتب اسم كل تبويب تحت أيقونته كما يسميه Instagram بلغتك. ترتفع الأيقونات لتفسح المكان. مع شريط تبويبات زجاجي يمنح الحجم «طويل» الأسماء مساحة أكبر.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	إبقاء الأعداد على التعليقات
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	عند تفعيل إخفاء الرد أو إخفاء الإعجابات على التعليقات، يحتفظ كل تعليق بالقلب وعدد الإعجابات وعدد الردود، ولا يفعل النقر عليها شيئًا.

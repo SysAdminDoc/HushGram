@@ -34,6 +34,7 @@ public final class CommentLikes {
     /** What each answer is counted under in Hook status. */
     static final String COUNT_HIDDEN = "likes off";
     static final String COUNT_SHOWN = "likes on";
+    static final String COUNT_LIKE_DROPPED = "comment like tap dropped";
 
     private static volatile boolean logged;
 
@@ -66,6 +67,27 @@ public final class CommentLikes {
     }
 
     private static boolean switchedOn() {
-        return Utils.settingsReady() && Settings.HIDE_COMMENT_LIKES.get();
+        return Utils.settingsReady() && Settings.HIDE_COMMENT_LIKES.get() && !Settings.COMMENT_KEEP_COUNTS.get();
+    }
+
+    /**
+     * Whether a like on a comment, from its heart or a double tap, is dropped before Instagram acts on
+     * it (#1082): Hide likes on comments and Keep the counts on comments are both on, so the heart and
+     * the count stay and a tap does nothing. Asked by the comment list's like entry. Never throws.
+     */
+    public static boolean viewOnly() {
+        return viewOnly(() -> Utils.settingsReady() && Settings.HIDE_COMMENT_LIKES.get()
+                && Settings.COMMENT_KEEP_COUNTS.get());
+    }
+
+    static boolean viewOnly(BooleanSupplier on) {
+        try {
+            if (!on.getAsBoolean()) return false;
+            HookStatus.counted(FamilyNames.HIDE_COMMENTS, COUNT_LIKE_DROPPED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_COMMENTS, SWITCH, failure);
+            return false;
+        }
     }
 }

@@ -4123,3 +4123,7 @@ Dark grey highlight	深灰色高亮
 Draws the highlight round the tab you're on in dark grey in place of light glass.	将当前标签的高亮改为深灰色，而不是浅色玻璃。
 Tab names	标签名称
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	在每个标签的图标下方写出 Instagram 用你的语言给它起的名称。图标会上移以腾出空间。使用玻璃标签栏时，选择“加高”能让名称有更多空间。
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	保留评论的数字
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	开启隐藏评论的回复或赞时，每条评论保留爱心、赞数和回复数，点按它们不会有任何作用。

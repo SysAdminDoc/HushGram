@@ -297,7 +297,7 @@ public enum PatchFamily {
     VOICE_MESSAGE(FamilyNames.VOICE_MESSAGE, "voiceMessage", null, Settings.DOWNLOAD_VOICE_MESSAGES),
     DM_MEDIA(FamilyNames.DM_MEDIA, "dmMediaSave", null, Settings.SAVE_DM_MEDIA),
     HIDE_COMMENTS(FamilyNames.HIDE_COMMENTS, "hideComments", null, Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY,
-            Settings.HIDE_COMMENT_LIKES, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
+            Settings.HIDE_COMMENT_LIKES, Settings.COMMENT_KEEP_COUNTS, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
             Settings.HIDE_COMMENT_SEARCH_PROMPT, Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON,
             Settings.HIDE_COMMENT_FACEBOOK_ROW),
     COMMENT_EMOJI_ROW(FamilyNames.COMMENT_EMOJI_ROW, "commentEmojiRow", null, Settings.HIDE_COMMENT_EMOJI_ROW),

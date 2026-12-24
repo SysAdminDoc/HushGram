@@ -871,6 +871,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelZoomStaysTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/zoom/ReelZoomStays.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/zoom/ReelZoomStaysHookTest.kt",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/feed/comments/HideCommentReplyTap.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/feed/comments/HideCommentReplyTapTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",

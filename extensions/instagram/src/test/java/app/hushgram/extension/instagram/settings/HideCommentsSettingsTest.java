@@ -42,6 +42,7 @@ public class HideCommentsSettingsTest {
         Settings.HIDE_COMMENTS.resetToDefault();
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
         Settings.HIDE_COMMENT_LIKES.resetToDefault();
+        Settings.COMMENT_KEEP_COUNTS.resetToDefault();
         Settings.HIDE_COMMENT_AI_LABELS.resetToDefault();
         Settings.HIDE_COMMENT_BOX.resetToDefault();
         Settings.HIDE_COMMENT_SEARCH_PROMPT.resetToDefault();
@@ -65,6 +66,7 @@ public class HideCommentsSettingsTest {
         Settings.HIDE_COMMENTS.resetToDefault();
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
         Settings.HIDE_COMMENT_LIKES.resetToDefault();
+        Settings.COMMENT_KEEP_COUNTS.resetToDefault();
         Settings.HIDE_COMMENT_AI_LABELS.resetToDefault();
         Settings.HIDE_COMMENT_BOX.resetToDefault();
         Settings.HIDE_COMMENT_SEARCH_PROMPT.resetToDefault();
@@ -103,7 +105,7 @@ public class HideCommentsSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_COMMENTS.get());
         assertEquals(Arrays.asList(Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY, Settings.HIDE_COMMENT_LIKES,
-                Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX, Settings.HIDE_COMMENT_SEARCH_PROMPT,
+                Settings.COMMENT_KEEP_COUNTS, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX, Settings.HIDE_COMMENT_SEARCH_PROMPT,
                 Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON, Settings.HIDE_COMMENT_FACEBOOK_ROW),
                 PatchFamily.HIDE_COMMENTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_COMMENTS.key));
@@ -167,6 +169,39 @@ public class HideCommentsSettingsTest {
         List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_COMMENTS), false);
         for (String line : report) assertFalse(report.toString(), line.contains("Hide likes on comments: not in this build"));
     }
+    /**
+     * #1082: Keep the counts on comments follows the likes switch, starts off and needs no restart.
+     * It stays while either the Reply or the likes part is in the build, and goes with both.
+     */
+    @Test public void keepTheCountsFollowsLikesAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_KEEP_COUNTS.key);
+        assertNotNull(row);
+        assertEquals("Keep the counts on comments", row.getTitle().toString());
+        assertEquals("With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply "
+                + "count, and tapping them does nothing.", row.getSummary().toString());
+        PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
+        assertNotNull(section);
+        assertEquals("right after Hide likes on comments", Settings.HIDE_COMMENT_LIKES.key,
+                section.getPreference(indexOf(section, row) - 1).getKey());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.COMMENT_KEEP_COUNTS.get());
+        assertFalse("each comment reads the switch as it's drawn, so no restart prompt", Settings.COMMENT_KEEP_COUNTS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_KEEP_COUNTS.key));
+        row.setChecked(true);
+        assertTrue(Settings.COMMENT_KEEP_COUNTS.get());
+        assertFalse("the heart keeps its own value", Settings.HIDE_COMMENT_LIKES.get());
+
+        controller.close();
+        PatchFamily.commentLikesForTests = false;
+        open(true);
+        assertNotNull("Reply alone keeps it", page.getPreferenceScreen().findPreference(Settings.COMMENT_KEEP_COUNTS.key));
+        controller.close();
+        PatchFamily.commentReplyForTests = false;
+        open(true);
+        assertNull("with neither part it goes", page.getPreferenceScreen().findPreference(Settings.COMMENT_KEEP_COUNTS.key));
+    }
+
     /** A build whose comment heart moved keeps the other switches, leaves out the likes row and says so. */
     @Test public void aBuildWithoutTheHeartKeepsTheRest() throws Exception {
         PatchFamily.commentLikesForTests = false;
@@ -190,7 +225,7 @@ public class HideCommentsSettingsTest {
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(section);
         assertEquals("Comments", section.getTitle().toString());
-        assertEquals("right after Hide likes on comments", Settings.HIDE_COMMENT_LIKES.key,
+        assertEquals("right after Keep the counts on comments", Settings.COMMENT_KEEP_COUNTS.key,
                 section.getPreference(indexOf(section, row) - 1).getKey());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_COMMENT_AI_LABELS.get());

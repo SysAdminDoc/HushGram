@@ -3279,3 +3279,7 @@ Dark grey highlight	Темно-сіре підсвічування
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Малює підсвічування навколо відкритої вкладки темно-сірим замість світлого скла.
 Tab names	Назви вкладок
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Пише назву кожної вкладки під її значком так, як Instagram називає її вашою мовою. Значки зсуваються вгору, щоб звільнити місце. Зі скляною панеллю вкладок розмір «Висока» дає назвам більше місця.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Залишати лічильники в коментарях
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Коли ввімкнено «Сховати Відповісти» або «Сховати вподобання в коментарях», у кожного коментаря лишаються сердечко, кількість вподобань і відповідей, а натискання на них нічого не робить.

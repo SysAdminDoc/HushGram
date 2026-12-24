@@ -3561,8 +3561,16 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->saveButton(Ljava/
 # component tree (0JlC.A0q on 454, the other method holding the tag) asks once, in front of adding
 # Reply. Left out, Reply stays on comments; more often or elsewhere, it isn't the check the patch
 # wrote.
-once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in static (*)V sites 2 pooled holding row_comment_textview_reply_button
+once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in static (*)V pooled holding row_comment_textview_reply_button
 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+# Keep the counts on comments (#1082), under Hide comments: the reply icon on that composable line,
+# which shows how many replies a comment has, asks CommentReply.iconHidden instead, so it can stay.
+# Its tap is the Compose row's delegate starting a reply with the REPLY_BUTTON reason (0CkZ.GDl on
+# 386614099, the instance ()V handing the reason and the comment's two IDs on, in a class holding
+# itas-android), which asks CommentReply.tapLeftOut in front of reading the reason and returns on a
+# yes. The component row's merged lambda does the same in one of its cases (0TH7.invoke there).
+once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->iconHidden()Z in static (*)V pooled holding row_comment_textview_reply_button
+once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()V calling LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V class-holding itas-android
 # Hide likes on comments (#762), under Hide comments: every method that makes a heart-and-count
 # component asks CommentLikes.hidden once, in front of adding it to its column, and skips the add on
 # a yes. On 456 those are the comment row's text column (04EO.A00, the one taking an Integer, in the

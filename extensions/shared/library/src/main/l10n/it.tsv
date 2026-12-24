@@ -4120,3 +4120,7 @@ Dark grey highlight	Evidenziazione grigio scuro
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Disegna l'evidenziazione della scheda in cui sei in grigio scuro invece che in vetro chiaro.
 Tab names	Nomi delle schede
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Scrive il nome di ogni scheda sotto la sua icona, come Instagram la chiama nella tua lingua. Le icone salgono per fare spazio. Con la barra delle schede di vetro, Alta lascia più spazio ai nomi.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Mantieni i conteggi nei commenti
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Con Nascondi Rispondi o Nascondi i Mi piace nei commenti attivo, ogni commento mantiene il cuore, il numero di Mi piace e di risposte, e toccarli non fa nulla.

@@ -31,6 +31,7 @@ public final class CommentReply {
     /** What each answer is counted under in Hook status. */
     static final String COUNT_HIDDEN = "reply off";
     static final String COUNT_SHOWN = "reply on";
+    static final String COUNT_TAP_DROPPED = "reply tap dropped";
 
     private static volatile boolean logged;
 
@@ -64,5 +65,34 @@ public final class CommentReply {
 
     private static boolean switchedOn() {
         return Utils.settingsReady() && Settings.HIDE_COMMENT_REPLY.get();
+    }
+
+    /**
+     * Injected right before a comment's line draws the reply icon, which shows how many replies the
+     * comment has. True leaves it out, as {@link #hidden} does, unless Keep the counts on comments is
+     * on too (#1082): then it stays and only its tap goes ({@link #tapLeftOut}). Never throws.
+     */
+    public static boolean iconHidden() {
+        return hidden(() -> switchedOn() && !Settings.COMMENT_KEEP_COUNTS.get());
+    }
+
+    /**
+     * Injected right before a comment's Reply button starts a reply. Non-zero returns without one
+     * while Hide Reply on comments and Keep the counts on comments are both on (#1082), so the reply
+     * icon left showing its count starts nothing. Zero lets Instagram start the reply. Never throws.
+     */
+    public static int tapLeftOut() {
+        return tapLeftOut(() -> switchedOn() && Settings.COMMENT_KEEP_COUNTS.get());
+    }
+
+    static int tapLeftOut(BooleanSupplier on) {
+        try {
+            if (!on.getAsBoolean()) return 0;
+            HookStatus.counted(FamilyNames.HIDE_COMMENTS, COUNT_TAP_DROPPED);
+            return 1;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_COMMENTS, SWITCH, failure);
+            return 0;
+        }
     }
 }

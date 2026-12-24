@@ -46,7 +46,9 @@ internal const val COMMENT_COUNT_LABEL = ", shouldShowCommentCountInUfi="
  * gone while a screen shows it. The Meta AI search suggestion goes the same way, and from 460 the
  * runnable making it asks first (#1170), so the list's scroll-away header never slides the comments
  * for a hidden one. 457's Compose sheet (#850) has no view to set gone, so the box's
- * two hosts there ask the extension before composing it, when both are found.
+ * two hosts there ask the extension before composing it, when both are found. With Keep the counts
+ * on (#1082), the reply icon, which shows how many replies a comment has, stays on the line, and
+ * each place the Reply button starts a reply asks the extension first, so a tap on it does nothing.
  */
 @Suppress("unused")
 val hideCommentsPatch = bytecodePatch(
@@ -71,6 +73,7 @@ val hideCommentsPatch = bytecodePatch(
         val state = findFeedCommentState()
         val reply = findCommentReplyOrWarn()
         val rowReply = findCommentRowReplyOrWarn()
+        val replyTaps = findReplyTapsOrWarn()
         val rowLikes = findCommentRowLikesOrWarn()
         val composedLikes = findComposedRowLikesOrWarn()
         val actionRowLikes = findComposedActionRowLikesOrWarn()
@@ -83,6 +86,7 @@ val hideCommentsPatch = bytecodePatch(
         prepareFeedComments(state)()
         reply?.let { hideCommentReply(it) }
         rowReply?.let { hideCommentRowReply(it) }
+        replyTaps?.let { leaveReplyTapsOut(it) }
         rowLikes?.let { hideCommentRowLikes(it) }
         composedLikes?.let { hideComposedRowLikes(it) }
         actionRowLikes?.let { hideComposedActionRowLikes(it) }

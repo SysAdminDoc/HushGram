@@ -28,8 +28,9 @@ import org.junit.Test
 
 /**
  * Hide Reply on comments (#619): in every build the composable drawing the line under a comment
- * asks CommentReply.hidden right before it draws the Reply text button and right before it calls
- * the reply icon's composable, goes on past the call on a yes, and keeps the rest of its code. In
+ * asks CommentReply.hidden right before it draws the Reply text button and CommentReply.iconHidden
+ * right before it calls the reply icon's composable (#1082), goes on past the call on a yes, and
+ * keeps the rest of its code. In
  * every declared build the comment row a comments sheet builds as components asks it right before
  * the one add both kinds of Reply reach, and skips the add on a yes.
  */
@@ -40,7 +41,9 @@ class HideCommentReplyTest {
         val declared = ExtensionDex.classDef(type).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$type->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        assertTrue("$COMMENT_REPLY_HIDDEN is not in the extension: $declared", COMMENT_REPLY_HIDDEN in declared)
+        for (hook in listOf(COMMENT_REPLY_HIDDEN, COMMENT_REPLY_ICON_HIDDEN, COMMENT_REPLY_TAP_LEFT_OUT)) {
+            assertTrue("$hook is not in the extension: $declared", hook in declared)
+        }
     }
 
     @Test
@@ -176,7 +179,8 @@ class HideCommentReplyTest {
         context.hideCommentReply(plan)
 
         val code = line.code()
-        val hooks = code.indices.filter { code[it].referenceText() == COMMENT_REPLY_HIDDEN }
+        val asks = setOf(COMMENT_REPLY_HIDDEN, COMMENT_REPLY_ICON_HIDDEN)
+        val hooks = code.indices.filter { code[it].referenceText() in asks }
         assertEquals("$label: one hook per call", 2, hooks.size)
         val guarded = hooks.map { at ->
             val ask = code[at] as FiveRegisterInstruction
@@ -186,9 +190,10 @@ class HideCommentReplyTest {
             assertEquals("$label: the branch reads the answer", Opcode.IF_NEZ to answer, code[at + 2].opcode to (code[at + 2] as OneRegisterInstruction).registerA)
             assertEquals("$label: a yes goes on past the call", at + 4, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
             assertTrue("$label: the call doesn't read v$answer", answer !in code[at + 3].arguments())
-            code[at + 3].referenceText()
+            code[at + 3].referenceText() to code[at].referenceText()
         }
-        assertEquals("$label: the button and the icon are guarded", setOf(plan.button, plan.icon), guarded.toSet())
+        assertEquals("$label: the button asks hidden, the icon iconHidden",
+            setOf(plan.button to COMMENT_REPLY_HIDDEN, plan.icon to COMMENT_REPLY_ICON_HIDDEN), guarded.toSet())
         val kept = code.filterIndexed { at, _ -> hooks.none { at in it..it + 2 } }
         assertEquals("$label: the line's own code is kept", stock.shape(), kept.shape())
     }

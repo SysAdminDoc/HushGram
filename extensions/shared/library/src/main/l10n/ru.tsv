@@ -3269,3 +3269,7 @@ Dark grey highlight	Тёмно-серая подсветка
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Рисует подсветку вокруг открытой вкладки тёмно-серой вместо светлого стекла.
 Tab names	Названия вкладок
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Пишет название каждой вкладки под её значком так, как Instagram называет её на вашем языке. Значки сдвигаются вверх, чтобы освободить место. Со стеклянной панелью вкладок размер «Высокий» даёт названиям больше места.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Оставлять счётчики у комментариев
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Когда включено «Скрыть Ответить» или «Скрыть лайки у комментариев», у каждого комментария остаются сердечко, число лайков и ответов, а нажатие на них ничего не делает.

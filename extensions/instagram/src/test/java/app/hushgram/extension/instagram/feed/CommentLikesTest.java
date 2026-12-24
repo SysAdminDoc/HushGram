@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -50,6 +51,8 @@ public class CommentLikesTest {
         Settings.HIDE_COMMENT_LIKES.resetToDefault();
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
         Settings.HIDE_COMMENTS.resetToDefault();
+        Settings.COMMENT_KEEP_COUNTS.resetToDefault();
+        PatchFamily.commentLikesForTests = null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -61,6 +64,30 @@ public class CommentLikesTest {
         assertTrue(CommentLikes.hidden());
         assertEquals(List.of(FamilyNames.HIDE_COMMENTS + ": invoked 2, 0 found, 0 missing. Counted: "
                 + CommentLikes.COUNT_HIDDEN + " 2"), HookStatus.report());
+    }
+
+    /**
+     * #1082: with Keep the counts on comments on too, the heart and its count are drawn and the
+     * comment list's like entry drops the heart's tap and a double tap before Instagram acts on them.
+     * Without Hide likes on comments, Keep the counts changes nothing.
+     */
+    @Test
+    public void keepTheCountsDrawsTheHeartAndDropsItsTap() {
+        assertFalse("Hide likes alone drops nothing", CommentLikes.viewOnly());
+        Settings.COMMENT_KEEP_COUNTS.save(true);
+        assertFalse("the heart and the count are drawn", CommentLikes.hidden());
+        assertTrue(CommentLikes.viewOnly());
+        PatchFamily.commentLikesForTests = true;
+        assertTrue("the heart's tap", LikeConfirm.holdComment(new Object(), new Object(), Boolean.TRUE, "a", "b"));
+        assertTrue("a double tap", LikeConfirm.holdComment(new Object(), new Object(), Boolean.FALSE, "a", "b"));
+        PatchFamily.commentLikesForTests = false;
+        assertFalse("a build without the likes part lets a double tap through",
+                LikeConfirm.holdComment(new Object(), new Object(), Boolean.FALSE, "a", "b"));
+
+        Settings.HIDE_COMMENT_LIKES.resetToDefault();
+        assertFalse("Keep the counts alone drops nothing", CommentLikes.viewOnly());
+        assertFalse(CommentLikes.hidden());
+        assertFalse(CommentLikes.viewOnly(THROWS));
     }
 
     /** The heart has its own switch: Hide comments or Hide Reply on their own leave it where it is. */

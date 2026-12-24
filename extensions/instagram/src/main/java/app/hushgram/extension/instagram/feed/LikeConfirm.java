@@ -105,6 +105,8 @@ public final class LikeConfirm {
      */
     public static boolean holdComment(Object handler, Object state, Boolean fromButton, String first, String second) {
         if (ghostHolds()) return true;
+        // Keep the counts on comments (#1082): the heart stays to show the count and likes nothing.
+        if (PatchFamily.commentLikesInBuild() && CommentLikes.viewOnly()) return true;
         if (Boolean.FALSE.equals(fromButton)) return false;
         return hold(Utils::getActivity, () -> likeCommentAgain(handler, state, fromButton, first, second),
                 () -> L10n.t("Like or unlike this comment?"));

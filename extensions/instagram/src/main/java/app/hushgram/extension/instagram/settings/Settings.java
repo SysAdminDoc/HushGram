@@ -4393,7 +4393,6 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SELECT_TEXT =
             new BooleanSetting("hushgram_select_text", FALSE);
-
     /**
      * View profile in a selected comment's menu (#944), for the account that wrote it
      * ({@link app.hushgram.extension.instagram.comment.CommentProfile}). Off until enabled.
@@ -4540,6 +4539,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_COMMENT_LIKES =
             new BooleanSetting("hushgram_hide_comment_likes", FALSE);
+
+    /**
+     * With {@link #HIDE_COMMENT_REPLY} or {@link #HIDE_COMMENT_LIKES} on, a comment keeps what it
+     * shows and loses only what a tap does (#1082): the heart and its like count stay and a tap or a
+     * double tap likes nothing, and the reply icon with its reply count stays and a tap starts no
+     * reply. The Reply text button still goes. Off to start.
+     */
+    public static final BooleanSetting COMMENT_KEEP_COUNTS =
+            new BooleanSetting("hushgram_comment_keep_counts", FALSE);
 
     /**
      * A comment in a post's or reel's comments leaves the AI label, "AI-generated profile" or "AI

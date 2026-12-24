@@ -86,6 +86,11 @@ final class CommentsCategory {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_LIKES, L10n.t("Hide likes on comments"),
                             L10n.t("Takes the heart and the like count off each comment in a post's or reel's comments.")));
                 }
+                if (PatchFamily.commentReplyInBuild() || PatchFamily.commentLikesInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_KEEP_COUNTS, L10n.t("Keep the counts on comments"),
+                            L10n.t("With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and "
+                                    + "reply count, and tapping them does nothing.")));
+                }
                 if (PatchFamily.commentAiLabelInBuild()) {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_AI_LABELS, L10n.t("Hide AI labels on comments"),
                             L10n.t("Takes AI-generated profile and similar AI labels off the line with a commenter's name. The name and the time stay.")));

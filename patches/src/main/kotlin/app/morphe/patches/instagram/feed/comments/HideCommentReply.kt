@@ -41,6 +41,12 @@ internal const val COMMENT_REPLY_STATUS = "commentReply"
 internal const val COMMENT_REPLY_HIDDEN = "$EXTENSION_PACKAGE/feed/CommentReply;->hidden()Z"
 
 /**
+ * Asked right before a comment's line calls the reply icon's composable, which shows how many
+ * replies the comment has: true skips drawing it. Keep the counts leaves it there (#1082).
+ */
+internal const val COMMENT_REPLY_ICON_HIDDEN = "$EXTENSION_PACKAGE/feed/CommentReply;->iconHidden()Z"
+
+/**
  * The Compose test tag on the Reply text button under a comment, loaded only by the composable
  * that draws a comment's bottom line, CommentBottomOptions in the app's own traces.
  */
@@ -241,8 +247,9 @@ internal fun BytecodePatchContext.hideCommentRowReply(plan: CommentRowReplyPlan)
 }
 
 /**
- * Puts a [COMMENT_REPLY_HIDDEN] check in front of both calls, highest index first so the plan's
- * other index stays good: on a yes the line goes on past the call and doesn't draw Reply. Compose
+ * Puts a [COMMENT_REPLY_HIDDEN] check in front of the button's call and a [COMMENT_REPLY_ICON_HIDDEN]
+ * check in front of the icon's, highest index first so the plan's other index stays good: on a yes
+ * the line goes on past the call and doesn't draw Reply. Compose
  * then has one group fewer under the line, and the rest of the line, its like count and time
  * included, is drawn as before.
  */
@@ -250,14 +257,22 @@ internal fun BytecodePatchContext.hideCommentReply(plan: CommentReplyPlan) = dis
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
-    listOf(Triple(plan.buttonAt, plan.button, plan.buttonFree), Triple(plan.iconAt, plan.icon, plan.iconFree))
-        .sortedByDescending { it.first }
-        .forEach { (at, call, free) ->
+    class Guard(val at: Int, val call: String, val free: Int, val hook: String)
+    listOf(
+        Guard(plan.buttonAt, plan.button, plan.buttonFree, COMMENT_REPLY_HIDDEN),
+        Guard(plan.iconAt, plan.icon, plan.iconFree, COMMENT_REPLY_ICON_HIDDEN),
+    )
+        .sortedByDescending { it.at }
+        .forEach { guard ->
+            val at = guard.at
+            val free = guard.free
+            val hook = guard.hook
+            val call = guard.call
             if (method.getInstruction(at).staticCall()?.text() != call) refuse("${method.text()} changed before Reply could be hooked")
             method.addInstructionsWithLabels(
                 at,
                 """
-                    invoke-static { }, $COMMENT_REPLY_HIDDEN
+                    invoke-static { }, $hook
                     move-result v$free
                     if-nez v$free, :skip
                 """,

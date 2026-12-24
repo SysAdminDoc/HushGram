@@ -4120,3 +4120,7 @@ Dark grey highlight	Destaque cinza-escuro
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Desenha o destaque da aba em que você está em cinza-escuro em vez de vidro claro.
 Tab names	Nomes das abas
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Escreve o nome de cada aba embaixo do ícone, do jeito que o Instagram a chama no seu idioma. Os ícones sobem para abrir espaço. Com a barra de abas de vidro, Alta dá mais espaço aos nomes.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Manter as contagens nos comentários
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Com Ocultar Responder ou Ocultar curtidas nos comentários ativado, cada comentário mantém o coração, o número de curtidas e de respostas, e tocar neles não faz nada.

@@ -4120,3 +4120,7 @@ Dark grey highlight	Dunkelgraue Markierung
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Zeichnet die Markierung um den Tab, auf dem du bist, in Dunkelgrau statt in hellem Glas.
 Tab names	Tab-Namen
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Schreibt den Namen jedes Tabs unter sein Symbol, so wie Instagram ihn in deiner Sprache nennt. Die Symbole rücken nach oben, um Platz zu machen. Mit der Glas-Tab-Leiste gibt Hoch den Namen mehr Platz.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Zahlen bei Kommentaren behalten
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Wenn Antworten oder Likes bei Kommentaren ausgeblendet sind, behält jeder Kommentar Herz, Like-Zahl und Antwortzahl, und ein Tippen darauf bewirkt nichts.

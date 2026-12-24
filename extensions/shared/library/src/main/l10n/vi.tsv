@@ -4036,3 +4036,7 @@ Dark grey highlight	Phần đánh dấu xám đậm
 Draws the highlight round the tab you're on in dark grey in place of light glass.	Vẽ phần đánh dấu quanh tab bạn đang mở màu xám đậm thay cho kính sáng.
 Tab names	Tên tab
 Writes each tab's name under its icon, the way Instagram names it in your language. The icons move up to make room. With Glass tab bar, Tall gives the names more room.	Ghi tên của từng tab dưới biểu tượng, đúng như Instagram gọi tab đó bằng ngôn ngữ của bạn. Các biểu tượng dịch lên để chừa chỗ. Với Thanh tab kính, cỡ Cao cho tên nhiều chỗ hơn.
+# context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
+Keep the counts on comments	Giữ số đếm trên bình luận
+# context: Comments: the summary under the Keep the counts on comments switch (#1082)
+With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Khi bật Ẩn Trả lời hoặc Ẩn lượt thích trên bình luận, mỗi bình luận vẫn giữ trái tim, số lượt thích và số trả lời, và chạm vào chúng không làm gì cả.
