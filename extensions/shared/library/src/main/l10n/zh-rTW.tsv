@@ -227,8 +227,10 @@ Saves videos other apps can open, at full size. A video Instagram only has as VP
 Converting to H.264	正在轉換為 H.264
 Download quality	下載畫質
 Best	最佳
+Best, even above 1080p	最佳，也包含高於 1080p
 Smallest	最小
 Each video saves at the best quality Instagram offers for it.	每部影片皆以 Instagram 提供的最佳畫質儲存。
+A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	公開的貼文或連續短片也會到 Instagram 網站上查找，那裡可能有比應用程式更清晰的版本，達 1440p 以上。這些儲存會晚一點開始。
 Each video saves at its lowest quality, for the smallest file.	每部影片皆以最低畫質儲存，讓檔案最小。
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	每部影片會以 %1$s 或最接近且較低的畫質儲存。若沒有這麼低的畫質，則使用最接近且較高的畫質。
 Save folder	儲存資料夾

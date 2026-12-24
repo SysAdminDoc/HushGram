@@ -236,7 +236,7 @@ final class RenditionPicker {
      * ceiling never leaves a save with nothing.
      */
     static String bestVideo(Collection<String> urls, DownloadQuality quality) {
-        if (quality == null || quality == DownloadQuality.BEST) return bestOf(urls, true);
+        if (quality == null || quality.best()) return bestOf(urls, true);
         if (urls == null || urls.isEmpty()) return null;
 
         String best = null;
@@ -312,7 +312,7 @@ final class RenditionPicker {
 
         int qualityA = qualityOf(a);
         int qualityB = qualityOf(b);
-        int order = video && quality != DownloadQuality.BEST ? quality.compare(qualityA, qualityB)
+        int order = video && !quality.best() ? quality.compare(qualityA, qualityB)
             : Integer.compare(qualityB, qualityA);
         if (order != 0) return order;
 

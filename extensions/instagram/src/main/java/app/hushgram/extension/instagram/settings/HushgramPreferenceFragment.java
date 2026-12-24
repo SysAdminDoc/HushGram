@@ -6515,6 +6515,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         switch (quality) {
             case BEST:
                 return L10n.t("Best");
+            case ABOVE_1080:
+                return L10n.t("Best, even above 1080p");
             case SMALLEST:
                 return L10n.t("Smallest");
             default:
@@ -6532,6 +6534,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         switch (quality) {
             case BEST:
                 return L10n.t("Each video saves at the best quality Instagram offers for it.");
+            case ABOVE_1080:
+                return L10n.t("A public post or reel is also looked up on Instagram's website, which can have it sharper "
+                        + "than the app does, in 1440p or more. Those saves start a moment later.");
             case SMALLEST:
                 return L10n.t("Each video saves at its lowest quality, for the smallest file.");
             default:

@@ -93,6 +93,26 @@ final class DashSave {
         return false;
     }
 
+    /** Whether this device has a decoder that takes [track]'s picture at its size. */
+    static boolean plays(DashManifest.Track track) {
+        String type = track.codecs.startsWith("vp09") ? MediaFormat.MIMETYPE_VIDEO_VP9
+            : track.codecs.startsWith("av01") ? "video/av01"
+            : track.codecs.startsWith("avc") ? MediaFormat.MIMETYPE_VIDEO_AVC : null;
+        if (type == null) return false;
+        try {
+            for (MediaCodecInfo codec : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (codec.isEncoder()) continue;
+                for (String supported : codec.getSupportedTypes()) {
+                    if (type.equalsIgnoreCase(supported) && codec.getCapabilitiesForType(supported)
+                            .getVideoCapabilities().isSizeSupported(track.width, track.height)) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // No codec list to ask, so no word that it plays.
+        }
+        return false;
+    }
+
     /**
      * The folder every save works in, created and cleared of what a stopped save left, or
      * {@code null} when the cache can't hold one.

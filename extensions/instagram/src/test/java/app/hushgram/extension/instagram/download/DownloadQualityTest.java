@@ -63,6 +63,7 @@ public class DownloadQualityTest {
     public void aFileValueNamesExactlyOneQuality() {
         Map<DownloadQuality, String> expected = new EnumMap<>(DownloadQuality.class);
         expected.put(DownloadQuality.BEST, "best");
+        expected.put(DownloadQuality.ABOVE_1080, "above1080p");
         expected.put(DownloadQuality.P1080, "1080p");
         expected.put(DownloadQuality.P720, "720p");
         expected.put(DownloadQuality.P480, "480p");
@@ -110,6 +111,7 @@ public class DownloadQualityTest {
         List<DashManifest.Track> tracks = DashManifest.parse(resource("meta-public-dash.mpd"));
         Map<DownloadQuality, Integer> label = new EnumMap<>(DownloadQuality.class);
         label.put(DownloadQuality.BEST, 1080);
+        label.put(DownloadQuality.ABOVE_1080, 1080);
         label.put(DownloadQuality.P1080, 1080);
         label.put(DownloadQuality.P720, 720);
         label.put(DownloadQuality.P480, 480);

@@ -269,8 +269,8 @@ final class DashManifest {
      * Negative when [a]'s picture is preferred, before comparing bitrates or codecs.
      */
     private static int comparePicture(Track a, Track b, DownloadQuality wanted) {
-        int order = wanted.compare(wanted == DownloadQuality.BEST ? a.shortSide() : a.quality(),
-                wanted == DownloadQuality.BEST ? b.shortSide() : b.quality());
+        int order = wanted.compare(wanted.best() ? a.shortSide() : a.quality(),
+                wanted.best() ? b.shortSide() : b.quality());
         if (order != 0) return order;
         if (wanted == DownloadQuality.SMALLEST) return 0;
 
@@ -503,7 +503,7 @@ final class DashManifest {
             List<Track> standard = new ArrayList<>();
             for (Track track : pictures) if (!track.hdr) standard.add(track);
             Track plain = pickVideo(standard, allowAv1, quality);
-            if (plain != null && (quality == DownloadQuality.BEST ? plain.shortSide() >= video.shortSide()
+            if (plain != null && (quality.best() ? plain.shortSide() >= video.shortSide()
                     : quality.compare(plain.quality(), video.quality()) <= 0)) {
                 video = plain;
             }

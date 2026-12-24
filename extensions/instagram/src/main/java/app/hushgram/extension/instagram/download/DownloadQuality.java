@@ -24,6 +24,11 @@ package app.hushgram.extension.instagram.download;
  */
 public enum DownloadQuality {
     BEST(Integer.MAX_VALUE, "best"),
+    /**
+     * The best, asking Instagram's website too for a public post whose copy in the app ends at 1080p
+     * (#1159, {@link WebManifest#withLarger}). The app is never offered more, and the website is.
+     */
+    ABOVE_1080(Integer.MAX_VALUE, "above1080p"),
     P1080(1080, "1080p"),
     P720(720, "720p"),
     P480(480, "480p"),
@@ -50,9 +55,14 @@ public enum DownloadQuality {
         return null;
     }
 
+    /** Whether the largest picture there is wins: {@link #BEST} and {@link #ABOVE_1080}. */
+    boolean best() {
+        return ceiling == Integer.MAX_VALUE;
+    }
+
     /** The ceiling as a label, such as {@code 720p}, or null for best and smallest. */
     public String ceilingLabel() {
-        return this == BEST || this == SMALLEST ? null : fileValue;
+        return best() || this == SMALLEST ? null : fileValue;
     }
 
     /**

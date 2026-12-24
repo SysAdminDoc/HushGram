@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /**
  * The DASH manifest Instagram's website plays a public post or reel from, for Ask for VP9 instead
@@ -176,6 +177,60 @@ final class WebManifest {
             return merged;
         } catch (Throwable t) {
             MediaSave.failure(() -> "asking the website for VP9 of " + label + " failed", t);
+            return tracks;
+        }
+    }
+
+    /** The largest short side Instagram's servers put in the manifest they send the app. */
+    static final int APP_SHORT_SIDE = 1080;
+
+    /**
+     * [tracks], the app's manifest of the media [details] names, with the website's pictures that are
+     * larger than any of them, for a save that asks for the best above 1080p too (#1159). Only a
+     * manifest that ends at {@link #APP_SHORT_SIDE} asks: a smaller one is all there is. A picture
+     * this phone has no decoder for at its size stays out. Answers [tracks] itself when there's
+     * nothing larger.
+     */
+    static List<DashManifest.Track> withLarger(String label, List<DashManifest.Track> tracks, PostDetails details) {
+        WebManifest web = forTests;
+        return withLarger(label, tracks, details, web != null ? web : SHARED, DashSave::plays);
+    }
+
+    static List<DashManifest.Track> withLarger(String label, List<DashManifest.Track> tracks, PostDetails details,
+            WebManifest web, Predicate<DashManifest.Track> plays) {
+        try {
+            int largest = 0;
+            for (DashManifest.Track track : tracks) {
+                if (track.isVideo()) largest = Math.max(largest, track.shortSide());
+            }
+            if (largest != APP_SHORT_SIDE) return tracks;
+            long media = ExternalDownload.pk(details == null ? null : details.videoId);
+            long post = details == null || !details.hasShortcode() ? 0 : pk(details.shortcode);
+            if (media <= 0 || post <= 0) {
+                MediaSave.info(() -> "the manifest of " + label + " ends at 1080p and it has no public post to ask "
+                    + "the website for more");
+                return tracks;
+            }
+            String manifest = web.manifest(post, media);
+            if (manifest == null || !DashManifest.withinLimits(manifest)) return tracks;
+            List<DashManifest.Track> larger = new ArrayList<>();
+            int unplayable = 0;
+            for (DashManifest.Track track : DashManifest.parse(manifest)) {
+                if (!track.isVideo() || track.shortSide() <= largest || MediaUrlPolicy.shapeRefusal(track.url) != null) {
+                    continue;
+                }
+                if (plays.test(track)) larger.add(track);
+                else unplayable++;
+            }
+            int found = larger.size();
+            int left = unplayable;
+            MediaSave.info(() -> "the website has " + (found + left) + " picture(s) of " + label + " above 1080p"
+                + (left == 0 ? "" : ", " + left + " of them past what this phone decodes"));
+            if (larger.isEmpty()) return tracks;
+            larger.addAll(tracks);
+            return larger;
+        } catch (Throwable t) {
+            MediaSave.failure(() -> "asking the website for more than 1080p of " + label + " failed", t);
             return tracks;
         }
     }

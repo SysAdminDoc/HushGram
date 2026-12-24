@@ -802,8 +802,8 @@ public class DownloadSettingsTest {
 
             List<String> entries = new ArrayList<>();
             for (CharSequence entry : quality.getEntries()) entries.add(String.valueOf(entry));
-            assertEquals(Arrays.asList("Best", L10n.isolate("1080p"), L10n.isolate("720p"), L10n.isolate("480p"),
-                    L10n.isolate("360p"), "Smallest"), entries);
+            assertEquals(Arrays.asList("Best", "Best, even above 1080p", L10n.isolate("1080p"), L10n.isolate("720p"),
+                    L10n.isolate("480p"), L10n.isolate("360p"), "Smallest"), entries);
             List<String> values = new ArrayList<>();
             for (CharSequence value : quality.getEntryValues()) values.add(String.valueOf(value));
             List<String> names = new ArrayList<>();

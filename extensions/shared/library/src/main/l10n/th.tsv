@@ -223,8 +223,10 @@ Saves videos other apps can open, at full size. A video Instagram only has as VP
 Converting to H.264	กำลังแปลงเป็น H.264
 Download quality	คุณภาพการดาวน์โหลด
 Best	ดีที่สุด
+Best, even above 1080p	ดีที่สุด แม้สูงกว่า 1080p
 Smallest	ขนาดเล็กที่สุด
 Each video saves at the best quality Instagram offers for it.	แต่ละวิดีโอจะถูกบันทึกในคุณภาพที่ดีที่สุดที่ Instagram มีให้
+A public post or reel is also looked up on Instagram's website, which can have it sharper than the app does, in 1440p or more. Those saves start a moment later.	โพสต์หรือ Reels สาธารณะจะถูกค้นหาบนเว็บไซต์ของ Instagram ด้วย ซึ่งอาจมีแบบที่คมชัดกว่าในแอป ที่ 1440p ขึ้นไป การบันทึกเหล่านี้จะเริ่มช้าลงเล็กน้อย
 Each video saves at its lowest quality, for the smallest file.	แต่ละวิดีโอจะถูกบันทึกในคุณภาพต่ำที่สุด เพื่อให้ไฟล์มีขนาดเล็กที่สุด
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	แต่ละวิดีโอจะถูกบันทึกที่ %1$s หรือคุณภาพที่ใกล้เคียงที่สุดที่ต่ำกว่า วิดีโอที่ไม่มีคุณภาพต่ำขนาดนั้นจะบันทึกในคุณภาพที่ใกล้เคียงที่สุดที่สูงกว่า
 Save folder	โฟลเดอร์บันทึก

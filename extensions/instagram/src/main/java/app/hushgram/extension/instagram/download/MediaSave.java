@@ -942,7 +942,7 @@ public final class MediaSave {
 
     /** A track's quality as [quality] weighs it: its short side at the best, else its label. */
     static int picture(DashManifest.Track track, DownloadQuality quality) {
-        return quality == DownloadQuality.BEST ? track.shortSide() : track.quality();
+        return quality.best() ? track.shortSide() : track.quality();
     }
 
     /**
@@ -1253,7 +1253,10 @@ public final class MediaSave {
         for (DashManifest.Track track : DashManifest.parse(manifest)) {
             if (MediaUrlPolicy.shapeRefusal(track.url) == null) parsed.add(track);
         }
-        List<DashManifest.Track> tracks = Vp9Video.asked() ? WebManifest.withVp9(label, parsed, details) : parsed;
+        List<DashManifest.Track> asked = Vp9Video.asked() ? WebManifest.withVp9(label, parsed, details) : parsed;
+        // Not with saves other apps can open on and no conversion: those are H.264, which ends at 1080p.
+        List<DashManifest.Track> tracks = quality == DownloadQuality.ABOVE_1080 && (!compatible || convert)
+            ? WebManifest.withLarger(label, asked, details) : asked;
         renditions = metaOnly(renditions);
         boolean skipAv1 = skipsAv1();
         boolean skipHdr = skipsHdr();
@@ -1478,7 +1481,7 @@ public final class MediaSave {
 
     /** Whether [video] suits [quality] better than [other]: at the best quality a larger picture, below it a nearer fit. */
     private static boolean suitsBetter(DashManifest.Track video, DashManifest.Track other, DownloadQuality quality) {
-        if (quality == DownloadQuality.BEST) return video.shortSide() > other.shortSide();
+        if (quality.best()) return video.shortSide() > other.shortSide();
         return quality.compare(video.quality(), other.quality()) < 0;
     }
 
@@ -1537,7 +1540,7 @@ public final class MediaSave {
     private static boolean beatsFile(DashManifest.Track video, Rendition fallback, int fallbackQuality,
             DownloadQuality quality) {
         boolean smoother = video.frameRate > FILE_FRAME_RATE;
-        if (quality == DownloadQuality.BEST) {
+        if (quality.best()) {
             return video.shortSide() > fallbackQuality || (smoother && video.shortSide() == fallbackQuality);
         }
         if (fallback == null) return true;
@@ -1563,7 +1566,7 @@ public final class MediaSave {
             return video.bandwidth > 0 && fallback.bitrate > 0 && video.bandwidth < fallback.bitrate;
         }
         if (video.hdr || video.frameRate > FILE_FRAME_RATE) return true;
-        if (quality == DownloadQuality.BEST && video.quality() < fileQuality) return false;
+        if (quality.best() && video.quality() < fileQuality) return false;
         if (video.bandwidth > 0 && fallback.bitrate > 0) return video.bandwidth >= fallback.bitrate;
         return true;
     }

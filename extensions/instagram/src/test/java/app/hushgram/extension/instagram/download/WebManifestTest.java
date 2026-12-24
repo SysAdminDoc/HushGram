@@ -437,6 +437,42 @@ public class WebManifestTest {
         assertEquals(60, best.frameRate);
     }
 
+    /** Best, even above 1080p asks the website when the app's copy ends at 1080p, and only then (#1159). */
+    @Test
+    public void theWebsitesLargerPictureIsTakenWhenTheQualityAsksPast1080p() throws Exception {
+        String app = manifest(rated(VP9, 1080, 1920, 801_000, 60, "v1080", "fbcdn.net"),
+            sound("mp4a.40.2", 84_000, "lc", "fbcdn.net"));
+        String larger = manifest(rated(VP9, 1440, 2560, 4_100_000, 30, "w1440", "cdninstagram.com")
+            + rated(VP9, 2160, 3840, 9_000_000, 30, "w2160", "cdninstagram.com"),
+            sound("mp4a.40.5", 76_000, "he", "cdninstagram.com"));
+        Website site = new Website();
+        site.home.add(homePage(TOKEN));
+        site.query.add(answer(reel(larger)));
+        WebManifest web = new WebManifest(site, () -> 1_000L);
+
+        List<DashManifest.Track> tracks = WebManifest.withLarger("the video", DashManifest.parse(app), reelDetails(), web,
+            track -> track.shortSide() <= 1440);
+        assertEquals("the 2160p this phone can't play got in, or the 1440p didn't", 3, tracks.size());
+        DashManifest.Pick pick = DashManifest.pick(tracks, true, DownloadQuality.ABOVE_1080, false);
+        assertEquals(1440, pick.video.shortSide());
+        assertEquals("mp4a.40.2", pick.audio.codecs);
+
+        int asked = site.sent.size();
+        List<DashManifest.Track> small = DashManifest.parse(manifest(video(VP9, 720, 1280, 800_000, "v720", "fbcdn.net"), ""));
+        assertSame("a post that ends at 720p has no more to give", small,
+            WebManifest.withLarger("the video", small, reelDetails(), web, track -> true));
+        assertEquals(asked, site.sent.size());
+
+        // The best stays with what the app has, and asks nobody.
+        WebManifest.forTests = web;
+        Settings.DOWNLOAD_QUALITY.save(DownloadQuality.BEST);
+        reelSave(app, reelDetails());
+        assertEquals(asked, site.sent.size());
+        Settings.DOWNLOAD_QUALITY.save(DownloadQuality.ABOVE_1080);
+        String report = reelSave(app, reelDetails());
+        assertTrue(report, report.contains("the website has 2 picture(s) of the video above 1080p"));
+    }
+
     @Test
     public void aThirtyFpsReelIsSavedFromTheWebsitesSixtyFpsVp9() throws Exception {
         String app = manifest(rated(VP9, 1080, 1920, 801_000, 30, "v1080", "fbcdn.net"),
