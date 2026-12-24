@@ -484,6 +484,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.PINCH_ZOOM_REELS, L10n.t("Pinch to zoom"),
                     L10n.t("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes back. "
                             + "Restart Instagram to see the change.")));
+            // Its hooks can miss a build the rest of the patch fits (#1233).
+            if (PatchFamily.reelZoomStaysInBuild()) {
+                reels.add(toggle(context, Settings.REEL_ZOOM_STAYS, L10n.t("Keep the zoom"),
+                        L10n.t("With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one "
+                                + "finger to look around. A tap lets it go back.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_DOUBLE_TAP_SKIP)) {
             reels.add(toggle(context, Settings.DOUBLE_TAP_SKIP_REELS, L10n.t("Double tap to skip"),

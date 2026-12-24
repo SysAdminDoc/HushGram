@@ -870,6 +870,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Keep the zoom, the Pinch to zoom on Reels patch's hooks in the zoom's touch handler, which a build can lack (#1233). */
+    public static boolean reelZoomStays() {
+        return false;
+    }
+
     /** Rewritten by the Double tap to skip on Reels patch. */
     public static boolean reelDoubleTapSkip() {
         return false;

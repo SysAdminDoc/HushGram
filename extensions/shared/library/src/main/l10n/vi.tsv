@@ -4022,3 +4022,7 @@ Takes the outline off the Send message box at the bottom of other people's stori
 Light bars on Reels	Thanh sáng trên Reels
 # context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
 In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	Với giao diện sáng, thanh trạng thái, thanh tab và thanh điều hướng ở tab Reels vẫn sáng như ở các tab khác. Thanh trạng thái trong suốt trên Reels được ưu tiên.
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	Giữ thu phóng
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	Với Chụm để thu phóng, reel vẫn được phóng to khi bạn nhấc ngón tay. Kéo bằng một ngón để xem xung quanh. Chạm một lần để trở lại.

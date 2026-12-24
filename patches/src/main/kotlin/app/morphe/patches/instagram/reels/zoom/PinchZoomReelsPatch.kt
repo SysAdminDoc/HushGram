@@ -61,6 +61,8 @@ val pinchZoomReelsPatch = bytecodePatch(
     execute {
         requireStatusMethod("reelZoom")
         zoomReels()
+        requireStatusMethod(ZOOM_STAYS_STATUS)
+        if (addReelZoomStays()) enableStatus(ZOOM_STAYS_STATUS)
         enableStatus("reelZoom")
     }
 }

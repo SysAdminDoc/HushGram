@@ -4106,3 +4106,7 @@ Takes the outline off the Send message box at the bottom of other people's stori
 Light bars on Reels	Barras claras en Reels
 # context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
 In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	Con el tema claro, la barra de estado, la barra de pestañas y la barra de navegación se quedan claras en la pestaña Reels, como en las demás pestañas. Barra de estado translúcida en Reels tiene prioridad.
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	Mantener el zoom
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	Con Pellizcar para hacer zoom, un reel sigue ampliado cuando levantas los dedos. Arrastra con un dedo para recorrerlo. Un toque lo devuelve a su tamaño.

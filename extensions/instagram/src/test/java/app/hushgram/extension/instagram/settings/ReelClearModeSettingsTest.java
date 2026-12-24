@@ -51,6 +51,10 @@ public class ReelClearModeSettingsTest {
         Settings.KEEP_REEL_CLEAR_MODE.resetToDefault();
         Settings.PINCH_CLEAR_MODE.resetToDefault();
         Settings.HIDE_CLEAR_MODE_EXIT_BUTTON.resetToDefault();
+        Settings.REEL_ZOOM_STAYS.resetToDefault();
+        PatchFamily.reelZoomStaysForTests = null;
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -239,5 +243,58 @@ public class ReelClearModeSettingsTest {
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.KEEP_REEL_CLEAR_MODE.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.START_REEL_CLEAR_MODE.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.QUIET_REEL_CLEAR_MODE.key));
+    }
+
+    /**
+     * #1233: Keep the zoom sits right under Pinch to zoom, starts off, needs no restart, goes in a backup, has a
+     * picture, answers off while paused, and is gone without the patch.
+     */
+    @Test public void keepTheZoomSitsUnderPinchToZoomAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_ZOOM));
+        Preference pinch = page.getPreferenceScreen().findPreference(Settings.PINCH_ZOOM_REELS.key);
+        Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_ZOOM_STAYS.key);
+        assertNotNull(row);
+        assertTrue(row instanceof SwitchPreference);
+        PreferenceGroup reels = (PreferenceGroup) pinch.getParent();
+        assertSame(reels, row.getParent());
+        assertEquals("Reels", reels.getTitle().toString());
+        int at = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            if (reels.getPreference(i) == pinch) at = i;
+        }
+        assertSame("right under Pinch to zoom", row, reels.getPreference(at + 1));
+        assertEquals("Keep the zoom", row.getTitle().toString());
+        assertEquals("With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to "
+                + "look around. A tap lets it go back.", row.getSummary().toString());
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertEquals(Boolean.FALSE, Settings.REEL_ZOOM_STAYS.defaultValue);
+        assertFalse("read at each lift, so no restart", Settings.REEL_ZOOM_STAYS.rebootApp);
+        assertTrue(PatchFamily.REEL_ZOOM.switches.contains(Settings.REEL_ZOOM_STAYS));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ZOOM_STAYS.key));
+        assertTrue("a picture of the zoom", SettingPictures.has(Settings.REEL_ZOOM_STAYS.key));
+
+        Settings.REEL_ZOOM_STAYS.save(true);
+        assertTrue(Settings.REEL_ZOOM_STAYS.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.REEL_ZOOM_STAYS.get());
+        assertTrue(Settings.REEL_ZOOM_STAYS.savedValue());
+        controller.close();
+        controller = null;
+
+        open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ZOOM_STAYS.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ZOOM_STAYS.key));
+    }
+
+    /** A build whose zoom handler didn't match keeps Pinch to zoom, offers no Keep the zoom switch, and says so. */
+    @Test public void aBuildWithoutTheZoomHooksHasNoKeepSwitchAndSaysSo() throws Exception {
+        PatchFamily.reelZoomStaysForTests = false;
+        open(EnumSet.of(PatchFamily.REEL_ZOOM));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.PINCH_ZOOM_REELS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ZOOM_STAYS.key));
+        java.util.List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_ZOOM), false);
+        assertTrue(report.toString(), report.contains(
+                "  Keep the zoom: not in this build (the zoom's touch handler didn't match)"));
     }
 }

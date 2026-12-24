@@ -256,6 +256,15 @@ final class ReelSketches {
         p.rect(x - 16 * size, y, x + 16 * size, y + 46 * size, 10 * size, p.line);
     }
 
+    /** A reel back at its size once the fingers lift, then still zoomed in on the person, in the accent (#1233). */
+    static void keepTheZoom(Phone p, boolean on) {
+        float middle = TABS / 2f;
+        p.rect(0, 0, WIDTH, TABS, 0, p.block);
+        person(p, WIDTH / 2f, middle - 4, on ? 1.9f : 1);
+        if (on) p.outline(0.7f, 0.7f, WIDTH - 0.7f, TABS - 0.7f, 0, 1.4f, p.accent);
+        bars(p);
+    }
+
     /** A reel a little shorter than the screen between bars, then zoomed to fill it, cut at the sides. */
     static void fillTheScreen(Phone p, boolean on) {
         float middle = TABS / 2f;

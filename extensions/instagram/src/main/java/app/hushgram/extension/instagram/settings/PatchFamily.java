@@ -390,7 +390,7 @@ public enum PatchFamily {
             Settings.REEL_TAP_BUTTON_FIRST, Settings.REEL_LONG_PRESS_BUTTONS, Settings.REEL_NO_LONG_PRESS_MENU),
     REEL_SOUND(FamilyNames.REEL_SOUND, "reelSound", null, Settings.START_REELS_WITH_SOUND,
             Settings.START_REELS_MUTED),
-    REEL_ZOOM(FamilyNames.REEL_ZOOM, "reelZoom", null, Settings.PINCH_ZOOM_REELS),
+    REEL_ZOOM(FamilyNames.REEL_ZOOM, "reelZoom", null, Settings.PINCH_ZOOM_REELS, Settings.REEL_ZOOM_STAYS),
     REEL_DOUBLE_TAP_SKIP(FamilyNames.REEL_DOUBLE_TAP_SKIP, "reelDoubleTapSkip", null, Settings.DOUBLE_TAP_SKIP_REELS,
             Settings.REEL_SKIP_ARROWS),
     HIDE_REEL_2X_POPUP(FamilyNames.HIDE_REEL_2X_POPUP, "reelFastLabel", null, Settings.HIDE_REEL_2X_POPUP,
@@ -990,6 +990,22 @@ public enum PatchFamily {
         return KEEP_REEL_SPEED.inBuild() && SettingsStatus.reelHoldSlide();
     }
 
+    /** Whether a test says this build keeps a reel's zoom after a lift, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelZoomStaysForTests;
+
+    /**
+     * Whether this build keeps a reel's zoom after the fingers lift (#1233). Pinch to zoom on Reels goes in
+     * without it when the zoom's touch handler has moved, so its switch isn't offered then.
+     */
+    public static boolean reelZoomStaysInBuild() {
+        Boolean forced = reelZoomStaysForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(REEL_ZOOM);
+        return REEL_ZOOM.inBuild() && SettingsStatus.reelZoomStays();
+    }
+
     /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean storyHoldSpeedForTests;
@@ -1180,6 +1196,9 @@ public enum PatchFamily {
                 }
                 if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
                     lines.add("  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
+                }
+                if (family == REEL_ZOOM && !reelZoomStaysInBuild()) {
+                    lines.add("  Keep the zoom: not in this build (the zoom's touch handler didn't match)");
                 }
                 if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
                     lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");

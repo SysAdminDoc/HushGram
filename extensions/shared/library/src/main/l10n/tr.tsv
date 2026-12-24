@@ -4106,3 +4106,7 @@ Takes the outline off the Send message box at the bottom of other people's stori
 Light bars on Reels	Reels'te açık çubuklar
 # context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
 In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	Açık temada Reels sekmesindeki durum çubuğu, sekme çubuğu ve gezinme çubuğu diğer sekmelerdeki gibi açık kalır. Reels'te saydam durum çubuğu önceliklidir.
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	Yakınlaştırmayı koru
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	İki parmakla yakınlaştır açıkken parmaklarını kaldırınca reel yakınlaştırılmış kalır. Etrafa bakmak için tek parmakla sürükle. Bir dokunuş eski haline döndürür.

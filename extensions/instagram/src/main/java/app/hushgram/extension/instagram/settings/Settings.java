@@ -6553,6 +6553,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_pinch_zoom_reels", FALSE, true);
 
     /**
+     * Keep the zoom (#1233): a reel zoomed with two fingers stays zoomed when they lift, one finger moves
+     * around it and a tap lets it go back ({@link app.hushgram.extension.instagram.reels.ReelZoomStays}).
+     * Reels only. Read at each lift, so no restart. Off to start.
+     */
+    public static final BooleanSetting REEL_ZOOM_STAYS =
+            new BooleanSetting("hushgram_reel_zoom_stays", FALSE);
+
+    /**
      * A double tap along the left edge of a reel goes back {@link #DOUBLE_TAP_SKIP_REELS_SECONDS} and one
      * along the right edge goes ahead as far, through Instagram's own double tap to skip and its server
      * flags ({@link app.hushgram.extension.instagram.reels.ReelSkip}). A double tap in the middle stays

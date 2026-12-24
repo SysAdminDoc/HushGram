@@ -4109,3 +4109,7 @@ Takes the outline off the Send message box at the bottom of other people's stori
 Light bars on Reels	Reels 浅色栏
 # context: Reels page > summary of Light bars on Reels (#1173). See-through status bar on Reels is the switch of that name
 In the light theme, the status bar, the tab bar and the navigation bar stay light on the Reels tab, like on the other tabs. See-through status bar on Reels comes first.	在浅色主题中，Reels 标签页的状态栏、标签栏与导航栏会像其他标签页一样保持浅色。Reels 透明状态栏优先。
+# context: Reels page > title of a switch under Pinch to zoom: a reel zoomed with two fingers stays zoomed after they lift (#1233)
+Keep the zoom	保持缩放
+# context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
+With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	开启双指缩放后，放开手指时 Reels 会保持放大。用一指拖动即可四处查看。轻触一下就会恢复原状。

@@ -5615,6 +5615,17 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelSound;->letsSoundOn(I)I 
 # on some and a lambda's invoke() on others (0PGO.A02 building 08C6 on 456's 386214574, 0TWg.invoke
 # building 08DO on 386214575), so the rule takes any parameters.
 once-call Lapp/hushgram/extension/instagram/reels/ReelZoom;->zoom(I)Z in (*)Ljava/lang/Object; sites 2 holding const:0x81059e000119fe const:0x2081059e000219ff
+# Keep the zoom (#1233), under Pinch to zoom on Reels: the reel zoom overlay's touch handler (GaP of
+# 0mgI on 460's 386614099, the one instance (MotionEvent)Z method reading the ANIMATING state of the
+# zoom's IDLE, ZOOMING, ANIMATING enum) asks ReelZoomStays.landed first, with the touch and the overlay
+# it keeps, and on a yes has the overlay take the fingers' middle from the touch. Right before it springs
+# the zoom back on a lift or a cancel it asks ReelZoomStays.keep and returns on a yes. The spring back
+# loads the spring's tension, 40.0. Left out, a reel's zoom still springs back when the fingers lift
+# with the switch on, or jumps by the gap between where the finger lifted and where it lands again.
+# ReelZoomStaysHookTest checks every build.
+start-call Lapp/hushgram/extension/instagram/reels/ReelZoomStays;->landed(Landroid/view/MotionEvent;Ljava/lang/Object;)Z in instance (Landroid/view/MotionEvent;)Z holding Landroid/view/MotionEvent;->getActionIndex()I Landroid/view/View;->getRootView()Landroid/view/View; const:0x4044000000000000
+once-call Lapp/hushgram/extension/instagram/reels/ReelZoomStays;->landed(Landroid/view/MotionEvent;Ljava/lang/Object;)Z in instance (Landroid/view/MotionEvent;)Z holding Landroid/view/MotionEvent;->getActionIndex()I Landroid/view/View;->getRootView()Landroid/view/View; const:0x4044000000000000
+once-call Lapp/hushgram/extension/instagram/reels/ReelZoomStays;->keep(Landroid/view/MotionEvent;Ljava/lang/Object;)Z in instance (Landroid/view/MotionEvent;)Z holding Landroid/view/MotionEvent;->getActionIndex()I Landroid/view/View;->getRootView()Landroid/view/View; const:0x4044000000000000
 # Double tap to skip on Reels hands the double tap to skip flag to ReelSkip.skip(int) where the Reels use case
 # reads it for each reel, the one method reading that flag (DoubleTapToSkipUseCase_getUiState, 08LX.A0R on 456's
 # 386214574), and the skip's seconds it reads there, always as a double, to ReelSkip.secondsDouble (#554). Left out,
