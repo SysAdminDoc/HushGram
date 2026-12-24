@@ -1126,7 +1126,8 @@ public final class ReelDownload {
         Date posted = takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L);
         String id = InstagramMedia.mediaId(media);
         return PostDetails.of(id, owner, posted).withPostId(id).withCaption(captionText(media))
-                .withDisplayName(user == null ? null : InstagramMedia.fullName(user));
+                .withDisplayName(user == null ? null : InstagramMedia.fullName(user))
+                .withFrom(SaveLog.Kind.ofMedia(media));
     }
 
     /** [media]'s caption as its poster wrote it, or null when it has none or the build can't read it. */

@@ -314,6 +314,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int META_ORDER = Integer.MAX_VALUE / 2 - 3;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
+    /** The row that opens the Download log (#1116). */
+    static final String DOWNLOAD_LOG_ROW = "hushgram_download_log_row";
     /** The row listing who left your Followers list, and the row that forgets them. */
     static final String UNFOLLOWERS_ROW = "hushgram_unfollowers_row";
     static final String FOLLOWER_HISTORY_ROW = "hushgram_follower_history_row";
@@ -1210,7 +1212,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || family == PatchFamily.VOICE_MESSAGE)
                             && (Settings.DOWNLOAD_QUALITY.key.equals(key)
                             || Settings.SAVE_FOLDER.key.equals(key) || Settings.FILENAME_TEMPLATE.key.equals(key)
-                            || Settings.DOWNLOAD_COMPATIBLE.key.equals(key) || Settings.DOWNLOAD_CONVERT.key.equals(key));
+                            || Settings.DOWNLOAD_COMPATIBLE.key.equals(key) || Settings.DOWNLOAD_CONVERT.key.equals(key)
+                            || DOWNLOAD_LOG_ROW.equals(key));
                     belongs |= family == PatchFamily.COMMENT_PHOTO && (Settings.COMMENT_SAVE_FOLDER.key.equals(key)
                             || Settings.COMMENT_SAVE_TREE.key.equals(key) || COMMENTS_WITH_SAVES.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)

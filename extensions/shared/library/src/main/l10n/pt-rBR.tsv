@@ -1562,6 +1562,28 @@ Mark what you've saved	Marcar o que você já salvou
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
 Puts a small green dot on the Download icon beside a reel, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	Coloca um pequeno ponto verde no ícone de download ao lado de um reel, e no botão de download de um story, quando você já salvou. Precisa de Pular o que já foi salvo, que guarda a lista.
 Clear download history	Apagar histórico de downloads
+# context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
+Download log	Registro de downloads
+# context: Downloads > Download log row summary (#1116)
+Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Seus downloads recentes, com a conta, como cada um terminou e quando. Um que falhou pode ser tentado de novo por lá.
+# context: Download log page > the clear button's description (#1116)
+Clear download log	Apagar registro de downloads
+# context: Download log page > the line under the title (#1116)
+Tap a failed save to try it again, or another one to open its post.	Toque em um download que falhou para tentar de novo, ou em outro para abrir o post.
+# context: Download log page > the tab that shows only failed saves (#1116)
+Failed	Falharam
+# context: Download log page > the tab that shows only saves that came out in lower quality (#1116)
+Lower quality	Qualidade menor
+# context: Download log page > the tab that shows only sound saves, such as a reel's audio or a song (#1169)
+Audio	Áudio
+# context: Download log page > shown when the log is empty (#1116)
+Nothing saved yet.	Nada salvo ainda.
+# context: Download log page > a row's status for a save that came out below the quality on offer (#1116)
+Saved in lower quality	Salvo em qualidade menor
+# context: Download log page > toast after Clear (#1116)
+Download log cleared	Registro de downloads apagado
+# context: Download log page > toast when a failed save can't run again after a restart and has no post to open (#1116)
+Open the post and save it again.	Abra o post e salve de novo.
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Esquece tudo o que Pular o que já foi salvo lembra, em todas as suas contas. Seus arquivos salvos continuam onde estão.
 Download history cleared.	Histórico de downloads apagado.
 Couldn't clear the download history. Try again.	Erro ao apagar o histórico de downloads. Tente de novo.

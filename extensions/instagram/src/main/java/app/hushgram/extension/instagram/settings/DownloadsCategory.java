@@ -7,6 +7,7 @@
 package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.DOWNLOAD_LOG_ROW;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearDownloadHistory;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.commentFolderRow;
@@ -223,6 +224,18 @@ final class DownloadsCategory {
                                 + "on a story or on a song's page. Your phone's touch feedback setting still decides "
                                 + "whether you feel it.")));
             }
+            // Every save lately and how it ended, with a retry for the failed ones (#1116).
+            Row log = new Row(context);
+            log.setKey(DOWNLOAD_LOG_ROW);
+            log.setPersistent(false);
+            log.setTitle(L10n.t("Download log"));
+            log.setSummary(L10n.t("Your recent saves, with the account, how each one ended and when. A failed one "
+                    + "can be tried again from there."));
+            log.setOnPreferenceClickListener(p -> {
+                DownloadLogPage.open(p.getContext(), p);
+                return true;
+            });
+            downloads.addPreference(mark(log, SettingsIcons.DOWNLOADS));
             // Where every save goes, last, since the rows above it keep their places.
             downloads.addPreference(page.saveTreeRow(context));
             downloads.addPreference(page.galleryFoldersRow(context));

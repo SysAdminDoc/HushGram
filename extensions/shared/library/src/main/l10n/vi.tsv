@@ -1530,6 +1530,28 @@ Mark what you've saved	Đánh dấu những gì đã lưu
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
 Puts a small green dot on the Download icon beside a reel, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	Thêm một chấm xanh lá nhỏ lên biểu tượng Tải xuống cạnh reel, và lên nút Tải xuống của tin, khi bạn đã lưu trước đó. Cần bật Bỏ qua những gì đã lưu, nơi giữ danh sách.
 Clear download history	Xóa lịch sử tải xuống
+# context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
+Download log	Nhật ký tải xuống
+# context: Downloads > Download log row summary (#1116)
+Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Những lần lưu gần đây, kèm tài khoản, kết quả và thời gian của từng lần. Lần nào thất bại có thể thử lại từ đó.
+# context: Download log page > the clear button's description (#1116)
+Clear download log	Xóa nhật ký tải xuống
+# context: Download log page > the line under the title (#1116)
+Tap a failed save to try it again, or another one to open its post.	Nhấn vào lần lưu thất bại để thử lại, hoặc lần khác để mở bài viết.
+# context: Download log page > the tab that shows only failed saves (#1116)
+Failed	Thất bại
+# context: Download log page > the tab that shows only saves that came out in lower quality (#1116)
+Lower quality	Chất lượng thấp hơn
+# context: Download log page > the tab that shows only sound saves, such as a reel's audio or a song (#1169)
+Audio	Âm thanh
+# context: Download log page > shown when the log is empty (#1116)
+Nothing saved yet.	Chưa lưu gì.
+# context: Download log page > a row's status for a save that came out below the quality on offer (#1116)
+Saved in lower quality	Đã lưu ở chất lượng thấp hơn
+# context: Download log page > toast after Clear (#1116)
+Download log cleared	Đã xóa nhật ký tải xuống
+# context: Download log page > toast when a failed save can't run again after a restart and has no post to open (#1116)
+Open the post and save it again.	Mở bài viết và lưu lại.
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Quên mọi thứ mà Bỏ qua những gì đã lưu ghi nhớ, cho mọi tài khoản của bạn. Tệp đã lưu vẫn giữ.
 Download history cleared.	Đã xóa lịch sử tải xuống.
 Couldn't clear the download history. Try again.	Không xóa được lịch sử tải xuống. Hãy thử lại.

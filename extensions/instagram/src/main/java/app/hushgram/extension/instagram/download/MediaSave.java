@@ -405,6 +405,15 @@ public final class MediaSave {
                     final int number = index + 1;
                     final Downloader.Result ended = result;
                     info(() -> "carousel page " + number + " finished: " + ended);
+                    if (result.status != Downloader.Status.CANCELLED) {
+                        // Each page goes in the Download log (#1116), a failed one again on its own.
+                        SaveLog.add(application, SaveLog.kindOf(page.details, null), !result.ok() ? SaveLog.Status.FAILED
+                                : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, page.details,
+                                page.video && page.music == null ? quality : null,
+                                writer == null ? null : writer.savedLocation(),
+                                result.ok() ? null : failureText(application, result),
+                                () -> saveBatch(application, Collections.singletonList(page), null));
+                    }
                     if (result.ok()) {
                         saved++;
                         if (result.lower) lower++;
@@ -1926,6 +1935,15 @@ public final class MediaSave {
                     if (published != null) published(published, writer.publishedItem());
                 }
                 String why = result.ok() || cancelled ? null : failureText(application, result);
+                if (!cancelled) {
+                    // The Download log (#1116): how it ended, and how to start it again with the
+                    // same quality, while Instagram runs.
+                    DownloadQuality picked = QualityPick.picked();
+                    SaveLog.add(application, SaveLog.kindOf(known, kind), !result.ok() ? SaveLog.Status.FAILED
+                            : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, known,
+                            video && !audio ? quality() : null, writer.savedLocation(), why,
+                            QualityPick.carried(picked, () -> start(application, video, audio, known, kind, job, published)));
+                }
                 Feedback.show(application, why != null ? why : result.ok() && !result.lower
                         ? savedText(application, known.owner, writer.savedLocation())
                         : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),

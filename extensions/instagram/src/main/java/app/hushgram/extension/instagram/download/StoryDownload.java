@@ -869,7 +869,7 @@ public final class StoryDownload {
      * the words Instagram read in it stand in (#1172), the ones Copy text in its menu copies.
      */
     static PostDetails details(Object media) {
-        PostDetails details = ReelDownload.details(media).withPostId(null);
+        PostDetails details = ReelDownload.details(media).withPostId(null).withFrom(SaveLog.Kind.STORY);
         if (media == null || details.hasCaption()) return details;
         return details.withCaption(StoryCopyText.words(InstagramMedia.accessibilityCaption(media)));
     }
