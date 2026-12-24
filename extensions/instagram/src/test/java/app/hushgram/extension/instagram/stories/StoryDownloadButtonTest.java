@@ -287,7 +287,7 @@ public class StoryDownloadButtonTest {
         assertTrue(StoryDownloadButton.find(header.row).performLongClick());
 
         assertEquals(1, asked.size());
-        assertSame(highlightRows, askedMore.get(0));
+        assertEquals("the highlight's own rows, with no Download quality row on a story that offers none", highlightRows, askedMore.get(0));
         assertSame("the rows are read for the reel the header shows", reel, highlightAsked.get(0));
         assertTrue(saved.isEmpty());
     }
@@ -305,7 +305,7 @@ public class StoryDownloadButtonTest {
 
         assertEquals(Collections.singletonList(Collections.singletonList(media)), asked);
         assertSame(media, askedFront.get(0));
-        assertSame(highlightRows, askedMore.get(0));
+        assertEquals("the highlight's own rows, with no Download quality row on a story that offers none", highlightRows, askedMore.get(0));
         assertTrue("nothing saves until a row is picked", saved.isEmpty());
     }
 
