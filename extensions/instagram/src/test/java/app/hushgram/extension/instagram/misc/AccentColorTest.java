@@ -175,7 +175,31 @@ public class AccentColorTest {
         AccentHue purple = AccentHue.PURPLE;
         assertEquals(AccentColor.Role.LINK_ON_DARK, AccentColor.role(0xff7595ff));
         assertEquals(0xff000000 | purple.linkOnDark, AccentColor.color(0xff7595ff));
-        assertEquals("its indigo_01 neighbor isn't a link", 0xffa1bbff, AccentColor.color(0xffa1bbff));
+        assertEquals("its indigo_01 neighbor is a faded button, not a link", AccentColor.Role.PALE, AccentColor.role(0xffa1bbff));
+    }
+
+    /**
+     * #1238: 460's indigo Follow button on a profile, as its light screen's list has it, takes the color in
+     * every state: pressed indigo_04, faded indigo_01 and Instagram's indigo. Prism's strong and weak links
+     * on both screens and its weaker button on a dark one go along.
+     */
+    @Test
+    public void theIndigoFollowButtonTakesTheColorInEveryState() {
+        Settings.ACCENT_COLOR.save(true);
+        AccentHue purple = AccentHue.PURPLE;
+        ColorStateList follow = new ColorStateList(new int[][] {PRESSED_STATE, DISABLED, {}},
+                new int[] {0xff4d64ff, 0xffa1bbff, INDIGO});
+        ColorStateList swapped = AccentColor.list(follow);
+        assertEquals(0xff000000 | purple.pressed, swapped.getColorForState(PRESSED_STATE, 0));
+        assertEquals(0xff000000 | purple.pale, swapped.getColorForState(DISABLED, 0));
+        assertEquals(0xff000000 | purple.fill, swapped.getDefaultColor());
+        for (int link : new int[] {0xff2536d0, 0xff1f28ad}) {
+            assertEquals(Integer.toHexString(link), 0xff000000 | purple.linkOnLight, AccentColor.color(link));
+        }
+        for (int link : new int[] {0xffa3bcff, 0xffb8cdff}) {
+            assertEquals(Integer.toHexString(link), 0xff000000 | purple.linkOnDark, AccentColor.color(link));
+        }
+        assertEquals(0xff000000 | purple.dim, AccentColor.color(0xff18208b));
     }
 
     /** No other color changes: text, backgrounds, grays and Instagram's other pale blues stay as they are. */

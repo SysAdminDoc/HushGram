@@ -300,6 +300,12 @@ public final class AccentColor {
      *
      * <p>Prism's indigo_02 (#7595ff) is the link on a dark screen too, Home's "Older posts" over its
      * suggested posts (#187).
+     *
+     * <p>460's indigo Follow button on a profile is pressed in indigo_04 (#4d64ff) and faded to indigo_01
+     * (#a1bbff) on a light screen (#1238). Its strong and weak links and borderless buttons are
+     * indigo_1300 (#2536d0) and indigo_1400 (#1f28ad) on a light screen and indigo_0500 (#a3bcff) and
+     * indigo_0400 (#b8cdff) on a dark one, and its weaker button background on a dark screen is
+     * indigo_1500 (#18208b).
      */
     static Role role(int color) {
         switch (color & 0xffffff) {
@@ -310,23 +316,30 @@ public final class AccentColor {
             case 0x4150f7:
                 return Role.FILL;
             case 0x3b52e7:
+            case 0x4d64ff:
                 return Role.PRESSED;
             case 0x232e67:
+            case 0x18208b:
                 return Role.DIM;
             case 0x3143e3:
             case 0x3849da:
             case 0x00376b:
+            case 0x2536d0:
+            case 0x1f28ad:
                 return Role.LINK_ON_LIGHT;
             case 0x85a1ff:
             case 0x8593ff:
             case 0x708dff:
             case 0x7595ff:
+            case 0xa3bcff:
+            case 0xb8cdff:
                 return Role.LINK_ON_DARK;
             case 0xe0f1ff:
             case 0xeff1ff:
             case 0xebf1ff:
             case 0xdbdfff:
             case 0xccddff:
+            case 0xa1bbff:
                 return Role.PALE;
             default:
                 return Role.NONE;

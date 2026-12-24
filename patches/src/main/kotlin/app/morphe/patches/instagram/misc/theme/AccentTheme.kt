@@ -81,13 +81,14 @@ internal enum class AccentRole { FILL, PRESSED, DIM, LINK_ON_LIGHT, LINK_ON_DARK
 internal val ACCENT_BLUES: Map<Int, AccentRole> = mapOf(
     0x0095f6 to AccentRole.FILL, 0x4a5df9 to AccentRole.FILL, 0x5c77ff to AccentRole.FILL,
     0x5465fe to AccentRole.FILL, 0x4150f7 to AccentRole.FILL,
-    0x3b52e7 to AccentRole.PRESSED,
-    0x232e67 to AccentRole.DIM,
+    0x3b52e7 to AccentRole.PRESSED, 0x4d64ff to AccentRole.PRESSED,
+    0x232e67 to AccentRole.DIM, 0x18208b to AccentRole.DIM,
     0x3143e3 to AccentRole.LINK_ON_LIGHT, 0x3849da to AccentRole.LINK_ON_LIGHT, 0x00376b to AccentRole.LINK_ON_LIGHT,
+    0x2536d0 to AccentRole.LINK_ON_LIGHT, 0x1f28ad to AccentRole.LINK_ON_LIGHT,
     0x85a1ff to AccentRole.LINK_ON_DARK, 0x8593ff to AccentRole.LINK_ON_DARK, 0x708dff to AccentRole.LINK_ON_DARK,
-    0x7595ff to AccentRole.LINK_ON_DARK,
+    0x7595ff to AccentRole.LINK_ON_DARK, 0xa3bcff to AccentRole.LINK_ON_DARK, 0xb8cdff to AccentRole.LINK_ON_DARK,
     0xe0f1ff to AccentRole.PALE, 0xeff1ff to AccentRole.PALE, 0xebf1ff to AccentRole.PALE,
-    0xdbdfff to AccentRole.PALE, 0xccddff to AccentRole.PALE,
+    0xdbdfff to AccentRole.PALE, 0xccddff to AccentRole.PALE, 0xa1bbff to AccentRole.PALE,
 )
 
 /**
