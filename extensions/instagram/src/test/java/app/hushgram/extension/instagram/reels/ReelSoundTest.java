@@ -44,7 +44,7 @@ public class ReelSoundTest {
     /** Stands in for Instagram's ClipsViewerSource, whose constant names its build keeps. */
     enum Source {
         FEED_TIMELINE, FEED_TIMELINE_POST_TAP, CLIPS_TAB, CLIPS_TAB_HOMECOMING, PROFILE, SELF_PROFILE, FEED_CONTEXTUAL_PROFILE,
-        REPOSTS_GRID, TAGGED_MEDIA_VIEWER, DIRECT, DIRECT_SEARCH, BLEND, EXPLORE_VIDEO_CHAINING
+        REPOSTS_GRID, TAGGED_MEDIA_VIEWER, DIRECT, DIRECT_SEARCH, BLEND, EXPLORE_VIDEO_CHAINING, SHARED_REELS_INBOX
     }
 
     private AudioManager audio;
@@ -136,7 +136,8 @@ public class ReelSoundTest {
             assertEquals("the chat's, its config unread", 1, ReelSound.startWithSound(new Object(), Source.DIRECT, null));
             assertEquals("a Blend from the inbox", 0, ReelSound.startWithSound(new Object(), Source.BLEND, ViewerConfigs.BLEND));
             assertEquals("a chat's search", 0, ReelSound.startWithSound(new Object(), Source.DIRECT_SEARCH, ViewerConfigs.SEARCH));
-            assertTrue(report(), report().contains(ReelSound.STARTED_FROM_CHAT + " 3"));
+            assertEquals("the inbox's reels friends sent", 1, ReelSound.startWithSound(new Object(), Source.SHARED_REELS_INBOX, null));
+            assertTrue(report(), report().contains(ReelSound.STARTED_FROM_CHAT + " 4"));
             assertFalse(report(), report().contains(ReelSound.STARTED + " "));
         } finally {
             ViewerConfigs.reset();

@@ -84,6 +84,9 @@ public final class ReelSound {
     /** The source of a viewer opened from a reel in a chat, as Instagram 457 names it. */
     static final String FROM_CHAT = "DIRECT";
 
+    /** The source of a viewer opened from the reels friends sent, which Instagram 460 gathers in the inbox (#986). */
+    static final String FROM_SHARED_REELS = "SHARED_REELS_INBOX";
+
     /**
      * The sources of a viewer opened from a profile, yours or someone else's, as 454 names them: its
      * Reels, posts, reposts and tagged grids, a group profile's, and a Prime profile's.
@@ -162,11 +165,12 @@ public final class ReelSound {
 
     /**
      * Whether a viewer opened from the source named [name] with the ClipsViewerConfig [config] is a
-     * chat's: opened as the chat's ({@link #FROM_CHAT}), or as its Blend's while holding the chat
+     * chat's: opened as the chat's ({@link #FROM_CHAT}), from the inbox's reels friends sent
+     * ({@link #FROM_SHARED_REELS}), or as a chat's Blend's while holding the chat
      * ({@link ViewerChat#holdsChat(Object, String)}, #804). A Blend opened anywhere else holds no chat.
      */
     static boolean fromChat(String name, Object config) {
-        return FROM_CHAT.equals(name) || ViewerChat.holdsChat(config, FamilyNames.REEL_SOUND);
+        return FROM_CHAT.equals(name) || FROM_SHARED_REELS.equals(name) || ViewerChat.holdsChat(config, FamilyNames.REEL_SOUND);
     }
 
     /**
