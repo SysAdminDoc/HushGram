@@ -3121,3 +3121,71 @@ Turn HushGram back on	Знову ввімкнути HushGram
 Pause shortcut on the app icon	Ярлик паузи на значку програми
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Додає «Призупинити HushGram» до меню, яке відкривається довгим натисканням на значок Instagram. Натискання призупиняє HushGram і перезапускає Instagram. Поки HushGram призупинено, той самий ярлик знову вмикає його.
 Still saving. Try the shortcut again in a moment.	Ще триває збереження. Спробуйте ярлик знову за хвилину.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Скільки місця збережені фото й відео Instagram можуть займати на телефоні, перш ніж їх буде видалено.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Скільки хвилин тримається екран перерви. Час, коли Instagram у фоні, теж зараховується.
+How strong the tick feels each time the highlight moves to another tab.	Наскільки сильно відчувається відгук, коли підсвічування переходить на іншу вкладку.
+How loud the click is each time the highlight moves to another tab.	Наскільки гучне клацання, коли підсвічування переходить на іншу вкладку.
+How far a double tap on a feed video goes back or ahead.	Наскільки подвійний дотик до відео в стрічці перемотує назад або вперед.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Скільки тримається фото чи карусель, перш ніж «Головна» перейде далі. Відео переходить, коли закінчиться.
+How far a double tap on a reel goes back or ahead.	Наскільки подвійний дотик до Reels перемотує назад або вперед.
+How far a double tap on a video story goes back or ahead.	Наскільки подвійний дотик до відеоісторії перемотує назад або вперед.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Який відступ смуга перемотування Reels тримає над лінією жестів унизу екрана.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Який відступ ім'я, підпис, кнопки й смуга перемотування Reels тримають над панеллю вкладок. На 0 вони там, де їх ставить Instagram.
+How much the glass blurs what's behind the tab bar.	Наскільки скло розмиває те, що за панеллю вкладок.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Наскільки сильний відтінок у скляної панелі вкладок. Що менше, то більше видно те, що за нею.
+How strong the frosted tint behind a chat's top bar is.	Наскільки сильний матовий відтінок за верхньою панеллю чату.
+How strong the frosted tint behind a chat's message bar is.	Наскільки сильний матовий відтінок за полем повідомлення в чаті.
+How dark the soft shadow under a shared post's card is.	Наскільки темна м'яка тінь під карткою поширеного допису.
+How much the glass rim bends what passes under its edge.	Наскільки край скла заломлює те, що проходить під ним.
+How vivid the colors behind the glass look through it.	Наскільки яскравими виглядають кольори за склом крізь нього.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Який відступ панель вкладок залишає з боків екрана. На 0 вона сягає країв.
+How many reels you can swipe through before swiping stops.	Скільки Reels можна прогорнути, перш ніж гортання зупиниться.
+How long Instagram has to stay in the background before swiping in Reels works again.	Скільки Instagram має пробути у фоні, щоб гортання в Reels знову запрацювало.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Наскільки великий текст в Instagram порівняно з розміром із налаштування шрифту телефона. Перезапустіть Instagram, щоб побачити зміну.
+How long after you leave Instagram your chats lock again.	Через скільки часу після виходу з Instagram чати знову блокуються.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Чим відкриваються заблоковані чати: блокуванням телефона, PIN-кодом HushGram або лише відбитком чи обличчям.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Вкладка, яку треба натиснути й утримувати для цього. Звичайний дотик до неї так само її відкриває.
+The video quality a download asks for. Photos always save whole.	Якість відео, яку запитує завантаження. Фото завжди зберігаються повністю.
+The quality videos, reels and stories start playing at.	Якість, з якою починають відтворюватися відео, Reels та історії.
+How long your viewing history keeps what you saw.	Як довго історія переглядів зберігає те, що ви бачили.
+Where videos wait for your tap before they play.	Де відео чекають вашого дотику, перш ніж почати відтворення.
+Which of your uploads get the quality choices below.	Які ваші завантаження отримують налаштування якості нижче.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Найменший бітрейт, з яким готується відео, яке ви публікуєте. Що вищий, то більше деталей і довше завантаження.
+The size a video you post is prepared at.	Розмір, у якому готується відео, яке ви публікуєте.
+The frame rate a video you post is prepared at.	Частота кадрів, з якою готується відео, яке ви публікуєте.
+The least JPEG quality a photo you post is prepared at.	Найменша якість JPEG, з якою готується фото, яке ви публікуєте.
+The longest side a photo you post can keep.	Найдовша сторона, яку може зберегти фото, яке ви публікуєте.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Приглушує кнопки Reels через кілька секунд без дотиків і може також трохи зсувати екран кожні кілька хвилин.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Скільки Захист від вигоряння чекає без дотиків, перш ніж приглушити кнопки Reels.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Скільки можна гортати «Головну», Reels і «Цікаве», перш ніж їх закриє екран перерви.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Значок на головному екрані й у списку застосунків. Він зміниться, коли Instagram наступного разу піде у фон.
+The language these settings show in.	Мова, якою показуються ці налаштування.
+What a single tap on a reel does.	Що робить один дотик до Reels.
+Which tick plays as the highlight moves between tabs.	Який відгук спрацьовує, коли підсвічування переходить між вкладками.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Шрифт, яким малюється текст Instagram. Перезапустіть Instagram, щоб побачити зміну.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Звідки беруться емодзі Instagram: з телефона, з набору емодзі, який завантажує HushGram, або з вибраного файлу шрифту. Перезапустіть Instagram, щоб побачити зміну.
+The color that takes the place of Instagram's blue on buttons and links.	Колір, який замінює синій Instagram на кнопках і посиланнях.
+How tall the tab bar is. Restart Instagram to see a change.	Висота панелі вкладок. Перезапустіть Instagram, щоб побачити зміну.
+How round the tab bar's corners are.	Наскільки заокруглені кути панелі вкладок.
+How big the tab bar's icons are, next to Instagram's size.	Розмір значків панелі вкладок порівняно з розміром Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Скільки місця плаваюча панель вкладок залишає під собою. Перезапустіть Instagram, щоб побачити зміну.
+How long Reels goes without a touch before the tab bar slides out of the way.	Скільки Reels має пробути без дотиків, перш ніж панель вкладок від'їде.
+How many fingers you hold down on a post or reel to save it.	Скількома пальцями треба утримувати допис або Reels, щоб зберегти.
+How long your fingers stay down before the save starts.	Скільки пальці мають лишатися на екрані, перш ніж почнеться збереження.
+How round the rounded corners are.	Наскільки заокруглені заокруглені кути.
+How far the glow reaches out from a post's photo or video.	Наскільки далеко сяйво розходиться від фото чи відео допису.
+How quickly the glow follows the colors of a playing video.	Як швидко сяйво стежить за кольорами відео, що грає.
+How thick the progress bar along the top of a story is.	Товщина смуги прогресу вгорі історії.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Які акаунти лишаються в ряду історій угорі «Головної», за значком підтвердження Instagram.
+What a swipe right on Home opens.	Що відкриває свайп праворуч на «Головній».
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Вкладка, з якої відкривається Instagram під час запуску зі значка. Перезапустіть Instagram, щоб побачити зміну.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Яку панель вкладок малює Instagram: ту, що він вибирає для акаунта, нову панель зі свайпом або класичну. Перезапустіть Instagram, щоб побачити зміну.
+How a story's header shows when it was posted.	Як заголовок історії показує, коли її опубліковано.
+Where the mention pill sits on a story and what it says.	Де на історії розташована плашка згадок і що на ній написано.
+Where the follow chip sits on a profile and how big it is.	Де на профілі розташована плашка підписки і якого вона розміру.
+Which bars Full screen Reels hides.	Які панелі приховують Повноекранні Reels.
+How big the rings are in the stories row at the top of Home.	Розмір кілець у ряду історій угорі «Головної».
+The color of the rings around stories you haven't watched yet.	Колір кілець навколо історій, які ви ще не переглянули.
+How thick the story rings are.	Товщина кілець історій.
+Which of Instagram's own animations plays when you like something.	Яка з власних анімацій Instagram відтворюється, коли ви вподобуєте щось.
+Who can ring your phone with an Instagram call.	Хто може зателефонувати вам в Instagram так, щоб телефон задзвонив.

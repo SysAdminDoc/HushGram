@@ -9,6 +9,7 @@ Every HushGram release, newest first.
 * `Keep HDR on reels under glass` is new, next to the other Reels rows. With glass on, HDR reels stay on Instagram's own video view, so they still play in HDR. Asked for in #1209.
 * `Docked tab bar` is new. On accounts Instagram gives the floating tab bar, it keeps Instagram's own bar flat along the bottom. Asked for in #1134.
 * `Side margin` goes up to 500% now, so four tabs pinned to the pill still fit. Asked for in #1141.
+* Sliders, rows of choices and text rows in HushGram settings now have a `?` too, so the Liquid glass sliders and the rest finally say what they change. A row of choices lists every choice with what it does. Asked for in #1146.
 * `Download quality` has a `Best, even above 1080p` choice. For a public post or reel it asks Instagram's website once for its 1440p or 2160p copy when the app's own tops out at 1080p. Asked for in #1159.
 * `{display_name}` is new in `Download file name`. It puts in the name the poster's profile shows, or the account name when there isn't one. Asked for in #1103.
 * `{caption}` in `Download file name` uses the words on a story, since a story has no caption of its own. Asked for in #1172.

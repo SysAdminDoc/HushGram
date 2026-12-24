@@ -350,7 +350,10 @@ public class NewRowDotsTest {
             assertNotNull("the dot is not after the title", sides[2]);
             assertNull(sides[0]);
             int size = Math.round(8 * controller.get().getResources().getDisplayMetrics().density);
-            assertEquals(size, sides[2].getBounds().width());
+            // A row with help behind its "?" draws the dot first and the mark after it (#1146).
+            Drawable dot = sides[2] instanceof DescriptionInfo.Beside
+                    ? ((DescriptionInfo.Beside) sides[2]).first : sides[2];
+            assertEquals(size, dot.getBounds().width());
             checked++;
         }
         assertEquals(1, checked);

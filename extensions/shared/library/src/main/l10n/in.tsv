@@ -3962,3 +3962,71 @@ Turn HushGram back on	Aktifkan HushGram lagi
 Pause shortcut on the app icon	Pintasan jeda di ikon aplikasi
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Menambahkan Jeda HushGram ke menu yang muncul saat ikon Instagram ditekan lama. Sekali ketuk menjeda HushGram dan memulai ulang Instagram. Selama dijeda, pintasan yang sama mengaktifkannya lagi.
 Still saving. Try the shortcut again in a moment.	Masih menyimpan. Coba pintasan itu lagi sebentar lagi.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Seberapa banyak ruang yang boleh dipakai foto dan video tersimpan Instagram di ponselmu sebelum dihapus.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Berapa menit layar jeda bertahan. Waktu saat Instagram di latar belakang ikut dihitung.
+How strong the tick feels each time the highlight moves to another tab.	Seberapa kuat getaran terasa setiap kali sorotan pindah ke tab lain.
+How loud the click is each time the highlight moves to another tab.	Seberapa keras bunyi klik setiap kali sorotan pindah ke tab lain.
+How far a double tap on a feed video goes back or ahead.	Seberapa jauh ketuk dua kali pada video di feed mundur atau maju.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Berapa lama foto atau carousel bertahan sebelum Beranda lanjut. Video lanjut saat selesai.
+How far a double tap on a reel goes back or ahead.	Seberapa jauh ketuk dua kali pada reel mundur atau maju.
+How far a double tap on a video story goes back or ahead.	Seberapa jauh ketuk dua kali pada cerita video mundur atau maju.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Seberapa banyak jarak bilah putar reel di atas garis gestur di bagian bawah layar.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Seberapa banyak jarak nama, keterangan, tombol, dan bilah putar reel di atas bilah tab. Pada 0, semuanya ada di posisi bawaan Instagram.
+How much the glass blurs what's behind the tab bar.	Seberapa kuat kaca memburamkan apa yang ada di balik bilah tab.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Seberapa kuat warna pada bilah tab kaca. Makin rendah, makin banyak yang terlihat dari baliknya.
+How strong the frosted tint behind a chat's top bar is.	Seberapa kuat warna buram di balik bilah atas obrolan.
+How strong the frosted tint behind a chat's message bar is.	Seberapa kuat warna buram di balik bilah pesan obrolan.
+How dark the soft shadow under a shared post's card is.	Seberapa gelap bayangan lembut di bawah kartu postingan yang dibagikan.
+How much the glass rim bends what passes under its edge.	Seberapa kuat tepi kaca membelokkan apa yang lewat di bawahnya.
+How vivid the colors behind the glass look through it.	Seberapa cerah warna di balik kaca terlihat menembusnya.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Seberapa banyak jarak bilah tab dari sisi layar. Pada 0, bilah membentang sampai tepi.
+How many reels you can swipe through before swiping stops.	Berapa banyak reel yang bisa kamu geser sebelum geser berhenti.
+How long Instagram has to stay in the background before swiping in Reels works again.	Berapa lama Instagram harus di latar belakang sebelum geser di Reels berfungsi lagi.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Seberapa besar teks Instagram dibanding ukuran dari pengaturan font ponselmu. Mulai ulang Instagram untuk melihat perubahannya.
+How long after you leave Instagram your chats lock again.	Berapa lama setelah kamu keluar dari Instagram obrolanmu terkunci lagi.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Yang membuka obrolan terkunci: kunci ponselmu, PIN HushGram, atau hanya sidik jari atau wajahmu.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Tab yang kamu tekan lama untuk ini. Ketukan biasa pada tab itu tetap membukanya.
+The video quality a download asks for. Photos always save whole.	Kualitas video yang diminta unduhan. Foto selalu disimpan utuh.
+The quality videos, reels and stories start playing at.	Kualitas awal saat video, reel, dan cerita mulai diputar.
+How long your viewing history keeps what you saw.	Berapa lama riwayat tontonanmu menyimpan apa yang kamu lihat.
+Where videos wait for your tap before they play.	Di mana video menunggu ketukanmu sebelum diputar.
+Which of your uploads get the quality choices below.	Unggahan mana yang memakai pilihan kualitas di bawah.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Bitrate terendah untuk menyiapkan video yang kamu posting. Makin tinggi, detail makin banyak dan unggahan makin lama.
+The size a video you post is prepared at.	Ukuran untuk menyiapkan video yang kamu posting.
+The frame rate a video you post is prepared at.	Frame rate untuk menyiapkan video yang kamu posting.
+The least JPEG quality a photo you post is prepared at.	Kualitas JPEG terendah untuk menyiapkan foto yang kamu posting.
+The longest side a photo you post can keep.	Sisi terpanjang yang boleh dimiliki foto yang kamu posting.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Meredupkan tombol reel setelah beberapa detik tanpa sentuhan, dan juga bisa menggeser layar sedikit setiap beberapa menit.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Berapa lama Pelindung burn-in menunggu tanpa sentuhan sebelum meredupkan tombol reel.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Berapa lama kamu bisa menggulir Beranda, Reels, dan Jelajahi sebelum layar jeda menutupinya.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Ikon di layar utama dan laci aplikasimu. Ikon berubah saat Instagram berikutnya masuk ke latar belakang.
+The language these settings show in.	Bahasa yang dipakai pengaturan ini.
+What a single tap on a reel does.	Apa yang dilakukan satu ketukan pada reel.
+Which tick plays as the highlight moves between tabs.	Getaran mana yang diputar saat sorotan berpindah antar tab.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Font yang dipakai untuk teks Instagram. Mulai ulang Instagram untuk melihat perubahannya.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Asal emoji Instagram: ponselmu, paket emoji yang diunduh HushGram, atau file font yang kamu pilih. Mulai ulang Instagram untuk melihat perubahannya.
+The color that takes the place of Instagram's blue on buttons and links.	Warna yang menggantikan biru Instagram pada tombol dan tautan.
+How tall the tab bar is. Restart Instagram to see a change.	Seberapa tinggi bilah tab. Mulai ulang Instagram untuk melihat perubahannya.
+How round the tab bar's corners are.	Seberapa bulat sudut bilah tab.
+How big the tab bar's icons are, next to Instagram's size.	Seberapa besar ikon bilah tab dibanding ukuran bawaan Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Seberapa banyak ruang yang ditinggalkan bilah tab mengambang di bawahnya. Mulai ulang Instagram untuk melihat perubahannya.
+How long Reels goes without a touch before the tab bar slides out of the way.	Berapa lama Reels tanpa sentuhan sebelum bilah tab bergeser menyingkir.
+How many fingers you hold down on a post or reel to save it.	Berapa jari yang kamu tahan di postingan atau reel untuk menyimpannya.
+How long your fingers stay down before the save starts.	Berapa lama jarimu menempel sebelum penyimpanan dimulai.
+How round the rounded corners are.	Seberapa bulat sudut membulatnya.
+How far the glow reaches out from a post's photo or video.	Seberapa jauh cahaya memancar dari foto atau video postingan.
+How quickly the glow follows the colors of a playing video.	Seberapa cepat cahaya mengikuti warna video yang sedang diputar.
+How thick the progress bar along the top of a story is.	Seberapa tebal bilah progres di bagian atas cerita.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Akun mana yang tetap ada di baris cerita di atas Beranda, berdasarkan lencana terverifikasi Instagram.
+What a swipe right on Home opens.	Apa yang dibuka saat geser ke kanan di Beranda.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Tab yang dibuka Instagram saat kamu memulainya dari ikonnya. Mulai ulang Instagram untuk melihat perubahannya.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Bilah tab mana yang digambar Instagram: yang dipilihnya untuk akunmu, bilah geser yang lebih baru, atau yang klasik. Mulai ulang Instagram untuk melihat perubahannya.
+How a story's header shows when it was posted.	Cara kepala cerita menunjukkan kapan cerita diposting.
+Where the mention pill sits on a story and what it says.	Di mana pil sebutan berada di cerita dan apa isinya.
+Where the follow chip sits on a profile and how big it is.	Di mana chip ikuti berada di profil dan seberapa besar.
+Which bars Full screen Reels hides.	Bilah mana yang disembunyikan Reels layar penuh.
+How big the rings are in the stories row at the top of Home.	Seberapa besar lingkaran di baris cerita di atas Beranda.
+The color of the rings around stories you haven't watched yet.	Warna lingkaran di sekitar cerita yang belum kamu tonton.
+How thick the story rings are.	Seberapa tebal lingkaran cerita.
+Which of Instagram's own animations plays when you like something.	Animasi bawaan Instagram mana yang diputar saat kamu menyukai sesuatu.
+Who can ring your phone with an Instagram call.	Siapa yang bisa membuat ponselmu berdering lewat panggilan Instagram.

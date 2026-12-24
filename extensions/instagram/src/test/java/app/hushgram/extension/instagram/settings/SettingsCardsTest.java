@@ -336,6 +336,29 @@ public class SettingsCardsTest {
         assertTrue("Licenses opens a dialog", hasChevron(render(titled("Licenses"))));
     }
 
+    /**
+     * #1146: every row that holds a value, a slider, a row of choices or a text row, has something to say
+     * behind its "?", the way every switch has its description.
+     */
+    @Test public void everyRowThatHoldsAValueSaysWhatItChanges() throws Exception {
+        open(false, EnumSet.allOf(PatchFamily.class));
+        List<String> silent = new ArrayList<>();
+        int rows = 0;
+        for (Preference item : onScreen()) {
+            if (!(item instanceof PreferenceCategory)) continue;
+            PreferenceCategory group = (PreferenceCategory) item;
+            for (int i = 0; i < group.getPreferenceCount(); i++) {
+                Preference row = group.getPreference(i);
+                if (!(row instanceof android.preference.DialogPreference)) continue;
+                rows++;
+                CharSequence help = ValueHelp.of(row);
+                if (help == null || help.toString().trim().isEmpty()) silent.add(group.getTitle() + " > " + row.getTitle());
+            }
+        }
+        assertTrue("too few rows to mean anything: " + rows, rows > 60);
+        assertEquals("rows with nothing behind their ?", "[]", silent.toString());
+    }
+
     @Test public void everyRowLeadsWithAnIconAScreenReaderSkips() throws Exception {
         open(false, EnumSet.allOf(PatchFamily.class));
         int rows = 0;

@@ -26,6 +26,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
+import android.preference.DialogPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
@@ -1230,6 +1231,10 @@ public final class ScreenColors {
         NewRowDots.paint(row, preference, used.accent);
         // After paintRow, whose icon tint would turn the red "!" the heading's colour.
         MetaSees.paint(row, preference, used);
+        // A row that holds a value, which every dialog row does, has what it changes behind its "?" (#1146).
+        if (preference instanceof DialogPreference) {
+            DescriptionInfo.bindValue(row, ValueHelp.of(preference), preference.getKey());
+        }
     }
 
     /** Paints a section title with the colours on show, if there are any. */

@@ -256,6 +256,36 @@ public class DescriptionInfoTest {
         assertEquals(0, Color.alpha(drawn.getPixel(19, 8)));
     }
 
+    /**
+     * #1146: a slider shows its value under its title, so what it changes goes behind its "?", with
+     * descriptions under the titles too, and a tap there shows it.
+     */
+    @Test public void aSliderKeepsItsValueInSightAndSaysWhatItChangesBehindItsMark() {
+        HushgramPreferenceFragment.SliderRow row = HushgramPreferenceFragment.glassBlurRow(controller.get());
+        row.setPersistent(false);
+        row.setText(String.valueOf(row.setting.defaultValue));
+        View view = row.getView(null, parent);
+        view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+        TextView title = view.findViewById(android.R.id.title);
+        TextView summary = view.findViewById(android.R.id.summary);
+        assertEquals("the value stays in sight", View.VISIBLE, summary.getVisibility());
+        assertEquals(row.label(row.setting.defaultValue), summary.getText().toString());
+        assertTrue("a ? at the end of the title", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+
+        assertTrue(press(title, title.getWidth() - 2));
+        AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("a tap on the ? shows what the slider changes", shown);
+        assertEquals("How much the glass blurs what's behind the tab bar.", HelpSheet.text(shown).getText().toString());
+        shown.dismiss();
+
+        DescriptionInfo.searching = true;
+        View found = row.getView(view, parent);
+        assertNull("a search shows the row as Android drew it",
+                ((TextView) found.findViewById(android.R.id.title)).getCompoundDrawablesRelative()[2]);
+    }
+
     @Test public void theChoiceTravelsInABackup() {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DESCRIPTIONS_BEHIND_INFO.key));
     }

@@ -3959,3 +3959,71 @@ Turn HushGram back on	เปิด HushGram อีกครั้ง
 Pause shortcut on the app icon	ทางลัดหยุดชั่วคราวบนไอคอนแอป
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	เพิ่ม หยุด HushGram ชั่วคราว ลงในเมนูที่แสดงเมื่อกดค้างที่ไอคอน Instagram แตะหนึ่งครั้งเพื่อหยุด HushGram ชั่วคราวและรีสตาร์ท Instagram ระหว่างที่หยุดอยู่ ทางลัดเดียวกันจะเปิด HushGram อีกครั้ง
 Still saving. Try the shortcut again in a moment.	ยังบันทึกอยู่ ลองแตะทางลัดอีกครั้งในอีกสักครู่
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	พื้นที่ที่รูปภาพและวิดีโอที่ Instagram เก็บไว้ใช้บนโทรศัพท์ได้ก่อนจะถูกล้าง
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	จำนวนนาทีที่หน้าจอพักจะแสดงอยู่ เวลาที่ Instagram อยู่เบื้องหลังก็นับรวมด้วย
+How strong the tick feels each time the highlight moves to another tab.	ความแรงของการสั่นแต่ละครั้งที่ไฮไลต์เลื่อนไปยังแท็บอื่น
+How loud the click is each time the highlight moves to another tab.	ความดังของเสียงคลิกแต่ละครั้งที่ไฮไลต์เลื่อนไปยังแท็บอื่น
+How far a double tap on a feed video goes back or ahead.	ระยะที่การแตะสองครั้งบนวิดีโอในฟีดจะย้อนกลับหรือข้ามไปข้างหน้า
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	เวลาที่รูปภาพหรือภาพสไลด์จะแสดงอยู่ก่อนที่หน้าหลักจะเลื่อนต่อ วิดีโอจะเลื่อนต่อเมื่อเล่นจบ
+How far a double tap on a reel goes back or ahead.	ระยะที่การแตะสองครั้งบนรีลส์จะย้อนกลับหรือข้ามไปข้างหน้า
+How far a double tap on a video story goes back or ahead.	ระยะที่การแตะสองครั้งบนสตอรี่วิดีโอจะย้อนกลับหรือข้ามไปข้างหน้า
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	ระยะห่างที่แถบเลื่อนของรีลส์เว้นไว้เหนือเส้นท่าทางที่ด้านล่างของหน้าจอ
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	ระยะห่างที่ชื่อ คำบรรยาย ปุ่ม และแถบเลื่อนของรีลส์เว้นไว้เหนือแถบแท็บ ที่ 0 จะอยู่ตรงที่ Instagram วางไว้
+How much the glass blurs what's behind the tab bar.	ระดับที่กระจกเบลอสิ่งที่อยู่หลังแถบแท็บ
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	ความเข้มของสีบนแถบแท็บกระจก ค่าน้อยจะเห็นสิ่งที่อยู่ข้างหลังมากขึ้น
+How strong the frosted tint behind a chat's top bar is.	ความเข้มของสีฝ้าด้านหลังแถบด้านบนของแชท
+How strong the frosted tint behind a chat's message bar is.	ความเข้มของสีฝ้าด้านหลังแถบข้อความของแชท
+How dark the soft shadow under a shared post's card is.	ความเข้มของเงานุ่ม ๆ ใต้การ์ดโพสต์ที่แชร์
+How much the glass rim bends what passes under its edge.	ระดับที่ขอบกระจกหักเหสิ่งที่ผ่านใต้ขอบ
+How vivid the colors behind the glass look through it.	ความสดของสีที่อยู่หลังกระจกเมื่อมองผ่านกระจก
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	ระยะที่แถบแท็บเว้นไว้ที่ด้านข้างของหน้าจอ ที่ 0 จะยาวจนถึงขอบ
+How many reels you can swipe through before swiping stops.	จำนวนรีลส์ที่ปัดดูได้ก่อนที่การปัดจะหยุด
+How long Instagram has to stay in the background before swiping in Reels works again.	ระยะเวลาที่ Instagram ต้องอยู่เบื้องหลังก่อนที่การปัดในรีลส์จะใช้ได้อีกครั้ง
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	ขนาดตัวอักษรของ Instagram เทียบกับขนาดที่การตั้งค่าแบบอักษรของโทรศัพท์กำหนด รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+How long after you leave Instagram your chats lock again.	ระยะเวลาหลังจากออกจาก Instagram ที่แชทของคุณจะล็อกอีกครั้ง
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	สิ่งที่ใช้เปิดแชทที่ล็อกไว้ ได้แก่ การล็อกโทรศัพท์ PIN ของ HushGram หรือลายนิ้วมือหรือใบหน้าเท่านั้น
+The tab you press and hold for this. A normal tap on that tab still opens it.	แท็บที่คุณกดค้างไว้เพื่อใช้สิ่งนี้ การแตะแท็บนั้นตามปกติยังคงเปิดแท็บนั้น
+The video quality a download asks for. Photos always save whole.	คุณภาพวิดีโอที่การดาวน์โหลดขอ รูปภาพจะบันทึกแบบเต็มเสมอ
+The quality videos, reels and stories start playing at.	คุณภาพที่วิดีโอ รีลส์ และสตอรี่เริ่มเล่น
+How long your viewing history keeps what you saw.	ระยะเวลาที่ประวัติการดูเก็บสิ่งที่คุณเห็นไว้
+Where videos wait for your tap before they play.	ตำแหน่งที่วิดีโอจะรอให้คุณแตะก่อนเล่น
+Which of your uploads get the quality choices below.	การอัปโหลดใดของคุณที่ใช้ตัวเลือกคุณภาพด้านล่าง
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	บิตเรตต่ำสุดที่ใช้เตรียมวิดีโอที่คุณโพสต์ ค่าสูงจะเก็บรายละเอียดได้มากขึ้นและอัปโหลดนานขึ้น
+The size a video you post is prepared at.	ขนาดที่ใช้เตรียมวิดีโอที่คุณโพสต์
+The frame rate a video you post is prepared at.	อัตราเฟรมที่ใช้เตรียมวิดีโอที่คุณโพสต์
+The least JPEG quality a photo you post is prepared at.	คุณภาพ JPEG ต่ำสุดที่ใช้เตรียมรูปภาพที่คุณโพสต์
+The longest side a photo you post can keep.	ด้านที่ยาวที่สุดที่รูปภาพที่คุณโพสต์จะคงไว้ได้
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	หรี่ปุ่มของรีลส์หลังจากไม่มีการแตะไม่กี่วินาที และยังเลื่อนหน้าจอเล็กน้อยทุกไม่กี่นาทีได้ด้วย
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	ระยะเวลาที่ระบบป้องกันจอเบิร์นรอโดยไม่มีการแตะก่อนจะหรี่ปุ่มของรีลส์
+How long you can scroll Home, Reels and Explore before a break screen covers them.	ระยะเวลาที่คุณเลื่อนดูหน้าหลัก รีลส์ และสำรวจได้ก่อนหน้าจอพักจะปิดทับ
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	ไอคอนบนหน้าจอหลักและในลิ้นชักแอป จะเปลี่ยนเมื่อ Instagram ไปอยู่เบื้องหลังครั้งถัดไป
+The language these settings show in.	ภาษาที่ใช้แสดงการตั้งค่าเหล่านี้
+What a single tap on a reel does.	สิ่งที่การแตะหนึ่งครั้งบนรีลส์จะทำ
+Which tick plays as the highlight moves between tabs.	การสั่นแบบใดที่เล่นเมื่อไฮไลต์เลื่อนระหว่างแท็บ
+The font Instagram's text is drawn in. Restart Instagram to see a change.	แบบอักษรที่ใช้แสดงข้อความของ Instagram รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	แหล่งที่มาของอีโมจิใน Instagram ได้แก่ โทรศัพท์ของคุณ ชุดอีโมจิที่ HushGram ดาวน์โหลด หรือไฟล์แบบอักษรที่คุณเลือก รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+The color that takes the place of Instagram's blue on buttons and links.	สีที่ใช้แทนสีน้ำเงินของ Instagram บนปุ่มและลิงก์
+How tall the tab bar is. Restart Instagram to see a change.	ความสูงของแถบแท็บ รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+How round the tab bar's corners are.	ความโค้งมนของมุมแถบแท็บ
+How big the tab bar's icons are, next to Instagram's size.	ขนาดไอคอนในแถบแท็บเทียบกับขนาดของ Instagram
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	พื้นที่ที่แถบแท็บแบบลอยเว้นไว้ด้านล่าง รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+How long Reels goes without a touch before the tab bar slides out of the way.	ระยะเวลาที่รีลส์ไม่มีการแตะก่อนแถบแท็บจะเลื่อนหลบไป
+How many fingers you hold down on a post or reel to save it.	จำนวนนิ้วที่คุณกดค้างบนโพสต์หรือรีลส์เพื่อบันทึก
+How long your fingers stay down before the save starts.	ระยะเวลาที่นิ้วต้องแตะค้างไว้ก่อนเริ่มบันทึก
+How round the rounded corners are.	ความโค้งมนของมุมโค้ง
+How far the glow reaches out from a post's photo or video.	ระยะที่แสงเรืองแผ่ออกจากรูปภาพหรือวิดีโอของโพสต์
+How quickly the glow follows the colors of a playing video.	ความเร็วที่แสงเรืองเปลี่ยนตามสีของวิดีโอที่กำลังเล่น
+How thick the progress bar along the top of a story is.	ความหนาของแถบความคืบหน้าที่ด้านบนของสตอรี่
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	บัญชีใดที่ยังอยู่ในแถวสตอรี่ด้านบนของหน้าหลัก ตามเครื่องหมายยืนยันของ Instagram
+What a swipe right on Home opens.	สิ่งที่การปัดขวาบนหน้าหลักจะเปิด
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	แท็บที่ Instagram เปิดขึ้นมาเมื่อคุณเริ่มจากไอคอน รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	แถบแท็บที่ Instagram แสดง ได้แก่ แบบที่เลือกให้บัญชีของคุณ แถบปัดแบบใหม่ หรือแบบคลาสสิก รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+How a story's header shows when it was posted.	วิธีที่ส่วนหัวของสตอรี่แสดงเวลาที่โพสต์
+Where the mention pill sits on a story and what it says.	ตำแหน่งของป้ายการกล่าวถึงบนสตอรี่และข้อความที่แสดง
+Where the follow chip sits on a profile and how big it is.	ตำแหน่งและขนาดของป้ายการติดตามบนโปรไฟล์
+Which bars Full screen Reels hides.	แถบที่รีลส์แบบเต็มหน้าจอจะซ่อน
+How big the rings are in the stories row at the top of Home.	ขนาดของวงแหวนในแถวสตอรี่ด้านบนของหน้าหลัก
+The color of the rings around stories you haven't watched yet.	สีของวงแหวนรอบสตอรี่ที่คุณยังไม่ได้ดู
+How thick the story rings are.	ความหนาของวงแหวนสตอรี่
+Which of Instagram's own animations plays when you like something.	แอนิเมชันของ Instagram เองแบบใดที่เล่นเมื่อคุณกดถูกใจ
+Who can ring your phone with an Instagram call.	ผู้ที่โทรเข้าโทรศัพท์ของคุณผ่าน Instagram แล้วให้เสียงเรียกเข้าดังได้

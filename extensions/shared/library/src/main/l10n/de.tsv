@@ -3962,3 +3962,71 @@ Turn HushGram back on	HushGram wieder einschalten
 Pause shortcut on the app icon	Pause-Verknüpfung am App-Symbol
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Fügt „HushGram pausieren“ zum Menü hinzu, das du durch langes Drücken auf das Instagram-Symbol öffnest. Ein Tipp pausiert HushGram und startet Instagram neu. Solange HushGram pausiert ist, schaltet dieselbe Verknüpfung es wieder ein.
 Still saving. Try the shortcut again in a moment.	Speichert noch. Versuch die Verknüpfung gleich noch mal.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Wie viel Platz die gespeicherten Fotos und Videos von Instagram auf deinem Handy belegen dürfen, bevor sie gelöscht werden.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Wie viele Minuten der Pausenbildschirm bleibt. Zeit, in der Instagram im Hintergrund ist, zählt mit.
+How strong the tick feels each time the highlight moves to another tab.	Wie stark sich das Ticken anfühlt, wenn die Markierung zu einem anderen Tab wandert.
+How loud the click is each time the highlight moves to another tab.	Wie laut das Klicken ist, wenn die Markierung zu einem anderen Tab wandert.
+How far a double tap on a feed video goes back or ahead.	Wie weit ein Doppeltippen auf ein Video im Feed zurück oder vor springt.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Wie lange ein Foto oder Karussell bleibt, bevor die Startseite weitergeht. Ein Video geht weiter, wenn es endet.
+How far a double tap on a reel goes back or ahead.	Wie weit ein Doppeltippen auf ein Reel zurück oder vor springt.
+How far a double tap on a video story goes back or ahead.	Wie weit ein Doppeltippen auf eine Video-Story zurück oder vor springt.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Wie viel Abstand die Suchleiste eines Reels über der Gestenleiste unten am Bildschirm hält.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Wie viel Abstand Name, Beschreibung, Buttons und Suchleiste eines Reels über der Tab-Leiste halten. Bei 0 sitzen sie, wo Instagram sie hinsetzt.
+How much the glass blurs what's behind the tab bar.	Wie stark das Glas verwischt, was hinter der Tab-Leiste liegt.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Wie kräftig die Tönung der Glas-Tab-Leiste ist. Weniger lässt mehr von dem durchscheinen, was dahinter liegt.
+How strong the frosted tint behind a chat's top bar is.	Wie kräftig die Milchglas-Tönung hinter der oberen Leiste eines Chats ist.
+How strong the frosted tint behind a chat's message bar is.	Wie kräftig die Milchglas-Tönung hinter der Nachrichtenleiste eines Chats ist.
+How dark the soft shadow under a shared post's card is.	Wie dunkel der weiche Schatten unter der Karte eines geteilten Beitrags ist.
+How much the glass rim bends what passes under its edge.	Wie stark der Glasrand bricht, was unter seiner Kante vorbeizieht.
+How vivid the colors behind the glass look through it.	Wie kräftig die Farben hinter dem Glas durch das Glas wirken.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Wie viel Abstand die Tab-Leiste zu den Bildschirmseiten lässt. Bei 0 reicht sie bis an die Ränder.
+How many reels you can swipe through before swiping stops.	Wie viele Reels du durchwischen kannst, bevor das Wischen stoppt.
+How long Instagram has to stay in the background before swiping in Reels works again.	Wie lange Instagram im Hintergrund bleiben muss, bevor das Wischen in Reels wieder geht.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Wie groß der Text in Instagram ist, verglichen mit der Größe aus der Schrifteinstellung deines Handys. Starte Instagram neu, um die Änderung zu sehen.
+How long after you leave Instagram your chats lock again.	Wie lange nach dem Verlassen von Instagram deine Chats wieder gesperrt werden.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Womit sich deine gesperrten Chats öffnen: mit der Sperre deines Handys, einer HushGram-PIN oder nur mit Fingerabdruck oder Gesicht.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Der Tab, den du dafür gedrückt hältst. Ein normales Tippen auf den Tab öffnet ihn weiterhin.
+The video quality a download asks for. Photos always save whole.	Die Videoqualität, die ein Download anfordert. Fotos werden immer vollständig gespeichert.
+The quality videos, reels and stories start playing at.	Die Qualität, mit der Videos, Reels und Storys zu spielen beginnen.
+How long your viewing history keeps what you saw.	Wie lange dein Verlauf festhält, was du gesehen hast.
+Where videos wait for your tap before they play.	Wo Videos auf dein Tippen warten, bevor sie abspielen.
+Which of your uploads get the quality choices below.	Welche deiner Uploads die Qualitätsoptionen unten bekommen.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Die niedrigste Bitrate, mit der ein Video, das du postest, vorbereitet wird. Höher behält mehr Details und lädt länger hoch.
+The size a video you post is prepared at.	Die Auflösung, in der ein Video, das du postest, vorbereitet wird.
+The frame rate a video you post is prepared at.	Die Bildrate, mit der ein Video, das du postest, vorbereitet wird.
+The least JPEG quality a photo you post is prepared at.	Die niedrigste JPEG-Qualität, mit der ein Foto, das du postest, vorbereitet wird.
+The longest side a photo you post can keep.	Die längste Seite, die ein Foto, das du postest, behalten darf.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Dimmt die Buttons eines Reels nach ein paar Sekunden ohne Berührung und kann den Bildschirm auch alle paar Minuten ein wenig verschieben.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Wie lange der Einbrennschutz ohne Berührung wartet, bevor er die Buttons eines Reels dimmt.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Wie lange du Startseite, Reels und Entdecken scrollen kannst, bevor ein Pausenbildschirm sie verdeckt.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Das Symbol auf deinem Startbildschirm und in der App-Übersicht. Es ändert sich, wenn Instagram das nächste Mal in den Hintergrund geht.
+The language these settings show in.	Die Sprache, in der diese Einstellungen angezeigt werden.
+What a single tap on a reel does.	Was ein einfaches Tippen auf ein Reel macht.
+Which tick plays as the highlight moves between tabs.	Welches Ticken spielt, wenn die Markierung zwischen Tabs wandert.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Die Schrift, in der der Text von Instagram dargestellt wird. Starte Instagram neu, um die Änderung zu sehen.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Woher die Emojis in Instagram kommen: von deinem Handy, aus einem Emoji-Paket, das HushGram herunterlädt, oder aus einer Schriftdatei, die du auswählst. Starte Instagram neu, um die Änderung zu sehen.
+The color that takes the place of Instagram's blue on buttons and links.	Die Farbe, die das Blau von Instagram auf Buttons und Links ersetzt.
+How tall the tab bar is. Restart Instagram to see a change.	Wie hoch die Tab-Leiste ist. Starte Instagram neu, um die Änderung zu sehen.
+How round the tab bar's corners are.	Wie rund die Ecken der Tab-Leiste sind.
+How big the tab bar's icons are, next to Instagram's size.	Wie groß die Symbole der Tab-Leiste sind, verglichen mit der Größe von Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Wie viel Platz eine schwebende Tab-Leiste unter sich lässt. Starte Instagram neu, um die Änderung zu sehen.
+How long Reels goes without a touch before the tab bar slides out of the way.	Wie lange Reels ohne Berührung bleibt, bevor die Tab-Leiste zur Seite gleitet.
+How many fingers you hold down on a post or reel to save it.	Mit wie vielen Fingern du einen Beitrag oder ein Reel gedrückt hältst, um es zu speichern.
+How long your fingers stay down before the save starts.	Wie lange deine Finger liegen bleiben, bevor das Speichern beginnt.
+How round the rounded corners are.	Wie rund die abgerundeten Ecken sind.
+How far the glow reaches out from a post's photo or video.	Wie weit das Leuchten vom Foto oder Video eines Beitrags nach außen reicht.
+How quickly the glow follows the colors of a playing video.	Wie schnell das Leuchten den Farben eines laufenden Videos folgt.
+How thick the progress bar along the top of a story is.	Wie dick der Fortschrittsbalken oben an einer Story ist.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Welche Konten in der Story-Reihe oben auf der Startseite bleiben, nach dem Verifizierungsabzeichen von Instagram.
+What a swipe right on Home opens.	Was ein Wischen nach rechts auf der Startseite öffnet.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Der Tab, mit dem Instagram startet, wenn du es über sein Symbol öffnest. Starte Instagram neu, um die Änderung zu sehen.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Welche Tab-Leiste Instagram zeichnet: die, die es für dein Konto auswählt, die neuere Wisch-Leiste oder die klassische. Starte Instagram neu, um die Änderung zu sehen.
+How a story's header shows when it was posted.	Wie die Kopfzeile einer Story zeigt, wann sie gepostet wurde.
+Where the mention pill sits on a story and what it says.	Wo die Erwähnungsplakette auf einer Story sitzt und was darauf steht.
+Where the follow chip sits on a profile and how big it is.	Wo der Folgen-Chip auf einem Profil sitzt und wie groß er ist.
+Which bars Full screen Reels hides.	Welche Leisten Vollbild-Reels ausblendet.
+How big the rings are in the stories row at the top of Home.	Wie groß die Ringe in der Story-Reihe oben auf der Startseite sind.
+The color of the rings around stories you haven't watched yet.	Die Farbe der Ringe um Storys, die du noch nicht angesehen hast.
+How thick the story rings are.	Wie dick die Story-Ringe sind.
+Which of Instagram's own animations plays when you like something.	Welche der eigenen Animationen von Instagram abläuft, wenn dir etwas gefällt.
+Who can ring your phone with an Instagram call.	Wer dein Handy mit einem Instagram-Anruf klingeln lassen kann.

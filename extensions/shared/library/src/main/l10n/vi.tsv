@@ -3878,3 +3878,71 @@ Turn HushGram back on	Bật lại HushGram
 Pause shortcut on the app icon	Lối tắt tạm dừng trên biểu tượng ứng dụng
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Thêm Tạm dừng HushGram vào menu hiện ra khi nhấn giữ biểu tượng Instagram. Một lần chạm sẽ tạm dừng HushGram và khởi động lại Instagram. Khi đang tạm dừng, cùng lối tắt đó sẽ bật lại HushGram.
 Still saving. Try the shortcut again in a moment.	Vẫn đang lưu. Hãy thử lại lối tắt sau giây lát.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Ảnh và video Instagram đã lưu được chiếm bao nhiêu dung lượng trên điện thoại trước khi bị xóa.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Màn hình nghỉ hiện trong bao nhiêu phút. Thời gian Instagram chạy nền cũng được tính.
+How strong the tick feels each time the highlight moves to another tab.	Độ mạnh của rung mỗi lần vùng sáng chuyển sang tab khác.
+How loud the click is each time the highlight moves to another tab.	Độ lớn của tiếng click mỗi lần vùng sáng chuyển sang tab khác.
+How far a double tap on a feed video goes back or ahead.	Chạm hai lần vào video trong bảng tin sẽ lùi hoặc tua tới bao xa.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Ảnh hoặc bài nhiều ảnh ở lại bao lâu trước khi Trang chủ chuyển tiếp. Video chuyển tiếp khi phát xong.
+How far a double tap on a reel goes back or ahead.	Chạm hai lần vào reel sẽ lùi hoặc tua tới bao xa.
+How far a double tap on a video story goes back or ahead.	Chạm hai lần vào tin dạng video sẽ lùi hoặc tua tới bao xa.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Khoảng trống thanh tua của reel chừa phía trên vạch cử chỉ ở cuối màn hình.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Khoảng trống tên, chú thích, nút và thanh tua của reel chừa phía trên thanh tab. Ở mức 0, chúng nằm đúng chỗ Instagram đặt.
+How much the glass blurs what's behind the tab bar.	Mức kính làm mờ những gì phía sau thanh tab.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Độ đậm của màu phủ trên thanh tab kính. Càng thấp càng thấy rõ phía sau.
+How strong the frosted tint behind a chat's top bar is.	Độ đậm của lớp màu mờ phía sau thanh trên cùng của đoạn chat.
+How strong the frosted tint behind a chat's message bar is.	Độ đậm của lớp màu mờ phía sau thanh tin nhắn của đoạn chat.
+How dark the soft shadow under a shared post's card is.	Độ đậm của bóng mờ bên dưới thẻ bài viết được chia sẻ.
+How much the glass rim bends what passes under its edge.	Mức viền kính bẻ cong những gì đi qua bên dưới.
+How vivid the colors behind the glass look through it.	Màu phía sau kính trông rực rỡ đến đâu khi nhìn qua kính.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Khoảng trống thanh tab chừa ở hai bên màn hình. Ở mức 0, thanh kéo sát mép.
+How many reels you can swipe through before swiping stops.	Số reel bạn vuốt qua được trước khi việc vuốt dừng lại.
+How long Instagram has to stay in the background before swiping in Reels works again.	Instagram phải chạy nền bao lâu thì vuốt trong Reels mới dùng lại được.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Chữ của Instagram lớn bao nhiêu so với cỡ chữ trong cài đặt phông của điện thoại. Khởi động lại Instagram để thấy thay đổi.
+How long after you leave Instagram your chats lock again.	Bao lâu sau khi bạn rời Instagram thì các đoạn chat khóa lại.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Thứ mở các đoạn chat đã khóa: khóa điện thoại, mã PIN HushGram, hoặc chỉ vân tay hay khuôn mặt.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Tab bạn nhấn giữ để dùng tính năng này. Chạm thường vào tab đó vẫn mở tab như cũ.
+The video quality a download asks for. Photos always save whole.	Chất lượng video mà lượt tải xuống yêu cầu. Ảnh luôn được lưu nguyên bản.
+The quality videos, reels and stories start playing at.	Chất lượng mà video, reel và tin bắt đầu phát.
+How long your viewing history keeps what you saw.	Lịch sử xem giữ lại những gì bạn đã thấy trong bao lâu.
+Where videos wait for your tap before they play.	Nơi video chờ bạn chạm rồi mới phát.
+Which of your uploads get the quality choices below.	Những nội dung tải lên nào dùng các lựa chọn chất lượng bên dưới.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Bitrate thấp nhất dùng để chuẩn bị video bạn đăng. Cao hơn giữ nhiều chi tiết hơn và tải lên lâu hơn.
+The size a video you post is prepared at.	Kích thước dùng để chuẩn bị video bạn đăng.
+The frame rate a video you post is prepared at.	Tốc độ khung hình dùng để chuẩn bị video bạn đăng.
+The least JPEG quality a photo you post is prepared at.	Chất lượng JPEG thấp nhất dùng để chuẩn bị ảnh bạn đăng.
+The longest side a photo you post can keep.	Cạnh dài nhất mà ảnh bạn đăng được giữ lại.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Làm mờ các nút của reel sau vài giây không chạm, và cũng có thể dịch màn hình một chút sau mỗi vài phút.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Chống ám màn hình chờ bao lâu không có chạm rồi mới làm mờ các nút của reel.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Bạn được cuộn Trang chủ, Reels và Khám phá trong bao lâu trước khi màn hình nghỉ che lại.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Biểu tượng trên màn hình chính và trong ngăn ứng dụng. Biểu tượng đổi vào lần tới Instagram chạy nền.
+The language these settings show in.	Ngôn ngữ hiển thị các cài đặt này.
+What a single tap on a reel does.	Một lần chạm vào reel sẽ làm gì.
+Which tick plays as the highlight moves between tabs.	Kiểu rung nào phát khi vùng sáng di chuyển giữa các tab.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Phông chữ dùng để hiển thị chữ của Instagram. Khởi động lại Instagram để thấy thay đổi.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Emoji của Instagram lấy từ đâu: điện thoại của bạn, gói emoji HushGram tải về, hoặc tệp phông chữ bạn chọn. Khởi động lại Instagram để thấy thay đổi.
+The color that takes the place of Instagram's blue on buttons and links.	Màu thay cho màu xanh của Instagram trên nút và liên kết.
+How tall the tab bar is. Restart Instagram to see a change.	Chiều cao của thanh tab. Khởi động lại Instagram để thấy thay đổi.
+How round the tab bar's corners are.	Độ bo tròn các góc của thanh tab.
+How big the tab bar's icons are, next to Instagram's size.	Biểu tượng trên thanh tab lớn bao nhiêu so với kích thước của Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Khoảng trống thanh tab nổi chừa bên dưới. Khởi động lại Instagram để thấy thay đổi.
+How long Reels goes without a touch before the tab bar slides out of the way.	Reels không có chạm trong bao lâu thì thanh tab trượt đi.
+How many fingers you hold down on a post or reel to save it.	Số ngón tay bạn giữ trên bài viết hoặc reel để lưu.
+How long your fingers stay down before the save starts.	Ngón tay phải giữ bao lâu thì bắt đầu lưu.
+How round the rounded corners are.	Độ bo tròn của các góc bo tròn.
+How far the glow reaches out from a post's photo or video.	Ánh sáng tỏa ra xa đến đâu từ ảnh hoặc video của bài viết.
+How quickly the glow follows the colors of a playing video.	Ánh sáng đổi theo màu của video đang phát nhanh đến đâu.
+How thick the progress bar along the top of a story is.	Độ dày của thanh tiến trình ở đầu tin.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Những tài khoản nào được giữ lại ở hàng tin trên cùng Trang chủ, theo huy hiệu xác minh của Instagram.
+What a swipe right on Home opens.	Vuốt sang phải trên Trang chủ sẽ mở gì.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Tab mà Instagram mở ra khi bạn khởi động từ biểu tượng. Khởi động lại Instagram để thấy thay đổi.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Instagram vẽ thanh tab nào: thanh nó chọn cho tài khoản của bạn, thanh vuốt mới hơn hay thanh cổ điển. Khởi động lại Instagram để thấy thay đổi.
+How a story's header shows when it was posted.	Cách phần đầu của tin hiển thị thời điểm đăng.
+Where the mention pill sits on a story and what it says.	Vị trí của nhãn nhắc tên trên tin và nội dung hiển thị.
+Where the follow chip sits on a profile and how big it is.	Vị trí và kích thước của nhãn theo dõi trên trang cá nhân.
+Which bars Full screen Reels hides.	Những thanh mà Reels toàn màn hình ẩn đi.
+How big the rings are in the stories row at the top of Home.	Kích thước các vòng ở hàng tin trên cùng Trang chủ.
+The color of the rings around stories you haven't watched yet.	Màu của các vòng quanh những tin bạn chưa xem.
+How thick the story rings are.	Độ dày của các vòng tin.
+Which of Instagram's own animations plays when you like something.	Hoạt ảnh nào của chính Instagram phát khi bạn thích một nội dung.
+Who can ring your phone with an Instagram call.	Ai có thể làm điện thoại bạn đổ chuông bằng cuộc gọi Instagram.

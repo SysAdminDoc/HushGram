@@ -3962,3 +3962,71 @@ Turn HushGram back on	HushGram'u yeniden aç
 Pause shortcut on the app icon	Uygulama simgesinde duraklatma kısayolu
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Instagram simgesine basılı tutunca açılan menüye HushGram'u duraklat seçeneğini ekler. Bir dokunuş HushGram'u duraklatır ve Instagram'ı yeniden başlatır. Duraklatılmışken aynı kısayol onu yeniden açar.
 Still saving. Try the shortcut again in a moment.	Hâlâ kaydediliyor. Kısayolu birazdan tekrar dene.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Instagram'ın kaydettiği fotoğraf ve videoların silinmeden önce telefonunda kaplayabileceği alan.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Mola ekranının kaç dakika kalacağı. Instagram'ın arka planda olduğu süre de sayılır.
+How strong the tick feels each time the highlight moves to another tab.	Vurgu başka bir sekmeye her geçtiğinde hissedilen titreşimin gücü.
+How loud the click is each time the highlight moves to another tab.	Vurgu başka bir sekmeye her geçtiğinde çıkan tık sesinin yüksekliği.
+How far a double tap on a feed video goes back or ahead.	Akıştaki bir videoya çift dokunmanın ne kadar geri ya da ileri gittiği.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Ana sayfa devam etmeden önce bir fotoğrafın veya karuselin ne kadar kalacağı. Video bitince devam eder.
+How far a double tap on a reel goes back or ahead.	Bir Reels videosuna çift dokunmanın ne kadar geri ya da ileri gittiği.
+How far a double tap on a video story goes back or ahead.	Video hikâyeye çift dokunmanın ne kadar geri ya da ileri gittiği.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Reels arama çubuğunun ekranın altındaki hareket çizgisinin üstünde bıraktığı boşluk.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Reels adının, açıklamasının, düğmelerinin ve arama çubuğunun sekme çubuğunun üstünde bıraktığı boşluk. 0'da Instagram'ın koyduğu yerde durur.
+How much the glass blurs what's behind the tab bar.	Camın sekme çubuğunun arkasındakileri ne kadar bulanıklaştırdığı.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Cam sekme çubuğundaki renk tonunun gücü. Düşük değer arkasındakileri daha çok gösterir.
+How strong the frosted tint behind a chat's top bar is.	Bir sohbetin üst çubuğunun arkasındaki buzlu renk tonunun gücü.
+How strong the frosted tint behind a chat's message bar is.	Bir sohbetin mesaj çubuğunun arkasındaki buzlu renk tonunun gücü.
+How dark the soft shadow under a shared post's card is.	Paylaşılan gönderi kartının altındaki yumuşak gölgenin koyuluğu.
+How much the glass rim bends what passes under its edge.	Cam kenarının altından geçenleri ne kadar kırdığı.
+How vivid the colors behind the glass look through it.	Camın arkasındaki renklerin camdan ne kadar canlı göründüğü.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Sekme çubuğunun ekranın kenarlarında bıraktığı boşluk. 0'da kenarlara kadar uzanır.
+How many reels you can swipe through before swiping stops.	Kaydırma durmadan önce kaç Reels videosunu kaydırabileceğin.
+How long Instagram has to stay in the background before swiping in Reels works again.	Reels'te kaydırmanın yeniden çalışması için Instagram'ın arka planda ne kadar kalması gerektiği.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Instagram metninin, telefonunun yazı tipi ayarının verdiği boyuta göre ne kadar büyük olduğu. Değişikliği görmek için Instagram'ı yeniden başlat.
+How long after you leave Instagram your chats lock again.	Instagram'dan çıktıktan ne kadar sonra sohbetlerinin yeniden kilitleneceği.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Kilitli sohbetlerini neyin açacağı: telefonunun kilidi, bir HushGram PIN'i ya da yalnızca parmak izin veya yüzün.
+The tab you press and hold for this. A normal tap on that tab still opens it.	Bunun için basılı tuttuğun sekme. O sekmeye normal dokunuş yine onu açar.
+The video quality a download asks for. Photos always save whole.	Bir indirmenin istediği video kalitesi. Fotoğraflar her zaman tam kaydedilir.
+The quality videos, reels and stories start playing at.	Videoların, Reels'in ve hikâyelerin oynatılmaya başladığı kalite.
+How long your viewing history keeps what you saw.	İzleme geçmişinin gördüklerini ne kadar süre tuttuğu.
+Where videos wait for your tap before they play.	Videoların oynatılmadan önce dokunmanı beklediği yerler.
+Which of your uploads get the quality choices below.	Aşağıdaki kalite seçeneklerinin hangi yüklemelerine uygulanacağı.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Paylaştığın bir videonun hazırlandığı en düşük bit hızı. Yüksek olan daha çok ayrıntı korur ve daha uzun sürede yüklenir.
+The size a video you post is prepared at.	Paylaştığın bir videonun hazırlandığı boyut.
+The frame rate a video you post is prepared at.	Paylaştığın bir videonun hazırlandığı kare hızı.
+The least JPEG quality a photo you post is prepared at.	Paylaştığın bir fotoğrafın hazırlandığı en düşük JPEG kalitesi.
+The longest side a photo you post can keep.	Paylaştığın bir fotoğrafın koruyabileceği en uzun kenar.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Birkaç saniye dokunulmayınca Reels düğmelerini karartır, ayrıca birkaç dakikada bir ekranı biraz kaydırabilir.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Ekran yanığı korumasının Reels düğmelerini karartmadan önce dokunmadan ne kadar beklediği.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Bir mola ekranı kapatmadan önce Ana sayfa, Reels ve Keşfet'te ne kadar kaydırabileceğin.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	Ana ekranındaki ve uygulama çekmecesindeki simge. Instagram bir sonraki sefer arka plana geçtiğinde değişir.
+The language these settings show in.	Bu ayarların gösterildiği dil.
+What a single tap on a reel does.	Bir Reels videosuna tek dokunuşun ne yaptığı.
+Which tick plays as the highlight moves between tabs.	Vurgu sekmeler arasında geçerken hangi titreşimin çalacağı.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Instagram metninin çizildiği yazı tipi. Değişikliği görmek için Instagram'ı yeniden başlat.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Instagram emojilerinin nereden geldiği: telefonun, HushGram'ın indirdiği bir emoji paketi ya da seçtiğin bir yazı tipi dosyası. Değişikliği görmek için Instagram'ı yeniden başlat.
+The color that takes the place of Instagram's blue on buttons and links.	Düğmelerde ve bağlantılarda Instagram'ın mavisinin yerini alan renk.
+How tall the tab bar is. Restart Instagram to see a change.	Sekme çubuğunun yüksekliği. Değişikliği görmek için Instagram'ı yeniden başlat.
+How round the tab bar's corners are.	Sekme çubuğunun köşelerinin ne kadar yuvarlak olduğu.
+How big the tab bar's icons are, next to Instagram's size.	Sekme çubuğu simgelerinin Instagram'ın boyutuna göre ne kadar büyük olduğu.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Yüzen bir sekme çubuğunun altında bıraktığı boşluk. Değişikliği görmek için Instagram'ı yeniden başlat.
+How long Reels goes without a touch before the tab bar slides out of the way.	Sekme çubuğu kenara kaymadan önce Reels'in ne kadar dokunulmadan kalacağı.
+How many fingers you hold down on a post or reel to save it.	Bir gönderiyi veya Reels videosunu kaydetmek için kaç parmakla basılı tuttuğun.
+How long your fingers stay down before the save starts.	Kaydetme başlamadan önce parmaklarının ne kadar basılı kalacağı.
+How round the rounded corners are.	Yuvarlak köşelerin ne kadar yuvarlak olduğu.
+How far the glow reaches out from a post's photo or video.	Işıltının bir gönderinin fotoğrafından veya videosundan ne kadar uzağa yayıldığı.
+How quickly the glow follows the colors of a playing video.	Işıltının oynayan bir videonun renklerini ne kadar hızlı izlediği.
+How thick the progress bar along the top of a story is.	Bir hikâyenin üstündeki ilerleme çubuğunun kalınlığı.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Ana sayfanın üstündeki hikâye satırında, Instagram'ın onay rozetine göre hangi hesapların kalacağı.
+What a swipe right on Home opens.	Ana sayfada sağa kaydırmanın neyi açtığı.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	Instagram'ı simgesinden başlattığında açıldığı sekme. Değişikliği görmek için Instagram'ı yeniden başlat.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Instagram'ın hangi sekme çubuğunu çizdiği: hesabın için seçtiği, yeni kaydırmalı çubuk ya da klasik olan. Değişikliği görmek için Instagram'ı yeniden başlat.
+How a story's header shows when it was posted.	Bir hikâyenin başlığının ne zaman paylaşıldığını nasıl gösterdiği.
+Where the mention pill sits on a story and what it says.	Bahsetme hapının hikâyede nerede durduğu ve ne yazdığı.
+Where the follow chip sits on a profile and how big it is.	Takip çipinin profilde nerede durduğu ve ne kadar büyük olduğu.
+Which bars Full screen Reels hides.	Tam ekran Reels'in hangi çubukları gizlediği.
+How big the rings are in the stories row at the top of Home.	Ana sayfanın üstündeki hikâye satırındaki halkaların büyüklüğü.
+The color of the rings around stories you haven't watched yet.	Henüz izlemediğin hikâyelerin etrafındaki halkaların rengi.
+How thick the story rings are.	Hikâye halkalarının kalınlığı.
+Which of Instagram's own animations plays when you like something.	Bir şeyi beğendiğinde Instagram'ın kendi animasyonlarından hangisinin oynatılacağı.
+Who can ring your phone with an Instagram call.	Telefonunu bir Instagram aramasıyla kimin çaldırabileceği.

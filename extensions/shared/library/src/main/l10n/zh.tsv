@@ -3965,3 +3965,71 @@ Turn HushGram back on	重新启用 HushGram
 Pause shortcut on the app icon	应用程序图标的暂停捷径
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	在长按 Instagram 图标出现的菜单中加入“暂停 HushGram”。点一下会暂停 HushGram 并重新启动 Instagram。暂停期间，同一个捷径会重新启用 HushGram。
 Still saving. Try the shortcut again in a moment.	仍在保存中，请稍后再试一次这个捷径。
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Instagram 保存的照片和视频在被清除前，最多可在手机上占用多少空间。
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	休息画面停留几分钟。Instagram 在后台的时间也会计算在内。
+How strong the tick feels each time the highlight moves to another tab.	高亮每次移到另一个标签时，震动感觉有多强。
+How loud the click is each time the highlight moves to another tab.	高亮每次移到另一个标签时，点击声有多大。
+How far a double tap on a feed video goes back or ahead.	在动态中的视频上双击时，后退或快进多少。
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	照片或轮播在首页切到下一条之前停留多久。视频会在播完时切到下一条。
+How far a double tap on a reel goes back or ahead.	在 Reels 上双击时，后退或快进多少。
+How far a double tap on a video story goes back or ahead.	在视频快拍上双击时，后退或快进多少。
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Reels 的进度条在屏幕底部手势线上方留多少空间。
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Reels 的名称、说明、按钮和进度条在标签栏上方留多少空间。设为 0 时就在 Instagram 原本的位置。
+How much the glass blurs what's behind the tab bar.	玻璃把标签栏后方的内容模糊到什么程度。
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	玻璃标签栏的色调有多浓。越低越能透出后方的内容。
+How strong the frosted tint behind a chat's top bar is.	聊天顶部栏后方磨砂色调有多浓。
+How strong the frosted tint behind a chat's message bar is.	聊天消息栏后方磨砂色调有多浓。
+How dark the soft shadow under a shared post's card is.	分享帖子卡片下方的柔和阴影有多深。
+How much the glass rim bends what passes under its edge.	玻璃边缘让下方经过的内容折射多少。
+How vivid the colors behind the glass look through it.	透过玻璃看到的后方颜色有多鲜艳。
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	标签栏在屏幕两侧留多少空间。设为 0 时会延伸到边缘。
+How many reels you can swipe through before swiping stops.	滑动停止前，你可以滑过几条 Reels。
+How long Instagram has to stay in the background before swiping in Reels works again.	Instagram 要在后台待多久，Reels 才能再次滑动。
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Instagram 的文字相对于手机字体设置的大小有多大。重启 Instagram 即可看到变化。
+How long after you leave Instagram your chats lock again.	离开 Instagram 多久后，聊天会再次上锁。
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	用什么解锁上锁的聊天：手机的锁屏、HushGram PIN 码，或只用指纹或面部。
+The tab you press and hold for this. A normal tap on that tab still opens it.	长按哪个标签来使用这项功能。普通点按那个标签仍会打开它。
+The video quality a download asks for. Photos always save whole.	下载时请求的视频画质。照片一律完整保存。
+The quality videos, reels and stories start playing at.	视频、Reels 和快拍开始播放时的画质。
+How long your viewing history keeps what you saw.	浏览记录保留你看过的内容多久。
+Where videos wait for your tap before they play.	视频在哪些地方会等你点按才播放。
+Which of your uploads get the quality choices below.	下方的画质选项要应用到你的哪些上传。
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	你发布的视频至少以多少码率准备。越高细节越多，上传也越久。
+The size a video you post is prepared at.	你发布的视频以多大的尺寸准备。
+The frame rate a video you post is prepared at.	你发布的视频以多少帧率准备。
+The least JPEG quality a photo you post is prepared at.	你发布的照片至少以多少 JPEG 质量准备。
+The longest side a photo you post can keep.	你发布的照片最长边最多可保留多少。
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	几秒没有触碰后调暗 Reels 的按钮，也可以每隔几分钟把画面稍微移动一下。
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	防烙印保护在没有触碰时等待多久，才调暗 Reels 的按钮。
+How long you can scroll Home, Reels and Explore before a break screen covers them.	你可以在首页、Reels 和探索滑多久，之后休息画面就会盖住它们。
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	主屏幕和应用抽屉中的图标。下次 Instagram 进入后台时就会更换。
+The language these settings show in.	这些设置所使用的语言。
+What a single tap on a reel does.	在 Reels 上点一下会做什么。
+Which tick plays as the highlight moves between tabs.	高亮在标签间移动时，播放哪一种震动。
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Instagram 文字所使用的字体。重启 Instagram 即可看到变化。
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Instagram 的表情符号来源：你的手机、HushGram 下载的表情包，或你选的字体文件。重启 Instagram 即可看到变化。
+The color that takes the place of Instagram's blue on buttons and links.	在按钮和链接上取代 Instagram 蓝色的颜色。
+How tall the tab bar is. Restart Instagram to see a change.	标签栏有多高。重启 Instagram 即可看到变化。
+How round the tab bar's corners are.	标签栏的圆角有多圆。
+How big the tab bar's icons are, next to Instagram's size.	标签栏图标相对于 Instagram 原本大小有多大。
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	浮动标签栏在下方留多少空间。重启 Instagram 即可看到变化。
+How long Reels goes without a touch before the tab bar slides out of the way.	Reels 多久没有触碰，标签栏就会滑开。
+How many fingers you hold down on a post or reel to save it.	要用几根手指按住帖子或 Reels 才会保存。
+How long your fingers stay down before the save starts.	手指要按住多久才会开始保存。
+How round the rounded corners are.	圆角有多圆。
+How far the glow reaches out from a post's photo or video.	光晕从帖子的照片或视频向外延伸多远。
+How quickly the glow follows the colors of a playing video.	光晕跟上播放中视频颜色的速度有多快。
+How thick the progress bar along the top of a story is.	快拍顶部的进度条有多粗。
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	按 Instagram 的认证徽章，决定哪些账号留在首页顶部的快拍栏。
+What a swipe right on Home opens.	在首页向右滑动会打开什么。
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	从图标启动 Instagram 时一开始显示的标签。重启 Instagram 即可看到变化。
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Instagram 要显示哪种标签栏：为你的账号挑选的那种、较新的滑动栏，或经典版。重启 Instagram 即可看到变化。
+How a story's header shows when it was posted.	快拍标题栏显示发布时间的方式。
+Where the mention pill sits on a story and what it says.	提及标签在快拍上的位置和显示内容。
+Where the follow chip sits on a profile and how big it is.	关注标签在主页上的位置和大小。
+Which bars Full screen Reels hides.	全屏幕 Reels 要隐藏哪些栏。
+How big the rings are in the stories row at the top of Home.	首页顶部快拍栏中的光圈有多大。
+The color of the rings around stories you haven't watched yet.	你还没看过的快拍周围光圈的颜色。
+How thick the story rings are.	快拍光圈有多粗。
+Which of Instagram's own animations plays when you like something.	点赞时播放 Instagram 自带的哪一种动画。
+Who can ring your phone with an Instagram call.	谁可以用 Instagram 通话让你的手机响铃。

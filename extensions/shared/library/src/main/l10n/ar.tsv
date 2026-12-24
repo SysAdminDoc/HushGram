@@ -3502,3 +3502,71 @@ Turn HushGram back on	إعادة تشغيل HushGram
 Pause shortcut on the app icon	اختصار الإيقاف المؤقت على رمز التطبيق
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	يضيف إيقاف HushGram مؤقتاً إلى القائمة التي تظهر عند الضغط مطولاً على رمز Instagram. النقر عليه يوقف HushGram مؤقتاً ويعيد تشغيل Instagram. وأثناء الإيقاف، يعيد الاختصار نفسه تشغيل HushGram.
 Still saving. Try the shortcut again in a moment.	لا يزال الحفظ جارياً. جرّب الاختصار مرة أخرى بعد قليل.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	المساحة التي يمكن أن تشغلها صور Instagram ومقاطع الفيديو المحفوظة على هاتفك قبل مسحها.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	عدد الدقائق التي تبقى فيها شاشة الاستراحة. الوقت الذي يكون فيه Instagram في الخلفية يُحتسب منها.
+How strong the tick feels each time the highlight moves to another tab.	قوة النقرة التي تشعر بها كلما انتقل التمييز إلى تبويب آخر.
+How loud the click is each time the highlight moves to another tab.	مدى ارتفاع صوت النقرة كلما انتقل التمييز إلى تبويب آخر.
+How far a double tap on a feed video goes back or ahead.	المدى الذي ترجع إليه أو تتقدم به النقرة المزدوجة على فيديو في الخلاصة.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	المدة التي تبقى فيها صورة أو منشور متعدد الصور قبل أن تنتقل الرئيسية إلى ما بعده. الفيديو ينتقل عند انتهائه.
+How far a double tap on a reel goes back or ahead.	المدى الذي ترجع إليه أو تتقدم به النقرة المزدوجة على مقطع Reels.
+How far a double tap on a video story goes back or ahead.	المدى الذي ترجع إليه أو تتقدم به النقرة المزدوجة على قصة فيديو.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	المسافة التي يتركها شريط التقديم في مقطع Reels فوق خط الإيماءات أسفل الشاشة.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	المسافة التي يتركها اسم مقطع Reels وتعليقه وأزراره وشريط التقديم فوق شريط التبويبات. عند 0 تبقى حيث يضعها Instagram.
+How much the glass blurs what's behind the tab bar.	مقدار تمويه الزجاج لما خلف شريط التبويبات.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	قوة التلوين على شريط التبويبات الزجاجي. القيمة الأقل تُظهر المزيد مما خلفه.
+How strong the frosted tint behind a chat's top bar is.	قوة التلوين الضبابي خلف الشريط العلوي في المحادثة.
+How strong the frosted tint behind a chat's message bar is.	قوة التلوين الضبابي خلف شريط الرسائل في المحادثة.
+How dark the soft shadow under a shared post's card is.	مدى قتامة الظل الناعم أسفل بطاقة المنشور المشارك.
+How much the glass rim bends what passes under its edge.	مقدار انحناء ما يمر تحت حافة الزجاج.
+How vivid the colors behind the glass look through it.	مدى حيوية الألوان خلف الزجاج عند رؤيتها من خلاله.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	المسافة التي يتركها شريط التبويبات على جانبي الشاشة. عند 0 يمتد إلى الحواف.
+How many reels you can swipe through before swiping stops.	عدد مقاطع Reels التي يمكنك التمرير خلالها قبل أن يتوقف التمرير.
+How long Instagram has to stay in the background before swiping in Reels works again.	المدة التي يجب أن يبقى فيها Instagram في الخلفية قبل أن يعمل التمرير في Reels من جديد.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	حجم نص Instagram مقارنةً بالحجم الذي يمنحه له إعداد الخط في هاتفك. أعد تشغيل Instagram لترى التغيير.
+How long after you leave Instagram your chats lock again.	بعد كم من الوقت من مغادرة Instagram تُقفل محادثاتك مجددًا.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	ما يفتح محادثاتك المقفلة: قفل هاتفك، أو رمز PIN من HushGram، أو بصمتك أو وجهك فقط.
+The tab you press and hold for this. A normal tap on that tab still opens it.	التبويب الذي تضغط عليه مطولًا لهذا. النقرة العادية على هذا التبويب لا تزال تفتحه.
+The video quality a download asks for. Photos always save whole.	جودة الفيديو التي يطلبها التنزيل. الصور تُحفظ دائمًا كاملة.
+The quality videos, reels and stories start playing at.	الجودة التي تبدأ بها مقاطع الفيديو وReels والقصص في التشغيل.
+How long your viewing history keeps what you saw.	المدة التي يحتفظ فيها سجل المشاهدة بما رأيته.
+Where videos wait for your tap before they play.	أين تنتظر مقاطع الفيديو نقرتك قبل تشغيلها.
+Which of your uploads get the quality choices below.	أي من التحميلات الخاصة بك تحصل على خيارات الجودة أدناه.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	أقل معدل بت يُجهَّز به الفيديو الذي تنشره. القيمة الأعلى تحفظ تفاصيل أكثر ويستغرق رفعها وقتًا أطول.
+The size a video you post is prepared at.	الحجم الذي يُجهَّز به الفيديو الذي تنشره.
+The frame rate a video you post is prepared at.	معدل الإطارات الذي يُجهَّز به الفيديو الذي تنشره.
+The least JPEG quality a photo you post is prepared at.	أقل جودة JPEG تُجهَّز بها الصورة التي تنشرها.
+The longest side a photo you post can keep.	أطول ضلع يمكن أن تحتفظ به الصورة التي تنشرها.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	يخفت أزرار مقطع Reels بعد بضع ثوانٍ بلا لمس، ويمكنه أيضًا تحريك الشاشة قليلًا كل بضع دقائق.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	المدة التي تنتظرها حماية من الاحتراق دون لمس قبل أن تخفت أزرار مقطع Reels.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	المدة التي يمكنك فيها التمرير في الرئيسية وReels واستكشاف قبل أن تغطيها شاشة استراحة.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	الأيقونة على شاشتك الرئيسية وفي درج التطبيقات. تتغير في المرة التالية التي ينتقل فيها Instagram إلى الخلفية.
+The language these settings show in.	اللغة التي تظهر بها هذه الإعدادات.
+What a single tap on a reel does.	ما تفعله النقرة الواحدة على مقطع Reels.
+Which tick plays as the highlight moves between tabs.	أي نقرة تُشغَّل عندما ينتقل التمييز بين التبويبات.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	الخط الذي يُرسم به نص Instagram. أعد تشغيل Instagram لترى التغيير.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	مصدر رموز Instagram التعبيرية: هاتفك، أو حزمة رموز تعبيرية ينزّلها HushGram، أو ملف خط تختاره. أعد تشغيل Instagram لترى التغيير.
+The color that takes the place of Instagram's blue on buttons and links.	اللون الذي يحل محل الأزرق في Instagram على الأزرار والروابط.
+How tall the tab bar is. Restart Instagram to see a change.	ارتفاع شريط التبويبات. أعد تشغيل Instagram لترى التغيير.
+How round the tab bar's corners are.	مدى استدارة زوايا شريط التبويبات.
+How big the tab bar's icons are, next to Instagram's size.	حجم أيقونات شريط التبويبات مقارنةً بالحجم الذي يستخدمه Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	المسافة التي يتركها شريط التبويبات العائم أسفله. أعد تشغيل Instagram لترى التغيير.
+How long Reels goes without a touch before the tab bar slides out of the way.	المدة التي تمر على Reels دون لمس قبل أن ينزلق شريط التبويبات بعيدًا.
+How many fingers you hold down on a post or reel to save it.	عدد الأصابع التي تضغط بها مطولًا على منشور أو مقطع Reels لحفظه.
+How long your fingers stay down before the save starts.	المدة التي تبقى فيها أصابعك على الشاشة قبل أن يبدأ الحفظ.
+How round the rounded corners are.	مدى استدارة الزوايا المستديرة.
+How far the glow reaches out from a post's photo or video.	المدى الذي يمتد إليه التوهج من صورة المنشور أو الفيديو.
+How quickly the glow follows the colors of a playing video.	مدى سرعة تتبّع التوهج لألوان الفيديو أثناء تشغيله.
+How thick the progress bar along the top of a story is.	سُمك شريط التقدم أعلى القصة.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	أي الحسابات تبقى في صف القصص أعلى الرئيسية، حسب شارة التوثيق في Instagram.
+What a swipe right on Home opens.	ما يفتحه التمرير لليمين على الرئيسية.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	التبويب الذي يفتح عليه Instagram عند تشغيله من أيقونته. أعد تشغيل Instagram لترى التغيير.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	أي شريط تبويبات يرسمه Instagram: الذي يختاره لحسابك، أو شريط التمرير الأحدث، أو الكلاسيكي. أعد تشغيل Instagram لترى التغيير.
+How a story's header shows when it was posted.	كيف يعرض رأس القصة وقت نشرها.
+Where the mention pill sits on a story and what it says.	مكان شارة الإشارات على القصة وما تعرضه.
+Where the follow chip sits on a profile and how big it is.	مكان شارة المتابعة على الملف الشخصي وحجمها.
+Which bars Full screen Reels hides.	الأشرطة التي يخفيها ملء الشاشة لـ Reels.
+How big the rings are in the stories row at the top of Home.	حجم الإطارات في صف القصص أعلى الرئيسية.
+The color of the rings around stories you haven't watched yet.	لون الإطارات حول القصص التي لم تشاهدها بعد.
+How thick the story rings are.	سُمك إطارات القصص.
+Which of Instagram's own animations plays when you like something.	أي من رسوم Instagram المتحركة الخاصة يُشغَّل عندما تبدي إعجابك بشيء.
+Who can ring your phone with an Instagram call.	من يمكنه أن يرن هاتفك بمكالمة على Instagram.

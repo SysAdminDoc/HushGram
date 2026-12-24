@@ -60,14 +60,28 @@ final class DescriptionInfo {
      * [description], so its line stays in sight to say why it rests, and still has its picture and that line
      * a tap away: the picture is how a user learns what turning its parent off would give.
      */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
                      @Nullable String key) {
+        bind(row, description, sheet, key, false);
+    }
+
+    /**
+     * A row that holds a value, a slider, a row of choices or a text row, keeps that value in sight under its
+     * title and has what it changes behind its "?" (#1146), with descriptions under the titles too, the way a
+     * row with a picture keeps its "?". [help] is {@link ValueHelp#of}'s answer for the row.
+     */
+    static void bindValue(View row, @Nullable CharSequence help, @Nullable String key) {
+        bind(row, null, help, key, true);
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    private static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+                             @Nullable String key, boolean value) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
         boolean behind = wanted(row.getContext(), description);
-        boolean pictured = pictured(row.getContext(), key);
+        boolean pictured = pictured(row.getContext(), key) || value && helped(row.getContext(), sheet);
         if (!behind && !pictured) {
             if (TAG.equals(title.getTag())) {
                 title.setCompoundDrawablesRelative(null, null, null, null);
@@ -121,6 +135,16 @@ final class DescriptionInfo {
      */
     static boolean pictured(Context context, @Nullable String key) {
         if (searching || !SettingPictures.has(key)) return false;
+        AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
+        return accessibility == null || !accessibility.isTouchExplorationEnabled();
+    }
+
+    /**
+     * Whether a row that holds a value shows its [help] behind a "?" now. As with a picture, a screen reader
+     * exploring by touch reads the row's text instead, and a search shows the rows as Android drew them.
+     */
+    static boolean helped(Context context, @Nullable CharSequence help) {
+        if (searching || TextUtils.isEmpty(help)) return false;
         AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
         return accessibility == null || !accessibility.isTouchExplorationEnabled();
     }

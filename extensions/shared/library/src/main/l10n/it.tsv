@@ -3962,3 +3962,71 @@ Turn HushGram back on	Riattiva HushGram
 Pause shortcut on the app icon	Scorciatoia di pausa sull'icona dell'app
 Adds Pause HushGram to the menu you get by holding Instagram's icon. A tap pauses HushGram and restarts Instagram. While it's paused, the same shortcut turns it back on.	Aggiunge Metti in pausa HushGram al menu che appare tenendo premuta l'icona di Instagram. Un tocco mette in pausa HushGram e riavvia Instagram. Mentre è in pausa, la stessa scorciatoia lo riattiva.
 Still saving. Try the shortcut again in a moment.	Salvataggio in corso. Riprova la scorciatoia tra un momento.
+How much room Instagram's saved photos and videos can take on your phone before they're cleared.	Quanto spazio possono occupare sul telefono le foto e i video salvati da Instagram prima di essere cancellati.
+How many minutes the break screen stays. Time with Instagram in the background counts toward it.	Per quanti minuti resta la schermata della pausa. Il tempo con Instagram in background conta anche.
+How strong the tick feels each time the highlight moves to another tab.	Quanto è forte il tocco ogni volta che l'evidenziazione passa a un'altra scheda.
+How loud the click is each time the highlight moves to another tab.	Quanto è forte il clic ogni volta che l'evidenziazione passa a un'altra scheda.
+How far a double tap on a feed video goes back or ahead.	Di quanto un doppio tocco su un video nel feed torna indietro o va avanti.
+How long a photo or carousel stays before Home moves on. A video moves on when it ends.	Per quanto tempo resta una foto o un carosello prima che Home passi oltre. Un video passa oltre quando finisce.
+How far a double tap on a reel goes back or ahead.	Di quanto un doppio tocco su un reel torna indietro o va avanti.
+How far a double tap on a video story goes back or ahead.	Di quanto un doppio tocco su una storia video torna indietro o va avanti.
+How much room a reel's seek bar keeps above the gesture line at the bottom of the screen.	Quanto spazio lascia la barra di avanzamento di un reel sopra la linea dei gesti in fondo allo schermo.
+How much room a reel's name, caption, buttons and seek bar keep above the tab bar. At 0 they sit where Instagram puts them.	Quanto spazio lasciano nome, didascalia, pulsanti e barra di avanzamento di un reel sopra la barra delle schede. A 0 restano dove li mette Instagram.
+How much the glass blurs what's behind the tab bar.	Quanto il vetro sfoca ciò che sta dietro la barra delle schede.
+How strong the tint on the glass tab bar is. Lower lets more of what's behind it show through.	Quanto è intensa la tinta della barra delle schede di vetro. Meno lascia trasparire di più ciò che sta dietro.
+How strong the frosted tint behind a chat's top bar is.	Quanto è intensa la tinta smerigliata dietro la barra superiore di una chat.
+How strong the frosted tint behind a chat's message bar is.	Quanto è intensa la tinta smerigliata dietro la barra dei messaggi di una chat.
+How dark the soft shadow under a shared post's card is.	Quanto è scura l'ombra morbida sotto la scheda di un post condiviso.
+How much the glass rim bends what passes under its edge.	Quanto il bordo del vetro piega ciò che passa sotto il suo margine.
+How vivid the colors behind the glass look through it.	Quanto appaiono vivaci attraverso il vetro i colori che stanno dietro.
+How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges.	Quanto spazio lascia la barra delle schede ai lati dello schermo. A 0 arriva fino ai bordi.
+How many reels you can swipe through before swiping stops.	Quanti reel puoi scorrere prima che lo scorrimento si fermi.
+How long Instagram has to stay in the background before swiping in Reels works again.	Per quanto tempo Instagram deve restare in background prima che lo scorrimento nei reel torni a funzionare.
+How big Instagram's text is, next to the size your phone's font setting gives it. Restart Instagram to see a change.	Quanto è grande il testo di Instagram rispetto alla dimensione data dall'impostazione dei caratteri del telefono. Riavvia Instagram per vedere la modifica.
+How long after you leave Instagram your chats lock again.	Quanto tempo dopo che esci da Instagram le tue chat si bloccano di nuovo.
+What opens your locked chats: your phone's lock, a HushGram PIN, or your fingerprint or face alone.	Cosa apre le chat bloccate: il blocco del telefono, un PIN di HushGram oppure solo l'impronta o il volto.
+The tab you press and hold for this. A normal tap on that tab still opens it.	La scheda da tenere premuta per questo. Un tocco normale su quella scheda la apre ancora.
+The video quality a download asks for. Photos always save whole.	La qualità video richiesta da un download. Le foto si salvano sempre intere.
+The quality videos, reels and stories start playing at.	La qualità con cui iniziano a riprodursi video, reel e storie.
+How long your viewing history keeps what you saw.	Per quanto tempo la cronologia conserva ciò che hai visto.
+Where videos wait for your tap before they play.	Dove i video aspettano il tuo tocco prima di partire.
+Which of your uploads get the quality choices below.	Quali dei tuoi caricamenti usano le scelte di qualità qui sotto.
+The least bitrate a video you post is prepared at. Higher keeps more detail and takes longer to upload.	Il bitrate minimo con cui si prepara un video che pubblichi. Più alto conserva più dettagli e richiede più tempo per il caricamento.
+The size a video you post is prepared at.	La risoluzione con cui si prepara un video che pubblichi.
+The frame rate a video you post is prepared at.	La frequenza dei fotogrammi con cui si prepara un video che pubblichi.
+The least JPEG quality a photo you post is prepared at.	La qualità JPEG minima con cui si prepara una foto che pubblichi.
+The longest side a photo you post can keep.	Il lato più lungo che può mantenere una foto che pubblichi.
+Dims a reel's buttons after a few seconds without a touch, and can also move the screen a little every few minutes.	Attenua i pulsanti di un reel dopo qualche secondo senza tocchi, e può anche spostare un po' lo schermo ogni pochi minuti.
+How long Burn-in guard waits without a touch before it dims a reel's buttons.	Quanto aspetta Protezione burn-in senza tocchi prima di attenuare i pulsanti di un reel.
+How long you can scroll Home, Reels and Explore before a break screen covers them.	Per quanto tempo puoi scorrere Home, i reel ed Esplora prima che una schermata della pausa li copra.
+The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.	L'icona nella schermata Home e nell'elenco delle app. Cambia la prossima volta che Instagram va in background.
+The language these settings show in.	La lingua in cui si mostrano queste impostazioni.
+What a single tap on a reel does.	Cosa fa un singolo tocco su un reel.
+Which tick plays as the highlight moves between tabs.	Quale tocco si sente quando l'evidenziazione passa tra le schede.
+The font Instagram's text is drawn in. Restart Instagram to see a change.	Il carattere con cui viene disegnato il testo di Instagram. Riavvia Instagram per vedere la modifica.
+Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.	Da dove arrivano le emoji di Instagram: dal telefono, da un pacchetto di emoji che HushGram scarica o da un file di caratteri che scegli. Riavvia Instagram per vedere la modifica.
+The color that takes the place of Instagram's blue on buttons and links.	Il colore che prende il posto del blu di Instagram su pulsanti e link.
+How tall the tab bar is. Restart Instagram to see a change.	Quanto è alta la barra delle schede. Riavvia Instagram per vedere la modifica.
+How round the tab bar's corners are.	Quanto sono arrotondati gli angoli della barra delle schede.
+How big the tab bar's icons are, next to Instagram's size.	Quanto sono grandi le icone della barra delle schede rispetto alla dimensione di Instagram.
+How much room a floating tab bar leaves under itself. Restart Instagram to see a change.	Quanto spazio lascia sotto di sé una barra delle schede fluttuante. Riavvia Instagram per vedere la modifica.
+How long Reels goes without a touch before the tab bar slides out of the way.	Per quanto tempo i reel restano senza tocchi prima che la barra delle schede si sposti.
+How many fingers you hold down on a post or reel to save it.	Con quante dita tieni premuto un post o un reel per salvarlo.
+How long your fingers stay down before the save starts.	Per quanto tempo le dita restano giù prima che inizi il salvataggio.
+How round the rounded corners are.	Quanto sono arrotondati gli angoli arrotondati.
+How far the glow reaches out from a post's photo or video.	Fin dove arriva il bagliore dalla foto o dal video di un post.
+How quickly the glow follows the colors of a playing video.	Quanto velocemente il bagliore segue i colori di un video in riproduzione.
+How thick the progress bar along the top of a story is.	Quanto è spessa la barra di avanzamento in cima a una storia.
+Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Quali account restano nella riga delle storie in cima a Home, in base al badge di verifica di Instagram.
+What a swipe right on Home opens.	Cosa apre lo scorrimento a destra su Home.
+The tab Instagram opens on when you start it from its icon. Restart Instagram to see a change.	La scheda su cui si apre Instagram quando lo avvii dalla sua icona. Riavvia Instagram per vedere la modifica.
+Which tab bar Instagram draws: the one it picks for your account, the newer swipe bar or the classic one. Restart Instagram to see a change.	Quale barra delle schede disegna Instagram: quella che sceglie per il tuo account, la nuova barra a scorrimento o quella classica. Riavvia Instagram per vedere la modifica.
+How a story's header shows when it was posted.	Come l'intestazione di una storia mostra quando è stata pubblicata.
+Where the mention pill sits on a story and what it says.	Dove si trova la pillola delle menzioni in una storia e cosa dice.
+Where the follow chip sits on a profile and how big it is.	Dove si trova l'etichetta del follow su un profilo e quanto è grande.
+Which bars Full screen Reels hides.	Quali barre nasconde Reel a schermo intero.
+How big the rings are in the stories row at the top of Home.	Quanto sono grandi i cerchi nella riga delle storie in cima a Home.
+The color of the rings around stories you haven't watched yet.	Il colore dei cerchi intorno alle storie che non hai ancora visto.
+How thick the story rings are.	Quanto sono spessi i cerchi delle storie.
+Which of Instagram's own animations plays when you like something.	Quale delle animazioni di Instagram parte quando metti mi piace a qualcosa.
+Who can ring your phone with an Instagram call.	Chi può far squillare il tuo telefono con una chiamata di Instagram.

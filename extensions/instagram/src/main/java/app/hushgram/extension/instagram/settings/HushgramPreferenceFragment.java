@@ -12773,8 +12773,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A slider with a picture of what it changes gets its "?" for it, greyed out too, with its reason in sight.
-            DescriptionInfo.bind(view, null, getKey());
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
@@ -12883,7 +12881,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12987,7 +12984,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13020,7 +13016,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13065,7 +13060,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13589,13 +13583,26 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             setSummary(setting.isAvailable() ? summaries[chosen.ordinal()] : needs);
         }
 
+        /** Every choice's name over what it does, for the row's "?" (#1146), or null when the row has no lines. */
+        @Nullable
+        String choicesHelp() {
+            CharSequence[] labels = getEntries();
+            if (summaries == null || labels == null || labels.length != choices.length) return null;
+            StringBuilder help = new StringBuilder();
+            for (int i = 0; i < choices.length; i++) {
+                int at = choices[i].ordinal();
+                if (at >= summaries.length || TextUtils.isEmpty(summaries[at])) continue;
+                if (help.length() > 0) help.append("\n\n");
+                help.append(labels[i]).append('\n').append(summaries[at]);
+            }
+            return help.length() == 0 ? null : help.toString();
+        }
+
         @Override
         protected void onBindView(View view) {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A choice with a picture of what it changes, like Where story buttons sit (#1012), gets its "?".
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13771,7 +13778,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13822,7 +13828,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
