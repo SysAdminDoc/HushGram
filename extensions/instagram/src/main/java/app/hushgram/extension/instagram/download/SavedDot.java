@@ -29,8 +29,8 @@ import app.hushgram.extension.shared.Utils;
 
 /**
  * The Download icon with a small green dot at its top end corner, for something already saved
- * (#792): with Mark what you've saved on, the icon beside a reel, and a story's Download button,
- * take it when Skip what's already saved remembers a save of that media
+ * (#792): with Mark what you've saved on, the icon beside a reel, a story's Download button, and
+ * the Download icon under a feed post, take it when Skip what's already saved remembers a save of that media
  * ({@link DownloadHistory#remembersAny}). It draws the icon it
  * wraps as it is, tint included, and the dot over it in its own green, so a tint Instagram gives the
  * icon never colors the dot.
@@ -84,6 +84,19 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     /** Whether the Download icon beside a reel gets the dot: Mark what you've saved on, Skip what's already saved on. */
     static boolean wanted() {
         return Utils.settingsReady() && Settings.DOWNLOAD_SAVED_MARK.get() && Settings.DOWNLOAD_SKIP_SAVED.get();
+    }
+
+    /**
+     * The own ids of [media]'s carousel pages, in order, with null for a page that has none, or null
+     * when [media] isn't a carousel. A page's save is kept under its own id and its number.
+     */
+    @Nullable
+    static List<String> pageIds(@Nullable Object media) {
+        List<?> pages = media == null ? null : InstagramMedia.carouselMedia(media);
+        if (pages == null || pages.isEmpty()) return null;
+        List<String> ids = new ArrayList<>(pages.size());
+        for (Object page : pages) ids.add(page == null ? null : InstagramMedia.mediaId(page));
+        return ids;
     }
 
     /** Whether the dot shows on this icon now. */

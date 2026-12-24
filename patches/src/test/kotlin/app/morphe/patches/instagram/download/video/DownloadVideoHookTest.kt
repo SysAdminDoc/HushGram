@@ -1074,6 +1074,7 @@ class DownloadVideoHookTest {
         assertFeedDownloadButton(context, page, label)
         val litho = assertLithoDownloadButton(context, page, label)
         assertRowIconsKeepTheirSize(context, litho, label)
+        assertRowIconsCanTakeTheSavedDot(context, litho, label)
 
         // Copy caption reads Media's caption, then the comment's text through its interface,
         // by the name the tree-backed class that holds the text's hash gives the getter.
@@ -1332,6 +1333,31 @@ class DownloadVideoHookTest {
         val handed = code.single { it.referenceText() == "Landroid/graphics/drawable/Drawable;->setBounds(Landroid/graphics/Rect;)V" } as Instruction35c
         assertEquals("$label: the glyph gets the hook's answer", bounds, handed.registerD)
         assertTrue("$label: low registers", listOf(self, bounds, instanceOf.registerA).all { it < 16 })
+    }
+
+    /**
+     * #792: in each build Save's icon spec makes the mount of its glyph's drawable once, in its
+     * render, and returns it. The hook goes in right before the mount is made, where nothing jumps:
+     * it takes the spec's own modifier and the drawable the mount's constructor then reads, and its
+     * answer is the drawable the mount gets.
+     */
+    private fun assertRowIconsCanTakeTheSavedDot(context: BytecodePatchContext, site: LithoSaveSite, label: String) {
+        val mount = requireNotNull(context.findRowIconMount(site)) { "$label: no mount of the row icon found" }
+        context.markRowIcons(mount)
+        val code = context.method(mount.method.definingClass, mount.method.name, mount.method.parameterTypes.map(Any::toString)).code()
+        assertEquals("$label: one hook", 1, code.count { it.referenceText() == ROW_ICON_DRAWN })
+        val at = code.indexOfFirst { it.referenceText() == ROW_ICON_DRAWN }
+        val call = code[at] as Instruction35c
+        assertEquals("$label: the modifier, then the drawable", listOf(mount.modifier, mount.drawable), listOf(call.registerC, call.registerD))
+        assertEquals("$label: its answer replaces the drawable", Opcode.MOVE_RESULT_OBJECT to mount.drawable,
+            code[at + 1].opcode to (code[at + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: then the mount is made", Opcode.NEW_INSTANCE, code[at + 2].opcode)
+        val made = code[at + 3] as Instruction35c
+        assertEquals("$label: from that drawable and the same modifier", listOf(mount.drawable, mount.modifier), listOf(made.registerD, made.registerF))
+        assertEquals("$label: and returned", Opcode.RETURN_OBJECT, code[at + 4].opcode)
+        val loaded = code.subList(0, at).last { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == mount.modifier }
+        assertEquals("$label: the modifier is the spec's own", site.modifier.toString(), loaded.referenceText())
+        assertTrue("$label: low registers", mount.modifier < 16 && mount.drawable < 16)
     }
 
     /**

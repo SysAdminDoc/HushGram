@@ -1559,7 +1559,7 @@ Remembers what you save while it's on, so a post, carousel page, reel or story i
 # context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel, and a story's Download button, when saved before (#792)
 Mark what you've saved	저장한 항목 표시
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
-Puts a small green dot on the Download icon beside a reel, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	이미 저장한 릴스 옆의 다운로드 아이콘과 스토리의 다운로드 버튼에 작은 초록색 점을 표시합니다. 목록을 기억하는 이미 저장한 항목 건너뛰기가 켜져 있어야 합니다.
+Puts a small green dot on the Download icon beside a reel or under a post, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	이미 저장한 릴스 옆이나 게시물 아래의 다운로드 아이콘과 스토리의 다운로드 버튼에 작은 초록색 점을 표시합니다. 목록을 기억하는 이미 저장한 항목 건너뛰기가 켜져 있어야 합니다.
 Clear download history	다운로드 기록 지우기
 # context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
 Download log	다운로드 로그

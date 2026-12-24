@@ -34,8 +34,10 @@ import android.widget.RelativeLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.After;
@@ -167,6 +169,17 @@ public class FeedDownloadButtonTest {
 
         @Override public void nothing(Context context) {
             calls.add("nothing");
+        }
+
+        /** Each post's own id on Instagram, for the saved dot (#792). */
+        final Map<Object, String> ids = new HashMap<>();
+
+        @Override public String mediaId(Object post) {
+            return ids.get(post);
+        }
+
+        @Override public List<String> pageIds(Object post) {
+            return null;
         }
     }
 
@@ -738,6 +751,8 @@ public class FeedDownloadButtonTest {
         int usedDrawable;
         Object savedSpec;
         Object usedModifier;
+        /** The modifier the icon spec keeps, which its render hands rowIcon (#792). */
+        Object keptModifier = "the icon's own modifier";
         /** Save's modifier as Instagram builds it: its placement and size, its own binders and props, its padding. */
         List<Object> parts = new ArrayList<>(Arrays.asList(
                 "align", "size", "description", "selected binder", "id prop", "tracker binder", "padding", "tap prop"));
@@ -780,10 +795,70 @@ public class FeedDownloadButtonTest {
             this.usedDrawable = drawable;
             return icon;
         }
+
+        @Override public Object specModifier(Object spec) {
+            return spec == icon ? keptModifier : null;
+        }
     }
 
     private static String report() {
         return String.join("\n", HookStatus.report());
+    }
+
+    /**
+     * #792: with Mark what you've saved on, the Download icon of a post saved before takes the green
+     * dot in both rows. The view row wraps its glyph on each bind. A component row's icon, which
+     * Instagram draws from a glyph id, gets its drawable back wrapped from rowIcon, found by the
+     * modifier its spec keeps. Every other icon of the row, and every icon with the switch off, is
+     * left as it is.
+     */
+    @Test
+    public void aPostSavedBeforeGetsTheGreenDotInBothRows() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.forgetForTests();
+        FakeLitho fake = new FakeLitho();
+        FeedDownloadButton.litho = fake;
+        try {
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            DownloadHistory.remember(application, DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"),
+                    DownloadHistory.Kind.VIDEO), "file:///saved.mp4", null, null);
+            recorder.ids.put("post of state", "3456_12");
+            recorder.ids.put("post", "3456_12");
+            recorder.ids.put("other", "7890_12");
+
+            FeedDownloadButton.litho(new ArrayList<>(), "save spec", "state");
+            Drawable glyph = new ColorDrawable(0xFF262626);
+            Drawable drawn = FeedDownloadButton.rowIcon(fake.keptModifier, glyph);
+            assertTrue("the component icon of the post saved before gets the dot", dotted(drawn));
+            assertSame("over Instagram's own drawable", glyph, SavedDot.unwrap(drawn));
+            assertSame("Like, Comment, Share and Save stay as they are", glyph, FeedDownloadButton.rowIcon("Save's modifier", glyph));
+
+            ImageView save = save(activity);
+            LinearLayout row = linearRow(save);
+            FeedDownloadButton.bind(save, "post", "state", activity);
+            ImageView button = FeedDownloadButton.existing(row);
+            assertTrue("the view row's icon too", dotted(button.getDrawable()));
+            assertTrue(SavedDot.unwrap(button.getDrawable()) instanceof FeedDownloadButton.Glyph);
+            FeedDownloadButton.bind(save, "other", "state", activity);
+            assertFalse("a post never saved has none", dotted(button.getDrawable()));
+
+            Settings.DOWNLOAD_SAVED_MARK.save(false);
+            FeedDownloadButton.bind(save, "post", "state", activity);
+            assertTrue("none with the switch off", button.getDrawable() instanceof FeedDownloadButton.Glyph);
+            assertSame("on either row", glyph, FeedDownloadButton.rowIcon(fake.keptModifier, glyph));
+        } finally {
+            FeedDownloadButton.litho = originalLitho;
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /** Whether [drawable] is the Download icon with its green dot showing. */
+    private static boolean dotted(Drawable drawable) {
+        return drawable instanceof SavedDot && ((SavedDot) drawable).dotted();
     }
 
     @Test

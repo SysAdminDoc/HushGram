@@ -3651,6 +3651,12 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentLineBreaks;->editorInfo(
 # picked by the constructor the icon spec calls, and it holds no string. DownloadVideoHookTest checks
 # on every build the fixtures hold that the hook lands once, first, with those three registers, and
 # that the glyph's setBounds reads its answer.
+# It also hands the icon spec's drawable to FeedDownloadButton.rowIcon for the saved dot (#792): in
+# the spec's render (01Kg.A0p on 460), right before the mount of the drawable, its scale type, the
+# spec's modifier and a flag is made (017b), with the modifier and the drawable, and the mount takes
+# the drawable it returns. No rule, for the same reason: the spec is picked by its constructor's
+# shape and holds no string. DownloadVideoHookTest checks on every build the fixtures hold that the
+# hook lands once there, reads the spec's own modifier, and that the mount reads its answer.
 # Hide the Share button passes the same state's Share button flag and share count flag through
 # ShareButton.feedState the same way, with no rule for the same reason. Its Reels guard is first in
 # the check that decides whether a reel shows the Share button, and in no other method. 456 dropped

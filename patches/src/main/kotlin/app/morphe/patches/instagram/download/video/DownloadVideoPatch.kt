@@ -182,10 +182,12 @@ val downloadVideoPatch = bytecodePatch(
         val button = findFeedButtonSite(page)
         val litho = findLithoSaveSite(button, page)
         val icons = findRowIconBounds(litho.specType)
+        val mount = findRowIconMount(litho)
         val hold = findHoldSites(page.index.definingClass)
         addFeedDownloadButton(button)
         addLithoDownloadButton(litho)
         icons?.let { keepRowIconsAtTheirSize(it) }
+        mount?.let { markRowIcons(it) }
         addHoldToDownload(hold)
         addFeedPostRows(page)
         enableStatus("videoDownload")

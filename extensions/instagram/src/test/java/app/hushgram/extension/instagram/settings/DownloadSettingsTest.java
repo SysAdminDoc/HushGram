@@ -1440,7 +1440,7 @@ public class DownloadSettingsTest {
             assertNotNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SKIP_SAVED.key));
 
-            // Mark what you've saved (#792) sits right under Skip, off at first, with reels' icon or stories' button.
+            // Mark what you've saved (#792) sits right under Skip, off at first, wherever a Download icon can take the dot.
             PreferenceGroup downloads = section(page.getPreferenceScreen(), "Downloads");
             int skip = -1;
             int mark = -1;
@@ -1460,6 +1460,13 @@ public class DownloadSettingsTest {
 
         // A story's Download button takes the dot too, so stories alone offer it.
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNotNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
+        }
+
+        // And the Download icon under a feed post, so Download any video alone offers it (#792).
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment page = pageIn(controller);
             assertNotNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));

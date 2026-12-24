@@ -222,11 +222,7 @@ public final class ReelDownloadButton {
         }
 
         @Override public List<String> pageIds(Object media) {
-            List<?> pages = InstagramMedia.carouselMedia(media);
-            if (pages == null || pages.isEmpty()) return null;
-            List<String> ids = new ArrayList<>(pages.size());
-            for (Object page : pages) ids.add(page == null ? null : InstagramMedia.mediaId(page));
-            return ids;
+            return SavedDot.pageIds(media);
         }
 
         @Override public boolean music(Object media) {

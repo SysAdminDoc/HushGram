@@ -37,6 +37,8 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 import kotlin.jvm.functions.Function1;
@@ -87,6 +89,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * check the post's menu makes for its Download and Save all rows ({@link VideoDownload#saves}): a
  * photo with Download feed photos off gets none, in either row (#97). A tap that still finds nothing
  * to save, once a switch has changed since, says so.
+ *
+ * <p>With Mark what you've saved on, the icon takes the green dot of a post saved before, the way
+ * the icon beside a reel does ({@link SavedDot}, #792). The view row wraps its own glyph on each
+ * bind. A component row's icon is drawn by Instagram from a glyph id, so the patch calls
+ * {@link #rowIcon} in the icon spec's render with the spec's modifier and the drawable it made, and
+ * the drawable of a spec this class made for a post is handed back wrapped.
  *
  * <p>Every part fails open. With the switch off, or while paused, the icon is hidden, and a row
  * that can't take it is left as it was.
@@ -182,6 +190,18 @@ public final class FeedDownloadButton {
         default void pickQuality(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing) {
             QualityPick.ask(anchor, offered, save, nothing);
         }
+
+        /** [post]'s own id on Instagram, the one a save's history key holds, or null (#792). */
+        @Nullable
+        default String mediaId(Object post) {
+            return InstagramMedia.mediaId(post);
+        }
+
+        /** The own ids of [post]'s carousel pages in order, or null when it isn't a carousel (#792). */
+        @Nullable
+        default List<String> pageIds(Object post) {
+            return SavedDot.pageIds(post);
+        }
     }
 
     static Actions actions = new Actions() {
@@ -264,6 +284,12 @@ public final class FeedDownloadButton {
 
         Object icon(Object save, Object modifier, Function1<Object, Object> click, Function1<Object, Object> consume, int id,
                     CharSequence description, int drawable);
+
+        /** The modifier an icon spec keeps, the one its render hands {@link #rowIcon}, or null. */
+        @Nullable
+        default Object specModifier(Object spec) {
+            return lithoModifier(spec);
+        }
     }
 
     static Litho litho = new Litho() {
@@ -433,7 +459,47 @@ public final class FeedDownloadButton {
         Object post = litho.post(state);
         Object item = litho.item(state);
         if (lithoId == 0) lithoId = View.generateViewId();
-        return litho.icon(save, modifier, new Click(post, item), new Hold(post, item), lithoId, description(context), drawable);
+        Object icon = litho.icon(save, modifier, new Click(post, item), new Hold(post, item), lithoId, description(context), drawable);
+        if (icon != null && post != null && SavedDot.wanted()) {
+            Object kept = litho.specModifier(icon);
+            if (kept != null) {
+                synchronized (MARKED) {
+                    MARKED.put(kept, post);
+                }
+            }
+        }
+        return icon;
+    }
+
+    /**
+     * The post behind each Download icon spec made while Mark what you've saved was on, by the
+     * modifier the spec keeps (#792). A copy Instagram makes of a spec keeps the same modifier.
+     * Held weakly, so a spec Instagram lets go of takes its entry with it.
+     */
+    private static final Map<Object, Object> MARKED = new WeakHashMap<>();
+
+    /**
+     * Called in the render of Instagram's row icon spec, for every icon of the row, with the spec's
+     * [modifier] and the [icon] drawable it made from its glyph id, which it then mounts. The
+     * Download icon of a post gets the drawable back wrapped in {@link SavedDot}, with the dot when
+     * the post was saved before. Any other icon, and any icon with Mark what you've saved off, gets
+     * [icon] itself. Never throws.
+     */
+    public static Drawable rowIcon(Object modifier, Drawable icon) {
+        try {
+            if (icon == null || modifier == null) return icon;
+            Object post;
+            synchronized (MARKED) {
+                if (MARKED.isEmpty()) return icon;
+                post = MARKED.get(modifier);
+            }
+            if (post == null || !SavedDot.wanted()) return icon;
+            Context context = Utils.getContext();
+            if (context == null) return icon;
+            return SavedDot.mark(context, icon, actions.mediaId(post), actions.pageIds(post));
+        } catch (Throwable failure) {
+            return icon;
+        }
     }
 
     /**
@@ -455,6 +521,9 @@ public final class FeedDownloadButton {
     static void resetForTests() {
         glyph = 0;
         label = null;
+        synchronized (MARKED) {
+            MARKED.clear();
+        }
     }
 
     /**
@@ -625,7 +694,11 @@ public final class FeedDownloadButton {
             target.post = post;
             target.itemState = itemState;
             target.activity = new WeakReference<>(activity);
-            ((Glyph) button.getDrawable()).color = iconColor(button.getContext());
+            Glyph glyph = (Glyph) SavedDot.unwrap(button.getDrawable());
+            glyph.color = iconColor(button.getContext());
+            Drawable shown = SavedDot.wanted()
+                    ? SavedDot.mark(button.getContext(), glyph, actions.mediaId(post), actions.pageIds(post)) : glyph;
+            if (shown != button.getDrawable()) button.setImageDrawable(shown);
             button.setVisibility(View.VISIBLE);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button", failure);

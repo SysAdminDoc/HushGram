@@ -1536,7 +1536,7 @@ Remembers what you save while it's on, so a post, carousel page, reel or story i
 # context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel, and a story's Download button, when saved before (#792)
 Mark what you've saved	標記已儲存的內容
 # context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
-Puts a small green dot on the Download icon beside a reel, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	在你儲存過的 Reel 旁的下載圖示上，以及限時動態的下載按鈕上，顯示一個綠色小圓點。需要開啟「略過已儲存的內容」，由它記住清單。
+Puts a small green dot on the Download icon beside a reel or under a post, and on a story's Download button, when you saved it before. Needs Skip what's already saved, which keeps the list.	在你儲存過的 Reel 旁或貼文下方的下載圖示上，以及限時動態的下載按鈕上，顯示一個綠色小圓點。需要開啟「略過已儲存的內容」，由它記住清單。
 Clear download history	清除下載記錄
 # context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
 Download log	下載日誌
