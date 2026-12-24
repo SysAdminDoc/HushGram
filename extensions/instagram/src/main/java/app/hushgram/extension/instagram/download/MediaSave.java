@@ -416,7 +416,8 @@ public final class MediaSave {
                                 : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, page.details,
                                 page.video && page.music == null ? quality : null,
                                 writer == null ? null : writer.savedLocation(),
-                                result.ok() ? null : failureText(application, result),
+                                result.ok() ? null : logReason(application, result,
+                                        writer == null ? null : writer.savedLocation()),
                                 () -> saveBatch(application, Collections.singletonList(page), null));
                     }
                     if (result.ok()) {
@@ -1948,7 +1949,8 @@ public final class MediaSave {
                     DownloadQuality picked = QualityPick.picked();
                     SaveLog.add(application, SaveLog.kindOf(known, kind), !result.ok() ? SaveLog.Status.FAILED
                             : result.lower ? SaveLog.Status.LOWER : SaveLog.Status.SAVED, known,
-                            video && !audio ? quality() : null, writer.savedLocation(), why,
+                            video && !audio ? quality() : null, writer.savedLocation(),
+                            result.ok() ? null : logReason(application, result, writer.savedLocation()),
                             QualityPick.carried(picked, () -> start(application, video, audio, known, kind, job, published)));
                 }
                 // Save quietly leaves out only the word that it went well (#1259).
@@ -2261,6 +2263,15 @@ public final class MediaSave {
      * status does: no network at all, a file server the phone can't reach, one that went quiet, a
      * dropped connection or the server's own error (#1239). Null leaves it to {@link #message}.
      */
+    /**
+     * What the Download log keeps for a failed save (#1116): the words its toast said, so a row
+     * says why even when the failure had no network trouble to name.
+     */
+    static String logReason(Context application, Downloader.Result result, String where) {
+        String why = failureText(application, result);
+        return why != null ? why : message(application, result.status, where, false, false);
+    }
+
     static String failureText(Context application, Downloader.Result result) {
         if (result.status == Downloader.Status.HTTP_ERROR && result.code > 0) {
             return L10n.f(application, "Download failed. The server answered %1$d.", result.code);
