@@ -54,7 +54,7 @@ public class CommentMenuItemsTest {
         @Override public String toString() { return kind + icon; }
     }
 
-    private static final class FakeNative implements CommentMenuItems.NativeRows {
+    private static class FakeNative implements CommentMenuItems.NativeRows {
         final Map<String, Integer> drawables = new HashMap<>();
 
         FakeNative() {

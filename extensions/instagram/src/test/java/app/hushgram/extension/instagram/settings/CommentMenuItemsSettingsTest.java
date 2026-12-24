@@ -103,6 +103,9 @@ public class CommentMenuItemsSettingsTest {
                 row.getSummary().toString());
         assertEquals(Collections.singletonList(Settings.HIDDEN_COMMENT_MENU_ITEMS), PatchFamily.COMMENT_COPY.choices());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDDEN_COMMENT_MENU_ITEMS.key));
+        assertTrue(ConfigurationBackup.textAllowed(Settings.HIDDEN_COMMENT_MENU_ITEMS, "REPORT,COPY_TEXT"));
+        assertFalse("out of order", ConfigurationBackup.textAllowed(Settings.HIDDEN_COMMENT_MENU_ITEMS, "COPY_TEXT,REPORT"));
+        assertFalse("not offered", ConfigurationBackup.textAllowed(Settings.HIDDEN_COMMENT_MENU_ITEMS, "MUTE"));
         ListView list = openList();
         String[] expected = {"Share", "Report", "Block", "Copy text", "Select text"};
         assertEquals(expected.length, list.getCount());

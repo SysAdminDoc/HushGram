@@ -34,6 +34,7 @@ import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
+import app.hushgram.extension.instagram.comment.CommentMenuItems;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.feed.HeaderLine;
@@ -294,6 +295,9 @@ public final class ConfigurationBackup {
         if (PatchFamily.favoritesFeedInBuild()) settings.put(Settings.FAVORITES_TAB_TARGET.key, Settings.FAVORITES_TAB_TARGET);
         if (PatchFamily.MESSAGE_BOX.inBuild()) settings.put(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key, Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
         if (PatchFamily.ASK_BEFORE_CALL.inBuild()) settings.put(Settings.CHAT_HEADER_MENU.key, Settings.CHAT_HEADER_MENU);
+        if (PatchFamily.COMMENT_COPY.inBuild() || PatchFamily.COMMENT_PHOTO.inBuild()) {
+            settings.put(Settings.HIDDEN_COMMENT_MENU_ITEMS.key, Settings.HIDDEN_COMMENT_MENU_ITEMS);
+        }
         if (PatchFamily.MENU_ITEMS.inBuild()) {
             settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
             settings.put(Settings.MENU_ORDER.key, Settings.MENU_ORDER);
@@ -899,6 +903,8 @@ public final class ConfigurationBackup {
         if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));
         // The three-dot menu items left out, as the names the list keeps them by with commas between, in the order it lists them.
         if (setting == Settings.HIDDEN_MENU_ITEMS) return text.equals(MenuItems.join(MenuItems.parse(text)));
+        // The comment menu items left out (#1114), by the names its list keeps them by, in the order it lists them.
+        if (setting == Settings.HIDDEN_COMMENT_MENU_ITEMS) return text.equals(CommentMenuItems.join(CommentMenuItems.parse(text)));
         // Menu order: the posts' and reels' items by those names, then the story menu's each marked story:, in the user's order (#1016).
         if (setting == Settings.MENU_ORDER) {
             return text.equals(MenuItems.joinOrder(MenuItems.postOrder(text), MenuItems.storyOrder(text)));
