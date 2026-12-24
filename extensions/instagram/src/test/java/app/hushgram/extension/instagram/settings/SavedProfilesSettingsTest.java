@@ -34,6 +34,7 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -75,6 +76,15 @@ import app.hushgram.extension.shared.Utils;
 @SuppressWarnings("deprecation")
 public class SavedProfilesSettingsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    /**
+     * No test here reaches Instagram's servers. A page row with a picture address fetched it for real,
+     * and a fetch left hanging held the background pool past the 30 s wait of a later test. A test
+     * that wants a picture hands one in with fetchAnswering.
+     */
+    @Before public void noNetwork() {
+        SavedProfilesRows.fetchAnswering(null);
+    }
 
     @After public void restore() throws Exception {
         Utils.awaitBackgroundTasksForTests();
