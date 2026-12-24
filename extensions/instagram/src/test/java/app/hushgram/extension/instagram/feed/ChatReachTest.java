@@ -476,6 +476,8 @@ public class ChatReachTest {
         assertEquals(PADDING, list.getPaddingTop());
         assertNull(messages.getForeground());
         assertArrayEquals(new int[] {0, 0}, GlassTopBar.reach(header));
+        String report = HookStatus.report().toString();
+        assertTrue("the report says why (D#1204): " + report, report.contains(ChatReach.NOT_UNDER + "not right below the header"));
     }
 
     @Test

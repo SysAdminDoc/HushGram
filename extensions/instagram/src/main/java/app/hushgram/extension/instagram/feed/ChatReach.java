@@ -16,13 +16,17 @@ import android.widget.FrameLayout;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
  * Runs a chat's messages on under its glass header and up behind the status bar (#684), the way Home's feed
@@ -62,9 +66,15 @@ final class ChatReach {
     /** The lists taken down now, by the reach that took each. Weak, so a chat that's gone goes with it. Main thread. */
     private static final Map<View, ChatReach> STRETCHED = new WeakHashMap<>();
 
+    /** Counted for each chat whose messages run on under the glass, and once a chat for each reason they don't yet. */
+    static final String UNDER = "chats with messages under the top bar";
+    static final String NOT_UNDER = "messages not under the top bar, ";
+
     /** The ids of the view beside the header holding the messages, and of the list in it. */
     private final int messagesId;
     private final int listId;
+    /** The reasons already told, so each is told once. */
+    private final Set<String> told = new HashSet<>();
 
     @Nullable private View messages;
     @Nullable private View list;
@@ -173,6 +183,15 @@ final class ChatReach {
         return pulled == null ? null : list;
     }
 
+    /** Says once a chat why its messages stay below the header, with [measured], and keeps the glass off the status bar. */
+    private int notUnder(String why, Supplier<String> measured) {
+        if (told.add(why)) {
+            HookStatus.counted(FamilyNames.GLASS_CHAT, NOT_UNDER + why);
+            Logger.printDebug(() -> "Chat glass: " + NOT_UNDER + why + " " + measured.get());
+        }
+        return 0;
+    }
+
     /**
      * Puts each view from [list]'s parent up to [content], [content] too, in [into]. The glass draws those piece by
      * piece and the list in them whole, so what runs on above [content]'s top is in it. Drawn whole, a parent
@@ -216,23 +235,34 @@ final class ChatReach {
             retreat();
             return 0;
         }
-        if (failed || index < 0 || !header.isShown()) return 0;
+        if (failed) return 0;
+        if (index < 0 || !header.isShown()) return notUnder("header hidden", () -> "at " + index);
         View content = messagesIn(source, index);
-        if (content == null) return 0;
+        if (content == null) return notUnder("no messages after the header", () -> GlassReach.parents(header));
         View found = content.findViewById(listId);
-        if (found == null || !found.isShown()) return 0;
+        if (found == null || !found.isShown()) {
+            return notUnder("no message list", () -> found == null ? "found" : "showing, " + GlassReach.parents(found));
+        }
         int headerTop = windowTop(header);
         int contentTop = windowTop(content);
-        if (windowTop(found) != contentTop || Math.abs(contentTop - headerTop - header.getHeight()) > 1) return 0;
+        int listTop = windowTop(found);
+        if (listTop != contentTop) {
+            return notUnder("list lower than its holder", () -> listTop + " and " + contentTop + ", " + GlassReach.parents(found));
+        }
+        if (Math.abs(contentTop - headerTop - header.getHeight()) > 1) {
+            return notUnder("not right below the header", () -> "header " + headerTop + " and " + header.getHeight()
+                    + " tall, messages " + contentTop);
+        }
         int status = GlassReach.insets.applyAsInt(source);
         boolean belowStatus = status > 0 && headerTop == status;
         // Anywhere else, the chat is still sliding in.
-        if (!belowStatus && headerTop != 0) return 0;
+        if (!belowStatus && headerTop != 0) {
+            return notUnder("header not at the top", () -> "header " + headerTop + ", status bar " + status);
+        }
         View pull = pullable(found, content, skipped);
         if (pull == null) {
             failed = true;
-            Logger.printDebug(() -> "Chat glass: no view to pull the messages up by, " + GlassReach.parents(found));
-            return 0;
+            return notUnder("no view to pull up", () -> GlassReach.parents(found));
         }
         View top = belowStatus ? frameAbove(header, status) : null;
         int up = contentTop - (top != null ? 0 : headerTop);
@@ -266,6 +296,7 @@ final class ChatReach {
         clipToBounds(content, beneath);
         if (!described) {
             described = true;
+            HookStatus.counted(FamilyNames.GLASS_CHAT, UNDER);
             String stretching = stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
                     + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath;
             String fade = listFaded ? ", the list's own fade off" : "";
