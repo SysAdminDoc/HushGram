@@ -830,6 +830,9 @@ public class MediaSaveTest {
         byte[] body = mp4(4096);
         serve("/v.mp4", "video/mp4", body, body.length);
         Settings.DOWNLOAD_QUIET.save(true);
+        // The set-up's clear of the diagnostic data posts its own toast, which isn't the save's.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        ShadowToast.reset();
         try {
             Thread worker = MediaSave.start(context, true, MediaSave.fileJob(context, origin + "/v.mp4",
                     Downloader.Kind.VIDEO));
