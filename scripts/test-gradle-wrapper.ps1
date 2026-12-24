@@ -99,9 +99,9 @@ class WrapperMarker {
     foreach ($launcher in $launchers) { Assert-Refused $launcher[0] $launcher[1] 'reviewed Gradle 9.9.4' }
     # 9.8.0 with its own authentic checksum is still the vulnerable release (GHSA-xwqc-3h47-hg64).
     [IO.File]::WriteAllText($properties, $originalProperties.Replace('gradle-9.9.4-bin.zip', 'gradle-9.8.0-bin.zip').Replace(
-        '21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607', 'bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c'))
+        'b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b', 'bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c'))
     foreach ($launcher in $launchers) { Assert-Refused $launcher[0] $launcher[1] 'reviewed Gradle 9.9.4' }
-    [IO.File]::WriteAllText($properties, $originalProperties.Replace('21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607', ('0' * 64)))
+    [IO.File]::WriteAllText($properties, $originalProperties.Replace('b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b', ('0' * 64)))
     foreach ($launcher in $launchers) { Assert-Refused $launcher[0] $launcher[1] 'distribution ZIP SHA-256' }
     [IO.File]::WriteAllText($properties, $originalProperties)
     Remove-Item -LiteralPath $jar
