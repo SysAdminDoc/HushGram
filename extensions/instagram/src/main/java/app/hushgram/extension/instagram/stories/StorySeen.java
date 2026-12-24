@@ -35,6 +35,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * on, read from the store that sends. See {@link StoryMarks}. Each such batch is handed on to
  * {@link StorySeenRings}, which shows its stories as seen on the phone too, as they go out.
  *
+ * <p>With the switch off, the stories of the people on Hide my views from still stay out of each
+ * batch ({@link StoryViewsHidden}, #1217), and the rest go as Instagram built them.
+ *
  * <p>The switch off, a pause or settings that aren't ready send views as Instagram would. A fresh
  * send also fails open if reading the switch fails. A retry that can't read the switch stays held.
  * A failure picking out the marked stories holds the whole batch back, as the switch on does
@@ -181,7 +184,7 @@ public final class StorySeen {
             if (retry) counted(diagnostics, false);
             return retry ? null : batch;
         }
-        if (!holdBack) return batch;
+        if (!holdBack) return withoutListed(batch, batches, diagnostics);
         Object marked = null;
         String account = null;
         try {
@@ -196,6 +199,20 @@ public final class StorySeen {
         counted(diagnostics, marked != null);
         if (marked != null) show(shown, account, marked, batches, diagnostics);
         return marked;
+    }
+
+    /**
+     * [batch] without the stories of the people on Hide my views from (#1217), while views aren't held
+     * back. See {@link StoryViewsHidden}. A failure there holds the whole batch back.
+     */
+    @Nullable
+    private static Object withoutListed(@Nullable Object batch, Batches batches, Diagnostics diagnostics) {
+        try {
+            return StoryViewsHidden.without(batch, batches, StoryViewsHidden.listed());
+        } catch (Throwable failure) {
+            report(diagnostics, StoryViewsHidden.HOOK, failure);
+            return null;
+        }
     }
 
     /** Hands the marked batch going out to [shown]. Nothing it does or throws changes what goes out. */

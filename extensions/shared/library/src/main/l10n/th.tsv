@@ -4089,3 +4089,9 @@ Save again	บันทึกอีกครั้ง
 Share to WhatsApp status	แชร์ไปยังสถานะ WhatsApp
 # context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
 WhatsApp isn't on this phone	ไม่มี WhatsApp ในโทรศัพท์เครื่องนี้
+# context: Stories: row under View stories anonymously that opens a list of usernames; their stories never put you on the viewer list (#1217)
+Hide my views from	ซ่อนการดูของฉันจาก
+# context: Stories: what the Hide my views from row says under its title while its list is empty (#1217)
+No one yet	ยังไม่มีใคร
+# context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
+Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ สตอรี่ของพวกเขาจะไม่แสดงคุณในรายชื่อผู้ดู แม้ปิดดูสตอรี่แบบไม่เปิดเผยตัวตนอยู่ เครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล

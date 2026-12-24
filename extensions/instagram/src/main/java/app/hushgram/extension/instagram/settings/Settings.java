@@ -1133,6 +1133,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting VIEW_STORIES_ANONYMOUSLY =
             new BooleanSetting("hushgram_view_stories_anonymously", FALSE);
 
+    /**
+     * The usernames whose stories never put you on their viewer lists, one per line, with
+     * {@link #VIEW_STORIES_ANONYMOUSLY} off (#1217): their views come out of each batch and are
+     * dropped ({@link app.hushgram.extension.instagram.stories.StoryViewsHidden}). Nothing is
+     * looked up. A value control, not a switch. Empty to start.
+     */
+    public static final StringSetting STORY_VIEWS_HIDDEN_FROM =
+            new StringSetting("hushgram_story_views_hidden_from", "");
+
     /** A separate opt-in for the direct visual-media receipt. Ordinary chat receipts stay native. */
     public static final BooleanSetting VIEW_DM_MEDIA_ANONYMOUSLY =
             new BooleanSetting("hushgram_view_dm_media_anonymously", FALSE);

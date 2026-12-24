@@ -11,6 +11,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearStoryViewers;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewersRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewsHiddenFromRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostShadowRow;
@@ -335,6 +336,8 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.GRAY_OUT_WATCHED_STORIES, L10n.t("Gray out stories you've watched"),
                     L10n.t("While you view anonymously, a story you've watched turns gray and moves to the end of the row, "
                             + "on this phone only. Instagram still isn't told you watched it.")));
+            // The list names people by username, read off a story through Download any story's reads (#1217).
+            if (build.contains(PatchFamily.STORY_DOWNLOAD)) stories.add(storyViewsHiddenFromRow(context));
         }
         if (build.contains(PatchFamily.LIVE_SEEN)) {
             stories.add(toggle(context, Settings.VIEW_LIVE_ANONYMOUSLY, L10n.t("View live anonymously"),

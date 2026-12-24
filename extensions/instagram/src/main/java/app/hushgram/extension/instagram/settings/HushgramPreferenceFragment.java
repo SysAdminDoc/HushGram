@@ -1080,6 +1080,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.STORY_MENTIONS && Settings.STORY_MENTIONS_LOOK.key.equals(key);
                     belongs |= (family == PatchFamily.STORY_SEEN || family == PatchFamily.STORY_DOWNLOAD)
                             && Settings.STORY_BUTTONS_PLACE.key.equals(key);
+                    belongs |= family == PatchFamily.STORY_SEEN && Settings.STORY_VIEWS_HIDDEN_FROM.key.equals(key);
                     belongs |= family == PatchFamily.CAROUSEL_ARROWS && Settings.CAROUSEL_PILL_LOOK.key.equals(key);
                     belongs |= family == PatchFamily.FEED_SEEK_BAR && (Settings.FEED_SEEK_BAR_LOOK.key.equals(key)
                             || Settings.SEEK_BAR_SHAPE.key.equals(key)
@@ -11148,6 +11149,29 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         field.setMaxLines(8);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
         row.setText(Settings.CALL_BLOCK_ACCOUNTS.savedValue());
+        return row;
+    }
+
+    /**
+     * The people whose stories never put you on their viewer lists, one to a line, with View stories
+     * anonymously off (#1217). A list, not a switch, so it carries no red mark of its own
+     * ({@link MetaSees} marks switches only). It sits in View stories anonymously's marked group.
+     */
+    static AccountsRow storyViewsHiddenFromRow(Context context) {
+        AccountsRow row = new AccountsRow(context);
+        row.whenEmpty = L10n.t("No one yet");
+        row.setKey(Settings.STORY_VIEWS_HIDDEN_FROM.key);
+        row.setTitle(L10n.t("Hide my views from"));
+        row.setDialogTitle(L10n.t("Hide my views from"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. Their stories won't show you on the viewer list, "
+                + "even with View stories anonymously off. A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.STORY_VIEWS_HIDDEN_FROM.savedValue());
         return row;
     }
 

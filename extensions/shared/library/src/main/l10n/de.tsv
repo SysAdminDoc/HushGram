@@ -4092,3 +4092,9 @@ Save again	Wieder speichern
 Share to WhatsApp status	In WhatsApp-Status teilen
 # context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
 WhatsApp isn't on this phone	WhatsApp ist auf diesem Handy nicht installiert
+# context: Stories: row under View stories anonymously that opens a list of usernames; their stories never put you on the viewer list (#1217)
+Hide my views from	Meine Aufrufe verbergen vor
+# context: Stories: what the Hide my views from row says under its title while its list is empty (#1217)
+No one yet	Noch niemand
+# context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
+Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Nutzernamen, einer pro Zeile. Ihre Stories zeigen dich nicht in der Zuschauerliste, auch wenn Stories anonym ansehen aus ist. Ein @ am Anfang und Großbuchstaben spielen keine Rolle.

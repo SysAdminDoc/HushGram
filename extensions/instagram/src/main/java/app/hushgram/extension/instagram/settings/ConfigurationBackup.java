@@ -303,6 +303,9 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.STORY_TIME.inBuild()) settings.put(Settings.STORY_TIME_MODE.key, Settings.STORY_TIME_MODE);
         if (PatchFamily.STORY_MENTIONS.inBuild()) settings.put(Settings.STORY_MENTIONS_LOOK.key, Settings.STORY_MENTIONS_LOOK);
+        if (PatchFamily.STORY_SEEN.inBuild() && PatchFamily.STORY_DOWNLOAD.inBuild()) {
+            settings.put(Settings.STORY_VIEWS_HIDDEN_FROM.key, Settings.STORY_VIEWS_HIDDEN_FROM);
+        }
         if (PatchFamily.STORY_SEEN.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()) {
             settings.put(Settings.STORY_BUTTONS_PLACE.key, Settings.STORY_BUTTONS_PLACE);
         }
@@ -775,6 +778,7 @@ public final class ConfigurationBackup {
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
+                || setting == Settings.STORY_VIEWS_HIDDEN_FROM
                 || setting == Settings.HIDDEN_SETTINGS_ROWS
                 || setting == Settings.MUTED_NOTIFICATION_CHANNELS || setting == Settings.HIDDEN_NOTIFICATION_KINDS
                 ? MAX_WORDS_TEXT : MAX_TEXT;
@@ -916,7 +920,8 @@ public final class ConfigurationBackup {
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
-                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS) {
+                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
+                || setting == Settings.STORY_VIEWS_HIDDEN_FROM) {
             return blockedWordsAllowed(text);
         }
         // An enum constant name of Instagram's; a name this Instagram lacks keeps its heart.

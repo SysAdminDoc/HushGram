@@ -150,9 +150,11 @@ public final class StorySeenButton {
 
     /**
      * Injected first thing in the story item binder's toolbar bind. Shows the button for [item] in
-     * [holder]'s header while the switches are on, and hides it otherwise. Never throws.
+     * [holder]'s header while the switches are on, and hides it otherwise. Also tells
+     * {@link StoryViewsHidden} whose story it is (#1217). Never throws.
      */
     public static void bind(Object session, Object item, Object holder) {
+        StoryViewsHidden.bound(item);
         bind(session, item, holder, PATCHED, StorySeenButton::switchedOn, StorySeen.MARKS, StorySeen::sendMarked);
     }
 

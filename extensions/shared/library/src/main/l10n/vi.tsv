@@ -4008,3 +4008,9 @@ Save again	Lưu lại
 Share to WhatsApp status	Chia sẻ lên trạng thái WhatsApp
 # context: Toast when Share to WhatsApp status finds neither WhatsApp nor WhatsApp Business on the phone (#1111)
 WhatsApp isn't on this phone	Điện thoại này không có WhatsApp
+# context: Stories: row under View stories anonymously that opens a list of usernames; their stories never put you on the viewer list (#1217)
+Hide my views from	Ẩn lượt xem của tôi với
+# context: Stories: what the Hide my views from row says under its title while its list is empty (#1217)
+No one yet	Chưa có ai
+# context: Stories: the message in the Hide my views from dialog, above the text box for usernames (#1217)
+Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.	Tên người dùng, mỗi dòng một tên. Tin của họ sẽ không hiện bạn trong danh sách người xem, kể cả khi Xem tin ẩn danh đang tắt. Dấu @ ở đầu và chữ hoa không quan trọng.
