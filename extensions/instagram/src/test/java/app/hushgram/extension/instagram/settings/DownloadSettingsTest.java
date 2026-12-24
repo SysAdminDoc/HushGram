@@ -1355,7 +1355,7 @@ public class DownloadSettingsTest {
     /**
      * Skip what's already saved sits in the download naming rows, under Name saves by account and
      * post time, Date saves by when they were posted and the Add the source to saved photos and
-     * videos row that follow it, with Clear download history directly under Skip. The switch starts
+     * videos row that follow it, with Clear download history under Skip and Mark what you've saved. The switch starts
      * off and goes in a settings file, the list it keeps never does, and Clear forgets the list at
      * once and says so (#150).
      */
@@ -1372,6 +1372,7 @@ public class DownloadSettingsTest {
             int metadata = -1;
             int scrub = -1;
             int skip = -1;
+            int mark = -1;
             int clear = -1;
             for (int i = 0; i < downloads.getPreferenceCount(); i++) {
                 String key = downloads.getPreference(i).getKey();
@@ -1380,6 +1381,7 @@ public class DownloadSettingsTest {
                 if (Settings.SAVE_PHOTO_METADATA.key.equals(key)) metadata = i;
                 if (Settings.SAVE_PHOTO_SCRUB.key.equals(key)) scrub = i;
                 if (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key)) skip = i;
+                if (Settings.DOWNLOAD_SAVED_MARK.key.equals(key)) mark = i;
                 if (HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY.equals(key)) clear = i;
             }
             assertEquals(byPost + 1, date);
@@ -1396,7 +1398,10 @@ public class DownloadSettingsTest {
             assertFalse(Settings.SAVE_POST_DATE.get());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SAVE_POST_DATE.key));
             assertEquals(scrub + 1, skip);
-            assertEquals(skip + 1, clear);
+            // Mark what you've saved needs Skip's list, so it sits between Skip and Clear, and a feed
+            // post's Download icon takes its dot, so a build with only Download any video has it (#792).
+            assertEquals(skip + 1, mark);
+            assertEquals(mark + 1, clear);
 
             // Remove hidden data from saved photos (#699) sits right under Add the source, off at first.
             Preference scrubRow = downloads.getPreference(scrub);
