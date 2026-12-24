@@ -4026,3 +4026,5 @@ In the light theme, the status bar, the tab bar and the navigation bar stay ligh
 Keep the zoom	Giữ thu phóng
 # context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	Với Chụm để thu phóng, reel vẫn được phóng to khi bạn nhấc ngón tay. Kéo bằng một ngón để xem xung quanh. Chạm một lần để trở lại.
+Dark grey highlight	Phần đánh dấu xám đậm
+Draws the highlight round the tab you're on in dark grey in place of light glass.	Vẽ phần đánh dấu quanh tab bạn đang mở màu xám đậm thay cho kính sáng.

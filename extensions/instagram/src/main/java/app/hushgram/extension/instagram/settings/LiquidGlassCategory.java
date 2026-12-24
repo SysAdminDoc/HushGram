@@ -128,6 +128,10 @@ final class LiquidGlassCategory {
                 L10n.t("Takes the thin rim off the glass pill and its highlight, so the glass has no edge line."));
         preview.redrawOn(outline);
         glass.addPreference(outline);
+        Preference bubble = toggle(context, Settings.GLASS_TAB_BAR_DARK_BUBBLE, L10n.t("Dark grey highlight"),
+                L10n.t("Draws the highlight round the tab you're on in dark grey in place of light glass."));
+        preview.redrawOn(bubble);
+        glass.addPreference(bubble);
         // The sample shows Search in its own circle as each of these two changes.
         Preference liquid = toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
                 slowsOlderPhones(L10n.t("Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling "

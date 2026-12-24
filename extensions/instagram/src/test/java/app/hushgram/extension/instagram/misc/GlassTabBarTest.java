@@ -3272,6 +3272,24 @@ public class GlassTabBarTest {
         assertTrue("with the glass tab bar off the row isn't there to count", GlassTabBar.outlined());
     }
 
+    /** Dark grey highlight (#1257) starts off, the highlight as it always was, and turns it dark grey on either glass. */
+    @Test
+    public void theHighlightIsDarkGreyOnlyWithDarkGreyHighlightOn() {
+        try {
+            assertEquals(Boolean.FALSE, Settings.GLASS_TAB_BAR_DARK_BUBBLE.defaultValue);
+            Settings.GLASS_TAB_BAR.save(true);
+            assertEquals(0x40ffffff, GlassTabBar.highlight(Color.BLACK));
+            assertEquals(0x2a787880, GlassTabBar.highlight(Color.WHITE));
+            Settings.GLASS_TAB_BAR_DARK_BUBBLE.save(true);
+            assertEquals(GlassTabBar.DARK_BUBBLE, GlassTabBar.highlight(Color.BLACK));
+            assertEquals(GlassTabBar.LIGHT_GLASS_DARK_BUBBLE, GlassTabBar.highlight(Color.WHITE));
+            Settings.GLASS_TAB_BAR.save(false);
+            assertEquals("with the glass tab bar off the row isn't there to count", 0x40ffffff, GlassTabBar.highlight(Color.BLACK));
+        } finally {
+            Settings.GLASS_TAB_BAR_DARK_BUBBLE.resetToDefault();
+        }
+    }
+
     /**
      * Stretch between tabs (#912): the bubble draws out most halfway between two tabs and is whole as it leaves
      * and as it lands, and on the spring's way back past the tab.

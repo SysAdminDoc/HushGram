@@ -166,7 +166,7 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
                 Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS,
-                Settings.TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR),
+                Settings.TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR, Settings.GLASS_TAB_BAR_DARK_BUBBLE),
                 PatchFamily.GLASS_TAB_BAR.switches);
         // Keep HDR on reels under glass (#1209) starts off.
         assertNotNull(row(Settings.GLASS_KEEP_REEL_HDR.key));
@@ -575,7 +575,7 @@ public class TabBarAndBatterySettingsTest {
         }
         assertEquals("Tint after Blur strength and Color saturation, so they share a screen with the preview",
                 blurAt + 2, tintAt);
-        assertEquals("right after Tint, its color and Hide the pill's outline (#875)", tintAt + 4, liquidAt);
+        assertEquals("right after Tint, its color, Hide the pill's outline (#875) and Dark grey highlight (#1257)", tintAt + 5, liquidAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_LIQUID.key));
 
         Settings.GLASS_TAB_BAR.save(false);

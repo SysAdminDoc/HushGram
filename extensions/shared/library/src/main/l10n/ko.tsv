@@ -4109,3 +4109,5 @@ In the light theme, the status bar, the tab bar and the navigation bar stay ligh
 Keep the zoom	확대 유지
 # context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	두 손가락으로 확대를 켜면 손가락을 떼도 릴스가 확대된 채로 있습니다. 한 손가락으로 끌어 둘러보세요. 한 번 탭하면 원래대로 돌아갑니다.
+Dark grey highlight	진한 회색 강조 표시
+Draws the highlight round the tab you're on in dark grey in place of light glass.	지금 있는 탭의 강조 표시를 밝은 유리 대신 진한 회색으로 그립니다.

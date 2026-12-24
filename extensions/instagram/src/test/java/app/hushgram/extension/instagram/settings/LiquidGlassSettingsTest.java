@@ -52,7 +52,7 @@ public class LiquidGlassSettingsTest {
 
     /** Built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static List<BooleanSetting> newSwitches() {
-        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
+        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
                 Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
@@ -183,6 +183,7 @@ public class LiquidGlassSettingsTest {
         assertEquals("Color saturation right after Blur strength", Settings.GLASS_TAB_BAR_SATURATION.key, keys.get(strength + 1));
         int custom = keys.indexOf(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
         assertEquals("the outline right after the tint", Settings.GLASS_TAB_BAR_HIDE_OUTLINE.key, keys.get(custom + 1));
+        assertEquals("Dark grey highlight right after the outline (#1257)", Settings.GLASS_TAB_BAR_DARK_BUBBLE.key, keys.get(custom + 2));
         int liquid = keys.indexOf(Settings.GLASS_TAB_BAR_LIQUID.key);
         assertEquals("Stretch between tabs right after the liquid look", Settings.GLASS_TAB_BAR_STRETCH.key, keys.get(liquid + 1));
         int height = keys.indexOf(Settings.GLASS_TAB_BAR_HEIGHT.key);
@@ -192,8 +193,8 @@ public class LiquidGlassSettingsTest {
                 Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
                 Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
 
-        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
-                Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
+        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
+                Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
             assertNotNull(setting.key, toggle);

@@ -4113,3 +4113,5 @@ In the light theme, the status bar, the tab bar and the navigation bar stay ligh
 Keep the zoom	保持縮放
 # context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	開啟雙指縮放後，放開手指時 Reels 會保持放大。用一指拖曳即可四處查看。輕觸一下就會恢復原狀。
+Dark grey highlight	深灰色醒目標示
+Draws the highlight round the tab you're on in dark grey in place of light glass.	將目前分頁的醒目標示改為深灰色，而不是淺色玻璃。

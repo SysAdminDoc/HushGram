@@ -2042,9 +2042,22 @@ public final class GlassTabBar {
         return (dark ? MATERIAL_DARK : MATERIAL_LIGHT).clone();
     }
 
-    /** The selected tab's capsule: a quarter of white on dark glass, a sixth of grey on light. */
+    /**
+     * The selected tab's capsule: a quarter of white on dark glass, a sixth of grey on light. With Dark grey
+     * highlight on it's dark grey, nearly solid on dark glass and a light wash of it on light (#1257).
+     */
     static int highlight(int base) {
+        if (darkBubble()) return isDark(base) ? DARK_BUBBLE : LIGHT_GLASS_DARK_BUBBLE;
         return isDark(base) ? 0x40ffffff : 0x2a787880;
+    }
+
+    /** The dark grey highlight on dark glass, and on light glass (#1257). */
+    static final int DARK_BUBBLE = 0xcc3a3a3c;
+    static final int LIGHT_GLASS_DARK_BUBBLE = 0x4d3a3a3c;
+
+    /** Whether Dark grey highlight is on (#1257). */
+    private static boolean darkBubble() {
+        return Utils.settingsReady() && Settings.GLASS_TAB_BAR_DARK_BUBBLE.isAvailable() && Settings.GLASS_TAB_BAR_DARK_BUBBLE.get();
     }
 
     static int edge(int base) {

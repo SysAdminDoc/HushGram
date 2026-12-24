@@ -4110,3 +4110,5 @@ In the light theme, the status bar, the tab bar and the navigation bar stay ligh
 Keep the zoom	Manter o zoom
 # context: Reels page > summary of Keep the zoom (#1233). Pinch to zoom is the switch of that name
 With Pinch to zoom, a reel stays zoomed in when you lift your fingers. Drag with one finger to look around. A tap lets it go back.	Com Pinçar para dar zoom, o reel continua ampliado quando você solta os dedos. Arraste com um dedo para olhar em volta. Um toque faz ele voltar ao normal.
+Dark grey highlight	Destaque cinza-escuro
+Draws the highlight round the tab you're on in dark grey in place of light glass.	Desenha o destaque da aba em que você está em cinza-escuro em vez de vidro claro.

@@ -3063,6 +3063,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_glass_tab_bar_hide_outline", FALSE, parent(GLASS_TAB_BAR));
 
     /**
+     * Under {@link #GLASS_TAB_BAR}: the highlight round the tab you're on is dark grey in place of light glass
+     * ({@link app.hushgram.extension.instagram.misc.GlassTabBar#highlight}, #1257). Read as the pill draws, so a
+     * change shows at once. Off to start.
+     */
+    public static final BooleanSetting GLASS_TAB_BAR_DARK_BUBBLE =
+            new BooleanSetting("hushgram_glass_tab_bar_dark_bubble", FALSE, parent(GLASS_TAB_BAR));
+
+    /**
      * Under {@link #GLASS_TAB_BAR}: the room between the pill and the screen's sides, in percent of the room it has
      * always had, from a slider (#875). Zero runs the pill to the edges, and up to 500 pulls a pill of four tabs or
      * fewer in further (#1141). Read as the bar lays out, so a change shows without a restart.
