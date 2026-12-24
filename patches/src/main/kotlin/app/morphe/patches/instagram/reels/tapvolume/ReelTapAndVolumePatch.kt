@@ -207,6 +207,8 @@ val reelTapAndVolumePatch = bytecodePatch(
         val longPressPause = if (longPress != null && speakerSite != null) findLongPressPause() else null
         // A reel's long press is checked against the finger (#992) only where the touch hook sees every gesture.
         val longPresses = if (touch != null) findReelLongPress() else null
+        // Sliding onto a row of Instagram's long press sheet (#1126) needs the touch hook's moves and lift too.
+        val sheetSlide = if (touch != null) findLongPressSheetView() else null
         applyReelTap(tapSite)
         applyKeepMuted(volumeSite)
         speakerSite?.let { applySpeaker(it) }
@@ -214,6 +216,7 @@ val reelTapAndVolumePatch = bytecodePatch(
         longPress?.let { applyLongPressButtons(it) }
         longPressPause?.let { applyLongPressPause(it) }
         longPresses?.let { applyReelLongPress(it) }
+        sheetSlide?.let { applyLongPressSheetSlide(it) }
         enableStatus("reelTapAndVolume")
     }
 }

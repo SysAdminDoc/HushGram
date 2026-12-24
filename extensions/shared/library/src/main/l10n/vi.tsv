@@ -4098,3 +4098,7 @@ Puts a story's time on its own line above the name instead of beside it. Restart
 Hide the picture on shared posts	Ẩn ảnh trên bài viết được chia sẻ
 # context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
 A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	Bài viết bạn chia sẻ lên tin sẽ không hiện ảnh đại diện cạnh tên trên thẻ của nó. Tên vẫn ở chỗ cũ.
+# context: Reels page > title of a switch: the finger that long pressed a reel stays down, slides onto a row of Instagram's long press menu and lifts to pick it (#1126)
+Slide onto the long press menu	Trượt tới menu nhấn giữ
+# context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
+When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	Khi nhấn giữ một reel mở menu của Instagram, hãy tiếp tục giữ, trượt tới một dòng rồi thả tay để chọn. Thả tay mà không trượt thì menu vẫn mở để bạn chạm.

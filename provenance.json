@@ -894,6 +894,10 @@
         "patches/src/main/kotlin/app/morphe/patches/instagram/stories/time/StoryTimeAboveName.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/stories/time/StoryTimeAboveNameHookTest.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/stories/sharedpost/SharedPostAvatarHookTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/LongPressSheetSlide.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/LongPressSheetSlideTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressSheetSlideHook.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressSheetSlideHookTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",

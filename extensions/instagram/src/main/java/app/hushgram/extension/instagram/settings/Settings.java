@@ -6622,6 +6622,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_no_long_press_menu", FALSE);
 
     /**
+     * The finger that long pressed a reel can stay down when Instagram's long press menu comes up, slide onto one of
+     * its rows and lift there to pick it, the way a tap on the row does (#1126,
+     * {@link app.hushgram.extension.instagram.reels.LongPressSheetSlide}). Lifted with no slide or off the rows, the
+     * menu stays for a tap as before. Off to start.
+     */
+    public static final BooleanSetting REEL_LONG_PRESS_SLIDE =
+            new BooleanSetting("hushgram_reel_long_press_slide", FALSE);
+
+    /**
      * A reel opened from a post on Home starts with its sound on, through Instagram's own audio
      * state, when the phone's ringer is on and its volume is up, and Home is muted again on the way
      * back ({@link app.hushgram.extension.instagram.reels.ReelSound}). Off to start.

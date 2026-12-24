@@ -5546,6 +5546,13 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/l
 once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(LX/*;)V LX/*;->onLongPress(Landroid/view/MotionEvent;)V
 start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
 once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
+# The long press sheet's fragment (the one whose getModuleName answers clips_long_press_redesign_bottom_sheet, 0ZQV
+# on 386614099) hands its view to LongPressSheetSlide.sheetShown first thing in its onViewCreated, so the finger
+# still down from the long press can slide onto a row and lift to pick it (#1126). Left out, a slide over the sheet
+# picks nothing; twice or elsewhere, it isn't the hook the patch wrote. LongPressSheetSlideHookTest checks where it
+# lands on every declared build.
+start-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
+once-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.

@@ -4185,3 +4185,7 @@ Puts a story's time on its own line above the name instead of beside it. Restart
 Hide the picture on shared posts	隐藏分享帖子上的头像
 # context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
 A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	分享到快拍的帖子卡片上，名称旁边不显示头像。名称保持在原位。
+# context: Reels page > title of a switch: the finger that long pressed a reel stays down, slides onto a row of Instagram's long press menu and lifts to pick it (#1126)
+Slide onto the long press menu	滑动选择长按菜单
+# context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
+When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	长按 Reel 打开 Instagram 的菜单时，继续按住并滑到某一行，松开即可选择。没有滑动就松开，菜单会保持打开供你点按。

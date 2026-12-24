@@ -667,6 +667,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
                     L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
                             + "and Floating buttons on a long press still shows its buttons when it's on.")));
+            reels.add(toggle(context, Settings.REEL_LONG_PRESS_SLIDE, L10n.t("Slide onto the long press menu"),
+                    L10n.t("When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and "
+                            + "let go to pick it. Let go without sliding and the menu stays for a tap.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

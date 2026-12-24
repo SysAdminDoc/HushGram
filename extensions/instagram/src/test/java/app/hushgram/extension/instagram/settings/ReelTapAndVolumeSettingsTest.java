@@ -53,6 +53,7 @@ public class ReelTapAndVolumeSettingsTest {
         Settings.KEEP_REELS_MUTED.resetToDefault();
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
+        Settings.REEL_LONG_PRESS_SLIDE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -137,6 +138,7 @@ public class ReelTapAndVolumeSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_NO_LONG_PRESS_MENU.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_SLIDE.key));
     }
     /** #706: Show the pause button first sits under Reels right before the long press row, starts off, is kept in a backup and answers off while paused. */
     @Test public void theButtonFirstSwitchSitsUnderReels() throws Exception {
@@ -148,9 +150,9 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 3]);
-        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 4]);
-        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 5]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 4]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 5]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 6]);
         controller.close();
         controller = null;
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));
@@ -169,7 +171,7 @@ public class ReelTapAndVolumeSettingsTest {
             Settings.REEL_TAP_BUTTON_FIRST.resetToDefault();
         }
     }
-    /** #943: Floating buttons on a long press is the last row under Reels, starts off, is kept in a backup and answers off while paused. */
+    /** #943: Floating buttons on a long press sits under Reels before No menu on a long press, starts off, is kept in a backup and answers off while paused. */
     @Test public void theLongPressSwitchIsTheLastRowUnderReels() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key);
@@ -180,7 +182,7 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 2]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 3]);
         assertFalse(Settings.REEL_LONG_PRESS_BUTTONS.get());
         assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_LONG_PRESS_BUTTONS.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_LONG_PRESS_BUTTONS.key));
@@ -194,7 +196,7 @@ public class ReelTapAndVolumeSettingsTest {
             Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         }
     }
-    /** #187: No menu on a long press is the last row under Reels, right after Floating buttons, starts off, is kept in a backup and answers off while paused. */
+    /** #187: No menu on a long press sits under Reels right after Floating buttons, starts off, is kept in a backup and answers off while paused. */
     @Test public void theNoMenuSwitchIsTheLastRowUnderReels() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_NO_LONG_PRESS_MENU.key);
@@ -205,8 +207,8 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_NO_LONG_PRESS_MENU.key, keys[keys.length - 1]);
-        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 2]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_NO_LONG_PRESS_MENU.key, keys[keys.length - 2]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 3]);
         assertFalse(Settings.REEL_NO_LONG_PRESS_MENU.get());
         assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_NO_LONG_PRESS_MENU.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_NO_LONG_PRESS_MENU.key));
@@ -218,6 +220,32 @@ public class ReelTapAndVolumeSettingsTest {
             assertTrue(Settings.REEL_NO_LONG_PRESS_MENU.savedValue());
         } finally {
             Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
+        }
+    }
+    /** #1126: Slide onto the long press menu is the last row under Reels, right after No menu on a long press, starts off, is kept in a backup and answers off while paused. */
+    @Test public void theSlideSwitchIsTheLastRowUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_SLIDE.key);
+        assertNotNull(row);
+        assertEquals("Slide onto the long press menu", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("When a long press on a reel opens Instagram's menu"));
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_SLIDE.key, keys[keys.length - 1]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_NO_LONG_PRESS_MENU.key, keys[keys.length - 2]);
+        assertFalse(Settings.REEL_LONG_PRESS_SLIDE.get());
+        assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_LONG_PRESS_SLIDE.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_LONG_PRESS_SLIDE.key));
+        try {
+            Settings.REEL_LONG_PRESS_SLIDE.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertFalse(Settings.REEL_LONG_PRESS_SLIDE.get());
+            assertTrue(Settings.REEL_LONG_PRESS_SLIDE.savedValue());
+        } finally {
+            Settings.REEL_LONG_PRESS_SLIDE.resetToDefault();
         }
     }
 }
