@@ -4073,6 +4073,22 @@ once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardPaint(Landroid/grap
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V sites 2 holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V sites 3 holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in static (LX/*;Ljava/lang/String;IIZ)LX/*; pooled class-holding profilePicBitmap
+# A video post or a reel shared to a story is drawn as another sticker (#1088). The video post's
+# (0CYC on 386614099, naming itself story-igtv-metadata-sticker-) builds a TextPaint in place and
+# sets Instagram's sans serif medium on it, and makes two text drawables in its constructor and sets
+# that face on one. The reel's (0J1D) makes four in its constructor and one in its private text
+# maker, and sets the face on one in a static helper. The row both build (0CYZ, the account's name
+# and the line under it) makes two in its (Context, String, int) constructor, the one of that shape
+# making a text drawable and setting its text through a static helper. Each goes to Fonts.cardPaint
+# or Fonts.cardText right after it's made or given the face. Left out, those keep Instagram's font
+# under a picked file, and the card's rules above find the hook in methods no rule picks.
+# FontHookTest checks the counts and that each class-holding shape picks its method alone.
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;LX/*;Z)V sites 2 pooled class-holding story-igtv-metadata-sticker-
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance (Landroid/content/Context;LX/*;Z)V sites 3 pooled class-holding story-igtv-metadata-sticker-
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;)V sites 4 pooled class-holding story-reels-metadata-sticker-
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance ()V calling static LX/*;->*(Landroid/content/Context;I)LX/*; pooled class-holding story-reels-metadata-sticker-
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in static (LX/*;LX/*;)V pooled class-holding story-reels-metadata-sticker-
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Ljava/lang/String;I)V sites 2 holding LX/*;->*(Landroid/content/Context;I)LX/*; LX/*;->*(LX/*;Ljava/lang/CharSequence;)V
 # It also hands each configuration Instagram's own resources take to TextSize.sized first, in the
 # updateConfiguration of the class they extend Resources through (07B0 on 386214534 and 386214574,
 # 07p3 on 386214562, 07Cc on 386214575, the one such method emptying an LruCache), so the phone's
