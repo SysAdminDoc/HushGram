@@ -1943,7 +1943,12 @@ public class GlassTabBarTest {
             ShadowLooper.idleMainLooper();
             View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
 
+            // Turned on in the settings, which close over the activity without a resume.
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.save(false);
             GlassTabBar.apply(activity);
+            assertNull("switch off", PlainReelRoom.of(bar));
+            Settings.GLASS_TAB_BAR_REELS_BEHIND.save(true);
+            GlassTabBar.settingsClosed(activity);
             PlainReelRoom room = PlainReelRoom.of(bar);
             assertNotNull("Instagram's floating bar isn't watched", room);
             room.onPreDraw();

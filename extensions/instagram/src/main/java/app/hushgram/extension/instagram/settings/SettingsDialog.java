@@ -42,6 +42,7 @@ import app.hushgram.extension.instagram.direct.MessagesLock;
 import app.hushgram.extension.instagram.explore.SearchMapButton;
 import app.hushgram.extension.instagram.media.SettingsPause;
 import app.hushgram.extension.instagram.misc.Fonts;
+import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 
@@ -139,6 +140,7 @@ public final class SettingsDialog extends DialogFragment {
     @Override
     public void onDestroy() {
         countOpen(false);
+        GlassTabBar.settingsClosed(getActivity());
         super.onDestroy();
     }
 

@@ -1436,6 +1436,17 @@ public final class GlassTabBar {
     }
 
     /**
+     * Called as HushGram's settings close over [activity]. They open over it without pausing it, so a slide, a
+     * hide as you scroll or Run Reels behind the tab bar turned on there had no watcher on Instagram's own bar
+     * until the next resume, and the reel ran behind the bar with its caption and seek bar under it (#1187).
+     * The glass still goes on at a resume.
+     */
+    public static void settingsClosed(@Nullable Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isChangingConfigurations()) return;
+        if (Utils.settingsReady() && !Settings.GLASS_TAB_BAR.get()) apply(activity);
+    }
+
+    /**
      * The tab bar under [decor]: the first shown one, else the first at all. Switching accounts can leave
      * the old account's bar, hidden, ahead of the new one, and the glass went on the hidden one (discussion #1050).
      */
