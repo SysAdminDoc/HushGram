@@ -17,6 +17,7 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
+import app.hushgram.extension.instagram.direct.ChatAccounts;
 import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
 import app.hushgram.extension.shared.L10n;
 
@@ -75,6 +76,18 @@ final class BackupCategory {
         resetAll.setOnPreferenceClickListener(p -> { page.resetAllSettings(); return true; });
         backup.addPreference(mark(resetAll, SettingsIcons.SETTINGS));
         page.resetAllConfiguration = resetAll;
+        // Which account is in front comes from Lock your messages' screen hook (#1199).
+        if (build.contains(PatchFamily.MESSAGES_LOCK)) {
+            Preference perAccount = toggle(context, Settings.SETTINGS_PER_ACCOUNT, L10n.t("Settings per account"),
+                    L10n.t("Each account you switch to keeps its own HushGram settings, starting from the ones you have "
+                            + "now. The locks, Pause, fonts and pictures stay the same on every account."));
+            perAccount.setOrder(HushgramPreferenceFragment.PER_ACCOUNT_ORDER);
+            perAccount.setOnPreferenceChangeListener((preference, value) -> {
+                AccountSettings.flipped(Boolean.TRUE.equals(value), ChatAccounts.active());
+                return true;
+            });
+            backup.addPreference(perAccount);
+        }
         page.showConfiguration();
     }
 }

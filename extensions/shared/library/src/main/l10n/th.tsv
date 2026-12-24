@@ -4063,3 +4063,11 @@ Shadow behind the reel's name	เงาหลังชื่อในรีล�
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	ใส่เงาสีเข้มแบบนุ่มรอบชื่อเจ้าของรีลส์และบรรทัดด้านล่าง ข้อความสีขาวจึงยังอ่านได้บนรีลส์สีขาว
 # context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
 How far down the row of buttons beside the name sits. It never goes past the lines under the name.	ระยะที่แถวปุ่มข้างชื่อเลื่อนลง โดยจะไม่เลื่อนเลยบรรทัดใต้ชื่อ
+# context: Settings backup > title of the Settings per account switch (#1199): each Instagram account keeps its own HushGram settings
+Settings per account	การตั้งค่าแยกตามบัญชี
+# context: Settings backup > summary of Settings per account (#1199); Pause is the Pause HushGram switch
+Each account you switch to keeps its own HushGram settings, starting from the ones you have now. The locks, Pause, fonts and pictures stay the same on every account.	แต่ละบัญชีที่คุณสลับไปจะเก็บการตั้งค่า HushGram ของตัวเอง โดยเริ่มจากการตั้งค่าที่คุณใช้อยู่ตอนนี้ การล็อก การหยุดชั่วคราว ฟอนต์ และรูปภาพจะเหมือนกันในทุกบัญชี
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings need a restart (#1199); keep it to two short lines
+Restart to use this account's settings.	รีสตาร์ทเพื่อใช้การตั้งค่าของบัญชีนี้
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
+Switched to this account's settings.	เปลี่ยนเป็นการตั้งค่าของบัญชีนี้แล้ว

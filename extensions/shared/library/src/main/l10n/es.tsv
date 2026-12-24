@@ -4066,3 +4066,11 @@ Shadow behind the reel's name	Sombra detrás del nombre del reel
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Pone una sombra oscura suave alrededor del nombre del autor del reel y de las líneas de debajo, para que el texto blanco se lea bien sobre un reel blanco.
 # context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
 How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Cuánto baja la fila de botones junto al nombre. Nunca pasa de las líneas que hay debajo del nombre.
+# context: Settings backup > title of the Settings per account switch (#1199): each Instagram account keeps its own HushGram settings
+Settings per account	Ajustes por cuenta
+# context: Settings backup > summary of Settings per account (#1199); Pause is the Pause HushGram switch
+Each account you switch to keeps its own HushGram settings, starting from the ones you have now. The locks, Pause, fonts and pictures stay the same on every account.	Cada cuenta a la que cambias guarda sus propios ajustes de HushGram, empezando por los que tienes ahora. Los bloqueos, la pausa, las fuentes y las imágenes son los mismos en todas las cuentas.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings need a restart (#1199); keep it to two short lines
+Restart to use this account's settings.	Reinicia para usar los ajustes de esta cuenta.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
+Switched to this account's settings.	Ajustes de esta cuenta activados.

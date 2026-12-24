@@ -266,6 +266,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DATE_SETTINGS_EXPORT =
             new BooleanSetting("hushgram_date_settings_export", FALSE);
 
+    /**
+     * Settings per account (#1199): each account that comes to the front gets its own copy of the
+     * settings back ({@link AccountSettings}). Off to start. A settings file leaves it out, and so
+     * does each account's copy, so a restore never turns it on or off.
+     */
+    public static final BooleanSetting SETTINGS_PER_ACCOUNT =
+            new BooleanSetting("hushgram_settings_per_account", FALSE, false, false);
+
     /** Sponsored posts, reels and stories: the ad injector is told no ad went in. */
     public static final BooleanSetting HIDE_ADS =
             new BooleanSetting("hushgram_hide_ads", TRUE);

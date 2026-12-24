@@ -3225,3 +3225,11 @@ Shadow behind the reel's name	Тінь за іменем у Reels
 Puts a soft dark shadow round a reel's author name and the lines under it, so white text stays readable on a white reel.	Додає м'яку темну тінь навколо імені автора Reels і рядків під ним, щоб білий текст читався на білому відео.
 # context: Reels page > help behind the ? of the Lower the button row slider (#1146, #1157)
 How far down the row of buttons beside the name sits. It never goes past the lines under the name.	Наскільки нижче опускається ряд кнопок біля імені. Він ніколи не заходить за рядки під іменем.
+# context: Settings backup > title of the Settings per account switch (#1199): each Instagram account keeps its own HushGram settings
+Settings per account	Налаштування для кожного акаунта
+# context: Settings backup > summary of Settings per account (#1199); Pause is the Pause HushGram switch
+Each account you switch to keeps its own HushGram settings, starting from the ones you have now. The locks, Pause, fonts and pictures stay the same on every account.	Кожен акаунт, на який ви перемикаєтеся, зберігає власні налаштування HushGram, починаючи з поточних. Блокування, пауза, шрифти й зображення однакові в усіх акаунтах.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings need a restart (#1199); keep it to two short lines
+Restart to use this account's settings.	Перезапустіть для налаштувань цього акаунта.
+# context: Toast after switching Instagram accounts with Settings per account on, when that account's settings are now in use (#1199); keep it to two short lines
+Switched to this account's settings.	Увімкнено налаштування цього акаунта.

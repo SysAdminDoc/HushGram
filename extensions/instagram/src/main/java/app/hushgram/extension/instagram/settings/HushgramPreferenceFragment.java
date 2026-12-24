@@ -296,6 +296,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final int IMPORT_ORDER = -26;
     static final int UNDO_ORDER = -25;
     static final int RESET_ALL_ORDER = -24;
+    /** Settings per account (#1199), last on the Settings backup page. */
+    static final int PER_ACCOUNT_ORDER = -23;
     static final String RESET_ALL_ROW_KEY = "hushgram_reset_all_settings";
     /** The list switch under Search, for the long list (#970). */
     private static final int VIEW_TOGGLE_ORDER = -45;

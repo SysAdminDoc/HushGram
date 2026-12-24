@@ -523,16 +523,36 @@ public final class ConfigurationBackup {
      * saved profiles while Saved profiles is in the build.
      */
     public static synchronized byte[] export() throws IOException {
+        return export(true);
+    }
+
+    /**
+     * One account's copy for Settings per account (#1199): what {@link #export()} writes, on one
+     * line, without the saved profiles (one list for every account) and without the settings
+     * {@link #keptByReset} keeps, so the locks, Pause, Debug, fonts and pictures stay the same on
+     * every account.
+     */
+    static synchronized byte[] accountCopy() throws IOException {
+        return export(false);
+    }
+
+    private static byte[] export(boolean file) throws IOException {
         synchronized (Setting.class) {
             try {
                 Map<String, Setting<?>> allowed = eligible();
                 JSONObject values = new JSONObject();
                 for (Setting<?> setting : allowed.values()) {
+                    if (!file && keptByReset(setting)) continue;
                     Object value = setting.savedValue();
                     values.put(setting.key, new JSONObject().put("type", type(value))
                             .put("value", value instanceof Enum ? ((Enum<?>) value).name() : value));
                 }
                 JSONObject root = new JSONObject().put("project", "HushGram").put("schema", 1).put("settings", values);
+                if (!file) {
+                    byte[] bytes = root.toString().getBytes(StandardCharsets.UTF_8);
+                    if (bytes.length > MAX_BYTES || values.length() > MAX_ENTRIES) throw invalid();
+                    return bytes;
+                }
                 Context context = allowed.containsKey(Settings.SAVED_PROFILES.key) ? Utils.getContext() : null;
                 JSONArray profiles = context == null ? new JSONArray() : SavedProfiles.backup(context, true);
                 if (profiles.length() > 0) root.put(PROFILES, profiles);
@@ -578,6 +598,19 @@ public final class ConfigurationBackup {
 
     /** Rechecks the calling page's permission at the transaction boundary, after file validation. */
     public static synchronized Result restore(byte[] bytes, java.util.function.BooleanSupplier mayCommit) throws IOException {
+        return restore(bytes, mayCommit, true);
+    }
+
+    /**
+     * Puts an account's copy from {@link #accountCopy()} back (#1199) the way a restore does, but
+     * with no Undo on offer and never a saved profile, and the settings {@link #keptByReset} keeps
+     * stay as they are even when the copy names them.
+     */
+    static synchronized Result applyAccountCopy(byte[] bytes) throws IOException {
+        return restore(bytes, () -> true, false);
+    }
+
+    private static Result restore(byte[] bytes, java.util.function.BooleanSupplier mayCommit, boolean file) throws IOException {
         final Map<Setting<?>, Object> updates = new LinkedHashMap<>();
         final Map<String, Setting<?>> allowed = eligible();
         final List<SavedProfiles.Profile> profiles = new ArrayList<>();
@@ -625,6 +658,7 @@ public final class ConfigurationBackup {
                     skipped++;
                     continue;
                 }
+                if (!file && keptByReset(setting)) continue;
                 if (heldByLock(setting)) {
                     // Counted only when the file asked for a change: one matching what's saved changed nothing.
                     if (!value.equals(setting.savedValue())) held++;
@@ -644,7 +678,7 @@ public final class ConfigurationBackup {
                 // An entry that isn't an account is a file of the wrong shape. One the list couldn't
                 // have saved is left out, and so is the whole list without Saved profiles in the build.
                 JSONArray entries = root.getJSONArray(PROFILES);
-                boolean taken = allowed.containsKey(Settings.SAVED_PROFILES.key);
+                boolean taken = file && allowed.containsKey(Settings.SAVED_PROFILES.key);
                 for (int at = 0; at < entries.length(); at++) {
                     if (!(entries.get(at) instanceof JSONObject)) throw invalid();
                     SavedProfiles.Profile profile = taken ? SavedProfiles.fromBackup(entries.getJSONObject(at)) : null;
@@ -654,7 +688,7 @@ public final class ConfigurationBackup {
         } catch (JSONException | IllegalArgumentException failure) {
             throw invalid();
         }
-        return commit(updates, allowed, named, profiles, skipped, held, mayCommit);
+        return commit(updates, allowed, named, profiles, skipped, held, mayCommit, file);
     }
 
     /**
@@ -663,16 +697,17 @@ public final class ConfigurationBackup {
      * {@link #keptByReset} keeps stay as they are, and so do saved profiles.
      */
     public static synchronized Result resetAll(java.util.function.BooleanSupplier mayCommit) throws IOException {
-        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(), 0, 0, mayCommit);
+        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(), 0, 0, mayCommit, true);
     }
 
     /**
      * Saves [updates] and, in the same batch, the default of every other setting in [allowed] that
-     * [named] doesn't hold, then offers Undo for all of it.
+     * [named] doesn't hold, then offers Undo for all of it when it's [undoable].
      */
     private static Result commit(Map<Setting<?>, Object> updates, Map<String, Setting<?>> allowed,
                                  java.util.Set<Setting<?>> named, List<SavedProfiles.Profile> profiles,
-                                 int skipped, int held, java.util.function.BooleanSupplier mayCommit) throws IOException {
+                                 int skipped, int held, java.util.function.BooleanSupplier mayCommit,
+                                 boolean undoable) throws IOException {
         Context context = Utils.getContext();
         synchronized (Setting.class) {
             requirePermission(mayCommit);
@@ -708,14 +743,14 @@ public final class ConfigurationBackup {
                 try {
                     Setting.saveAll(updates);
                 } catch (Setting.BatchFailed failure) {
-                    if (!failure.restored) offerUndo(before, new SavedProfiles.Merged());
+                    if (!failure.restored && undoable) offerUndo(before, new SavedProfiles.Merged());
                     throw failure;
                 }
             }
             // The accounts go on the list once the settings are saved, so a save that fails adds none.
             SavedProfiles.Merged merged = profiles.isEmpty() || context == null
                     ? new SavedProfiles.Merged() : SavedProfiles.merge(context, profiles);
-            if (!before.isEmpty() || !merged.isEmpty()) offerUndo(before, merged);
+            if (undoable && (!before.isEmpty() || !merged.isEmpty())) offerUndo(before, merged);
             return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(), reset);
         }
     }

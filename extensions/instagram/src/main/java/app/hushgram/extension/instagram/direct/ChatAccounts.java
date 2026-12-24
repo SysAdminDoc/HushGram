@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.direct;
 
 import androidx.annotation.Nullable;
 
+import app.hushgram.extension.instagram.settings.AccountSettings;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -52,7 +53,10 @@ public final class ChatAccounts {
         return null;
     }
 
-    /** Asked first each time one of Instagram's screens comes to the front. Never throws. */
+    /**
+     * Asked first each time one of Instagram's screens comes to the front. Settings per account hears
+     * of the account too (#1199), before the screen draws. Never throws.
+     */
     public static void resumed(Object screen) {
         try {
             HookStatus.invoked(FamilyNames.MESSAGES_LOCK);
@@ -61,6 +65,7 @@ public final class ChatAccounts {
             active = null;
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, ACCOUNT, t);
         }
+        AccountSettings.inFront(active);
     }
 
     /**
