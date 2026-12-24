@@ -362,13 +362,27 @@ public final class StoryDownloadButton {
 
     /**
      * Puts [button] before the three-dot menu, or its stub, or at the end when the row has neither.
-     * The Copy text and Speed buttons go in the same way.
+     * The Copy text button goes in the same way.
      */
     static void insert(LinearLayout row, View button) {
-        int at = row.getChildCount();
+        insert(row, button, -1);
+    }
+
+    /**
+     * Puts [button] before the Download button when the row has one, so Download keeps its place
+     * next to the three-dot menu on photos and videos alike (#1224), or else as {@link #insert}
+     * does. The Speed button, which shows on videos only, goes in this way.
+     */
+    static void insertBeforeDownload(LinearLayout row, View button) {
+        ImageView download = find(row);
+        insert(row, button, download == null ? -1 : row.indexOfChild(download));
+    }
+
+    private static void insert(LinearLayout row, View button, int before) {
+        int at = before >= 0 ? before : row.getChildCount();
         int menu = id(row, MENU);
         int stub = id(row, MENU_STUB);
-        for (int i = 0; i < row.getChildCount(); i++) {
+        for (int i = 0; before < 0 && i < row.getChildCount(); i++) {
             int child = row.getChildAt(i).getId();
             if (child != View.NO_ID && (child == menu || child == stub)) {
                 at = i;

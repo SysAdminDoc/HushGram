@@ -865,6 +865,25 @@ public class StoryDownloadButtonTest {
         assertSame(media, saved.get(0));
     }
 
+    /** #1224: the Speed button showing up on a video goes before Download, which stays by the menu. */
+    @Test
+    public void aButtonAddedLaterGoesBeforeDownloadSoItStaysByTheMenu() {
+        Header header = new Header();
+        bind(new Item(new Object()), header);
+        ImageView download = StoryDownloadButton.find(header.row);
+        View speed = new View(activity);
+        StoryDownloadButton.insertBeforeDownload(header.row, speed);
+        assertEquals(1, header.row.indexOfChild(speed));
+        assertEquals(2, header.row.indexOfChild(download));
+        assertSame(header.menu, header.row.getChildAt(3));
+
+        Header bare = new Header();
+        View alone = new View(activity);
+        StoryDownloadButton.insertBeforeDownload(bare.row, alone);
+        assertEquals("without Download it goes before the menu", 1, bare.row.indexOfChild(alone));
+        assertSame(bare.menu, bare.row.getChildAt(2));
+    }
+
     /**
      * #792: with Mark what you've saved on, a story saved before shows the green dot on its Download
      * button, which a recycled header drops for a story never saved and the switch going off takes away.

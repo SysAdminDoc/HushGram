@@ -297,7 +297,7 @@ public final class StorySpeed {
             }
             if (button == null) {
                 button = create(row.getContext());
-                StoryDownloadButton.insert(row, button);
+                StoryDownloadButton.insertBeforeDownload(row, button);
                 added = true;
             }
             button.story = new WeakReference<>(item);
