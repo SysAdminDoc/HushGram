@@ -66,6 +66,8 @@ final class ViewHider {
     private final ResourceIdCache ids = new ResourceIdCache();
     private final WeakHashMap<Activity, Session> sessions = new WeakHashMap<>();
     private volatile boolean registered;
+    /** How many views the last search looked at, for the tests. */
+    private int lookedAt;
 
     ViewHider(String family, String hook, String counted, BooleanSupplier on, @Nullable String scope, String... names) {
         this.family = family;
@@ -178,6 +180,10 @@ final class ViewHider {
             for (Session session : new ArrayList<>(sessions.values())) session.detach();
             sessions.clear();
         }
+    }
+
+    int lookedAtForTests() {
+        return lookedAt;
     }
 
     int sessionsForTests() {
@@ -324,7 +330,9 @@ final class ViewHider {
                 HookStatus.recoveredViewId(family, scope);
             }
             if (search.wantedCount == 0 && search.everywhereCount == 0) return false;
-            return walk(owner.getWindow().getDecorView(), scope == null, null, search);
+            boolean found = walk(owner.getWindow().getDecorView(), scope == null, null, search);
+            lookedAt = MAX_VIEWS - Math.max(search.budget, 0);
+            return found;
         }
 
         /** [top] is the scope's child [view] sits in, kept only with {@link #holders} on. */
@@ -348,7 +356,10 @@ final class ViewHider {
                     }
                 }
             }
-            if (view instanceof ViewGroup) {
+            // Nothing under a view that's gone can show, and showing it again lays the window out,
+            // which is a search of its own before that frame. So the tabs and pages Instagram keeps
+            // gone behind the one on screen aren't looked through on every scroll frame (#341, #911).
+            if (view instanceof ViewGroup && view.getVisibility() != View.GONE) {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);

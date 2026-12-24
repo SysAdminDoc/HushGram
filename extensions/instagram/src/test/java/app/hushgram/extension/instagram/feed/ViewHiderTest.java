@@ -133,6 +133,30 @@ public class ViewHiderTest {
     }
 
     @Test
+    public void aScrollFrameLooksNothingThroughUnderAViewThatIsGone() throws Exception {
+        FrameLayout away = new FrameLayout(activity);
+        for (int i = 0; i < 500; i++) away.addView(view(0, "row"));
+        TextView behind = view(targetId, "follow");
+        away.addView(behind);
+        away.setVisibility(View.GONE);
+        root.addView(away);
+        show();
+        hider(null).watch(activity);
+        frame();
+        scrolled();
+        frame();
+
+        assertTrue("views looked at: " + hider.lookedAtForTests(), hider.lookedAtForTests() < 100);
+        assertEquals(View.VISIBLE, behind.getVisibility());
+
+        // Shown again, the page is laid out, and that frame looks through it before it's drawn.
+        away.setVisibility(View.VISIBLE);
+        layout();
+        assertTrue(frame());
+        assertEquals(View.GONE, behind.getVisibility());
+    }
+
+    @Test
     public void hidesOnlyTheNamedViewsAndCancelsTheFrameThatWouldShowThem() {
         LinearLayout column = new LinearLayout(activity);
         TextView target = view(targetId, "emoji");
