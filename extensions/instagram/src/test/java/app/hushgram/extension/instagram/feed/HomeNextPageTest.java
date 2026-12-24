@@ -153,6 +153,7 @@ public class HomeNextPageTest {
         HomeNextPage.shortPageAt = 0;
         HomeNextPage.decided = 0;
         HomeNextPage.chain = 0;
+        HomeNextPage.chainKept = 0;
         HomeNextPage.requests = 0;
         HomeNextPage.answered = 0;
         HomeNextPage.requestAt = 0;
@@ -192,9 +193,9 @@ public class HomeNextPageTest {
         for (Runnable check : due) check.run();
     }
 
-    /** A page of Home's response like the reporter's: one followed post kept, four suggestions taken out. */
+    /** A page of Home's response the switches left short: two followed posts kept, four suggestions taken out. */
     private static void shortPage() {
-        HomeNextPage.pageParsed(5, 4);
+        HomeNextPage.pageParsed(6, 4);
     }
 
     /** What the report counted for [name] on Hide suggested posts' line. */
@@ -532,6 +533,7 @@ public class HomeNextPageTest {
             more = c[0];
             loading = c[1];
             HomeNextPage.chain = c[2];
+            HomeNextPage.chainKept = HomeNextPage.SHORT_PAGE;
             HomeNextPage.waitingForOurs = c[3] == 1;
             end = c[4];
             if (c[5] == 1) HomeNextPage.decided = HomeNextPage.shortPage;
@@ -817,6 +819,37 @@ public class HomeNextPageTest {
         }
         assertEquals(1, counted(HomeNextPage.CAPPED));
         assertEquals(HomeNextPage.END_CAP, counted(HomeNextPage.ASKED));
+    }
+
+    /**
+     * #1197: Hide videos took whole pages of Following, and the one tall post left still scrolls, so
+     * the list never says it's at its end. It goes on until the pages kept enough between them, and
+     * no further than the last cap.
+     */
+    @Test
+    public void pagesThatKeepNextToNothingAreAskedPastTheFirstCap() {
+        end = 0;
+        source = HomeNextPage.FOLLOWING;
+        for (int page = 1; page <= 6; page++) {
+            HomeNextPage.pageParsed(9, page == 1 ? 8 : 9);
+            build();
+            assertEquals("page " + page, page, asks.size());
+        }
+        HomeNextPage.pageParsed(9, 5);
+        build();
+        assertEquals("five kept fill Home, so it waits for the scroll", 6, asks.size());
+        end = 1;
+        runSettles();
+        assertEquals("and asks once that scroll reaches the end", 7, asks.size());
+
+        clear();
+        asks.clear();
+        end = 0;
+        for (int page = 1; page <= HomeNextPage.END_CAP + 2; page++) {
+            HomeNextPage.pageParsed(9, 9);
+            build();
+        }
+        assertEquals(HomeNextPage.END_CAP, asks.size());
     }
 
     /** Past the cap, a list that still scrolls, or one that can't say, waits for the scroll as before. */

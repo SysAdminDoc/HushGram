@@ -40,9 +40,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Past that cap it goes on asking, up to {@link #END_CAP} in a row, while Home's list sits at its
  * end ({@link #atEnd}): nothing else would ask there, since Instagram asks on a scroll and as its
  * loading row comes into view, and a list that can't scroll further shows a row that's been in view
- * all along (#28). A short page no build of Home's list follows, one the switches emptied that
- * changes nothing Home draws, or one whose build ran while it was still loading, is decided by a
- * check {@link #SETTLE_MS} later ({@link #settle}) with the latest build that read its feed.
+ * all along (#28). It goes on the same way while the pages of the chain kept fewer than {@link
+ * #SHORT_PAGE} items between them (#1197): on Following with Hide videos on, whole pages went, and one
+ * tall post under the story tray still scrolls, so the list never said it was at its end and Home
+ * stopped a post or two in. Between the two caps a short page it doesn't ask after stays open for
+ * {@link #WINDOW_NANOS}, so a scroll that reaches the end in that time asks too. A short page no build
+ * of Home's list follows, one the switches emptied that changes nothing Home draws, or one whose build
+ * ran while it was still loading, is decided by a check {@link #SETTLE_MS} later ({@link #settle})
+ * with the latest build that read its feed.
  *
  * <p>Instagram doesn't always answer a request with a page of Home's response. On the S22 the first
  * one after a cold start read some 60 posts outside any page, Hide videos took every one, and no page
@@ -82,7 +87,10 @@ public final class HomeNextPage {
     /** The most next pages asked for in a row while pages keep coming back short. */
     static final int CHAIN_CAP = 3;
 
-    /** The most next pages asked for in a row while Home's list sits at its end, where no scroll would ask (#28). */
+    /**
+     * The most next pages asked for in a row while Home's list sits at its end, where no scroll would
+     * ask (#28), or the chain's pages kept fewer than {@link #SHORT_PAGE} items between them (#1197).
+     */
     static final int END_CAP = 10;
 
     /** How long after a short page was parsed a build of Home may still ask for the next one, in nanoseconds. */
@@ -146,6 +154,9 @@ public final class HomeNextPage {
 
     /** Next pages asked for in a row while pages came back short. Tests clear it. */
     static volatile int chain;
+
+    /** Items the short pages of this chain kept between them (#1197). Tests clear it. */
+    static volatile int chainKept;
 
     /** Set when the next page parsed is the answer to a request this class made. Tests clear it. */
     static volatile boolean waitingForOurs;
@@ -257,6 +268,7 @@ public final class HomeNextPage {
             long number = ++pages;
             if (read - lost >= SHORT_PAGE) {
                 chain = 0;
+                chainKept = 0;
                 capCounted = false;
                 shortPage = 0;
                 return;
@@ -267,8 +279,10 @@ public final class HomeNextPage {
             }
             if (!ours && quiet()) {
                 chain = 0;
+                chainKept = 0;
                 capCounted = false;
             }
+            chainKept += read - lost;
             shortPageAt = clock.getAsLong();
             shortPage = number;
             Logger.printDebug(() -> "Home next page: a page kept " + (read - lost) + " of its " + read + " items");
@@ -287,6 +301,16 @@ public final class HomeNextPage {
     private static boolean quiet() {
         long age = clock.getAsLong() - Math.max(requestAt, shortPageAt);
         return age < 0 || age > WINDOW_NANOS;
+    }
+
+    /**
+     * Whether the chain may ask for one more page: always up to {@link #CHAIN_CAP}, and up to {@link
+     * #END_CAP} while its pages kept too little to fill Home (#1197) or [adapter]'s list sits at its
+     * end (#28).
+     */
+    private static boolean asksOn(Object adapter) {
+        if (chain < CHAIN_CAP) return true;
+        return chain < END_CAP && (chainKept < SHORT_PAGE || ends.applyAsInt(adapter) == 1);
     }
 
     /**
@@ -432,9 +456,9 @@ public final class HomeNextPage {
                 Logger.printDebug(() -> "Home next page: " + (left == 0 ? "Home has no next page" : "can't tell whether Home can load a page"));
                 return;
             }
-            decided = page;
-            boolean atEnd = chain >= CHAIN_CAP && chain < END_CAP && ends.applyAsInt(adapter) == 1;
-            if (chain >= CHAIN_CAP && !atEnd) {
+            if (!asksOn(adapter)) {
+                // Under the last cap the page stays open, so the later checks ask once the list reaches its end.
+                if (chain >= END_CAP) decided = page;
                 if (!capCounted) {
                     capCounted = true;
                     HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, CAPPED);
@@ -443,12 +467,13 @@ public final class HomeNextPage {
                 }
                 return;
             }
+            decided = page;
             chain++;
             waitingForOurs = true;
             asker.accept(policy, new HashMap<String, String>());
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, ASKED);
-            Logger.printDebug(() -> "Home next page: asked for the next page after a short one (" + chain + " in a row"
-                    + (atEnd ? ", Home's list at its end)" : ")"));
+            Logger.printDebug(() -> "Home next page: asked for the next page after a short one (" + chain + " in a row, "
+                    + chainKept + " items kept)");
             requested();
         } catch (Throwable failure) {
             decided = page;
@@ -550,8 +575,7 @@ public final class HomeNextPage {
             if (policy == null) return endsBecause("no load more policy to ask");
             int busy = loading.applyAsInt(policy);
             long page = shortPage;
-            boolean asking = page != 0 && page != decided
-                    && (chain < CHAIN_CAP || (chain < END_CAP && ends.applyAsInt(adapter) == 1));
+            boolean asking = page != 0 && page != decided && asksOn(adapter);
             int left = busy == 0 ? more.applyAsInt(policy) : -1;
             boolean waiting = waitingForOurs;
             boolean coming = busy == 1 || (left == 1 && (waiting || asking));
