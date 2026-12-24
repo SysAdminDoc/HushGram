@@ -268,6 +268,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     static final String META_PAGE_KEY = "hushgram_meta_sees_page";
     static final String META_SECTION_KEY = "hushgram_meta_sees_section";
+    /** What's new (#1176): the row near the top of the home page that lists the rows this update added. */
+    static final String WHATS_NEW_KEY = "hushgram_whats_new";
     /** Turn all of these off, the first row of Settings Meta can see (#1094). */
     static final String META_OFF_KEY = "hushgram_meta_sees_off";
     /** Instagram's help page on a suspended or disabled account and how to appeal. */
@@ -473,6 +475,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Nullable private Row metaOff;
     /** Whether that page shows. */
     private boolean metaShown;
+    /**
+     * What's new (#1176): its row under Search on the home page while this update added rows, which
+     * opens the same page as Settings Meta can see, listing those rows instead.
+     */
+    @Nullable private Row whatsNewEntry;
+    /** Whether the page that shows is What's new's rather than Settings Meta can see. */
+    private boolean whatsNewShown;
     /** The orders the rows on that page had in their own categories, put back as they leave it. */
     private final Map<Preference, Integer> metaOrders = new HashMap<>();
     @Nullable private String restoredCategory;
@@ -525,6 +534,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             shownGroup = state.getInt("hushgram_category_group", -1);
             suspendedOpen = state.getBoolean("hushgram_suspended_open", false);
             metaShown = state.getBoolean("hushgram_meta_page", false);
+            whatsNewShown = state.getBoolean("hushgram_whats_new_page", false);
             documentRequest = state.getInt("hushgram_document_request", 0);
             // Older saved pages used the operation itself as their Android request code.
             documentCode = state.getInt("hushgram_document_code", documentRequest);
@@ -567,6 +577,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         state.putInt("hushgram_category_group", shownGroup);
         state.putBoolean("hushgram_suspended_open", suspendedOpen);
         state.putBoolean("hushgram_meta_page", metaShown);
+        state.putBoolean("hushgram_whats_new_page", whatsNewShown);
         if (lastCategory != null) state.putString("hushgram_open_category", lastCategory);
         ListView list = listView();
         boolean searching = !searchQuery.trim().isEmpty();
@@ -2866,6 +2877,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (page == metaSection) {
                 // On the screen first: a group takes rows only once it has the screen's PreferenceManager.
                 if (metaSection.getParent() != screen) screen.addPreference(metaSection);
+                // The same page lists What's new (#1176), under its own name.
+                metaSection.setTitle(whatsNewShown ? L10n.t("What's new") : L10n.t("Settings Meta can see"));
+                metaSection.icon = whatsNewShown ? SettingsIcons.UPDATES : SettingsIcons.PRIVACY;
                 fillMetaPage(metaSection);
                 metaSection.display(false, true, named);
                 metaSection.showHero(true);
@@ -2875,6 +2889,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (home && anyMetaRow()) {
                 if (metaEntry.getParent() != screen) screen.addPreference(metaEntry);
             } else if (metaEntry.getParent() == screen) screen.removePreference(metaEntry);
+        }
+        if (whatsNewEntry != null) {
+            if (home && anyWhatsNew()) {
+                if (whatsNewEntry.getParent() != screen) screen.addPreference(whatsNewEntry);
+            } else if (whatsNewEntry.getParent() == screen) screen.removePreference(whatsNewEntry);
         }
         // Actions below the categories remain on the same page.
         Row[] loose = {report, support};
@@ -5378,6 +5397,26 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             turnMetaOff();
             return true;
         });
+        // What's new (#1176): right under Search, over the status card and the categories.
+        Row news = whatsNewEntry = new Row(context);
+        news.setKey(WHATS_NEW_KEY);
+        news.setTitle(L10n.t("What's new"));
+        news.setSummary(L10n.t("The settings this update added, in one list. Gone after the next update."));
+        news.setPersistent(false);
+        news.setOrder(-45);
+        mark(news, SettingsIcons.UPDATES);
+        news.setOnPreferenceClickListener(tapped -> {
+            openBorrowedPage(true);
+            return true;
+        });
+    }
+
+    /** Whether any row the page builds is on What's new's list, so its row has something to open. */
+    private boolean anyWhatsNew() {
+        for (List<Preference> rows : searchableRows.values()) {
+            for (Preference row : rows) if (NewRowDots.onWhatsNew(row)) return true;
+        }
+        return false;
     }
 
     /**
@@ -5411,7 +5450,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Opens Settings Meta can see, remembering where the list was for Back. */
     private void openMeta() {
+        openBorrowedPage(false);
+    }
+
+    /** Opens What's new when [news], else Settings Meta can see, remembering where the list was for Back. */
+    private void openBorrowedPage(boolean news) {
         if (metaSection == null || !searchText(searchQuery).trim().isEmpty()) return;
+        // Rows the other list left on the page go back to their categories first.
+        if (metaShown && whatsNewShown != news) {
+            metaShown = false;
+            leaveMetaPage();
+        }
+        whatsNewShown = news;
         ListView list = listView();
         View first = list == null ? null : list.getChildAt(0);
         overviewPosition = list == null ? -1 : list.getFirstVisiblePosition();
@@ -5428,9 +5478,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private boolean closeMeta() {
         if (!metaShown) return false;
         metaShown = false;
+        Row entry = whatsNewShown ? whatsNewEntry : metaEntry;
         focusPage();
         filterSettings();
-        backToOverview(metaEntry);
+        whatsNewShown = false;
+        backToOverview(entry);
         return true;
     }
 
@@ -5459,12 +5511,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     private void fillMetaPage(Heading section) {
         Row off = metaOff;
-        if (off != null && off.getParent() != section) section.addPreference(off);
+        // Turn all of these off is Settings Meta can see's alone.
+        if (off != null && whatsNewShown) {
+            if (off.getParent() == section) section.removePreference(off);
+        } else if (off != null && off.getParent() != section) section.addPreference(off);
         int at = 1;
         for (Map.Entry<PreferenceCategory, List<Preference>> category : searchableRows.entrySet()) {
             CharSequence where = category.getKey().getTitle();
             for (Preference row : category.getValue()) {
-                if (!MetaSees.marked(row)) continue;
+                if (whatsNewShown ? !NewRowDots.onWhatsNew(row) : !MetaSees.marked(row)) continue;
                 if (!metaOrders.containsKey(row)) metaOrders.put(row, row.getOrder());
                 MetaSees.placeIn(row, where);
                 int order = at++;

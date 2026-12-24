@@ -15,6 +15,7 @@ Every HushGram release, newest first.
 * `Choose pages` has one button that ticks every page, or clears them all once they're ticked. Asked for in #1251.
 * The download notification shows the file's name, or the @account, and the Saved toast names the account, so a burst of saves is easy to tell apart. Asked for in #1196.
 * `Line breaks in comments` is new under Comments. The comment keyboard shows Return instead of Send, so a comment can run over several lines, and Post still sends it. From PR #1222 by MatarM0, thanks!
+* `What's new` sits under Search in HushGram settings after an update that added settings. It lists those rows on one page, where you can turn them on right there, and goes away with the next update. Asked for in #1176.
 * `Search only when I tap search` is new under Explore, below `Don't save recent searches`. What you type in search isn't sent to Instagram letter by letter, so no suggestions come up while you type. Tap search on the keyboard for results. Starts off. Asked for in #1198.
 * The `Your account could get banned` card at the top of the settings has `See them`, which opens `Settings Meta can see`. That page now starts with `Turn all of these off`, which turns off every switch on it at once, with Undo to put them back. Asked for in #1094.
 * `Keep history for` under Viewing history now also offers `Newest 1,000` and `Newest 2,000`, which keep that many of your newest rows however old they are, instead of a number of days. Asked for in #228.

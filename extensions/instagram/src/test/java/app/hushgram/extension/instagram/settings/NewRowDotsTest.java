@@ -184,9 +184,38 @@ public class NewRowDotsTest {
         ShadowLooper.idleMainLooper();
     }
 
+    /**
+     * What's new (#1176): the rows that are new as an update's settings first open, listed from a
+     * row under Search, and still listed on the next visit, until the patches change again.
+     */
+    @Test public void whatsNewListsTheRowsAnUpdateAddedUntilTheNextUpdate() {
+        open();
+        controller.close();
+        controller = null;
+        Set<String> seen = new HashSet<>(store().getStringSet(NewRowDots.SEEN, new HashSet<>()));
+        assertTrue(seen.remove(key()));
+        assertTrue(store().edit().putStringSet(NewRowDots.SEEN, seen)
+                .putString(NewRowDots.WHATS_NEW_FOR, "an older version").commit());
+        open();
+        assertEquals(Collections.singleton(key()), store().getStringSet(NewRowDots.WHATS_NEW, null));
+        Preference news = page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY);
+        assertNotNull("the row shows on the home page", news);
+        assertTrue(news.getOnPreferenceClickListener().onPreferenceClick(news));
+        ShadowLooper.idleMainLooper();
+        Preference row = page.findPreference(key());
+        assertNotNull(row);
+        assertEquals("listed on the What's new page", HushgramPreferenceFragment.META_SECTION_KEY,
+                row.getParent().getKey());
+        assertEquals("What's new", String.valueOf(row.getParent().getTitle()));
+
+        open();
+        assertNotNull("still listed on the next visit", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+    }
+
     @Test public void aFirstOpenShowsNoDotAnywhere() {
         open();
         assertTrue(store().getStringSet(NewRowDots.SEEN, null).contains(key()));
+        assertNull("nothing for What's new to list", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
         assertEquals(new ArrayList<String>(), dottedTitles());
         enter();
         assertEquals(new ArrayList<String>(), dottedTitles());
