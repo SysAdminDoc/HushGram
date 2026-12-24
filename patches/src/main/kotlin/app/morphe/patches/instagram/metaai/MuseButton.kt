@@ -39,7 +39,8 @@ internal const val MUSE_BUTTON_VIEW = "HatchUpsellVideoButton"
 /**
  * What the static method filling the profile's top bar takes, in order: the activity, a context,
  * the session, the bar's two groups of buttons, its logger (any class, since Redex renames it), the
- * list of the bar's items and a callback.
+ * list of the bar's items and a callback. 460 dropped the callback, which its filler never called
+ * (LX/0Avz;->A03 on 386614099, 459's LX/0Btq;->A02), and kept the seven before it as they were.
  */
 private val BAR_FILLER = listOf(
     "Landroid/app/Activity;", "Landroid/content/Context;", "Lcom/instagram/common/session/UserSession;",
@@ -207,10 +208,10 @@ private fun itemTestedFor(code: List<Instruction>, call: Int): String? {
 
 private val MUSE_OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
-/** Whether this is the filler's shape: [BAR_FILLER], answering nothing. */
+/** Whether this is the filler's shape: [BAR_FILLER], with or without its last, the callback, answering nothing. */
 private fun MethodReference.fillsBar(): Boolean {
     val takes = parameterTypes.map(CharSequence::toString)
-    return returnType == "V" && takes.size == BAR_FILLER.size &&
+    return returnType == "V" && (takes.size == BAR_FILLER.size || takes.size == BAR_FILLER.size - 1) &&
         BAR_FILLER.zip(takes).all { (wanted, taken) -> wanted?.equals(taken) ?: taken.startsWith("L") }
 }
 

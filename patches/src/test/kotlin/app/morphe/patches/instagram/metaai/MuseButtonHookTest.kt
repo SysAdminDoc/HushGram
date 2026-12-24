@@ -81,6 +81,18 @@ class MuseButtonHookTest {
         assertAsked("outlined", found, before, patch.filler(found))
     }
 
+    /** 460's filler (LX/0Avz;->A03 on 386614099) no longer takes the callback 459's took last. */
+    @Test
+    fun aFillerWithoutTheCallbackIsFoundAsInstagram460Has() {
+        val patch = PatchContexts.of(classes(callback = false))
+        val found = patch.findMuseButtonTest()
+        assertEquals(MUSE_ITEM, found.item)
+        assertEquals(BAR.dropLast(1), found.parameters)
+        val before = classes(callback = false).single { it.type == FILLER }.methods.single { it.name == "fill" }.code()
+        patch.holdMuseButton(found)
+        assertAsked("no callback", found, before, patch.filler(found))
+    }
+
     @Test
     fun anOutlinedMuseBranchHandedSomethingElseFailsThePatch() {
         assertRefused(classes(outlined = true, handsItem = false), "for 0 kinds of item, not one")
@@ -156,7 +168,7 @@ class MuseButtonHookTest {
     private fun builds(bundle: File, label: String) {
         val bar = FixtureDex.classes(bundle, setOf(PROFILE_ACTION_BAR)).values.single()
         val fillers = bar.methods.flatMap { it.code() }.mapNotNull { it.staticCall() }
-            .filter { it.parameterTypes.size == 8 && it.parameterTypes[6].toString() == "Ljava/util/List;" }
+            .filter { it.parameterTypes.size in 7..8 && it.parameterTypes[6].toString() == "Ljava/util/List;" }
             .mapTo(HashSet()) { it.definingClass }
         val filler = FixtureDex.classes(bundle, fillers).values.toList()
         // 455 loads the view's name through a string pool (LX/0W6E on 386113969), so a plain holding check misses it.
@@ -164,7 +176,7 @@ class MuseButtonHookTest {
         val seed = (listOf(bar) + filler + FixtureDex.withStringPools(bundle, views)).distinctBy { it.type }
         val patch = PatchContexts.of(seed)
         val found = patch.findMuseButtonTest()
-        assertEquals("$label: the filler is static and takes the bar's eight", 8, found.parameters.size)
+        assertEquals("$label: the filler is static and takes the bar's seven", 7, found.parameters.size)
         val before = filler.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.code()
@@ -233,11 +245,13 @@ class MuseButtonHookTest {
         jumpIn: Boolean = false,
         outlined: Boolean = false,
         handsItem: Boolean = true,
+        callback: Boolean = true,
     ): List<ClassDef> {
+        val taken = if (callback) BAR else BAR.dropLast(1)
         val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
-        val calls = (0 until fillers).joinToString("\n") { copy -> "invoke-static/range { v0 .. v7 }, ${fill(FILLER.withCopy(copy))}" }
+        val calls = (0 until fillers).joinToString("\n") { copy -> "invoke-static/range { v0 .. v${taken.lastIndex} }, ${fill(FILLER.withCopy(copy), taken)}" }
         val bar = classDef(PROFILE_ACTION_BAR, listOf(method(PROFILE_ACTION_BAR, "bind", BAR, 8, "$calls\nreturn-void", flags)))
-        // Six locals, then the eight parameters from v6: the context in v7, the second group in v10
+        // Six locals, then the parameters from v6: the context in v7, the second group in v10
         // and the list in v12.
         val body = listOfNotNull(
             "invoke-interface { v12 }, $LIST_ITERATOR",
@@ -282,7 +296,7 @@ class MuseButtonHookTest {
         ).joinToString("\n")
         val filling = (0 until fillers).map { copy ->
             val type = FILLER.withCopy(copy)
-            classDef(type, listOfNotNull(method(type, "fill", BAR, 14, body, flags),
+            classDef(type, listOfNotNull(method(type, "fill", taken, 6 + taken.size, body, flags),
                 method(type, "museBranch", listOf("Landroid/content/Context;", "Landroid/view/ViewGroup;", "Ljava/lang/Object;"), "I", 4, branch, flags)
                     .takeIf { outlined }))
         }
@@ -293,7 +307,7 @@ class MuseButtonHookTest {
 
     private fun String.withCopy(copy: Int) = if (copy == 0) this else removeSuffix(";") + "$copy;"
 
-    private fun fill(owner: String) = "$owner->fill(${BAR.joinToString("")})V"
+    private fun fill(owner: String, takes: List<String>) = "$owner->fill(${takes.joinToString("")})V"
 
     private fun method(owner: String, name: String, parameters: List<String>, registers: Int, body: String, flags: Int): Method =
         method(owner, name, parameters, "V", registers, body, flags)

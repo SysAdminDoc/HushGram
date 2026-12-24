@@ -334,6 +334,19 @@ class HideMetaAiHookTest {
         assertStubDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
     }
 
+    /** 460 has the helper's own steps in the setup (0U7F.A07 on 386614099): the same view and id asked for again, cast and inflated. */
+    @Test
+    fun aBarStubInflatedInPlaceAnswersThroughTheExtensionToo() {
+        val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, inPlace = true)))
+
+        context.dropFollowUpBarStub(context.findFollowUpBarStub())
+
+        assertStubDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
+        for (other in listOf(inflatedBarSetup(RESULTS, inPlace = true, inflatedId = 6), inflatedBarSetup(RESULTS, inPlace = true, holderInto = 7))) {
+            assertThrows(PatchException::class.java) { PatchContexts.of(listOf(other)).findFollowUpBarStub() }
+        }
+    }
+
     /** A stub the page finds but never hands to the helper isn't the bar's. */
     @Test
     fun aBarStubThatIsNeverInflatedFailsThePatch() {
@@ -443,12 +456,24 @@ class HideMetaAiHookTest {
         assertEquals("$what: the register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
         assertEquals("$what: the tested register", register, (code[hook + 2] as OneRegisterInstruction).registerA)
-        val inflate = (hook + 3 until code.size).first { code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE }
+        val inflate = (hook + 3 until code.size).first {
+            code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE || code[it].isInlined()
+        }
+        // 460 has the helper's own steps in its place: the stub looked up again, cast and inflated.
+        if (code[inflate].isInlined()) {
+            val stub = (code[inflate + 1] as OneRegisterInstruction).registerA
+            assertEquals("$what: cast to a stub", "Landroid/view/ViewStub;", (code[inflate + 2] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: inflated", "Landroid/view/ViewStub;->inflate()Landroid/view/View;", (code[inflate + 3] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: the stub it looked up", listOf(stub), code[inflate + 3].registers())
+        }
         // 450's helper inflates the stub and answers the bar; 453's 64-bit one answers the stub, inflated after it.
         val answer = ((code[inflate] as ReferenceInstruction).reference as MethodReference).returnType
         assertTrue("$what: the helper's answer $answer", answer == "Landroid/view/View;" || answer == "Landroid/view/ViewStub;")
         assertEquals("$what: the helper's view and id", searched, code[inflate].registers())
     }
+
+    private fun Instruction.isInlined() =
+        (this as? ReferenceInstruction)?.reference?.toString() == "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
 
     private fun Instruction.registers(): List<Int> = when (this) {
         is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
@@ -1048,19 +1073,25 @@ class HideMetaAiHookTest {
             inflatedId: Int = 7,
             holderInto: Int = 1,
             jumpIn: Boolean = false,
+            inPlace: Boolean = false,
         ): ClassDef {
             val view = "Landroid/view/View;"
             val findView = ImmutableMethodReference(view, "findViewById", listOf("I"), view)
             // The lookup in code units: findViewById 3, move-result 1, the test 2, the holder 3 and its move-result 1,
-            // the helper 3 and its move-result 1, the iput 2. The test jumps past the iput.
-            val units = if (inflated) 16 else 12
+            // the helper 3 and its move-result 1, the iput 2. The test jumps past the iput. In place, the cast 2, the
+            // inflate 3 and its move-result 1 come on top.
+            val units = if (inPlace) 22 else if (inflated) 16 else 12
             val lookup = listOfNotNull(
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 7, 0, 0, 0, findView),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
                 ImmutableInstruction21t(Opcode.IF_EQZ, 0, units - 4),
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 10, 0, 0, 0, 0, ImmutableMethodReference(type, "A05", emptyList(), "Ljava/lang/Object;")),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, holderInto),
-                if (inflated) {
+                if (inPlace) {
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_VIRTUAL, 2, 3, inflatedId, 0, 0, 0, ImmutableMethodReference(view, "requireViewById", listOf("I"), view),
+                    )
+                } else if (inflated) {
                     ImmutableInstruction35c(
                         Opcode.INVOKE_STATIC, 2, 3, inflatedId, 0, 0, 0,
                         ImmutableMethodReference("Lfixture/Views;", "A0C", listOf(view, "I"), view),
@@ -1069,6 +1100,15 @@ class HideMetaAiHookTest {
                     null
                 },
                 if (inflated) ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0) else null,
+                if (inPlace) ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference("Landroid/view/ViewStub;")) else null,
+                if (inPlace) {
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, ImmutableMethodReference("Landroid/view/ViewStub;", "inflate", emptyList(), view),
+                    )
+                } else {
+                    null
+                },
+                if (inPlace) ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0) else null,
                 ImmutableInstruction22c(Opcode.IPUT_OBJECT, 0, 1, ImmutableFieldReference("Lfixture/BarHolder;", "A03", view)),
             )
             // Two const-strings, the iget and the const take 9 code units before the first lookup.

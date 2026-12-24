@@ -685,8 +685,8 @@ class CommentPhotoHookTest {
             .map { it.returnType } +
             kindReads.flatMap { method -> method.code().mapNotNull { it.field() }.filter { it.type == "Ljava/util/Map;" } }
                 .map { it.definingClass })
-        // 457 maps it in the media's Kotlin extensions (MediaExtKt;->A0a(Integer, boolean) on 386314341).
-        val extensions = "${MEDIA.removeSuffix(";")}ExtKt;"
+        // 457 maps it in the media's helpers (MediaExtKt;->A0a(Integer, boolean) on 386314341, LX/09bt;->A0F on 386614099).
+        val extensions = FixtureDex.models(bundle).mediaHelpers
         load(listOf(extensions))
         load(pool[extensions]?.methods?.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.parameters().firstOrNull() == INTEGER
@@ -712,9 +712,10 @@ class CommentPhotoHookTest {
     private companion object {
         /**
          * Instagram's GIF icon and its GIF label on the quick reply bar, read from the declared build's resources:
-         * instagram_gif_outline_24 (0x7f082660 in 456.1, 0x7f0810df in 458, 0x7f0810e1 in 459) and the label
-         * loaded beside it in the bar (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1, 0x7f137575 in 458).
+         * instagram_gif_outline_24 (0x7f082660 in 456.1, 0x7f0810e1 in 459, 0x7f08113f in 460) and the label
+         * loaded beside it in the bar (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1, 0x7f137575 in 458,
+         * 0x7f1376a5 in 459, 0x7f13776d in 460, where LX/0VIy;->A00 on 386614099 draws it).
          */
-        val GIF_BUTTONS = mapOf("459.0.0.47.68" to (0x7f0810e1 to 0x7f1376a5))
+        val GIF_BUTTONS = mapOf("460.0.0.45.74" to (0x7f08113f to 0x7f13776d))
     }
 }

@@ -40,6 +40,8 @@ class AdDataReminderTest {
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val launch = listOf("Landroid/content/Context;", "Lfixture/Module;", session, "Lfixture/Eligible;", "Lfixture/Source;")
     private val ask = listOf(session, "Ljava/lang/String;", "Ljava/lang/String;", "Lfixture/Continuation;")
+    private val screens = "Lfixture/Screens;"
+    private val over = "$screens->over(Landroidx/fragment/app/FragmentActivity;Lfixture/Module;)V"
     private val show = "Lfixture/Screen;->show(Landroid/util/SparseArray;Landroidx/fragment/app/FragmentActivity;Lfixture/Module;)Lfixture/Screen;"
 
     @Test
@@ -104,6 +106,20 @@ class AdDataReminderTest {
         assertEquals("the other case is as it was", before.code().take(at).map { it.opcode }, after.code().take(at).map { it.opcode })
     }
 
+    /** 460's v7a callback shows through a static that hands the null SparseArray over itself. */
+    @Test
+    fun aShowThatDroppedItsNullArrayIsAskedAboutToo() {
+        val classes = classes(merged = true, forwarded = true)
+        val context = PatchContexts.of(classes)
+
+        assertNull(context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
+
+        val (at, _) = assertQuickPromotion("forwarded", classes.method(callback, "shown"), context.method(callback, "shown"))
+        assertEquals("the ask is where the consent case starts", 6, at)
+        assertTrue("a static that builds nothing over it isn't the show",
+            PatchContexts.of(classes(merged = true, forwarded = true, builds = false)).skipAdDataReminder(SKIP_AD_DATA_REMINDER) != null)
+    }
+
     /** A build without exactly one of any route, or with no register to spare, says so and changes nothing. */
     @Test
     fun whatItCantPlaceItLeavesAlone() {
@@ -162,7 +178,11 @@ class AdDataReminderTest {
         val callbacks = PatchContexts.of(FixtureDex.withStringPools(bundle, loading)).consentQpCallbacks()
         assertEquals("$label: one callback made after asking for the consent Bloks: $callbacks", 1, callbacks.size)
         val named = FixtureDex.classes(bundle, callbacks + setOf(EVERGREEN_LAUNCHER, UCF_LAUNCHER)).values
-        val classes = FixtureDex.withStringPools(bundle, (loading + named).distinctBy { it.type }).distinctBy { it.type }
+        // The statics the callback hands an activity first, one of which may add the null array itself.
+        val handed = named.filter { it.type in callbacks }.flatMap { it.methods }.flatMap { it.code() }.filter { it.showsOverActivity() }
+            .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet()
+        val shown = FixtureDex.classes(bundle, handed).values
+        val classes = FixtureDex.withStringPools(bundle, (loading + named + shown).distinctBy { it.type }).distinctBy { it.type }
         val context = PatchContexts.of(classes)
 
         assertNull(label, context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
@@ -252,7 +272,8 @@ class AdDataReminderTest {
     private fun Instruction.showsOverActivity(): Boolean {
         if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
         val types = ((this as ReferenceInstruction).reference as MethodReference).parameterTypes.map(Any::toString)
-        return types.take(2) == listOf("Landroid/util/SparseArray;", "Landroidx/fragment/app/FragmentActivity;")
+        return types.take(2) == listOf("Landroid/util/SparseArray;", "Landroidx/fragment/app/FragmentActivity;") ||
+            types.firstOrNull() == "Landroidx/fragment/app/FragmentActivity;"
     }
 
     private fun List<Instruction>.targetOf(index: Int): Int {
@@ -292,6 +313,8 @@ class AdDataReminderTest {
         callbackRegisters: Int = 5,
         launchRegisters: Int = 8,
         triggerRegisters: Int = 7,
+        forwarded: Boolean = false,
+        builds: Boolean = true,
     ): List<ClassDef> {
         val evergreen = mutableListOf(
             method(EVERGREEN_LAUNCHER, "check", listOf(session, "Lfixture/Continuation;"), "Ljava/lang/Object;", 4, """
@@ -317,8 +340,13 @@ class AdDataReminderTest {
             """)
         }
         return listOf(
+            classDef(screens, listOf(method(screens, "over", listOf("Landroidx/fragment/app/FragmentActivity;", "Lfixture/Module;"), "V", 3, """
+                const/4 v0, 0x0
+                ${if (builds) "invoke-static { v0, p0, p1 }, $show" else ""}
+                return-void
+            """, static = true))),
             controllerClass(controller, callback),
-            callbackClass(callback, shows, merged, callbackRegisters),
+            callbackClass(callback, shows, merged, callbackRegisters, forwarded),
             classDef(EVERGREEN_LAUNCHER, evergreen),
             classDef(UCF_LAUNCHER, trigger),
         )
@@ -337,7 +365,7 @@ class AdDataReminderTest {
         """),
     ))
 
-    private fun callbackClass(type: String, shows: Int = 1, merged: Boolean = false, registers: Int = 5): ClassDef {
+    private fun callbackClass(type: String, shows: Int = 1, merged: Boolean = false, registers: Int = 5, forwarded: Boolean = false): ClassDef {
         val showing = """
             const/4 v1, 0x0
             new-instance v2, Lfixture/Module;
@@ -363,8 +391,7 @@ class AdDataReminderTest {
                 const/4 v1, 0x0
                 new-instance v2, Lfixture/Module;
                 invoke-direct { v2 }, Lfixture/Module;-><init>()V
-                invoke-static { v1, p1, v2 }, $show
-                move-result-object v2
+                ${if (forwarded) "invoke-static { p1, v2 }, $over" else "invoke-static { v1, p1, v2 }, $show\n                move-result-object v2"}
                 invoke-static { v2, v0 }, Lfixture/Screen;->render(Lfixture/Screen;Lfixture/Result;)V
                 return-void
             """
@@ -395,10 +422,11 @@ class AdDataReminderTest {
     private fun classDef(type: String, methods: List<Method>): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods)
 
-    private fun method(owner: String, name: String, parameters: List<String>, returnType: String, registers: Int, body: String): Method {
+    private fun method(owner: String, name: String, parameters: List<String>, returnType: String, registers: Int, body: String, static: Boolean = false): Method {
         val mutable = MutableMethod(
             ImmutableMethod(
-                owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, AccessFlags.PUBLIC.value, null, null,
+                owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType,
+                AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0, null, null,
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )

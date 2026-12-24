@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.usernameBridge
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
+import app.morphe.patches.instagram.misc.extension.modelMediaHelpers
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -146,7 +147,7 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
     for (getter in listOf(kind, mediaGif, videoVersions, videoDuration)) {
         if (!getter.publicInstance()) refuse("media getter ${getter.name} isn't public")
     }
-    val photo = photoKind(mediaType, classes)
+    val photo = photoKind(mediaType, classes[modelMediaHelpers], classes)
 
     // Instagram's own Save action, beside Copy in the same native action family.
     val family = clazz(surface.copyAction).superclass ?: refuse("native CopyText has no action family")
@@ -343,10 +344,10 @@ private fun Method.outlinedRead(classes: Map<String, ClassDef>): Method? {
  * whose PHOTO constant is built, on a path with no branch, with a constant its constructor keeps.
  * The mapping is a static (Integer) call answering the enum, or on 454 that call inlined, a get
  * on a static Map the enum keeps (`LX/07jb;->A01` in `Media;->AM0` on 386014758). 457 moved it into
- * the media's Kotlin extensions, a static taking the Integer first (`MediaExtKt;->A0a(Integer, boolean)`
- * on 386314341).
+ * the media's [helpers], a static taking the Integer first (`MediaExtKt;->A0a(Integer, boolean)`
+ * on 386314341, `LX/09bt;->A0F` on 386614099).
  */
-private fun photoKind(media: ClassDef, classes: Map<String, ClassDef>): Int {
+private fun photoKind(media: ClassDef, helpers: ClassDef?, classes: Map<String, ClassDef>): Int {
     fun mapsIn(code: List<Instruction>) = code.indices.filter { at -> code[at].opcode == Opcode.SGET_OBJECT && code[at].field()?.type == MAP &&
         code.getOrNull(at + 1)?.let { get -> get.opcode == Opcode.INVOKE_INTERFACE && get.call()?.toString() == MAP_GET &&
             get.arguments().firstOrNull() == (code[at] as OneRegisterInstruction).registerA } == true
@@ -357,7 +358,7 @@ private fun photoKind(media: ClassDef, classes: Map<String, ClassDef>): Int {
             .filter { it.parameters() == listOf(INTEGER) }.map { it.returnType }
         calls + mapsIn(code)
     }
-    val extensions = classes["${media.type.removeSuffix(";")}ExtKt;"]?.methods?.toList().orEmpty().filter {
+    val extensions = helpers?.methods?.toList().orEmpty().filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.firstOrNull()?.toString() == INTEGER
     }.flatMap { listOf(it.returnType) + mapsIn(it.code()) }
     val kinds = (read + extensions).mapNotNull { classes[it] }.distinctBy { it.type }.filter { type -> AccessFlags.ENUM.isSet(type.accessFlags) &&

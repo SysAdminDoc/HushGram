@@ -63,6 +63,7 @@ private const val STRING_HASH = "Ljava/lang/String;->hashCode()I"
 /** Two strings only the search results page's bottom bar setup holds on 449. */
 internal val FOLLOW_UP_SETUP = listOf("keyboardHeightChangeDetector", "bottomSearchSuggestionPillsHelper")
 private const val FIND_VIEW = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+private const val REQUIRE_VIEW = "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
 private const val INFLATE = "Landroid/view/ViewStub;->inflate()Landroid/view/View;"
 private const val VIEW_STUB = "Landroid/view/ViewStub;"
 
@@ -87,8 +88,8 @@ private const val VIEW = "Landroid/view/View;"
  * 0x81063c00111e3b, 0x8103e60006103b, 0x8103e4001b1031 and 0x811616000174d6, 453
  * 0x81066200111e66, 0x81040000061068, 0x8103fe001b105e and 0x81166400017394).
  */
-// 459 moved them from 458's 0x81061700111d52, 0x8103cf00060fbb, 0x8103cd001b0fb1 and 0x81156c000177f3.
-internal val SEARCH_FLAGS = listOf(0x81061000111d2aL, 0x8103cc00060fb0L, 0x8103ca001b0fa6L, 0x8115340001781bL)
+// 460 moved them from 459's 0x81061000111d2a, 0x8103cc00060fb0, 0x8103ca001b0fa6 and 0x8115340001781b.
+internal val SEARCH_FLAGS = listOf(0x81060500111cd9L, 0x8103c600060f6cL, 0x8103c4001b0f62L, 0x8114ee00017803L)
 
 /** The Search tab's flag, which the search results page reads too (#152). */
 internal val RESULTS_FLAG = SEARCH_FLAGS[0]
@@ -500,8 +501,9 @@ private fun BytecodePatchContext.followUpSetup(): Pair<ClassDef, Method> {
  *
  * The site is that findViewById's move-result: the only findViewById in the method whose answer
  * is tested for null right away and whose view and id go, unchanged, to such a helper within
- * [INFLATE_WITHIN] instructions of the test. Nothing may jump to the test, or the hook would be
- * skipped on that path.
+ * [INFLATE_WITHIN] instructions of the test. From 460 the helper's own steps can stand in its place:
+ * the same view and id asked for again, cast to a stub and inflated. Nothing may jump to the test, or
+ * the hook would be skipped on that path.
  */
 internal fun BytecodePatchContext.findFollowUpBarStub(): HookSite {
     val (classDef, method) = followUpSetup()
@@ -521,9 +523,21 @@ internal fun BytecodePatchContext.findFollowUpBarStub(): HookSite {
         if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || test?.opcode != Opcode.IF_EQZ) return null
         if ((test as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
         val inflate = (find + 3..minOf(code.lastIndex, find + 2 + INFLATE_WITHIN)).firstOrNull { inflates(it) }
-            ?: return null
-        if (code[inflate].arguments() != searched || (find + 3 until inflate).any { at -> searched.any { code[at].writes(it) } }) return null
-        return inflate
+        if (inflate != null) {
+            if (code[inflate].arguments() != searched || (find + 3 until inflate).any { at -> searched.any { code[at].writes(it) } }) return null
+            return inflate
+        }
+        // 460 puts the helper's own steps here (0U7F.A07 on 386614099): the stub looked up again, cast and inflated.
+        val again = (find + 3..minOf(code.lastIndex, find + 2 + INFLATE_WITHIN))
+            .firstOrNull { code[it].methodReference()?.toString() == REQUIRE_VIEW } ?: return null
+        if (code[again].arguments() != searched || (find + 3 until again).any { at -> searched.any { code[at].writes(it) } }) return null
+        val stub = (code.getOrNull(again + 1) as? OneRegisterInstruction)
+            ?.takeIf { code[again + 1].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA ?: return null
+        val cast = code.getOrNull(again + 2)
+        if (cast?.opcode != Opcode.CHECK_CAST || (cast as ReferenceInstruction).reference.toString() != VIEW_STUB ||
+            (cast as OneRegisterInstruction).registerA != stub
+        ) return null
+        return (again + 3).takeIf { code.getOrNull(it)?.methodReference()?.toString() == INFLATE && code[it].arguments() == listOf(stub) }
     }
     val finds = code.indices.filter { inflateAt(it) != null }
     // 453 also sets up two ViewSwitcher stubs in this method; the bar's inflated view is kept as a plain View.
