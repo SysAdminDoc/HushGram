@@ -49,7 +49,8 @@ import app.hushgram.extension.shared.ui.Dim;
  * fetched off the main thread, {@link #PREVIEW_THREADS} at a time with at most a carousel's worth
  * waiting, from Meta's media servers alone ({@link PictureFetch}), and a row whose picture never
  * comes keeps its blank square. A page the photo or video switch leaves out is listed, off. Save
- * stays off until a box is ticked. The account in front when the list opened is the one the save is
+ * stays off until a box is ticked. Select all ticks every page that can save, and once they all are
+ * it reads Clear and unticks them (#1251). The account in front when the list opened is the one the save is
  * for: after a switch of accounts it says so and saves nothing, and so does a list whose screen has
  * closed.
  */
@@ -201,6 +202,7 @@ final class CarouselPages {
         AtomicBoolean open = new AtomicBoolean(true);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t(activity, "Choose pages"))
+                .setNeutralButton(L10n.t(activity, "Select all"), null)
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
                 .setPositiveButton(L10n.t(activity, "Save"), null);
         Context themed = builder.getContext();
@@ -209,12 +211,15 @@ final class CarouselPages {
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setPadding(0, Dim.dp(8), 0, Dim.dp(8));
         int size = previewSize();
+        List<CheckBox> boxes = new ArrayList<>(pages.size());
         for (int index = 0; index < pages.size(); index++) {
             final int at = index;
-            rows.addView(row(themed, pages.get(index), size, open, checked -> {
+            rows.addView(row(themed, pages.get(index), size, open, boxes, checked -> {
                 ticked[at] = checked;
                 Button save = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
                 if (save != null) save.setEnabled(!chosen(pages, ticked).isEmpty());
+                Button all = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
+                if (all != null) all.setText(allLabel(activity, boxes));
             }));
         }
         ScrollView scroll = new ScrollView(themed);
@@ -235,7 +240,29 @@ final class CarouselPages {
                 HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "carousel choose save", failure);
             }
         });
+        Button all = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
+        all.setEnabled(canTick(boxes));
+        all.setOnClickListener(view -> {
+            boolean tick = !allTicked(boxes);
+            for (CheckBox box : boxes) if (box.isEnabled()) box.setChecked(tick);
+        });
         return dialog;
+    }
+
+    /** What the button for every page reads: Clear once every page that can save is ticked, else Select all. */
+    private static String allLabel(Context context, List<CheckBox> boxes) {
+        return allTicked(boxes) ? L10n.t(context, "Clear") : L10n.t(context, "Select all");
+    }
+
+    /** Whether every one of [boxes] that can be ticked is, with at least one that can. */
+    private static boolean allTicked(List<CheckBox> boxes) {
+        for (CheckBox box : boxes) if (box.isEnabled() && !box.isChecked()) return false;
+        return canTick(boxes);
+    }
+
+    private static boolean canTick(List<CheckBox> boxes) {
+        for (CheckBox box : boxes) if (box.isEnabled()) return true;
+        return false;
     }
 
     /** What a row of [page] reads, its picture aside. */
@@ -249,8 +276,8 @@ final class CarouselPages {
         void changed(boolean checked);
     }
 
-    /** A row of [page]: its picture, blank until it comes, then its box. A page that saves nothing is off. */
-    private static View row(Context themed, Page page, int size, AtomicBoolean open, Ticked ticked) {
+    /** A row of [page]: its picture, blank until it comes, then its box, added to [boxes]. A page that saves nothing is off. */
+    private static View row(Context themed, Page page, int size, AtomicBoolean open, List<CheckBox> boxes, Ticked ticked) {
         LinearLayout row = new LinearLayout(themed);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -280,6 +307,7 @@ final class CarouselPages {
         box.setEnabled(page.item != null);
         box.setOnCheckedChangeListener((view, checked) -> ticked.changed(checked));
         row.addView(box);
+        boxes.add(box);
         picture.setOnClickListener(view -> {
             if (box.isEnabled()) box.toggle();
         });

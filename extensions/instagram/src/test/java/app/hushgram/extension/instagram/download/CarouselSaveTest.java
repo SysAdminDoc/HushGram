@@ -1290,6 +1290,40 @@ public class CarouselSaveTest {
         assertClean();
     }
 
+    /** Select all ticks every page that can save, reads Clear once they all are, and then unticks them (#1251). */
+    @Test public void choosePagesTicksAndClearsEveryPageAtOnce() throws Exception {
+        Settings.DOWNLOAD_CHOOSE_PAGES.save(true);
+        Settings.DOWNLOAD_PHOTOS.save(false);
+        CarouselPages.previews = (application, url, size) -> null;
+        MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "1"), page(true, "/middle.mp4", "2"), page(true, "/last.mp4", "3"));
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        VideoDownload.choosePages(MediaBridge.post, activity);
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        List<CheckBox> boxes = boxes(list);
+        Button all = list.getButton(DialogInterface.BUTTON_NEUTRAL);
+        Button save = list.getButton(DialogInterface.BUTTON_POSITIVE);
+        assertEquals("Select all", all.getText().toString());
+        all.performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the list stays open", list.isShowing());
+        assertFalse("a page the switches leave out stays off", boxes.get(0).isChecked());
+        assertTrue(boxes.get(1).isChecked() && boxes.get(2).isChecked());
+        assertEquals("Clear", all.getText().toString());
+        assertTrue(save.isEnabled());
+
+        boxes.get(1).setChecked(false);
+        assertEquals("one off, so it ticks the rest again", "Select all", all.getText().toString());
+        all.performClick();
+        assertTrue(boxes.get(1).isChecked());
+        all.performClick();
+        assertFalse(boxes.get(1).isChecked() || boxes.get(2).isChecked());
+        assertEquals("Select all", all.getText().toString());
+        assertFalse(save.isEnabled());
+        list.dismiss();
+        assertClean();
+    }
+
     /** Back closes Choose pages with a box ticked and saves nothing, and the next tap opens a new list. */
     @Test public void choosePagesClosesOnBackWithoutSaving() throws Exception {
         Settings.DOWNLOAD_CHOOSE_PAGES.save(true);
