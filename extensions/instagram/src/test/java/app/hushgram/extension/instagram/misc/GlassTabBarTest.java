@@ -1939,6 +1939,15 @@ public class GlassTabBarTest {
                         layout != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM, GlassTabBar.solidBarForReels(1));
             }
             Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            // #1063: a floating glass pill that runs Reels behind itself keeps Instagram's bar floating too, so no
+            // screen gets the solid bar's margin and its black band under the reel. Docked, the glass leaves it.
+            Settings.GLASS_TAB_BAR.save(true);
+            Settings.GLASS_TAB_BAR_FLOAT.save(true);
+            assertFalse("the glass runs Reels behind its pill", GlassTabBar.solidBarForReels(1));
+            Settings.GLASS_TAB_BAR_FLOAT.save(false);
+            assertTrue("a docked glass bar", GlassTabBar.solidBarForReels(1));
+            Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
+            Settings.GLASS_TAB_BAR.save(false);
 
             Activity activity = controller.get();
             float density = activity.getResources().getDisplayMetrics().density;
