@@ -59,6 +59,9 @@ Every HushGram release, newest first.
 * `Hide my views from` is new under `View stories anonymously`. People on the list don't see you on their viewer list, even with the switch off. Asked for in #1217.
 * `Slimmer reply bar on stories` is new below `Hide the reply box on stories`. It takes the outline off the Send message box on other people's stories. Starts off. Asked for in #1145.
 
+* `Light bars on Reels` is new under Reels, below `Space above the tab bar`. In Instagram's light theme the Reels tab keeps the light status bar, tab bar and navigation bar the other tabs have. Starts off. Asked for in #1173.
+* `Keep the zoom` is new under Reels, below `Pinch to zoom`. A reel stays zoomed in when you lift your fingers. Drag with one finger to look around, and a tap lets it go back. Starts off. Asked for in #1233.
+
 ### Bug Fixes
 
 * Coming back to Home hours after watching stories no longer leaves the ones you watched ahead of the new ones in the row. Reported in #241.
