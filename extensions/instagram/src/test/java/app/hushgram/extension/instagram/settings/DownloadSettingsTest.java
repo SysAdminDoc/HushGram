@@ -1437,7 +1437,7 @@ public class DownloadSettingsTest {
             assertNotNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SKIP_SAVED.key));
 
-            // Mark what you've saved (#792) sits right under Skip, off at first, and only with reels' icon.
+            // Mark what you've saved (#792) sits right under Skip, off at first, with reels' icon or stories' button.
             PreferenceGroup downloads = section(page.getPreferenceScreen(), "Downloads");
             int skip = -1;
             int mark = -1;
@@ -1453,6 +1453,13 @@ public class DownloadSettingsTest {
             assertTrue(String.valueOf(markRow.getSummary()), String.valueOf(markRow.getSummary()).contains("green dot"));
             assertFalse(((SwitchPreference) markRow).isChecked());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SAVED_MARK.key));
+        }
+
+        // A story's Download button takes the dot too, so stories alone offer it.
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNotNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
         }
 
         // Voice messages and profile pictures are never remembered, so alone they don't offer it.

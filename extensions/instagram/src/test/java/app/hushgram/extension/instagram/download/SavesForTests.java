@@ -108,6 +108,11 @@ public final class SavesForTests {
         return DownloadHistory.count(context);
     }
 
+    /** Whether [icon] is a Download icon wrapped for the saved dot with the dot showing (#792). */
+    public static boolean dotted(android.graphics.drawable.Drawable icon) {
+        return icon instanceof SavedDot && ((SavedDot) icon).dotted();
+    }
+
     /** Forgets what the history holds in memory, so the next ask reads its file again. */
     public static void forgetHistoryForTests() {
         DownloadHistory.forgetForTests();

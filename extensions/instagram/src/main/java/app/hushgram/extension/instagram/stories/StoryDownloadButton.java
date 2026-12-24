@@ -31,6 +31,8 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.download.DownloadTick;
+import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.download.SavedDot;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -102,6 +104,12 @@ public final class StoryDownloadButton {
         default List<StoryDownload.Row> highlight(@Nullable Object reel, View button, Object media) {
             return Collections.emptyList();
         }
+
+        /** Instagram's id of [media], which a save is written down under, or null. */
+        @Nullable
+        default String mediaId(Object media) {
+            return null;
+        }
     }
 
     static final Reader PATCHED = new Reader() {
@@ -123,6 +131,11 @@ public final class StoryDownloadButton {
         @Override
         public List<StoryDownload.Row> highlight(Object reel, View button, Object media) {
             return StoryHighlight.rows(reel, button, media);
+        }
+
+        @Override
+        public String mediaId(Object media) {
+            return InstagramMedia.mediaId(media);
         }
     };
 
@@ -207,6 +220,10 @@ public final class StoryDownloadButton {
             }
             StoryButtonRows.place(button, root, row, footer, low, StoryDownloadButton::insert, true, FamilyNames.STORY_DOWNLOAD);
             StoryButtonRows.color(button);
+            // A green dot on it when this story was saved before, or is saved while it shows (#792).
+            Drawable icon = button.getDrawable();
+            Drawable marked = SavedDot.remark(root.getContext(), icon, reader.mediaId(media));
+            if (marked != icon) button.setImageDrawable(marked);
             button.setTag(new Bound(media, reel, session));
             button.setVisibility(View.VISIBLE);
         } catch (Throwable failure) {
@@ -336,7 +353,9 @@ public final class StoryDownloadButton {
     static ImageView find(ViewGroup row) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View child = row.getChildAt(i);
-            if (child instanceof ImageView && ((ImageView) child).getDrawable() instanceof Arrow) return (ImageView) child;
+            if (child instanceof ImageView && SavedDot.unwrap(((ImageView) child).getDrawable()) instanceof Arrow) {
+                return (ImageView) child;
+            }
         }
         return null;
     }

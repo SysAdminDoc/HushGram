@@ -29,8 +29,9 @@ import app.hushgram.extension.shared.Utils;
 
 /**
  * The Download icon with a small green dot at its top end corner, for something already saved
- * (#792): with Mark what you've saved on, the icon beside a reel takes it when Skip what's already
- * saved remembers a save of that reel ({@link DownloadHistory#remembersAny}). It draws the icon it
+ * (#792): with Mark what you've saved on, the icon beside a reel, and a story's Download button,
+ * take it when Skip what's already saved remembers a save of that media
+ * ({@link DownloadHistory#remembersAny}). It draws the icon it
  * wraps as it is, tint included, and the dot over it in its own green, so a tint Instagram gives the
  * icon never colors the dot.
  *
@@ -41,7 +42,7 @@ import app.hushgram.extension.shared.Utils;
  * again when a save is written down or forgotten, the list is cleared, or its first read finishes
  * ({@link #listChanged}), and redraws when its answer changed.
  */
-final class SavedDot extends Drawable implements Drawable.Callback {
+public final class SavedDot extends Drawable implements Drawable.Callback {
     /** The dot's green, and the dark ring around it that keeps it visible over a light video. */
     static final int GREEN = 0xFF2ECC71;
     static final int RING = 0x99000000;
@@ -91,7 +92,7 @@ final class SavedDot extends Drawable implements Drawable.Callback {
     }
 
     /** {@link #mark(Context, Drawable, String, List)} for media that isn't a carousel. */
-    static Drawable mark(Context context, Drawable icon, @Nullable String mediaId) {
+    public static Drawable mark(Context context, Drawable icon, @Nullable String mediaId) {
         return mark(context, icon, mediaId, null);
     }
 
@@ -128,6 +129,24 @@ final class SavedDot extends Drawable implements Drawable.Callback {
         } catch (Throwable failure) {
             return icon;
         }
+    }
+
+    /**
+     * [current], the icon a view shows now, marked for the media with Instagram's id [mediaId]: kept
+     * when it already marks that media, else its own icon wrapped again by {@link #mark}, which is
+     * the plain icon when the dot isn't wanted. For a view that shows one story after another with
+     * the same icon (#792). Never throws.
+     */
+    public static Drawable remark(Context context, Drawable current, @Nullable String mediaId) {
+        if (!(current instanceof SavedDot)) return mark(context, current, mediaId);
+        SavedDot marked = (SavedDot) current;
+        if (marked.ids.length == 1 && marked.ids[0].equals(mediaId) && wanted()) return current;
+        return mark(context, marked.icon, mediaId);
+    }
+
+    /** The icon under the dot when [icon] is wrapped for it, else [icon] itself. */
+    public static Drawable unwrap(Drawable icon) {
+        return icon instanceof SavedDot ? ((SavedDot) icon).icon : icon;
     }
 
     /**

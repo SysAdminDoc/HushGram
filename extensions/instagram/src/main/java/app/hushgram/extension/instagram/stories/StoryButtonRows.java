@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 
+import app.hushgram.extension.instagram.download.SavedDot;
 import app.hushgram.extension.instagram.misc.AccentTheme;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.ResourceIdCache;
@@ -105,7 +106,7 @@ final class StoryButtonRows {
      * Icons in the accent color on, the picked color's shade, as the heart and the three dots get it.
      */
     static void color(ImageView button) {
-        Drawable icon = button.getDrawable();
+        Drawable icon = SavedDot.unwrap(button.getDrawable());
         if (!(icon instanceof Colored)) return;
         ColorStateList shade = AccentTheme.storyButton(WHITE);
         ((Colored) icon).color(shade == null ? Color.WHITE : shade.getDefaultColor());
