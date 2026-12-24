@@ -2100,7 +2100,7 @@ To add someone, tap Add to Stories priority in their story's menu.	Để thêm a
 Stories priority	Ưu tiên tin
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	Đưa các tài khoản trong danh sách của bạn lên đầu hàng tin ở đầu Trang chủ khi họ có tin bạn chưa xem, theo thứ tự trong danh sách. Xem xong thì vị trí mặc định của Instagram được áp dụng lại. Tin của chính bạn vẫn ở đầu.
 Priority accounts	Tài khoản ưu tiên
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	Tên người dùng, mỗi dòng một tên. Dòng đầu tiên đứng đầu. Dấu @ ở đầu và chữ hoa không quan trọng.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	Tên người dùng, mỗi dòng một tên. Dòng đầu tiên đứng đầu. Để xếp thứ tự, thêm một số từ 1 đến 10 sau tên, ví dụ anna 2. Số nhỏ hơn đứng trước, và tên không có số được tính là 5. Dấu @ ở đầu và chữ hoa không quan trọng.
 No accounts yet	Chưa có tài khoản nào
 %1$d account	%1$d tài khoản
 %1$d accounts	%1$d tài khoản

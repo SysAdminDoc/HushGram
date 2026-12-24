@@ -2824,7 +2824,7 @@ Username	Имя пользователя
 Username copied	Имя пользователя скопировано
 Usernames, one on each line. A leading @ and capital letters don't matter.	Имена пользователей, по одному в строке. Символ @ в начале и регистр букв не имеют значения.
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Имена пользователей, по одному на строку. Оставьте пустым, чтобы сохранять каждый открытый профиль. Знак @ в начале и регистр букв не имеют значения.
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	Имена пользователей, по одному в строке. Первая строка идёт первой. Символ @ в начале и регистр букв не имеют значения.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	Имена пользователей, по одному в строке. Первая строка идёт первой. Чтобы задать порядок, поставьте после имени число от 1 до 10, например anna 2. Меньшие числа идут первыми, а имя без числа считается как 5. Символ @ в начале и регистр букв не имеют значения.
 Version	Версия
 Version %1$s for Instagram %2$s	Версия %1$s для Instagram %2$s
 Version warnings	Предупреждения о версии

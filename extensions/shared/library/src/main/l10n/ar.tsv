@@ -2547,7 +2547,7 @@ Used to be @%s	كان @%s
 Username	اسم المستخدم
 Username copied	تم نسخ اسم المستخدم
 Usernames, one on each line. A leading @ and capital letters don't matter.	أسماء المستخدمين، اسم في كل سطر. @ في البداية والأحرف الكبيرة لا تهم.
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	أسماء المستخدمين، اسم في كل سطر. السطر الأول يُعالج أولاً. @ في البداية والأحرف الكبيرة لا تهم.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	أسماء المستخدمين، اسم في كل سطر. السطر الأول يُعالج أولاً. لترتيبها، ضع رقماً من 1 إلى 10 بعد الاسم، مثل anna 2. الأرقام الأصغر تأتي أولاً، والاسم بلا رقم يُحسب 5. @ في البداية والأحرف الكبيرة لا تهم.
 Version	الإصدار
 Version %1$s for Instagram %2$s	الإصدار %1$s لـ Instagram %2$s
 Version warnings	تحذيرات الإصدار

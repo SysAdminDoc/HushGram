@@ -2184,7 +2184,7 @@ To add someone, tap Add to Stories priority in their story's menu.	Per aggiunger
 Stories priority	Priorità delle storie
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	Mette per prime le storie degli account della tua lista nella riga delle storie in cima alla Home finché ne hanno una che non hai guardato, nell'ordine della lista. Una volta guardata, torna la posizione scelta da Instagram. La tua storia resta la prima.
 Priority accounts	Account prioritari
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	Nomi utente, uno per riga. La prima riga va per prima. Una @ iniziale e le maiuscole non contano.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	Nomi utente, uno per riga. La prima riga va per prima. Per ordinarli, metti un numero da 1 a 10 dopo un nome, come anna 2. I numeri più bassi vanno per primi e un nome senza numero conta come 5. Una @ iniziale e le maiuscole non contano.
 No accounts yet	Ancora nessun account
 %1$d account	%1$d account
 %1$d accounts	%1$d account

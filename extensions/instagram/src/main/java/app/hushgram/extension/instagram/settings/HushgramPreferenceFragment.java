@@ -11103,8 +11103,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setKey(Settings.STORY_PRIORITY_ACCOUNTS.key);
         row.setTitle(L10n.t("Priority accounts"));
         row.setDialogTitle(L10n.t("Priority accounts"));
-        row.setDialogMessage(L10n.t("Usernames, one on each line. The first line goes first. A leading @ and capital "
-                + "letters don't matter."));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. The first line goes first. To rank them, put a number "
+                + "from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts "
+                + "as 5. A leading @ and capital letters don't matter."));
         row.setPositiveButtonText(L10n.t("Save"));
         row.setNegativeButtonText(L10n.t("Cancel"));
         EditText field = row.getEditText();

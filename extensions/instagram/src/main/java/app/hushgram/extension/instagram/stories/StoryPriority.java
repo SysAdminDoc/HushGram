@@ -13,6 +13,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.hushgram.extension.instagram.settings.ConfigurationBackup;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -28,7 +30,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Helper for the "Stories priority" patch (#451).
  *
  * <p>The user keeps an ordered list of usernames. In the stories row at the top of Home, an account
- * on the list that has a story the user hasn't watched goes to the front, in the order of the list.
+ * on the list that has a story the user hasn't watched goes to the front, in the order of the list,
+ * or by the number from 1 to 10 typed after a name, lower first ({@link #ranked}, #1188).
  * Once its story is watched, Instagram's own placement applies to it again, and a new story puts
  * it back at its place on the list. The row's "Your story" entry, and every special or ad entry,
  * keep the slot they were in. An account on the list that isn't in the row does nothing, and nothing
@@ -145,7 +148,53 @@ public final class StoryPriority {
     /** The list while the switch is on, read only once the settings are; empty while off or paused. */
     static List<String> accountsWhenOn() {
         if (!Utils.settingsReady() || !Settings.STORY_PRIORITY.get()) return Collections.emptyList();
-        return accounts(Settings.STORY_PRIORITY_ACCOUNTS.get());
+        return ranked(Settings.STORY_PRIORITY_ACCOUNTS.get());
+    }
+
+    /** The rank a name with no number after it gets, in the middle of 1 to {@link #LAST_RANK} (#1188). */
+    static final int PLAIN_RANK = 5;
+
+    /** The highest rank a name takes; a bigger number counts as this. */
+    static final int LAST_RANK = 10;
+
+    /** A name, then spaces and the number that ranks it. */
+    private static final Pattern RANKED = Pattern.compile("(.*\\S)\\s+(\\d+)");
+
+    /**
+     * The priority list in the order it puts accounts first (#1188): each line's name as
+     * {@link #accounts} reads it, ranked by a number from 1 to {@link #LAST_RANK} after it (anna 2),
+     * lower first, a name without one ranked {@link #PLAIN_RANK}, and names of one rank in the order
+     * of their lines. A repeated name keeps its first line's rank.
+     */
+    public static List<String> ranked(String stored) {
+        if (stored == null || stored.trim().isEmpty()) return Collections.emptyList();
+        List<String> names = new ArrayList<>();
+        List<Integer> ranks = new ArrayList<>();
+        for (String piece : stored.split("[,\\n\\r]")) {
+            String name = normalize(name(piece));
+            if (name == null || names.contains(name)) continue;
+            int rank = rank(piece);
+            int at = names.size();
+            while (at > 0 && ranks.get(at - 1) > rank) at--;
+            names.add(at, name);
+            ranks.add(at, rank);
+        }
+        return Collections.unmodifiableList(names);
+    }
+
+    /** [piece] without the number ranking it. */
+    static String name(String piece) {
+        Matcher ranked = RANKED.matcher(piece.trim());
+        return ranked.matches() ? ranked.group(1) : piece;
+    }
+
+    /** The rank the number after [piece]'s name gives, from 1 to {@link #LAST_RANK}, or {@link #PLAIN_RANK} without one. */
+    private static int rank(String piece) {
+        Matcher ranked = RANKED.matcher(piece.trim());
+        if (!ranked.matches()) return PLAIN_RANK;
+        String digits = ranked.group(2);
+        if (digits.length() > 2) return LAST_RANK;
+        return Math.max(1, Math.min(LAST_RANK, Integer.parseInt(digits)));
     }
 
     /**
@@ -236,23 +285,23 @@ public final class StoryPriority {
     /** Whether the switch is on with [username] on its list. */
     private static boolean listed(String username) {
         return Settings.STORY_PRIORITY.savedValue()
-                && accounts(Settings.STORY_PRIORITY_ACCOUNTS.savedValue()).contains(normalize(username));
+                && ranked(Settings.STORY_PRIORITY_ACCOUNTS.savedValue()).contains(normalize(username));
     }
 
     /** [stored] with [name] on a line of its own at the end, or as it was when the name is on it already. */
     static String with(String stored, String name) {
-        if (accounts(stored).contains(normalize(name))) return stored;
+        if (ranked(stored).contains(normalize(name))) return stored;
         String kept = stored == null ? "" : stored.trim();
         return kept.isEmpty() ? name : kept + "\n" + name;
     }
 
-    /** [stored] without [name], the other entries one to a line, as they were typed. */
+    /** [stored] without [name], ranked or not, the other entries one to a line, as they were typed. */
     static String without(String stored, String name) {
         if (stored == null) return "";
         String gone = normalize(name);
         StringBuilder kept = new StringBuilder();
         for (String piece : stored.split("[,\\n\\r]")) {
-            String entry = normalize(piece);
+            String entry = normalize(name(piece));
             if (entry == null || entry.equals(gone)) continue;
             if (kept.length() > 0) kept.append('\n');
             kept.append(piece.trim());

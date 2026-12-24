@@ -2187,7 +2187,7 @@ To add someone, tap Add to Stories priority in their story's menu.	若要加入�
 Stories priority	限時動態優先順序
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	清單中的帳號只要有你還沒看的限時動態，就會依清單順序排在首頁上方限時動態列的最前面。看過之後，會回到 Instagram 原本的排列。你自己的限時動態仍在最前面。
 Priority accounts	優先帳號
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	使用者名稱，每行一個。第一行排在最前面。開頭的 @ 和大小寫都不影響。
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	使用者名稱，每行一個。第一行排在最前面。要排序的話，在名稱後面加上 1 到 10 的數字，例如 anna 2。數字越小越前面，沒有數字的名稱算作 5。開頭的 @ 和大小寫都不影響。
 No accounts yet	尚未加入帳號
 %1$d account	%1$d 個帳號
 %1$d accounts	%1$d 個帳號

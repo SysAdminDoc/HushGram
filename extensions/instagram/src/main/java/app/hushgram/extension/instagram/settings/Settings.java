@@ -478,7 +478,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_priority", FALSE);
 
     /**
-     * The usernames {@link #STORY_PRIORITY} puts first, one per line, the first line first. A value
+     * The usernames {@link #STORY_PRIORITY} puts first, one per line, the first line first, or by the
+     * number from 1 to 10 after a name, lower first, a name without one counting as 5 (#1188). A value
      * control, not a switch. Empty to start.
      */
     public static final StringSetting STORY_PRIORITY_ACCOUNTS =

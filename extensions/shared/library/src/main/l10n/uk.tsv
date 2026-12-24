@@ -2834,7 +2834,7 @@ Username	Ім'я користувача
 Username copied	Ім'я користувача скопійовано
 Usernames, one on each line. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Початковий символ @ і регістр літер не мають значення.
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Залиште порожнім, щоб зберігати кожен відкритий профіль. Символ @ на початку та регістр літер не мають значення.
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Перший рядок іде першим. Початковий символ @ і регістр літер не мають значення.
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	Імена користувачів, по одному в рядку. Перший рядок іде першим. Щоб задати порядок, поставте після імені число від 1 до 10, наприклад anna 2. Менші числа йдуть першими, а ім’я без числа рахується як 5. Початковий символ @ і регістр літер не мають значення.
 Version	Версія
 Version %1$s for Instagram %2$s	Версія %1$s для Instagram %2$s
 Version warnings	Попередження про версію

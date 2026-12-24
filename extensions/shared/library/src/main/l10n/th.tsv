@@ -2167,7 +2167,7 @@ To add someone, tap Add to Stories priority in their story's menu.	หากต�
 Stories priority	ลำดับความสำคัญของสตอรี่
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	แสดงบัญชีในรายการของคุณไว้เป็นอันดับแรกๆ ในแถวสตอรี่ที่ด้านบนของหน้าหลักตราบใดที่ยังมีสตอรี่ที่คุณยังไม่ได้ดู ตามลำดับในรายการ เมื่อคุณดูแล้ว การจัดตำแหน่งตามปกติของ Instagram จะมีผลอีกครั้ง โดยสตอรี่ของคุณเองจะยังคงอยู่เป็นอันดับแรกเสมอ
 Priority accounts	บัญชีที่ให้ความสำคัญ
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ บรรทัดแรกจะแสดงก่อน โดยเครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ บรรทัดแรกจะแสดงก่อน หากต้องการจัดลำดับ ให้ใส่ตัวเลข 1 ถึง 10 หลังชื่อ เช่น anna 2 ตัวเลขน้อยจะมาก่อน และชื่อที่ไม่มีตัวเลขจะนับเป็น 5 โดยเครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล
 No accounts yet	ยังไม่มีบัญชี
 %1$d account	%1$d บัญชี
 %1$d accounts	%1$d บัญชี

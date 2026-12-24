@@ -2187,7 +2187,7 @@ To add someone, tap Add to Stories priority in their story's menu.	若要加入�
 Stories priority	快拍优先级
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	清单中的账户只要有你还没看的快拍，就会依清单顺序排在首页上方快拍栏的最前面。看过之后，会回到 Instagram 原本的排列。你自己的快拍仍在最前面。
 Priority accounts	优先账户
-Usernames, one on each line. The first line goes first. A leading @ and capital letters don't matter.	用户名，每行一个。第一行排在最前面。开头的 @ 和大小写都不影响。
+Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.	用户名，每行一个。第一行排在最前面。要排序的话，在名称后面加上 1 到 10 的数字，例如 anna 2。数字越小越靠前，没有数字的名称算作 5。开头的 @ 和大小写都不影响。
 No accounts yet	尚未加入账户
 %1$d account	%1$d 个账户
 %1$d accounts	%1$d 个账户
