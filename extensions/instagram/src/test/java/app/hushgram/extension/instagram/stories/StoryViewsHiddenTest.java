@@ -9,8 +9,6 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
-import androidx.annotation.Nullable;
-
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -52,7 +50,7 @@ public class StoryViewsHiddenTest {
         }
 
         @Override
-        public String account(@Nullable Object store) {
+        public String account(Object store) {
             return "1";
         }
     };
