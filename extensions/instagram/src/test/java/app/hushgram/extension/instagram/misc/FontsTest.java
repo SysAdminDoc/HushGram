@@ -140,13 +140,11 @@ public class FontsTest {
     @Test
     @Config(sdk = 37)
     public void aFileThatIsNotAFontLoadsNothing() throws IOException {
+        // Android maps the file to read it, and Windows won't delete a mapped file until the map is collected.
         File file = File.createTempFile("not-a-font", ".ttf");
-        try {
-            Files.write(file.toPath(), "not a font at all".getBytes(StandardCharsets.UTF_8));
-            assertNull(Fonts.load(file));
-        } finally {
-            assertTrue(file.delete());
-        }
+        file.deleteOnExit();
+        Files.write(file.toPath(), "not a font at all".getBytes(StandardCharsets.UTF_8));
+        assertNull(Fonts.load(file));
     }
 
     /** The phone's font, at the weight and slant of each Prism Sans it replaces. */
