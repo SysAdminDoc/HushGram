@@ -367,6 +367,41 @@ public class QuickSendTest {
         assertEquals("row people fetched in place of apps 2, " + QuickSend.FETCHED + " 1", counted());
     }
 
+    /**
+     * #889: Instagram reads the test twice for one row, for who goes in it and for its layout. Both get
+     * the same answer in every setup, or people's faces land in the apps' layout and Instagram crashes.
+     */
+    @Test
+    public void theRowsLayoutAlwaysMatchesWhoIsInIt() {
+        for (int switches = 0; switches < 4; switches++) {
+            Settings.QUICK_SEND.save((switches & 1) != 0);
+            Settings.MORE_QUICK_SEND_PEOPLE.save((switches & 2) != 0);
+            for (int answer = 0; answer < 2; answer++) {
+                assertEquals("switches " + switches + ", answer " + answer, QuickSend.fetched(answer), QuickSend.fetchedLayout(answer));
+            }
+        }
+    }
+
+    /**
+     * #1181 and #1231: a finger is matched to a face from where the popup starts on the screen, not
+     * from the status bar's height, and the row keeps Instagram's number until its popup is open.
+     */
+    @Test
+    public void aFingerIsMatchedFromWhereThePopupStarts() {
+        Activity activity = Utils.getActivity();
+        PopupWindow popup = new PopupWindow(new FrameLayout(activity), -1, -1);
+        assertEquals("not open yet", 90, QuickSend.rowTop(popup, 90));
+        popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
+        shadowOf(Looper.getMainLooper()).idle();
+        int[] onScreen = new int[2];
+        int[] inWindow = new int[2];
+        popup.getContentView().getLocationOnScreen(onScreen);
+        popup.getContentView().getLocationInWindow(inWindow);
+        assertEquals("open", onScreen[1] - inWindow[1], QuickSend.rowTop(popup, 90));
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 90, QuickSend.rowTop(popup, 90));
+    }
+
     /** #889: each hold that reaches the row is counted, and so is what Instagram's kept row did to it. */
     @Test
     public void whatAKeptRowDidToAHoldIsCounted() {

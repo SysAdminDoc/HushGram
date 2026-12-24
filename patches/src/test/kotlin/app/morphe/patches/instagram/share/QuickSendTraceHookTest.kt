@@ -46,7 +46,7 @@ class QuickSendTraceHookTest {
         val declared = ExtensionDex.classDef(QUICK_SEND_UPDATE.substringBefore("->")).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(QUICK_SEND_UPDATE, QUICK_SEND_AWAY, QUICK_SEND_FETCHED)) {
+        for (hook in listOf(QUICK_SEND_UPDATE, QUICK_SEND_AWAY, QUICK_SEND_FETCHED, QUICK_SEND_LAYOUT, QUICK_SEND_STARTS, QUICK_SEND_TOP)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -132,6 +132,45 @@ class QuickSendTraceHookTest {
             assertEquals("$where: which the test's read gave", read.toString(), hooked[at - 1].reference())
             assertTold(hooked, at, fetch.register, QUICK_SEND_FETCHED, where)
             assertEquals("$where: and goes on as before", next, hooked[at + 3].shape())
+        }
+    }
+
+    /**
+     * #889: on every build the row's constructor reads the same test for its layout, and with every
+     * other hook in, its answer goes through the extension too, so a row of people never gets the
+     * apps' layout. #1181 and #1231: the constructor asks where the popup starts right before it
+     * returns, and the finger is matched from where the popup really is.
+     */
+    @Test
+    fun everyBuildGivesTheRowOneAnswerAndLinesItUpWithTheFinger() {
+        for (build in builds()) {
+            val label = "${build.parentFile.name}/${build.name}"
+            val context = PatchContexts.of(noteHolders(build))
+            val sites = context.findQuickSend()
+            val fetch = context.findQuickSendFetch()
+            val touch = runCatching { context.findQuickSendTouch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val layout = runCatching { context.findQuickSendLayout(fetch) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            assertEquals("$label: the layout and the place are the same constructor's", listOf(touch.build.type, "<init>"), listOf(layout.type, layout.name))
+            val stock = context.mutable(touch.touch).code()
+
+            context.askQuickSendPeople(sites)
+            context.answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
+            context.answerFlagReads(listOf(context.findQuickSendLayout(fetch)), QUICK_SEND_LAYOUT)
+            context.placeQuickSendTouch(touch)
+
+            val built = context.mutable(touch.build).code()
+            val answered = built.indices.single { built[it].reference() == QUICK_SEND_LAYOUT }
+            assertTrue("$label: right after the test's read", built.subList(answered - 5, answered - 1).any { it.isFetchTest() })
+            assertEquals("$label: which gave the answer", Opcode.MOVE_RESULT, built[answered - 1].opcode)
+            val starts = built.indices.single { built[it].reference() == QUICK_SEND_STARTS }
+            assertEquals("$label: the constructor returns on the row's place", listOf(Opcode.IGET, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IPUT, Opcode.RETURN_VOID),
+                built.subList(starts - 1, starts + 4).map { it.opcode })
+            assertEquals("$label: and nowhere else", starts + 3, built.indices.single { built[it].opcode == Opcode.RETURN_VOID })
+            assertEquals("$label: into the field the finger is matched by", listOf(touch.field, touch.field), listOf(built[starts - 1], built[starts + 2]).map { it.reference() })
+
+            val follows = context.mutable(touch.touch).code()
+            assertEquals("$label: the finger's match", listOf(touch.field, QUICK_SEND_TOP), listOf(follows[touch.read], follows[touch.read + 1]).map { it.reference() })
+            assertEquals("$label: the rest is Instagram's", stock.shapes(), follows.without(setOf(QUICK_SEND_TOP)).shapes())
         }
     }
 

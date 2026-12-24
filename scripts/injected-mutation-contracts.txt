@@ -3360,6 +3360,15 @@ once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I i
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038900000e13
 except 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
 on 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
+# The row's constructor reads the same test for its layout, so it asks QuickSend.fetchedLayout right
+# after its own read: people in the apps' layout crashed Instagram on accounts whose test says no
+# (#889). It also places the row by QuickSend.startsAt before it returns, and the one method following
+# the finger over the row asks QuickSend.rowTop where the popup really starts before it matches a face
+# (#1181, #1231). Left out, a release on a face can miss it; twice or elsewhere, it isn't the call the
+# patch wrote. QuickSendTraceHookTest checks where each lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetchedLayout(I)Z in instance (Landroid/app/Activity;Landroid/graphics/Rect;Landroid/view/ViewParent;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;IJ)V holding const:0x810e7a000052d2
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->startsAt(Landroid/widget/PopupWindow;I)I in instance (Landroid/app/Activity;Landroid/graphics/Rect;Landroid/view/ViewParent;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;IJ)V holding const:0x810e7a000052d2
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->rowTop(Landroid/widget/PopupWindow;I)I in instance (Landroid/view/MotionEvent;Ljava/lang/String;)V holding Landroid/view/MotionEvent;->getRawY()F
 # Story ring size passes the stories row's item size through StoryRing.size right after each of the
 # three places a method settles it, in the row's dimensions and in two static helpers on 449. It gets
 # no rule: none of the three loads a string or reads a field of its own the others don't, and every

@@ -15,6 +15,7 @@ import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.PopupWindow;
 
@@ -83,8 +84,8 @@ public final class QuickSend {
     static final String OPENED = "row opened";
     static final String NEVER_OPENED = "row never opened";
     /** Instagram's server tests on the way to the row, by id, for the log. */
-    static final String ROW_TEST = "2081039400000e7e";
-    static final String FETCH_TEST = "810f0c00005436";
+    static final String ROW_TEST = "2081038900000e13";
+    static final String FETCH_TEST = "810e7a000052d2";
     /** How long after a row is built the log and Diagnostics call it never opened. */
     static final long OPEN_CHECK_MS = 5000;
 
@@ -262,8 +263,7 @@ public final class QuickSend {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
             if (paused()) return fetch;
-            if (!fetch && Utils.settingsReady()
-                    && (Settings.QUICK_SEND.get() || Settings.MORE_QUICK_SEND_PEOPLE.get())) {
+            if (!fetch && wantsPeople()) {
                 count(FETCHED_INSTEAD);
                 Logger.printDebug(() -> "Quick send: test " + FETCH_TEST
                         + " said no, so the row fetches its people in place of the share sheet's app buttons");
@@ -277,6 +277,72 @@ public final class QuickSend {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send people", failure);
         }
         return fetch;
+    }
+
+    /**
+     * Injected where the row's constructor reads {@link #FETCH_TEST} again to pick its layout, one for
+     * people or one for app buttons. It has to say what {@link #fetched} said for the same row: people's
+     * faces in the apps' layout crashed Instagram on accounts whose test says no (#889). Never throws.
+     */
+    public static boolean fetchedLayout(int answer) {
+        boolean fetch = answer != 0;
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            return fetch || (!paused() && wantsPeople());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send layout", failure);
+            return fetch;
+        }
+    }
+
+    /** Whether a Hold Share switch is on, so the row takes people in place of the share sheet's apps. */
+    private static boolean wantsPeople() {
+        return Utils.settingsReady() && (Settings.QUICK_SEND.get() || Settings.MORE_QUICK_SEND_PEOPLE.get());
+    }
+
+    /**
+     * Injected at the end of the row's constructor with [stock], how far down the screen Instagram takes
+     * the popup to start, which it places the row by: the last height it saw the status bar at, or none
+     * when the bar was hidden from the start. {@link #fillTheScreen} starts the popup at the top of the
+     * screen while the bar is hidden, and Android starts it under the bar while it shows. Never throws.
+     */
+    public static int startsAt(PopupWindow popup, int stock) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (paused()) return stock;
+            View content = popup.getContentView();
+            Context context = content == null ? null : content.getContext();
+            if (!(context instanceof Activity)) return stock;
+            WindowInsets insets = ((Activity) context).getWindow().getDecorView().getRootWindowInsets();
+            if (insets == null) return stock;
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? insets.getInsets(WindowInsets.Type.statusBars()).top : insets.getSystemWindowInsetTop();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send start", failure);
+            return stock;
+        }
+    }
+
+    /**
+     * Injected where Instagram matches the finger to a face, with [stock], what it takes off the finger's
+     * height on the screen to compare it with where the faces sit in the popup: how far down the screen
+     * the popup really starts. Off by a status bar, letting go on a face sent nothing (#1181, #1231).
+     * Never throws.
+     */
+    public static int rowTop(PopupWindow popup, int stock) {
+        try {
+            if (paused()) return stock;
+            View content = popup.getContentView();
+            if (content == null || !content.isAttachedToWindow()) return stock;
+            int[] onScreen = new int[2];
+            int[] inWindow = new int[2];
+            content.getLocationOnScreen(onScreen);
+            content.getLocationInWindow(inWindow);
+            return onScreen[1] - inWindow[1];
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send touch", failure);
+            return stock;
+        }
     }
 
     /** Counts [what] on the Diagnostics line of the share sheet's family. */
