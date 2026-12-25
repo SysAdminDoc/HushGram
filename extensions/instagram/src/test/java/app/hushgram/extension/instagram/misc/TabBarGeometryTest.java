@@ -129,4 +129,46 @@ public class TabBarGeometryTest {
         assertEquals(40, TabBarGeometry.roomAboveTabs(TAB, 175));
         assertEquals("the lift is the room before a pass", 20, new TabBarGeometry(GlassHeight.STANDARD, 20, GAP, DENSITY).room());
     }
+
+    /**
+     * What Instagram was last told for the navigation bar: taken by a floating pill, the room kept under the pill and
+     * its sheets; given through, nothing kept; hidden by HushGram's full screen, the pill keeps its room and the sheets
+     * none; given over the keyboard, the pill keeps the room it had and Instagram pads by the height itself.
+     */
+    @Test
+    public void theNavigationBarsAnswer() {
+        TabBarGeometry.resetInsetsForTests();
+        try {
+            TabBarGeometry.navTakenByThePill(135, false);
+            assertEquals(135, TabBarGeometry.navRoom(true));
+            assertEquals("a docked pill keeps none", 0, TabBarGeometry.navRoom(false));
+            assertEquals(135, TabBarGeometry.sheetRoom(true));
+            assertEquals(0, TabBarGeometry.sheetRoom(false));
+            assertEquals(135, TabBarGeometry.navUnpadded());
+
+            TabBarGeometry.navGivenOverTheKeyboard(135);
+            assertEquals("the pill stays where it was", 135, TabBarGeometry.navRoom(true));
+            assertEquals(0, TabBarGeometry.sheetRoom(true));
+            assertEquals(135, TabBarGeometry.navGiven());
+            assertEquals("Instagram pads by it itself", 0, TabBarGeometry.navUnpadded());
+
+            TabBarGeometry.navGivenThrough(135);
+            assertEquals(0, TabBarGeometry.navRoom(true));
+            assertEquals(135, TabBarGeometry.navGiven());
+
+            TabBarGeometry.navHidden(68);
+            assertEquals("a hidden bar's room under the pill (#285)", 68, TabBarGeometry.navRoom(true));
+            assertEquals("no bar for a sheet to stop above", 0, TabBarGeometry.sheetRoom(true));
+            assertEquals(68, TabBarGeometry.navUnpadded());
+
+            TabBarGeometry.navTakenByThePill(68, true);
+            assertEquals(68, TabBarGeometry.navRoom(true));
+            assertEquals(0, TabBarGeometry.sheetRoom(true));
+
+            TabBarGeometry.navGivenThrough(-1);
+            assertEquals(0, TabBarGeometry.navGiven());
+        } finally {
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
 }

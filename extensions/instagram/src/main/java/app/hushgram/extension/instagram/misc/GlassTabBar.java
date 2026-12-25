@@ -1445,14 +1445,6 @@ public final class GlassTabBar {
      * the navigation bar's height when its insets listener runs. Main thread.
      */
     private static WeakReference<Activity> front = new WeakReference<>(null);
-    /**
-     * The navigation bar's height Instagram would have padded its screens by when it was last answered
-     * 0 for a floating pill, or the height of the bar HushGram's full screen hides under one (#285), or 0
-     * when it was given through. The pill makes this much room of its own
-     * under itself, and keeps it while a bottom sheet over it has the height given through, so it stays
-     * where it was as the sheet slides away. Main thread, as Instagram's insets listener is.
-     */
-    private static int navTaken;
 
     static final String TAG = "HushGlass";
     private static final boolean DIAGNOSE = false;
@@ -1606,20 +1598,14 @@ public final class GlassTabBar {
     public static int navBarHeight(int height, int hidden) {
         Glass glass = height <= 0 && hidden <= 0 ? null : floatingGlassInFront();
         if (glass == null) {
-            navTaken = 0;
-            sheetRoom = 0;
-            navGiven = Math.max(0, height);
+            TabBarGeometry.navGivenThrough(height);
             return height;
         }
         if (height <= 0) {
-            navTaken = hidden;
-            sheetRoom = 0;
-            navGiven = 0;
+            TabBarGeometry.navHidden(hidden);
             return height;
         }
-        navTaken = height;
-        sheetRoom = height;
-        navGiven = 0;
+        TabBarGeometry.navTakenByThePill(height, false);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_NAV_BEHIND);
         return 0;
     }
@@ -1634,9 +1620,7 @@ public final class GlassTabBar {
      */
     public static void navBarHeightTaken(int height, boolean hidden) {
         if (height <= 0) return;
-        navTaken = height;
-        sheetRoom = hidden ? 0 : height;
-        navGiven = 0;
+        TabBarGeometry.navTakenByThePill(height, hidden);
     }
 
     /**
@@ -1650,13 +1634,10 @@ public final class GlassTabBar {
     public static int navBarHeightOverTheKeyboard(int height) {
         Glass glass = height <= 0 ? null : floatingGlassInFront();
         if (glass == null || !glass.underASheet()) {
-            sheetRoom = 0;
-            navGiven = Math.max(0, height);
+            TabBarGeometry.navGivenOverTheKeyboard(height);
             return height;
         }
-        navTaken = height;
-        sheetRoom = height;
-        navGiven = 0;
+        TabBarGeometry.navTakenByThePill(height, false);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_NAV_BEHIND);
         return 0;
     }
@@ -1666,24 +1647,12 @@ public final class GlassTabBar {
      * reads once as it's made (#646). The camera opens in the main window over Home, so a layout made
      * while the floating pill was still in front read the 0 Instagram was answered, and the gallery
      * button and the mode picker sat under the navigation bar. The camera never shows the pill, so it
-     * gets the height the pill took ({@link #sheetRoom}). Any other height goes through as it came.
+     * gets the height the pill took ({@link TabBarGeometry#sheetRoom}). Any other height goes through as it came.
      */
     public static int cameraNavBarHeight(int kept) {
-        return kept <= 0 && sheetRoom > 0 ? sheetRoom : kept;
+        int took = TabBarGeometry.sheetRoom(true);
+        return kept <= 0 && took > 0 ? took : kept;
     }
-
-    /**
-     * The room Instagram's bottom sheets keep under themselves for the navigation bar: the height
-     * Instagram was last answered 0 for, or 0 when it was given the height and keeps its screens,
-     * sheets included, above the bar itself. Main thread.
-     */
-    private static int sheetRoom;
-    /**
-     * The navigation bar's height Instagram was last given through and pads its screens by itself, or
-     * 0 when it was answered 0. With the keyboard up both this and {@link #navTaken} hold the height.
-     * Main thread.
-     */
-    private static int navGiven;
 
     /**
      * Called by FullScreenBars once Instagram's screens have been told new bar heights, which moves the
@@ -1843,9 +1812,9 @@ public final class GlassTabBar {
      */
     static volatile BarPainter glow = AmbientLight::drawUnderPill;
 
-    /** The room a floating pill makes under itself for the navigation bar: the height Instagram was answered 0 for. */
+    /** The room a floating pill makes under itself for the navigation bar ({@link TabBarGeometry#navRoom}). */
     static int navRoom(boolean floating) {
-        return floating ? navTaken : 0;
+        return TabBarGeometry.navRoom(floating);
     }
 
     /**
@@ -1853,7 +1822,7 @@ public final class GlassTabBar {
      * its lift included, is [slot] tall: the viewer stops where the slot starts, so the reel sits where
      * it did before it ran on behind the pill, and its seek bar stays clear of the pill and the gesture
      * handle (#221, #280). Past the slot it adds the navigation bar's height Instagram was answered 0
-     * for, less any it was given through since and pads its screens by itself ({@link #navGiven}), so the
+     * for, less any it was given through since and pads its screens by itself ({@link TabBarGeometry#navGiven}), so the
      * viewer's bottom edge, and its size, stay put whichever answer Instagram last had: with the keyboard
      * up, under a sheet, or with its bar hidden for a paused reel (#222).
      */
@@ -1863,12 +1832,12 @@ public final class GlassTabBar {
 
     /** The navigation bar's height Instagram was answered 0 for and doesn't pad its screens by itself. */
     static int navUnpadded() {
-        return Math.max(0, navTaken - navGiven);
+        return TabBarGeometry.navUnpadded();
     }
 
-    /** {@link #sheetRoom} for a pill that floats, 0 for one that doesn't. */
+    /** {@link TabBarGeometry#sheetRoom} for a pill that floats, 0 for one that doesn't. */
     static int sheetRoom(boolean floating) {
-        return floating ? sheetRoom : 0;
+        return TabBarGeometry.sheetRoom(floating);
     }
 
     /** The activity in front, or null: where FullScreenBars looks for the keyboard (#209). */
@@ -1889,9 +1858,7 @@ public final class GlassTabBar {
     static void resetForTests() {
         ID_NAMES.clear();
         front = new WeakReference<>(null);
-        navTaken = 0;
-        sheetRoom = 0;
-        navGiven = 0;
+        TabBarGeometry.resetInsetsForTests();
         for (WeakReference<Glass> held : new java.util.ArrayList<>(applied.values())) {
             Glass glass = held.get();
             if (glass != null) glass.pill.cancelCatchUp();
@@ -3674,8 +3641,8 @@ public final class GlassTabBar {
             }
             // Which bar this is, its heights and the room round the pill, from what Instagram gave it (#1024).
             ViewGroup.LayoutParams params = bar.getLayoutParams();
-            geometry.measure(navRoom(floating), navGiven, params == null ? 0 : params.height, originalTop, originalBottom,
-                    tallestTab());
+            geometry.measure(navRoom(floating), TabBarGeometry.navGiven(), params == null ? 0 : params.height, originalTop,
+                    originalBottom, tallestTab());
             keptLeft = keptSidePadding(originalLeft, true);
             keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());

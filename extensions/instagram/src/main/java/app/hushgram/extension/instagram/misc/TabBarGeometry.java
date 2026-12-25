@@ -12,7 +12,10 @@ package app.hushgram.extension.instagram.misc;
  *
  * <p>Instagram serves two bars since 2026-12-03. Its older one is 48 dp with the tabs filling it. Its newer one is
  * 64 dp (79 dp on 459) round 48 dp tabs set at its bottom: it pads itself for the navigation bar straight from the
- * window's insets, and grows by the navigation bar's height once it knows it. Main thread only.
+ * window's insets, and grows by the navigation bar's height once it knows it.
+ *
+ * <p>The navigation bar's answer is the app's, not one bar's: what Instagram's insets listener was last told for it
+ * ({@link GlassTabBar#navBarHeight}), which every bar, sheet and Reels viewer reads here. Main thread only.
  */
 final class TabBarGeometry {
     /** Which of Instagram's tab bars a bar is, as its layout shows it. */
@@ -22,6 +25,25 @@ final class TabBarGeometry {
         /** The newer bar: room above its tabs, padding of its own for the navigation bar, or a height that counts it. */
         NEWER
     }
+
+    /**
+     * The navigation bar's height Instagram would have padded its screens by when it was last answered 0 for a
+     * floating pill, or the height of the bar HushGram's full screen hides under one (#285), or 0 when it was given
+     * through. The pill makes this much room of its own under itself, and keeps it while a bottom sheet over it has
+     * the height given through, so it stays where it was as the sheet slides away. One for the app: Instagram's insets
+     * listener has one answer at a time. Main thread, as that listener is.
+     */
+    private static int navTaken;
+    /**
+     * The room Instagram's bottom sheets keep under themselves for the navigation bar: the height Instagram was last
+     * answered 0 for, or 0 when it was given the height and keeps its screens, sheets included, above the bar itself.
+     */
+    private static int sheetRoom;
+    /**
+     * The navigation bar's height Instagram was last given through and pads its screens by itself, or 0 when it was
+     * answered 0. With the keyboard up both this and {@link #navTaken} hold the height.
+     */
+    private static int navGiven;
 
     private final GlassHeight height;
     private final int lift;
@@ -47,6 +69,66 @@ final class TabBarGeometry {
     private int room;
     /** Instagram's room above and under its tabs, which the pill leaves out, as of the last pass. */
     private int emptyAbove, emptyUnder;
+
+    /** Instagram was given the navigation bar's [height] as it came: no floating pill in front took it. */
+    static void navGivenThrough(int height) {
+        navTaken = 0;
+        sheetRoom = 0;
+        navGiven = Math.max(0, height);
+    }
+
+    /** Instagram was answered 0 for a navigation bar HushGram's full screen hides, [hidden] tall, under a floating pill. */
+    static void navHidden(int hidden) {
+        navTaken = hidden;
+        sheetRoom = 0;
+        navGiven = 0;
+    }
+
+    /**
+     * A floating pill took the navigation bar's [height]: Instagram keeps 0, the pill keeps the room under itself, and
+     * sheets the same over the bar, none over a bar HushGram's full screen hides ([hidden]).
+     */
+    static void navTakenByThePill(int height, boolean hidden) {
+        navTaken = height;
+        sheetRoom = hidden ? 0 : height;
+        navGiven = 0;
+    }
+
+    /**
+     * Instagram was given the navigation bar's [height] with the keyboard up, which it lifts a text box by (#209). The
+     * pill keeps the room it had, so it doesn't move as the keyboard comes and goes.
+     */
+    static void navGivenOverTheKeyboard(int height) {
+        sheetRoom = 0;
+        navGiven = Math.max(0, height);
+    }
+
+    /** The room a floating pill makes under itself for the navigation bar: the height Instagram was answered 0 for. */
+    static int navRoom(boolean floating) {
+        return floating ? navTaken : 0;
+    }
+
+    /** {@link #sheetRoom} for a pill that floats, 0 for one that doesn't. */
+    static int sheetRoom(boolean floating) {
+        return floating ? sheetRoom : 0;
+    }
+
+    /** {@link #navGiven}: the navigation bar's height Instagram pads its screens by itself. */
+    static int navGiven() {
+        return navGiven;
+    }
+
+    /** The navigation bar's height Instagram was answered 0 for and doesn't pad its screens by itself. */
+    static int navUnpadded() {
+        return Math.max(0, navTaken - navGiven);
+    }
+
+    /** Tests start with nothing taken from the navigation bar. */
+    static void resetInsetsForTests() {
+        navTaken = 0;
+        sheetRoom = 0;
+        navGiven = 0;
+    }
 
     /** A bar of the [height] picked, its pill [lift] higher, with [gap] clear above and under the pill. */
     TabBarGeometry(GlassHeight height, int lift, int gap, float density) {
