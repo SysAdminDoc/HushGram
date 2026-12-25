@@ -110,6 +110,8 @@ Every HushGram release, newest first.
 * A long press on Home's `Ghost mode` button turns it on for 1 hour, 8 hours or until tomorrow. It turns itself off then, even after a restart, and a toast says so.
 * `Daily limit` is new under `Take a scroll break`. Once the day's time on Home, Reels and Explore is used, they stay covered until midnight. Messages and your profile stay open, and changing the clock doesn't give time back.
 * `Patch health` is new under `Pause and diagnostics`. It lists each patch as attached, missing, part missing or not in this build, missing ones first, and Copy puts the list on the clipboard for a bug report.
+* `Hide AI-labeled posts on Home` is new under `Hide AI-labeled reels`. It also leaves out posts with Instagram's AI label on Home and in the posts Explore opens. Starts off. Asked for in #174.
+* `Block button on follow lists` puts a Block button on each account in Followers and Following lists. A tap opens Instagram's own block screen, and nothing is blocked until you confirm there. Starts off. Asked for in #613 and #723.
 
 ### Bug Fixes
 
@@ -241,6 +243,7 @@ Every HushGram release, newest first.
 * With a keyboard or TalkBack on Android 9, opening a category on its own page lands on its first setting instead of the Search field.
 * When `Lock these settings` closes again on its own, `Pause and diagnostics` opens even while it's a tile in grid view or outside the group picked from the chips.
 * Profile history, Saved profiles and Sent requests load each picture once, instead of fetching it again for a second view of the same row.
+* `Sanitize sharing links` turns Instagram's newer /share/ links for posts and reels into the plain post or reel link, so the link no longer says who shared it. Reported in #1178.
 
 ### Improvements
 
