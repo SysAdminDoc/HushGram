@@ -306,6 +306,20 @@ public final class HookStatus {
     }
 
     /**
+     * A request sent with ids copied from Instagram's own code that got [how] back where those ids
+     * used to get an answer: the ids moved, and the feature fell back to what it does without one.
+     * Keyed by the request and the answer, so a status that keeps coming back records once. [how]
+     * is fixed text or a status number, never anything the server sent.
+     */
+    public static void unanswered(String family, String request, String how) {
+        String key = request + " answered " + how;
+        Family entry = FAMILIES.get(family);
+        if (entry != null && (entry.truncated || entry.missed.contains(key))) return;
+        record(family, key, "an answer to the " + request + " (it got " + how + ")",
+                "The " + request + " for " + family + " got " + how + ", so it fell back", false);
+    }
+
+    /**
      * A hook that found its anchor, ran, and came back out through a catch.
      *
      * <p>This is a different failure from a missing view or a renamed member, and it used to

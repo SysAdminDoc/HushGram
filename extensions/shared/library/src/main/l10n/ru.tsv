@@ -343,6 +343,8 @@ Ask before a follow	Спрашивать перед подпиской
 Ask before a like	Спрашивать перед «Нравится»
 Ask before a refresh	Спрашивать перед обновлением
 Ask for VP9 instead of AV1	Запрашивать VP9 вместо AV1
+# context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
+VP9 request failed. Saved the app's copy.	Запрос VP9 не удался. Сохранена копия приложения.
 Ask for each chat	Спрашивать для каждого чата
 Ask for larger photos	Запрашивать фото в большем размере
 Ask to unlock	Запрашивать разблокировку

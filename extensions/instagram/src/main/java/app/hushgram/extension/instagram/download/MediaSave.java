@@ -353,6 +353,8 @@ public final class MediaSave {
             boolean compatible = compatibleSaves();
             boolean convert = convertSaves();
             BatchResult[] outcome = new BatchResult[1];
+            // A page Ask for VP9 instead of AV1 got nothing from the website for, saved as the app's copy.
+            boolean[] vp9Failed = new boolean[1];
             List<String> passedOver = new ArrayList<>();
             // The pages the check let through, each held until the carousel ends.
             List<String> held = new ArrayList<>();
@@ -397,12 +399,14 @@ public final class MediaSave {
                                 ? singleJob(application, page.renditions, page.video, !page.video, quality)
                                 : (into, progress) -> saveDash(application, "the carousel page", page.manifest,
                                         page.renditions, page.details, into, progress, quality, compatible, convert);
+                        WebManifest.takeVp9Failure();
                         result = job == null ? Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save")
                                 : job.run(writer, save);
                         if (page.music == null) {
                             result = again(application, result, page.video, page.details, writer, save, quality, compatible,
                                     convert);
                         }
+                        if (WebManifest.takeVp9Failure() && result.ok()) vp9Failed[0] = true;
                     } catch (Throwable failure) {
                         failure(() -> "a carousel page could not be saved", failure);
                         result = Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "the page could not be saved");
@@ -457,6 +461,7 @@ public final class MediaSave {
                 // Every page saved as asked is the one result Save quietly leaves out (#1259).
                 if (result.clean()) Feedback.done(application, result.message(application), true);
                 else Feedback.show(application, result.message(application), true);
+                if (vp9Failed[0]) Feedback.show(application, WebManifest.vp9FailureText(application), false);
             }, () -> {
                 try {
                     if (completion != null) completion.accept(outcome[0]);
@@ -1964,10 +1969,13 @@ public final class MediaSave {
                 observeDetails(known);
                 MediaStoreWriter writer = audio ? MediaStoreWriter.forAudio(application, known)
                     : new MediaStoreWriter(application, video, known);
+                // A word left on this worker by a save before is that save's, not this one's.
+                WebManifest.takeVp9Failure();
                 Downloader.Result first = job.run(writer, save);
                 Downloader.Result result = kind != DownloadHistory.Kind.VIDEO && kind != DownloadHistory.Kind.PHOTO ? first
                         : again(application, first, kind == DownloadHistory.Kind.VIDEO, known, writer, save, quality(),
                                 compatibleSaves(), convertSaves());
+                boolean vp9Failed = WebManifest.takeVp9Failure();
                 boolean cancelled = result.status == Downloader.Status.CANCELLED;
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
@@ -2002,6 +2010,9 @@ public final class MediaSave {
                             : message(application, result.status, writer.savedLocation(), result.lower, result.lowStorage),
                             !result.ok() && !cancelled);
                 }
+                // Ask for VP9 instead of AV1 got nothing from the website, so this is the app's copy.
+                // It came out other than asked, so Save quietly still says it.
+                if (vp9Failed && result.ok()) Feedback.show(application, WebManifest.vp9FailureText(application), false);
             } finally {
                 // The check let this save through and held its key, so a double tap saves it once.
                 DownloadHistory.release(key);

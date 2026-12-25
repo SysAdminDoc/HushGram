@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.download;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -24,6 +26,10 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+
 /**
  * The DASH manifest Instagram's website plays a public post or reel from, for Ask for VP9 instead
  * of AV1 (#546). The app's manifest can come as AV1 only even with the device status saying the
@@ -37,6 +43,10 @@ import java.util.function.Predicate;
  * {@code -Mode} and {@code -Dest}); without them it hands back an HTML page, whatever the TLS. A
  * token stays good for a while, so it's kept for {@link #SESSION_MS} and a query answered without
  * JSON gets one more try on a fresh one. Stories have no public post, so they never come here.
+ *
+ * <p>The ids below are copied from the website and Instagram rotates them. A question the
+ * website then turns down leaves the save with the app's own tracks, a miss in the report
+ * ({@link HookStatus#unanswered}) and a toast after the save's own that says so.
  *
  * <p>Nothing here throws, and nothing it logs holds an address, token or cookie: the report is
  * pasted into public issues.
@@ -70,6 +80,29 @@ final class WebManifest {
     static final long SESSION_MS = 10 * 60 * 1000L;
     static final int CONNECT_TIMEOUT_MS = 10_000;
     static final int READ_TIMEOUT_MS = 15_000;
+
+    /** What the report calls the website's question, when its answer says the ids above moved. */
+    static final String WEBSITE_QUERY = "website's post query";
+
+    /**
+     * Why the last ask on this thread came back with nothing to use: [how] is fixed text for the
+     * report, [answered] when the website did answer, only not the way the ids above used to get.
+     */
+    private static final class Failure {
+        final String how;
+        final boolean answered;
+
+        Failure(String how, boolean answered) {
+            this.how = how;
+            this.answered = answered;
+        }
+    }
+
+    /** The last ask's failure on this thread, or null when it was answered. */
+    private static final ThreadLocal<Failure> LAST = new ThreadLocal<>();
+
+    /** Set on a save's thread once Ask for VP9 instead of AV1's request failed there, until the save takes it. */
+    private static final ThreadLocal<Boolean> VP9_FAILED = new ThreadLocal<>();
 
     /** One request: a GET when [form] is null, else a POST of the form. */
     interface Http {
@@ -146,7 +179,10 @@ final class WebManifest {
                 return tracks;
             }
             String manifest = web.manifest(post, media);
-            if (manifest == null) return tracks;
+            if (manifest == null) {
+                failedVp9(label);
+                return tracks;
+            }
             if (!DashManifest.withinLimits(manifest)) {
                 MediaSave.info(() -> "the website's manifest of " + label + " is over the limits a save reads");
                 return tracks;
@@ -177,8 +213,45 @@ final class WebManifest {
             return merged;
         } catch (Throwable t) {
             MediaSave.failure(() -> "asking the website for VP9 of " + label + " failed", t);
+            HookStatus.threw(FamilyNames.VP9_VIDEO, "website manifest", t);
+            VP9_FAILED.set(Boolean.TRUE);
             return tracks;
         }
+    }
+
+    /**
+     * The website gave Ask for VP9 instead of AV1 nothing for [label]. When that's because the
+     * question failed, rather than a post that has nothing to give, the save's toast says so, and
+     * an answer the ids above used to get otherwise is a miss in the report: they moved.
+     */
+    private static void failedVp9(String label) {
+        Failure failure = LAST.get();
+        LAST.remove();
+        if (failure == null) return;
+        if (failure.answered) HookStatus.unanswered(FamilyNames.VP9_VIDEO, WEBSITE_QUERY, failure.how);
+        VP9_FAILED.set(Boolean.TRUE);
+        MediaSave.info(() -> "asking the website for VP9 of " + label + " failed (" + failure.how
+            + "), so the save keeps the app's own tracks");
+    }
+
+    /**
+     * Whether Ask for VP9 instead of AV1's request failed on this thread since the last call,
+     * which forgets it. A save takes it before it starts, and again when it ends for its toast.
+     */
+    static boolean takeVp9Failure() {
+        boolean failed = VP9_FAILED.get() != null;
+        VP9_FAILED.remove();
+        return failed;
+    }
+
+    /** What a save's toast adds when {@link #takeVp9Failure} says the website failed it. */
+    static String vp9FailureText(Context application) {
+        return L10n.t(application, "VP9 request failed. Saved the app's copy.");
+    }
+
+    /** Remembers why the ask now running on this thread came back with nothing. [how] is fixed text. */
+    private static void failed(String how, boolean answered) {
+        LAST.set(new Failure(how, answered));
     }
 
     /** The largest short side Instagram's servers put in the manifest they send the app. */
@@ -314,6 +387,7 @@ final class WebManifest {
      * that isn't a carousel, or null when it has none to give. Never throws.
      */
     String manifest(long post, long media) {
+        LAST.remove();
         try {
             JSONObject found = post(post);
             if (found == null) return null;
@@ -322,11 +396,15 @@ final class WebManifest {
             return manifest;
         } catch (Throwable t) {
             MediaSave.failure(() -> "the website's VP9 manifest could not be read", t);
+            failed("no answer (" + t.getClass().getSimpleName() + ")", false);
             return null;
         }
     }
 
-    /** What the website shows of post [post] logged out, or null, which the report gets the reason of. */
+    /**
+     * What the website shows of post [post] logged out, or null, which the report gets the reason
+     * of. A null that's the question failing, not a post that's gated, leaves {@link #LAST} set.
+     */
     private JSONObject post(long post) throws IOException {
         Session current = cached();
         boolean fresh = current == null;
@@ -335,6 +413,8 @@ final class WebManifest {
         JSONObject answer = query(current, post);
         if (answer == null && !fresh) {
             forget(current);
+            // The kept token may only have gone stale: the fresh one's answer is the one that counts.
+            LAST.remove();
             current = open();
             if (current == null) return null;
             answer = query(current, post);
@@ -346,7 +426,13 @@ final class WebManifest {
         }
         JSONObject data = answer.optJSONObject("data");
         JSONObject polaris = data == null ? null : data.optJSONObject("xig_polaris_media");
-        JSONObject found = polaris == null ? null : polaris.optJSONObject("if_not_gated_logged_out");
+        // Without these two the question itself was turned down, as a query id Instagram retired is.
+        if (polaris == null) {
+            MediaSave.info(() -> "the website's answer to the VP9 question holds no post");
+            failed("an answer with no post in it", true);
+            return null;
+        }
+        JSONObject found = polaris.optJSONObject("if_not_gated_logged_out");
         if (found == null) MediaSave.info(() -> "the website shows nothing of that post logged out");
         return found;
     }
@@ -439,11 +525,13 @@ final class WebManifest {
             Reply home = http.exchange(HOME, pageHeaders(), null);
             if (home.status != HttpURLConnection.HTTP_OK) {
                 MediaSave.info(() -> "the website's home page answered " + home.status);
+                failed("a home page answering HTTP " + home.status, true);
                 return null;
             }
             String token = lsd(home.body);
             if (token == null) {
                 MediaSave.info(() -> "the website's home page has no token to ask with");
+                failed("a home page with no token", true);
                 return null;
             }
             Map<String, String> jar = cookies(home.cookies);
@@ -475,16 +563,22 @@ final class WebManifest {
         Reply reply = http.exchange(GRAPHQL, headers, form(current.token, post));
         if (reply.status != HttpURLConnection.HTTP_OK) {
             MediaSave.info(() -> "the website's query answered " + reply.status);
+            failed("HTTP " + reply.status, true);
             return null;
         }
         String body = reply.body.trim();
         if (body.startsWith("for (;;);")) body = body.substring("for (;;);".length());
-        if (!body.startsWith("{")) return null;
-        try {
-            return new JSONObject(body);
-        } catch (JSONException notJson) {
+        if (body.isEmpty()) {
+            failed("an empty answer", true);
             return null;
         }
+        try {
+            if (body.startsWith("{")) return new JSONObject(body);
+        } catch (JSONException notJson) {
+            // Said below.
+        }
+        failed("an answer that isn't JSON", true);
+        return null;
     }
 
     static byte[] form(String token, long post) {

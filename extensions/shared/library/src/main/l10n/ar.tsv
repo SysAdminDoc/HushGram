@@ -352,6 +352,8 @@ Ask before a follow	السؤال قبل المتابعة
 Ask before a like	السؤال قبل الإعجاب
 Ask before a refresh	السؤال قبل التحديث
 Ask for VP9 instead of AV1	اطلب VP9 بدلًا من AV1
+# context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
+VP9 request failed. Saved the app's copy.	فشل طلب VP9. حُفظت نسخة التطبيق.
 Ask for each chat	السؤال لكل محادثة
 Ask for larger photos	اطلب صورًا أكبر
 Ask to unlock	السؤال قبل الفتح
