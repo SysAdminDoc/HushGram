@@ -95,6 +95,8 @@ Every HushGram release, newest first.
 * `Search in Saved` is new under Profiles. It adds Search loaded posts to the options of Saved and of each collection: the grid then shows only loaded posts whose caption, hashtags or @username hold your words, and no more load until you clear it. A locked collection asks for its unlock first. Starts off. Asked for in #1098.
 * Chat photos, chat videos and voice messages can each go to a folder you pick in Downloads settings, apart from your other saves. `Folder per account` works inside the photo and video folders. Unset, they save where they do today. Asked for in #1264.
 * `Speed button on feed videos` puts a round speed button next to the sound button on Home feed videos. Tap it to pick 0.5x to 3x for that video, and the next video plays at normal speed. Off to start, under Feed. Asked for in #976.
+* `Keep the original sound` under Downloads keeps a video's sound at its highest bitrate, often xHE-AAC, for saves and Download audio. Some players and galleries can't play xHE-AAC, and `Save videos other apps can open` still keeps AAC. Starts off.
+* `Where favorite GIFs go` under `Favorite comment GIFs` can send a GIF you add from a comment to the favorites in Instagram's own GIF picker too, one GIF per tap, through the save Instagram uses for a GIF in a chat. Meta can see it, so it carries the red !. Starts on HushGram's list. Asked for in #1136.
 
 ### Bug Fixes
 
