@@ -6631,6 +6631,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_long_press_slide", FALSE);
 
     /**
+     * Instagram's own Captions setting reads on while the reel on screen plays with its sound off, so a
+     * muted reel shows its captions (#1185, {@link app.hushgram.extension.instagram.reels.MutedCaptions}). With
+     * the sound on, the setting's own answer stands. Instagram reads it as it lays a reel out. Off to start.
+     */
+    public static final BooleanSetting REEL_CAPTIONS_WHEN_MUTED =
+            new BooleanSetting("hushgram_reel_captions_when_muted", FALSE);
+
+    /**
      * A reel opened from a post on Home starts with its sound on, through Instagram's own audio
      * state, when the phone's ringer is on and its volume is up, and Home is muted again on the way
      * back ({@link app.hushgram.extension.instagram.reels.ReelSound}). Off to start.

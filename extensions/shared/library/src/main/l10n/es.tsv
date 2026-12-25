@@ -4186,3 +4186,7 @@ A post you share to your story leaves out the profile picture beside the name on
 Slide onto the long press menu	Deslizar al menú al mantener pulsado
 # context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
 When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	Cuando mantener pulsado un reel abre el menú de Instagram, sigue pulsando, desliza hasta una fila y suelta para elegirla. Si sueltas sin deslizar, el menú sigue abierto para tocarlo.
+# context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
+Captions when the sound is off	Subtítulos con el sonido desactivado
+# context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
+Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	Muestra los subtítulos de Instagram en los reels que se reproducen sin sonido. Con el sonido activado, los subtítulos siguen el propio interruptor de subtítulos de Instagram.

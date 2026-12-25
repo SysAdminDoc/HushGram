@@ -5559,6 +5559,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/la
 # lands on every declared build.
 start-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
 once-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
+# Instagram's read of its own Captions setting (show_video_captions, 0x15136812; the static (UserSession)Z method
+# 05vR.A02 on 386614099) asks MutedCaptions.captionsOn first, and a yes answers on, so a reel playing with its
+# sound off shows captions (#1185). Left out, the switch does nothing; twice or elsewhere, it isn't the hook the
+# patch wrote. MutedCaptionsHookTest checks where it lands on every declared build.
+start-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->captionsOn()Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x15136812
+once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->captionsOn()Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x15136812
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.

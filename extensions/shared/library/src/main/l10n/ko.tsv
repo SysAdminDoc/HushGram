@@ -4185,3 +4185,7 @@ A post you share to your story leaves out the profile picture beside the name on
 Slide onto the long press menu	길게 누르기 메뉴로 밀어서 선택
 # context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
 When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	릴스를 길게 눌러 Instagram 메뉴가 열리면 계속 누른 채 항목으로 밀고 손을 떼어 선택하세요. 밀지 않고 손을 떼면 메뉴가 그대로 남아 탭할 수 있습니다.
+# context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
+Captions when the sound is off	소리가 꺼져 있을 때 자막
+# context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
+Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	소리 없이 재생되는 릴스에 Instagram 자막을 표시합니다. 소리가 켜져 있으면 자막은 Instagram 자체 자막 스위치를 따릅니다.

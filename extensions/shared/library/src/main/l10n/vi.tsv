@@ -4102,3 +4102,7 @@ A post you share to your story leaves out the profile picture beside the name on
 Slide onto the long press menu	Trượt tới menu nhấn giữ
 # context: Summary of Slide onto the long press menu; Instagram's menu is the one a long press on a reel opens (#1126)
 When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	Khi nhấn giữ một reel mở menu của Instagram, hãy tiếp tục giữ, trượt tới một dòng rồi thả tay để chọn. Thả tay mà không trượt thì menu vẫn mở để bạn chạm.
+# context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
+Captions when the sound is off	Phụ đề khi tắt tiếng
+# context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
+Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	Hiện phụ đề của Instagram trên các reel phát khi tắt tiếng. Khi bật tiếng, phụ đề theo công tắc Phụ đề của chính Instagram.

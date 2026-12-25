@@ -69,6 +69,7 @@ public class ChoiceReportTest {
         assertEquals("Control taps and volume on Reels: on (hushgram_keep_reels_muted=off, "
                         + "hushgram_reel_tap_button_first=off, hushgram_reel_long_press_buttons=off, "
                         + "hushgram_reel_no_long_press_menu=off, hushgram_reel_long_press_slide=off, "
+                        + "hushgram_reel_captions_when_muted=off, "
                         + "hushgram_reel_tap_choice=PAUSE)",
                 line(PatchFamily.REEL_TAP_AND_VOLUME));
     }

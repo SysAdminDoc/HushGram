@@ -670,6 +670,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_LONG_PRESS_SLIDE, L10n.t("Slide onto the long press menu"),
                     L10n.t("When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and "
                             + "let go to pick it. Let go without sliding and the menu stays for a tap.")));
+            reels.add(toggle(context, Settings.REEL_CAPTIONS_WHEN_MUTED, L10n.t("Captions when the sound is off"),
+                    L10n.t("Shows Instagram's captions on reels that play with the sound off. With the sound on, "
+                            + "captions follow Instagram's own Captions switch.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

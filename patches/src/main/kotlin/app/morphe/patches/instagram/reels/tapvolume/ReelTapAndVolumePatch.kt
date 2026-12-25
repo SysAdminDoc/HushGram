@@ -179,6 +179,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * IgFragmentActivity goes to the extension first, which notes one that lands on the icon (#554).
  * The same touches tell the extension when each gesture ended, so a long press on a reel that
  * arrives after its finger lifted or moved away returns before Instagram acts on it (#992).
+ * Instagram's read of its own Captions setting asks the extension first, which answers on while the
+ * reel on screen plays with its sound off and the switch for that is on (#1185, [findCaptionsRead]).
  *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
@@ -209,6 +211,8 @@ val reelTapAndVolumePatch = bytecodePatch(
         val longPresses = if (touch != null) findReelLongPress() else null
         // Sliding onto a row of Instagram's long press sheet (#1126) needs the touch hook's moves and lift too.
         val sheetSlide = if (touch != null) findLongPressSheetView() else null
+        // Captions while the sound is off (#1185) read the sound through the stub the speaker icon's hook fills.
+        val captionsRead = if (speakerSite != null) findCaptionsRead() else null
         applyReelTap(tapSite)
         applyKeepMuted(volumeSite)
         speakerSite?.let { applySpeaker(it) }
@@ -217,6 +221,7 @@ val reelTapAndVolumePatch = bytecodePatch(
         longPressPause?.let { applyLongPressPause(it) }
         longPresses?.let { applyReelLongPress(it) }
         sheetSlide?.let { applyLongPressSheetSlide(it) }
+        captionsRead?.let { applyMutedCaptions(it) }
         enableStatus("reelTapAndVolume")
     }
 }
