@@ -92,6 +92,7 @@ Every HushGram release, newest first.
 * Tapping a comment in `Your saved comments` opens its post at that comment. Comments saved without their id open just the post. Asked for in #1243.
 * `Order of loaded posts on profiles` is new under Profiles, below `Sort reels on profiles`. It shows the posts and reels a profile has loaded oldest first, most liked first or most commented first, with pinned posts on top. Scrolling down loads more as before. Starts on Instagram's order. Asked for in #1096.
 * `Search loaded posts` is new under Profiles. It adds a row to a profile's three-dot menu: type words or hashtags, and the posts grid and Reels tab show only the loaded posts and reels whose caption, hashtags or alt text match. Loading more waits until you clear the search. Starts off. Asked for in #1095.
+* `Search in Saved` is new under Profiles. It adds Search loaded posts to the options of Saved and of each collection: the grid then shows only loaded posts whose caption, hashtags or @username hold your words, and no more load until you clear it. A locked collection asks for its unlock first. Starts off. Asked for in #1098.
 
 ### Bug Fixes
 
