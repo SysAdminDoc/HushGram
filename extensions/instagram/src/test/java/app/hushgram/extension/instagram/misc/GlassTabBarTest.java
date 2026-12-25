@@ -2617,6 +2617,53 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * Instagram's Dark mode switched on the living screen, with no restart: the pill hides the bar's own color, so
+     * it was made from the old theme's, and the icons kept the old theme's white on a pale pill. The pill follows
+     * the theme now, and the icons are drawn in the shade that reads on it, both ways. A pause still gives them
+     * Instagram's own look.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aLiveDarkModeSwitchTurnsThePillAndItsIconsWithIt() throws Exception {
+        GlassTabBar.animationsOnForTests = false;
+        try (GlassHost host = new GlassHost(Color.WHITE, true, GlassHeight.STANDARD, false, false)) {
+            try {
+                host.nameIcons();
+                GlassTabBar.apply(host.activity);
+                host.frame();
+                assertIcons("light, as it went on", host, 0);
+                nightInPlace(host.activity, true);
+                host.frame();
+                assertEquals("the pill is made from the dark theme's", Color.BLACK,
+                        (int) ReflectionHelpers.<Integer>getField(host.glass(), "base"));
+                assertIcons("switched to dark", host, Color.WHITE);
+                nightInPlace(host.activity, false);
+                host.frame();
+                assertEquals(Color.WHITE, (int) ReflectionHelpers.<Integer>getField(host.glass(), "base"));
+                assertIcons("switched back to light", host, 0xff0c1014);
+                BaseSettings.PAUSED.save(true);
+                PauseForTests.pause(HushgramPause.Reason.SWITCH);
+                host.frame();
+                assertIcons("paused", host, 0);
+            } finally {
+                BaseSettings.PAUSED.save(false);
+                PauseForTests.resume();
+                nightInPlace(host.activity, false);
+            }
+        }
+    }
+
+    /** Lays Dark mode on [activity]'s own configuration in place, as Instagram does with no restart. */
+    @SuppressWarnings("deprecation") // Resources.updateConfiguration is how the change reaches a living screen.
+    private static void nightInPlace(Activity activity, boolean night) {
+        android.content.res.Resources resources = activity.getResources();
+        android.content.res.Configuration config = new android.content.res.Configuration(resources.getConfiguration());
+        config.uiMode = (config.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                | (night ? android.content.res.Configuration.UI_MODE_NIGHT_YES : android.content.res.Configuration.UI_MODE_NIGHT_NO);
+        resources.updateConfiguration(config, resources.getDisplayMetrics());
+    }
+
     /** Every tab icon drawn in [color] through a layer of its own, or for 0 with no layer, as Instagram left it. */
     private static void assertIcons(String what, GlassHost host, int color) {
         for (int i = 0; i < host.bar.getChildCount(); i++) {

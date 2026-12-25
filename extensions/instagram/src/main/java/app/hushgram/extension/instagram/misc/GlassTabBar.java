@@ -1875,6 +1875,11 @@ public final class GlassTabBar {
         if (DIAGNOSE) Log.w(TAG, what, failure);
     }
 
+    /** The night bits of [view]'s theme, {@link Configuration#UI_MODE_NIGHT_YES} for Dark mode. */
+    static int nightOf(View view) {
+        return view.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+    }
+
     /** Whether a colour is dark enough that a lighter tint reads against it. */
     public static boolean isDark(int color) {
         double luminance = 0.2126 * Color.red(color) + 0.7152 * Color.green(color) + 0.0722 * Color.blue(color);
@@ -2686,6 +2691,10 @@ public final class GlassTabBar {
         private final boolean floating;
         private final PillDrawable pill = new PillDrawable();
         private int base;
+        /** The night bits of the bar's theme as of the last frame, to tell a live Dark mode switch. */
+        private int nightSeen;
+        /** Whether Instagram's Dark mode switched under this bar since the glass went on, so its icon colors may be the old theme's. */
+        private boolean themeSwitched;
         /**
          * The tab icons recolored for the tint (#875), each with the layer type it had and the color it was given,
          * so it gets its own look back once the tint is Instagram's again, HushGram is paused or the bar goes.
@@ -2839,6 +2848,7 @@ public final class GlassTabBar {
                             shrinkOnScroll ? this : null) : null;
             this.slide = new GlassTabSlide(bar, this, () -> !HushgramPause.isPaused(), Settings.GLASS_TAB_BAR_SLIDE.get());
             this.base = baseColor(bar.getBackground());
+            this.nightSeen = nightOf(bar);
             this.originalLeft = bar.getPaddingLeft();
             this.originalRight = bar.getPaddingRight();
             this.originalTop = bar.getPaddingTop();
@@ -3550,20 +3560,19 @@ public final class GlassTabBar {
         /** The colour Instagram gave the bar, or white or black by the theme when it wasn't a plain one. */
         private int baseColor(@Nullable Drawable background) {
             if (background instanceof ColorDrawable) return ((ColorDrawable) background).getColor() | 0xff000000;
-            int night = bar.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            return night == Configuration.UI_MODE_NIGHT_YES ? Color.BLACK : Color.WHITE;
+            return nightOf(bar) == Configuration.UI_MODE_NIGHT_YES ? Color.BLACK : Color.WHITE;
         }
 
         /**
          * The color the tab icons need on the glass now (#875): Instagram colors them for its bar, so where the tint
          * makes the glass the other shade, light glass on a dark bar or dark on a light one, they turn Instagram's
-         * near black or white to stay readable. 0 leaves Instagram's colors, as with the Material look, which draws
-         * in the bar's own shade.
+         * near black or white to stay readable, and so they do after a live Dark mode switch. 0 leaves Instagram's
+         * colors, as with the Material look, which draws in the bar's own shade.
          */
         private int iconColorNow() {
             if (material && !liquidNow()) return 0;
             boolean dark = isDark(pill.glassNow());
-            if (dark == isDark(base)) return 0;
+            if (dark == isDark(base) && (!themeSwitched || HushgramPause.isPaused())) return 0;
             return AccentTheme.glassTabIcons(dark ? Color.WHITE : ICON_ON_LIGHT);
         }
 
@@ -3621,6 +3630,16 @@ public final class GlassTabBar {
         /** Puts back what Instagram changed since the last frame. */
         private void keep() {
             Drawable background = bar.getBackground();
+            int night = nightOf(bar);
+            if (night != nightSeen) {
+                // Instagram's Dark mode switched on the living screen, under a pill that hides the bar's own
+                // color: the pill is made from the new theme's, and the icons drawn in the shade that reads on
+                // it, since Instagram's may still be the old theme's until a restart.
+                nightSeen = night;
+                themeSwitched = true;
+                if (background == pill) base = baseColor(null);
+                bar.invalidate();
+            }
             if (background != pill && background != null) {
                 base = baseColor(background);
                 bar.setBackground(pill);
