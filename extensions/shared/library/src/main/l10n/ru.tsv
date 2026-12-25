@@ -3380,3 +3380,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	Сортировать комментарии по отметкам «Нравится»
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Уже загруженные комментарии идут по числу отметок «Нравится», закреплённые первыми. Ответы остаются под своим комментарием. Дополнительные комментарии для этого не загружаются.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	Отключить уведомления о реакциях
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Нет уведомления, когда кто-то реагирует на ваше сообщение в чате или ставит ему отметку «Нравится». Реакция по-прежнему видна в чате. Остальные уведомления о сообщениях остаются.

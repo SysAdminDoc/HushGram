@@ -52,7 +52,8 @@ val groupNotificationsPatch = bytecodePatch(
     name = "Group Instagram's notifications",
     description = "Puts Instagram's notifications in one group, or in a group for each type, so they don't fill " +
         "your notification shade. Tapping one still opens it. You can also mute the types you pick, like promo " +
-        "pushes. Starts off. Turn it on in HushGram settings > Notifications.",
+        "pushes, and the notification when someone reacts to your message in a chat. Starts off. Turn it on " +
+        "in HushGram settings > Notifications.",
     default = true,
 ) {
     category("Interface")
@@ -61,7 +62,14 @@ val groupNotificationsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("notificationGroups")
+        requireStatusMethod(REACTION_PUSHES_STATUS)
+        // Optional (#1248): without Instagram's check of a push, the patch goes in without the reaction switch.
+        val reactions = findReactionPushesOrWarn()
         groupNotifications()
+        reactions?.let {
+            applyReactionPushes(it)
+            enableStatus(REACTION_PUSHES_STATUS)
+        }
         enableStatus("notificationGroups")
     }
 }

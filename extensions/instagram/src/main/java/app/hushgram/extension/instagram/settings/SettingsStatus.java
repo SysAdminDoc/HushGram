@@ -388,6 +388,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Group Instagram's notifications when Instagram's check of a push was found too (#1248). */
+    public static boolean reactionPushes() {
+        return false;
+    }
+
     public static boolean hdrBoost() {
         return false;
     }

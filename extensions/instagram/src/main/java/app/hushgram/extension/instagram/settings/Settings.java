@@ -3741,6 +3741,14 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_muted_notification_channels", "");
 
     /**
+     * The push for a reaction or a like on your message in a chat stays out of the shade
+     * ({@link app.hushgram.extension.instagram.misc.ReactionPushes}, #1248). The chat and its line in
+     * the chat list still show the reaction. Read at each push. Off to start.
+     */
+    public static final BooleanSetting MUTE_REACTION_PUSHES =
+            new BooleanSetting("hushgram_mute_reaction_pushes", FALSE);
+
+    /**
      * Each time Instagram goes to the background with more than {@link #MEDIA_CACHE_LIMIT_MB} in its
      * cache folders, they're emptied ({@link app.hushgram.extension.instagram.misc.MediaCache}). Off
      * to start.

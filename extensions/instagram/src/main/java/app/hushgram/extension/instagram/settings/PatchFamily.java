@@ -250,7 +250,8 @@ public enum PatchFamily {
     APP_ICON(FamilyNames.APP_ICON, "appIcon", "the home screen icon you picked"),
     SETTINGS_ROWS(FamilyNames.SETTINGS_ROWS, "settingsRows", null),
     FONT(FamilyNames.FONT, "font", null),
-    NOTIFICATION_GROUPS(FamilyNames.NOTIFICATION_GROUPS, "notificationGroups", null, Settings.GROUP_NOTIFICATIONS),
+    NOTIFICATION_GROUPS(FamilyNames.NOTIFICATION_GROUPS, "notificationGroups", null, Settings.GROUP_NOTIFICATIONS,
+            Settings.MUTE_REACTION_PUSHES),
     HDR_BOOST(FamilyNames.HDR_BOOST, "hdrBoost", null, Settings.TURN_OFF_HDR_BOOSTS),
     HDR_PHOTOS(FamilyNames.HDR_PHOTOS, "hdrPhotos", null, Settings.KEEP_HDR_ON_PHOTO_UPLOADS),
     HDR_VIDEOS(FamilyNames.HDR_VIDEOS, "hdrVideos", null, Settings.KEEP_HDR_ON_VIDEO_UPLOADS),
@@ -695,6 +696,17 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_SEARCH);
         return COMMENT_SEARCH.inBuild() && SettingsStatus.commentSort();
+    }
+
+    /**
+     * Whether this build can keep a reaction's push out of the shade (#1248). Group Instagram's
+     * notifications goes in without it when Instagram's check of a push has moved, so that switch
+     * isn't offered then.
+     */
+    public static boolean reactionPushesInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(NOTIFICATION_GROUPS);
+        return NOTIFICATION_GROUPS.inBuild() && SettingsStatus.reactionPushes();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -1218,6 +1230,9 @@ public enum PatchFamily {
                 }
                 if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
                     lines.add("  Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+                }
+                if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
+                    lines.add("  Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");
                 }
                 if (family == COMMENT_SEARCH && !commentSortInBuild()) {
                     lines.add("  Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");

@@ -4230,3 +4230,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	좋아요 순으로 댓글 정렬
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	이미 불러온 댓글을 좋아요 순으로 정렬하고, 고정된 댓글이 먼저 나와요. 답글은 해당 댓글 아래에 그대로 있어요. 이를 위해 댓글을 더 불러오지 않아요.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	반응 알림 무음
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	채팅에서 누군가 내 메시지에 반응하거나 좋아요를 눌러도 알림이 오지 않습니다. 반응은 채팅에 그대로 보입니다. 다른 메시지 알림은 그대로입니다.

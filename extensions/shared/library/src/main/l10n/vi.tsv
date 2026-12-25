@@ -4147,3 +4147,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	Sắp xếp bình luận theo lượt thích
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Các bình luận đã tải được xếp theo lượt thích, bình luận được ghim lên trước. Câu trả lời vẫn nằm dưới bình luận của nó. Không tải thêm bình luận nào cho việc này.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	Tắt tiếng thông báo bày tỏ cảm xúc
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Không có thông báo khi ai đó bày tỏ cảm xúc hoặc thích tin nhắn của bạn trong đoạn chat. Cảm xúc vẫn hiện trong đoạn chat. Các thông báo tin nhắn khác vẫn giữ nguyên.

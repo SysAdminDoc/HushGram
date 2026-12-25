@@ -61,6 +61,13 @@ final class NotificationsCategory {
                     L10n.t("A group for each kind of notification, such as comments or messages, in place of one group.")));
             // Muting works with grouping off, so this row doesn't hang under the switch.
             notifications.addPreference(page.mutedChannelsRow(context));
+            // A reaction's push alone, which no channel tells apart from a message's (#1248).
+            if (PatchFamily.reactionPushesInBuild()) {
+                notifications.addPreference(toggle(context, Settings.MUTE_REACTION_PUSHES,
+                        L10n.t("Mute reaction notifications"),
+                        L10n.t("No notification when someone reacts to or likes your message in a chat. "
+                                + "The reaction still shows in the chat. Other message notifications stay.")));
+            }
         }
         if (bubbles) {
             notifications.addPreference(toggle(context, Settings.CHAT_BUBBLES, L10n.t("Chat bubbles"),

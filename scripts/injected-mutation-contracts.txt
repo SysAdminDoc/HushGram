@@ -1090,6 +1090,12 @@ no-call Landroid/app/NotificationManager;->notify(ILandroid/app/Notification;)V 
 no-call Landroid/app/NotificationManager;->notify(Ljava/lang/String;ILandroid/app/Notification;)V outside Lapp/hushgram/extension/
 no-call Landroid/app/NotificationManager;->cancel(I)V outside Lapp/hushgram/extension/
 no-call Landroid/app/NotificationManager;->cancel(Ljava/lang/String;I)V outside Lapp/hushgram/extension/
+# The same patch's Mute reaction notifications (#1248) hands the answer that a push shows, which
+# the method checking a push before it shows takes before asking Instagram's reasons to keep it
+# out, to ReactionPushes.result with the check, in the method loading "suppression_checked" (05cx.A00
+# on 460). Left out, a reaction's push still shows with the switch on; twice or elsewhere, it isn't
+# the hook the patch wrote. ReactionPushesHookTest checks the pick on each build.
+once-call Lapp/hushgram/extension/instagram/misc/ReactionPushes;->result(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;Ljava/lang/Runnable;Ljava/lang/String;)V holding suppression_checked
 # Turn off HDR brightness boosts sends every HDR headroom request, window color mode call and
 # extended range brightness (#85) to HdrBoost, which holds the boost back while the switch is on.
 # One left in Instagram's code is a boost the switch can't stop.

@@ -4228,3 +4228,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	เรียงความคิดเห็นตามจำนวนถูกใจ
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	ความคิดเห็นที่โหลดแล้วจะเรียงตามจำนวนถูกใจ โดยความคิดเห็นที่ปักหมุดอยู่ก่อน การตอบกลับยังอยู่ใต้ความคิดเห็นของตัวเอง ไม่มีการโหลดความคิดเห็นเพิ่มเพื่อการนี้
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	ปิดเสียงการแจ้งเตือนรีแอคชัน
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	ไม่มีการแจ้งเตือนเมื่อมีคนแสดงรีแอคชันหรือกดถูกใจข้อความของคุณในแชท รีแอคชันยังแสดงในแชท การแจ้งเตือนข้อความอื่นยังอยู่

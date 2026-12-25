@@ -4231,3 +4231,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	Urutkan komentar berdasarkan suka
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Komentar yang sudah dimuat diurutkan berdasarkan jumlah suka, yang disematkan lebih dulu. Balasan tetap di bawah komentarnya. Tidak ada komentar tambahan yang dimuat untuk ini.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	Bisukan notifikasi reaksi
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Tidak ada notifikasi saat seseorang bereaksi atau menyukai pesanmu di chat. Reaksinya tetap terlihat di chat. Notifikasi pesan lainnya tetap ada.

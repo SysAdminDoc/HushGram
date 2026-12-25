@@ -4231,3 +4231,7 @@ Shows Instagram's captions on reels that play with the sound off. With the sound
 Sort comments by likes	Ordenar comentarios por Me gusta
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Los comentarios ya cargados se ordenan por sus Me gusta, con los fijados primero. Las respuestas siguen bajo su comentario. No se cargan más comentarios para ello.
+# context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
+Mute reaction notifications	Silenciar notificaciones de reacciones
+# context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
+No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Sin notificación cuando alguien reacciona a tu mensaje o le da Me gusta en un chat. La reacción sigue en el chat. Las demás notificaciones de mensajes se mantienen.
