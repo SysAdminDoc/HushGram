@@ -719,6 +719,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Expand captions when the caption tap's method was found too (discussion #1168). */
+    public static boolean captionInPlace() {
+        return false;
+    }
+
     public static boolean feedAudioIcon() {
         return false;
     }

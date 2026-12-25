@@ -5110,6 +5110,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_feed_hashtags", FALSE, true);
 
     /**
+     * Tapping "more" on a cut caption in Home, Explore and the other feeds, or the caption's text, opens
+     * the whole caption on the post instead of the comments sheet, the way Instagram opens the captions
+     * its server marks for it (discussion #1168,
+     * {@link app.hushgram.extension.instagram.feed.CaptionInPlace}). Read at each tap, so it needs no
+     * restart. Off to start.
+     */
+    public static final BooleanSetting FEED_CAPTION_IN_PLACE =
+            new BooleanSetting("hushgram_feed_caption_in_place", FALSE);
+
+    /**
      * The whole caption on reels, in the Reels tab and wherever else a reel plays (#752,
      * {@link app.hushgram.extension.instagram.feed.CaptionLength}), on a switch apart from the feeds'.
      * Instagram keeps captions it has laid out, so it takes a restart. Off to start.

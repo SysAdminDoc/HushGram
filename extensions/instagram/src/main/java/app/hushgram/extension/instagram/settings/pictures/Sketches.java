@@ -130,6 +130,7 @@ public final class Sketches {
         toggle("hushgram_expand_captions", Sketches::expandCaptions);
         choice("hushgram_caption_lines", Sketches::captionLines, () -> L10n.t("1 line"), () -> L10n.t("Whole caption"));
         toggle("hushgram_hide_feed_hashtags", Sketches::hideFeedHashtags);
+        toggle("hushgram_feed_caption_in_place", Sketches::captionInPlace);
         // Stories.
         toggle("hushgram_story_ring", Sketches::storyRingSize);
         choice("hushgram_story_ring_color", Sketches::storyRingColor,
@@ -638,6 +639,29 @@ public final class Sketches {
         }
         if (!whole) more(p, 47, caption + (lines - 1) * 5);
         p.feed(caption + lines * 5 + 4, HEIGHT);
+    }
+
+    /**
+     * A cut caption with the comments sheet risen over the post after "more", its caption row at the top,
+     * then the whole caption opened on the post with the posts below moved down (discussion #1168).
+     */
+    private static void captionInPlace(Phone p, boolean on) {
+        if (on) {
+            captionedPost(p, 6, true);
+            return;
+        }
+        captionedPost(p, 2, false);
+        float sheet = STATUS + 52;
+        p.rect(0, sheet, WIDTH, HEIGHT + 6, 6, p.bar);
+        p.rect(WIDTH / 2 - 6, sheet + 3, WIDTH / 2 + 6, sheet + 4.2f, 0.6f, p.line);
+        float row = sheet + 12;
+        p.circle(7, row, 3, p.block);
+        for (int at = 0; at < 4; at++) p.text(13, row - 2 + at * 5, at == 3 ? 30 : 64, p.accent);
+        for (float comment = row + 26; comment < HEIGHT - 8; comment += 14) {
+            p.circle(7, comment, 3, p.block);
+            p.text(13, comment - 2, 24, p.line);
+            p.text(13, comment + 3, 52, p.line);
+        }
     }
 
     /** Instagram's "more" at the end of a cut caption, from [left] on [middle], bold in the accent. */

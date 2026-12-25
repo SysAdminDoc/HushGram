@@ -59,6 +59,7 @@ public class ReelCaptionsSettingsTest {
         Settings.REEL_CAPTION_LINES.resetToDefault();
         Settings.HIDE_FEED_HASHTAGS.resetToDefault();
         Settings.HIDE_REEL_HASHTAGS.resetToDefault();
+        Settings.FEED_CAPTION_IN_PLACE.resetToDefault();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -162,5 +163,39 @@ public class ReelCaptionsSettingsTest {
     @Test public void withoutTheExpandCaptionsPatchThereIsNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.FEED_HEADER_LINE));
         assertNull(page.getPreferenceScreen().findPreference(Settings.EXPAND_REEL_CAPTIONS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FEED_CAPTION_IN_PLACE.key));
+    }
+    /**
+     * Discussion #1168: Open captions on the post sits under Feed right after Hide hashtags in captions,
+     * starts off, needs no restart and is kept in a backup.
+     */
+    @Test public void theInPlaceSwitchFollowsTheFeedHashtagsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FEED_CAPTION_IN_PLACE.key);
+        assertNotNull(row);
+        assertEquals("Open captions on the post", row.getTitle().toString());
+        assertEquals("Tapping \"more\" or the caption on a post in your feed shows the whole caption right there instead "
+                + "of opening the comments. The comment button still opens them.", row.getSummary().toString());
+        PreferenceGroup feed = row.getParent();
+        assertEquals("Feed", feed.getTitle().toString());
+        assertEquals("right after the feed's hashtags", indexOf(feed, Settings.HIDE_FEED_HASHTAGS.key) + 1,
+                indexOf(feed, Settings.FEED_CAPTION_IN_PLACE.key));
+        assertFalse(row.isChecked());
+        assertTrue("usable without Expand captions", row.isEnabled());
+        assertFalse(Settings.FEED_CAPTION_IN_PLACE.get());
+        assertFalse("read at each tap", Settings.FEED_CAPTION_IN_PLACE.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FEED_CAPTION_IN_PLACE.key));
+        assertTrue(PatchFamily.EXPAND_CAPTIONS.switches.contains(Settings.FEED_CAPTION_IN_PLACE));
+    }
+    /** A build where Expand captions went in without the caption tap offers the rest and not this switch. */
+    @Test public void withoutTheCaptionTapThereIsNoInPlaceSwitch() throws Exception {
+        PatchFamily.captionInPlaceForTests = false;
+        try {
+            open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));
+            assertNull(page.getPreferenceScreen().findPreference(Settings.FEED_CAPTION_IN_PLACE.key));
+            assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FEED_HASHTAGS.key));
+        } finally {
+            PatchFamily.captionInPlaceForTests = null;
+        }
     }
 }

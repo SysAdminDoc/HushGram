@@ -3805,3 +3805,7 @@ Tap a comment to open its post. Hold it to copy it or take it off the list.	ان
 Comment removed	تمت إزالة التعليق
 # context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
 Saved %s	حُفظ في %s
+# context: Feed settings: title of a switch that makes tapping "more" on a cut caption open the whole caption on the post, the way Instagram used to, instead of the comments sheet (discussion #1168)
+Open captions on the post	فتح الوصف على المنشور
+# context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
+Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	النقر على "المزيد" أو على الوصف في منشور بخلاصتك يعرض الوصف كاملًا في مكانه بدلًا من فتح التعليقات. يظل زر التعليق يفتحها.

@@ -519,6 +519,9 @@ class ExpandCaptionsPatchTest {
 
         val status = context.method(SETTINGS_STATUS, EXPAND_CAPTIONS_STATUS).code()
         assertEquals("$label: status", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
+        // Discussion #1168: the caption tap sits in the builder's class, and the whole patch hooks it too.
+        val inPlace = context.method(SETTINGS_STATUS, CAPTION_IN_PLACE_STATUS).code()
+        assertEquals("$label: caption in place status", 1, (inPlace.first() as NarrowLiteralInstruction).narrowLiteral)
         assertHooked("$label ${found.type}->${found.name}", context.builder(found).code(), stock, found, propsRegister)
         val hooked = sliced.flatMap { holder ->
             context.mutableClassDefBy(holder.type).methods.filter { method ->

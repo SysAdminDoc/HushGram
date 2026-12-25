@@ -251,6 +251,16 @@ public class SettingsSearchTest {
         }
     }
 
+    /** Discussion #1168: Open captions on the post is found by "more" and by "inline". */
+    @Test public void moreFindsTheInPlaceSwitch() throws Exception {
+        open(PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"more", "inline"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.FEED_CAPTION_IN_PLACE.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #771: the line under names and its picks are found by what's on that line, the hashtag switches by tags. */
     @Test public void whatsUnderANameAndTagsFindTheirRows() throws Exception {
         open(PatchFamily.FEED_HEADER_LINE, PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);

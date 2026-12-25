@@ -4181,3 +4181,7 @@ Tap a comment to open its post. Hold it to copy it or take it off the list.	Nh�
 Comment removed	Đã xóa bình luận
 # context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
 Saved %s	Đã lưu %s
+# context: Feed settings: title of a switch that makes tapping "more" on a cut caption open the whole caption on the post, the way Instagram used to, instead of the comments sheet (discussion #1168)
+Open captions on the post	Mở chú thích ngay trên bài viết
+# context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
+Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Chạm vào "xem thêm" hoặc chú thích của bài viết trong bảng feed sẽ hiện toàn bộ chú thích ngay tại đó thay vì mở phần bình luận. Nút bình luận vẫn mở bình luận.

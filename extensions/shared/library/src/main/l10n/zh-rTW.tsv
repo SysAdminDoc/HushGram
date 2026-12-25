@@ -4268,3 +4268,7 @@ Tap a comment to open its post. Hold it to copy it or take it off the list.	點�
 Comment removed	已移除留言
 # context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
 Saved %s	儲存於 %s
+# context: Feed settings: title of a switch that makes tapping "more" on a cut caption open the whole caption on the post, the way Instagram used to, instead of the comments sheet (discussion #1168)
+Open captions on the post	在貼文上展開說明文字
+# context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
+Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	在動態中點一下貼文的「更多」或說明文字，會直接在原處顯示完整說明文字，而不是開啟留言。留言按鈕仍可開啟留言。

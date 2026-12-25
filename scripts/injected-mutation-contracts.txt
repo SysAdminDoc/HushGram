@@ -6582,6 +6582,15 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->maxLines(Ljava/
 # third time or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in static (Landroid/content/Context;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/String;Ljava/lang/String;Z)Landroid/text/SpannableStringBuilder; sites 2 pooled holding itas-android \s[...] const:0x36452d
 once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in instance (Landroid/content/Context;LX/*;Ljava/lang/String;Ljava/lang/String;)Landroid/text/SpannableStringBuilder; sites 2 pooled holding itas-android null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.feed.ui.text.model.CustomSuffix const:0x36452d
+# Open captions on the post (discussion #1168). "More" at the end of a cut caption and the caption's
+# text both call one static method taking the post, the surface, the delegate, a fourth object, a
+# SearchContext, its own class, the caption, a HashMap and three booleans, holding the itas-android
+# schema name and the 2200 character limit (01hP.A0B on 386614099). Its first boolean picks the caption
+# opened on the post over the comments sheet, and Expand captions hands it to CaptionInPlace.inPlace
+# first thing there, with the surface, the answer going back into it. Left out, a feed caption's tap
+# opens the comments as before; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->inPlace(Ljava/lang/Object;I)Z in static (LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/util/HashMap;ZZZ)V pooled holding itas-android const:0x898
+once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->inPlace(Ljava/lang/Object;I)Z in static (LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/util/HashMap;ZZZ)V pooled holding itas-android const:0x898
 # Each of the reel caption's two renders, the same two Hide captions asks in, also asks
 # CaptionLength.reelLines for its line count where the open caption's count and the closed one's
 # meet (#821). Left out, a reel caption stays at Instagram's count with the switch on; twice or

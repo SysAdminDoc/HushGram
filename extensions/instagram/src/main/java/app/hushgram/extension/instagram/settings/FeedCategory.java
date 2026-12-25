@@ -498,6 +498,12 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.HIDE_FEED_HASHTAGS, L10n.t("Hide hashtags in captions"),
                     L10n.t("Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying "
                             + "or sharing a post gives its whole caption.")));
+            // The caption tap the patch can go in without (discussion #1168).
+            if (PatchFamily.captionInPlaceInBuild()) {
+                feed.addPreference(toggle(context, Settings.FEED_CAPTION_IN_PLACE, L10n.t("Open captions on the post"),
+                        L10n.t("Tapping \"more\" or the caption on a post in your feed shows the whole caption right "
+                                + "there instead of opening the comments. The comment button still opens them.")));
+            }
         }
         if (homeTopBar) {
             feed.addPreference(toggle(context, Settings.KEEP_HOME_TOP_BAR, L10n.t("Keep Home's top bar"),
