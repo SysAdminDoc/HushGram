@@ -488,6 +488,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/protocols/hushgramtest/Handler.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/DownloadHistoryTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/CarouselPages.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/FailedSaves.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/FailedSavesTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/CoverFrame.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/SaveTree.java",
         "extensions/shared/library/src/main/java/app/hushgram/extension/shared/ViewWatcher.java",
