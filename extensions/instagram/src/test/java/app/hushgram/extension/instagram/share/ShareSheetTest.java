@@ -472,6 +472,63 @@ public class ShareSheetTest {
     }
 
     /**
+     * The sheet makes room for the keyboard itself, as bottom padding on its buttons, so the buttons
+     * grow by the keyboard's height. Counting the keyboard again on top of that asked for more than
+     * the whole sheet, which kept it a full height empty panel with Search at the top on the S22
+     * (#1074). Only what the keyboard covers past that padding counts, so the buttons still sit just
+     * above it.
+     */
+    @Test
+    public void theKeyboardCountsOnceWhenTheSheetPadsTheButtonsForIt() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        List<Object> settled = new ArrayList<>();
+        List<Object> expanded = new ArrayList<>();
+        Object fragment = new Object();
+        int[] keyboard = {0};
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            EditText field = new EditText(activity);
+            ShareSheet.sheetWith(asked -> sheet, expanded::add, settled::add, (asked, root) -> keyboard[0]);
+            ShareSheet.people(sheet.frame.getChildAt(0), bar(field));
+            show(activity, sheet);
+            sheet.lay(200, 1500, 1800);
+            assertEquals(500f / 1800f, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+
+            // The keyboard opens over the sheet's bottom 700 px, and the sheet pads the buttons'
+            // bottom by as much, so the 300 px of buttons are 1000 px from 800 px down.
+            keyboard[0] = 700;
+            sheet.buttons.setPadding(0, 0, 0, 700);
+            sheet.lay(200, 800, 1800);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idle();
+            float above = 1200f / 1800f;
+            assertEquals("the search bar and the buttons above the keyboard, not the whole sheet",
+                    above, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertEquals(above, ShareSheet.sheetShare(fragment, 0.66f), 0.0001f);
+
+            // Padding short of the keyboard, by a bar the sheet left out of it: the rest counts.
+            sheet.buttons.setPadding(0, 0, 0, 600);
+            sheet.lay(200, 900, 1800);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(above, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertTrue(expanded.isEmpty());
+
+            // Closed again, the padding goes and the sheet fits the buttons alone.
+            keyboard[0] = 0;
+            sheet.buttons.setPadding(0, 0, 0, 0);
+            sheet.lay(200, 1500, 1800);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(500f / 1800f, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertTrue(expanded.isEmpty());
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /**
      * The keyboard's reach is measured from where the sheet's view is laid out, so a sheet the
      * container slid down to show less of it still counts every px the keyboard covers (#1074).
      */

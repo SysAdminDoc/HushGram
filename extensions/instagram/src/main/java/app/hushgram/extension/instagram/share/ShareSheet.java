@@ -357,6 +357,11 @@ public final class ShareSheet {
      * to the keyboard, so the keyboard counts in what the sheet needs: what it covers at the sheet's
      * bottom comes on top of the search bar and the buttons, which then sit just above it. Where how
      * far up the keyboard reaches can't be read, the sheet keeps its own height while it's open.
+     *
+     * <p>The sheet makes room for the keyboard itself, as bottom padding on the buttons, so the
+     * buttons' height already holds the keyboard. Counting the keyboard on top of that again asked
+     * for more than the whole sheet, which kept it a full height empty panel on the S22. Only what
+     * the keyboard covers past the buttons' own bottom padding counts now.
      */
     private static final class PeopleUntilSearch implements TextWatcher, View.OnLayoutChangeListener,
             ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
@@ -430,15 +435,17 @@ public final class ShareSheet {
          * The height in px the sheet needs while the people are hidden: from the top of [root] down to
          * the bottom of the buttons drawn up to the frame's top, the buttons' own bottom padding being
          * the margin Instagram leaves under them, plus what the keyboard covers at [root]'s bottom
-         * while it's open. 0 while the people show, the frame shows something, or the keyboard is
-         * open and how far up it reaches can't be read.
+         * while it's open past that padding, which the sheet grows to make room for the keyboard. 0
+         * while the people show, the frame shows something, or the keyboard is open and how far up
+         * it reaches can't be read.
          */
         int needs(View root) {
             if (!hid || frame == null || body == null || !showsNothing(frame)) return 0;
             int keyboard = keyboards.applyAsInt(field, root);
             View buttons = buttons(frame, body);
             int top = topIn(frame, root);
-            return keyboard < 0 || buttons == null || top < 0 ? 0 : top + buttons.getHeight() + keyboard;
+            if (keyboard < 0 || buttons == null || top < 0) return 0;
+            return top + buttons.getHeight() + Math.max(0, keyboard - buttons.getPaddingBottom());
         }
 
         /**
@@ -456,9 +463,12 @@ public final class ShareSheet {
             told = needs;
             HookStatus.counted(FamilyNames.SHARE_SHEET, needs > 0 ? FITTED : RESTORED);
             int keyboard = needs > 0 ? keyboards.applyAsInt(field, root) : 0;
+            View buttons = needs > 0 && keyboard > 0 ? buttons(frame, body) : null;
+            int room = buttons == null ? 0 : buttons.getPaddingBottom();
             Logger.printDebug(() -> needs > 0
                     ? "Share sheet: fitted the sheet to the search bar and the buttons, " + needs + " px of " + root.getHeight()
-                            + (keyboard > 0 ? ", " + keyboard + " px of them under the keyboard" : "")
+                            + (keyboard > 0 ? ", the keyboard over its bottom " + keyboard + " px, " + room
+                                    + " px of them the room the buttons keep under them" : "")
                     : "Share sheet: gave the sheet its own height back");
             Consumer<Object> sender = needs > 0 ? settlers : expanders;
             root.post(() -> {
