@@ -100,6 +100,15 @@ Every HushGram release, newest first.
 * The diagnostic report's `[PATCHES]` section opens with a line naming each red ! switch that's on. A new Account check or suspension form asks for it, what Instagram showed and where a selfie check was done. Asked for in #1149.
 * `GmsCore support` works with microG-RE 8, which moved to `app.morphe.android.gms` and installs beside 7. A patch option keeps MicroG 7 and older, and `Set when you patched` names the package your build asks. Reported in #748.
 * `Start tab` can open Instagram on Activity while `Show the Activity tab` puts it on the bar.
+* `One album for photos and videos` is new under Downloads. It saves videos under Pictures with the photos, so the gallery shows one Instagram album instead of two. Starts off.
+* A finished save leaves a notification that opens the photo or video with a tap.
+* A reel's held Download list of qualities ends with `Download cover`. Asked for in #214.
+* A running save's notification names the account the media is from, like "Saving a video from @natgeo", when `Download file name` is set. Asked for in #1196.
+* `Keep your place in reels` is new under Playback. A reel you swipe away from and back to carries on where you left it, until you close Instagram. Starts off. Asked for in #56.
+* `Hold a reel to pause it` is new under Reels. Holding a playing reel pauses it, with no menu or 2x, and letting go plays it again. A hold on a paused reel still opens the menu. Starts off.
+* `Ask before sending a voice message` is new under Messages. When you finish recording, it asks before the message goes. Cancel throws the recording away. Starts off.
+* A long press on Home's `Ghost mode` button turns it on for 1 hour, 8 hours or until tomorrow. It turns itself off then, even after a restart, and a toast says so.
+* `Daily limit` is new under `Take a scroll break`. Once the day's time on Home, Reels and Explore is used, they stay covered until midnight. Messages and your profile stay open, and changing the clock doesn't give time back.
 
 ### Bug Fixes
 
@@ -226,6 +235,8 @@ Every HushGram release, newest first.
 * With `Glass tab bar` on, switching Instagram's Dark mode turns the pill and its icons to match, without a restart.
 * With `Show content behind the tab bar` on, an empty profile's `Create your first post` button sits clear of the tab bar.
 * `Keep playing in the background` starts its notification while Instagram is still on screen, as Android 17 asks, so the sound keeps going after Home or with the screen off.
+* With `Hide people until you search` on, clearing the search with the keyboard up shrinks the share sheet to Search and the buttons above the keyboard, not a tall empty panel. Reported in #1074.
+* In a split screen or a pop-up window, a reel's seek bar no longer sits raised over room for a navigation bar the window doesn't have.
 
 ### Improvements
 
@@ -256,6 +267,9 @@ Every HushGram release, newest first.
 * While a video plays on in the background, HushGram lets go of the pictures it keeps for its own pages and seek previews, leaving Android 18 more room before it stops the sound.
 * The diagnostic report says when Android 17 closed Instagram for going over its memory limit, instead of "ended by Android" or "reason 17", so a memory kill can be told from other exits. Reported in #1065.
 * The diagnostic report names any other patch bundle's code it finds in Instagram, or says there's none, so a bug from another bundle isn't taken for HushGram's. README's `For add-on authors` lists what other bundles may rely on.
+* When Instagram's website turns down the VP9 request behind `Ask for VP9 instead of AV1`, a second toast says the save kept AV1, and the diagnostic report lists the miss.
+* With `Tap to play` on, a tap anywhere on a waiting carousel video starts it, not only a tap on its play button. A double tap still likes.
+* The PIN dialogs no longer freeze while checking your PIN. Unlock and Save stay off until the check answers.
 
 ## 0.0.27 (2026-12-24)
 
