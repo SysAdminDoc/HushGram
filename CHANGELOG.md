@@ -198,6 +198,9 @@ Every HushGram release, newest first.
 * `Keep the reel above other sheets` keeps the reel playing under the three-dot menu too. Reported in #1060.
 * A Reel comment shared in a chat opens its reel with the comments on that comment, even when the chat's reel viewer already had reels loaded. It used to open only the reel. Reported in #1147 and #1123.
 * On a tablet, the strip of tabs down the side takes the tab bar's color from `Backgrounds in the accent color`, `Classic colors`, Pure black or the glass's `Tint color`, so it no longer stands out. Reported in #1250.
+* Linking Spotify from a note's music works on patched builds. Instagram now signs in on its own Spotify page instead of through the Spotify app, which turns a patched Instagram away. Reported in #1191.
+* `Chat background` shows in chats Instagram draws with its newer message list. The picture went on the hidden old list, so those chats looked plain. Reported in #1124.
+* With `Full screen Reels` on, a reel opened from a chat is no longer dimmed and takes taps again. Instagram took the hidden navigation bar for an open keyboard. Reported in #1155.
 
 ### Improvements
 
@@ -217,6 +220,7 @@ Every HushGram release, newest first.
 * `Long press for full screen` slides through a carousel now: swipe sideways for the next page, and a video page plays. Asked for in #1137.
 * `Hide Suggested for you on follow lists` also leaves the Subscriptions tab off your own lists when you subscribe to no one, since it would be empty. Asked for in #826.
 * With `Icons in the accent color` on, the buttons on the reply bar under a reel, photo or video you open in a chat take your color too. The text stays white so it reads over the video. Asked for in #187.
+* A second tap on a reel or post in a chat that's still opening now says Opening..., so it's clear the first tap was heard. Reported in #1125.
 
 ## 0.0.27 (2026-12-24)
 
