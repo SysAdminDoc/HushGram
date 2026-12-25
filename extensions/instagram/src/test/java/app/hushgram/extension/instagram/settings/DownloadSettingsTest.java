@@ -718,8 +718,20 @@ public class DownloadSettingsTest {
                     + "has at full size only in HDR is saved at its largest standard size instead.",
                     String.valueOf(noHdrRow.getSummary()));
 
+            // Keep the original sound (PR #1058) changes what a save holds too, so it's with them.
+            int sound = indexOfKey(rows, Settings.DOWNLOAD_ORIGINAL_SOUND.key);
+            assertEquals("the original sound switch isn't right under the HDR one", noHdr + 1, sound);
+            Preference soundRow = rows.get(sound);
+            assertTrue(soundRow instanceof SwitchPreference);
+            assertFalse(((SwitchPreference) soundRow).isChecked());
+            assertFalse(Settings.DOWNLOAD_ORIGINAL_SOUND.get());
+            assertEquals("Keep the original sound", String.valueOf(soundRow.getTitle()));
+            assertEquals("Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some "
+                    + "players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.",
+                    String.valueOf(soundRow.getSummary()));
+
             int mkv = indexOfKey(rows, Settings.SAVE_VIDEOS_AS_MKV.key);
-            assertEquals("the MKV switch isn't right under the HDR one (#547)", noHdr + 1, mkv);
+            assertEquals("the MKV switch isn't right under the original sound one (#547)", sound + 1, mkv);
             assertEquals(indexOfKey(rows, Settings.DOWNLOAD_QUALITY.key) - 1, mkv);
             Preference mkvRow = rows.get(mkv);
             assertTrue(mkvRow instanceof SwitchPreference);
@@ -731,7 +743,8 @@ public class DownloadSettingsTest {
 
             // A settings backup carries all three, like the compatible and convert switches above them.
             for (Setting<?> kept : Arrays.<Setting<?>>asList(Settings.DOWNLOAD_COMPATIBLE, Settings.DOWNLOAD_CONVERT,
-                    Settings.DOWNLOAD_NO_AV1, Settings.DOWNLOAD_NO_HDR, Settings.SAVE_VIDEOS_AS_MKV)) {
+                    Settings.DOWNLOAD_NO_AV1, Settings.DOWNLOAD_NO_HDR, Settings.DOWNLOAD_ORIGINAL_SOUND,
+                    Settings.SAVE_VIDEOS_AS_MKV)) {
                 assertTrue(kept.key + " left out of a settings backup", ConfigurationBackup.eligible().containsKey(kept.key));
             }
         }
@@ -749,6 +762,8 @@ public class DownloadSettingsTest {
                     -1, indexOfKey(rows, Settings.DOWNLOAD_NO_HDR.key));
             assertEquals("an MKV row with no download in the build",
                     -1, indexOfKey(rows, Settings.SAVE_VIDEOS_AS_MKV.key));
+            assertEquals("an original sound row with no download in the build",
+                    -1, indexOfKey(rows, Settings.DOWNLOAD_ORIGINAL_SOUND.key));
         }
     }
 

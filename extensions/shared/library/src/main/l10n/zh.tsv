@@ -222,6 +222,9 @@ Never save AV1 video	永不保存 AV1 视频
 # context: Downloads settings: a switch that passes HDR pictures over for apps that show HDR with a yellow or green cast (#352)
 Never save HDR video	永不保存 HDR 视频
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	适用于会把 HDR 显示成偏黄或偏绿的应用程序，例如 Messenger。Instagram 只有 HDR 完整尺寸的视频，会改以最大的标准尺寸保存。
+# context: Downloads settings: a switch that keeps a save's highest-bitrate sound, often xHE-AAC, instead of AAC first (PR #1058)
+Keep the original sound	保留原始声音
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	保存时采用视频码率最高的声音，通常是 xHE-AAC，而不是 AAC。有些播放器和图库无法播放 xHE-AAC。保存其他应用程序可打开的视频仍使用 AAC。
 # context: Downloads settings: a switch that saves joined videos as Matroska (.mkv) files instead of .mp4 (#547)
 Save videos as MKV	将视频保存为 MKV
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	将视频保存为 .mkv 档而非 .mp4，适用于不会显示 VP9 或 AV1 视频缩略图的相册。不会重新编码。Instagram 以单一文件发送的视频仍会是 .mp4。

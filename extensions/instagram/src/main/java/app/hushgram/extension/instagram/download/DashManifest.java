@@ -346,7 +346,16 @@ final class DashManifest {
      * their sound (#14).
      */
     static Track bestAudio(List<Track> tracks) {
-        List<Track> ranked = rankedAudio(tracks, false);
+        return bestAudio(tracks, false);
+    }
+
+    /**
+     * As above. With [original], Keep the original sound, the sound with the highest bitrate
+     * whatever its AAC profile, as PR #1058 had it: on Instagram that's xHE-AAC, which some players
+     * and galleries can't play.
+     */
+    static Track bestAudio(List<Track> tracks, boolean original) {
+        List<Track> ranked = rankedAudio(tracks, false, original);
         return ranked.isEmpty() ? null : ranked.get(0);
     }
 
@@ -360,13 +369,22 @@ final class DashManifest {
      * apps refuse.
      */
     static List<Track> rankedAudio(List<Track> tracks, boolean compatible) {
+        return rankedAudio(tracks, compatible, false);
+    }
+
+    /**
+     * As above. With [original] and not [compatible], the higher bitrate first whatever the profile,
+     * so the xHE-AAC Instagram streams above its AAC-LC leads.
+     */
+    static List<Track> rankedAudio(List<Track> tracks, boolean compatible, boolean original) {
+        boolean byBitrate = original && !compatible;
         List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
             if (!track.isAudio() || !track.codecs.startsWith("mp4a")) continue;
             if (!compatible || compatibleAudioRank(track) > 0) ranked.add(track);
         }
         ranked.sort((a, b) -> {
-            int order = Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
+            int order = byBitrate ? 0 : Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
             if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
             return order != 0 ? order : a.url.compareTo(b.url);
         });
@@ -455,9 +473,15 @@ final class DashManifest {
      * one: the caller saves the single file instead.
      */
     static Pick pick(List<Track> tracks, boolean allowAv1, DownloadQuality quality, boolean compatible) {
+        return pick(tracks, allowAv1, quality, compatible, false);
+    }
+
+    /** As above. With [original] and not [compatible], the sound is {@link #bestAudio}'s original one. */
+    static Pick pick(List<Track> tracks, boolean allowAv1, DownloadQuality quality, boolean compatible,
+            boolean original) {
         if (!compatible) {
             Track video = pickVideo(tracks, allowAv1, quality);
-            Track audio = bestAudio(tracks);
+            Track audio = bestAudio(tracks, original);
             // A supported picture beside unsupported sound must not become a silent save.
             if (video == null || (audio == null && hasSound(tracks))) return null;
             return new Pick(video, audio);

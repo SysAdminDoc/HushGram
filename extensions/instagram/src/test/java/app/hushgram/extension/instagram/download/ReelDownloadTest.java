@@ -544,6 +544,33 @@ public class ReelDownloadTest {
         assertTrue(String.valueOf(HookStatus.report()), String.valueOf(HookStatus.report()).contains("saved audio 1"));
     }
 
+    /**
+     * Keep the original sound (PR #1058): Download audio takes the highest bitrate whatever its
+     * profile, xHE-AAC here, and its line says the switch is why. Saves other apps can open keep
+     * AAC-LC first with it on.
+     */
+    @Test
+    @Config(shadows = Item.class)
+    public void keepTheOriginalSoundMakesDownloadAudioTakeTheHighestBitrate() throws Exception {
+        refuseEveryFetch();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        HookStatus.clear();
+        Settings.DOWNLOAD_ORIGINAL_SOUND.save(true);
+        try {
+            assertEquals("reel audio tapped: mp4a.40.42, 200000 b/s, the sound is xHE-AAC as Keep the original sound "
+                    + "is on, and some players can't play xHE-AAC, saving it as it is",
+                    audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.5 160000 he", "mp4a.40.2 96000 lc"), activity));
+            assertEquals("reel audio tapped: mp4a.40.5, 160000 b/s",
+                    audioLine(withSounds("mp4a.40.42 120000 xhe", "mp4a.40.5 160000 he", "mp4a.40.2 96000 lc"), activity));
+            Settings.DOWNLOAD_COMPATIBLE.save(true);
+            assertEquals("reel audio tapped: mp4a.40.2, 96000 b/s",
+                    audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.5 160000 he", "mp4a.40.2 96000 lc"), activity));
+        } finally {
+            Settings.DOWNLOAD_ORIGINAL_SOUND.resetToDefault();
+            Settings.DOWNLOAD_COMPATIBLE.resetToDefault();
+        }
+    }
+
     /** Download cover saves the reel's picture, and our Download row saves its video. */
     @Test
     @Config(shadows = Item.class)

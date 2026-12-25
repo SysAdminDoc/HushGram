@@ -215,6 +215,9 @@ For phones that play AV1 badly. A video Instagram has at full size only as AV1 i
 Never save AV1 video	Không bao giờ lưu video AV1
 Never save HDR video	Không bao giờ lưu video HDR
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	Dành cho ứng dụng hiện HDR bị ám vàng hoặc xanh lục, như Messenger. Video mà Instagram chỉ có kích thước đầy đủ ở dạng HDR sẽ được lưu ở cỡ tiêu chuẩn lớn nhất.
+# context: Downloads settings: a switch that keeps a save's highest-bitrate sound, often xHE-AAC, instead of AAC first (PR #1058)
+Keep the original sound	Giữ âm thanh gốc
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	Khi lưu, âm thanh của video được lấy ở bitrate cao nhất, thường là xHE-AAC, thay vì AAC. Một số trình phát và thư viện ảnh không phát được xHE-AAC. Lưu video để ứng dụng khác mở được vẫn giữ AAC.
 # context: Downloads settings: a switch that saves joined videos as Matroska (.mkv) files instead of .mp4 (#547)
 Save videos as MKV	Lưu video dạng MKV
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	Lưu video thành tệp .mkv thay vì .mp4, dành cho thư viện không hiện ảnh thu nhỏ của video VP9 hoặc AV1. Không mã hóa lại gì cả. Video mà Instagram gửi thành một tệp vẫn giữ .mp4.

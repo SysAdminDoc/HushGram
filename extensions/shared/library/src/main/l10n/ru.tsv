@@ -56,6 +56,7 @@
 %1$s is shown again	Чат с %1$s снова отображается
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s вставляет подпись публикации в одну строку с сокращением по длине, а %2$s делает то же самое без хэштегов. Для истории берутся слова, которые Instagram в ней распознал.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s это короткий код публикации. Для историй и неизвестных публикаций он пропускается.
+Keep the original sound	Сохранять оригинальный звук
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото тоже получают это имя, если в нём есть %1$s, %2$s, короткий код или подпись.
 # context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
 %1$s is the name the poster's profile shows, or the account name when there's none. Photos take it too.	%1$s показывает имя из профиля автора, а если его нет, имя аккаунта. Фото тоже его получают.
@@ -463,6 +464,7 @@ Clear download history	Очистить историю загрузок
 # context: Downloads > the row and page title for the list of recent saves and how each ended (#1116)
 Download log	Журнал загрузок
 # context: Downloads > Download log row summary (#1116)
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	Сохранения берут звук видео с наибольшим битрейтом, часто xHE-AAC, вместо AAC. Некоторые плееры и галереи не воспроизводят xHE-AAC. «Сохранять видео, понятные другим приложениям» по-прежнему оставляет AAC.
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Ваши недавние сохранения: аккаунт, результат и время каждого. Неудачное можно повторить оттуда.
 # context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
 Save quietly	Сохранять без сообщений

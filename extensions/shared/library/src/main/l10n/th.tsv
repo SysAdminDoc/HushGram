@@ -218,6 +218,9 @@ Never save AV1 video	ไม่บันทึกวิดีโอ AV1
 # context: Downloads settings: a switch that passes HDR pictures over for apps that show HDR with a yellow or green cast (#352)
 Never save HDR video	ไม่บันทึกวิดีโอ HDR
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	สำหรับแอปที่แสดงผล HDR โดยติดโทนสีเหลืองหรือเขียว เช่น Messenger วิดีโอที่ Instagram มีขนาดเต็มเฉพาะแบบ HDR จะถูกบันทึกในขนาดมาตรฐานที่ใหญ่ที่สุดแทน
+# context: Downloads settings: a switch that keeps a save's highest-bitrate sound, often xHE-AAC, instead of AAC first (PR #1058)
+Keep the original sound	เก็บเสียงต้นฉบับ
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	การบันทึกจะใช้เสียงของวิดีโอที่บิตเรตสูงสุด ซึ่งมักเป็น xHE-AAC แทน AAC เครื่องเล่นและแกลเลอรีบางตัวเล่น xHE-AAC ไม่ได้ บันทึกวิดีโอที่แอปอื่นสามารถเปิดได้ยังคงใช้ AAC
 # context: Downloads settings: a switch that saves joined videos as Matroska (.mkv) files instead of .mp4 (#547)
 Save videos as MKV	บันทึกวิดีโอเป็น MKV
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	บันทึกวิดีโอเป็นไฟล์ .mkv แทนที่จะเป็น .mp4 สำหรับแกลเลอรีที่ไม่แสดงภาพขนาดย่อของวิดีโอ VP9 หรือ AV1 โดยไม่มีการเข้ารหัสไฟล์ใหม่ ส่วนวิดีโอที่ Instagram ส่งมาเป็นไฟล์เดียวจะยังคงเป็น .mp4

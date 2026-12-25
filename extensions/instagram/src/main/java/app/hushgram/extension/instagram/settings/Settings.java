@@ -7246,6 +7246,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_no_hdr", FALSE);
 
     /**
+     * Video saves and Download audio take the sound with the highest bitrate whatever its AAC
+     * profile, as PR #1058 had them, which on Instagram is xHE-AAC: not AAC-LC or HE-AAC first
+     * (#14), and not a single file's sound beside a manifest that has only xHE-AAC (#242). Some
+     * players and galleries can't play xHE-AAC. {@link #DOWNLOAD_COMPATIBLE} and
+     * {@link #DOWNLOAD_CONVERT} still keep to AAC. Starts off.
+     */
+    public static final BooleanSetting DOWNLOAD_ORIGINAL_SOUND =
+            new BooleanSetting("hushgram_download_original_sound", FALSE);
+
+    /**
      * Saves a video HushGram joins from a picture track and a sound track as a Matroska file (.mkv)
      * instead of an MP4 (#547). The samples are copied as they are, so nothing is re-encoded. A
      * track the MKV writer can't take is saved as an MP4, as before. Starts off.

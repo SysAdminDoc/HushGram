@@ -67,6 +67,33 @@ public class CompatibleTracksTest {
                 DownloadQuality.BEST, false).audio);
     }
 
+    /**
+     * Keep the original sound (PR #1058): the highest bitrate whatever the profile, so the S22 reel's
+     * xHE-AAC beats its AAC-LC, and the retry order goes down by bitrate. Saves other apps can open
+     * keep AAC-LC whatever it says, and with it off the order is AAC-LC first as before.
+     */
+    @Test
+    public void keepTheOriginalSoundTakesTheHighestBitrateUnlessSavesKeepToOtherApps() {
+        DashManifest.Track he96 = audio("mp4a.40.5", 96_000);
+        for (DownloadQuality quality : DownloadQuality.values()) {
+            DashManifest.Pick original = DashManifest.pick(ISSUE_11, true, quality, false, true);
+            // The sound only: the picture is the one the switch off takes at this quality.
+            assertSame(quality.toString(), DashManifest.pick(ISSUE_11, true, quality, false).video, original.video);
+            assertSame(quality.toString(), XHE_84, original.audio);
+            assertSame(quality.toString(), LC_64, DashManifest.pick(ISSUE_11, true, quality, true, true).audio);
+            assertSame(quality.toString(), LC_64, DashManifest.pick(ISSUE_11, true, quality, false, false).audio);
+        }
+        assertSame(XHE_84, DashManifest.bestAudio(ISSUE_11, true));
+        assertSame(LC_64, DashManifest.bestAudio(ISSUE_11, false));
+        assertEquals(Arrays.asList(he96, XHE_84, LC_64),
+                DashManifest.rankedAudio(Arrays.asList(LC_64, XHE_84, he96), false, true));
+        assertEquals(Arrays.asList(LC_64, he96, XHE_84),
+                DashManifest.rankedAudio(Arrays.asList(LC_64, XHE_84, he96), false, false));
+        assertEquals("other apps' saves leave xHE-AAC out", Arrays.asList(LC_64, he96),
+                DashManifest.rankedAudio(Arrays.asList(LC_64, XHE_84, he96), true, true));
+        assertNull(DashManifest.bestAudio(Collections.singletonList(AV1_1080), true));
+    }
+
     @Test
     public void unsupportedSoundFallsBackToTheSingleFileInsteadOfMakingASilentVideo() {
         for (DownloadQuality quality : DownloadQuality.values()) {

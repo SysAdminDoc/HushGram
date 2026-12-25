@@ -127,6 +127,7 @@ public class ConvertSaveTest {
         Settings.DOWNLOAD_CONVERT.resetToDefault();
         Settings.DOWNLOAD_NO_AV1.resetToDefault();
         Settings.DOWNLOAD_NO_HDR.resetToDefault();
+        Settings.DOWNLOAD_ORIGINAL_SOUND.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         PauseForTests.resume();
         LogBufferManager.clearLogBuffer();
@@ -387,6 +388,54 @@ public class ConvertSaveTest {
         report = save(true, true, xheOnly, FULL);
         assertFalse(report, report.contains(CONVERTED));
         assertTrue(report, report.contains("saving the single file instead"));
+    }
+
+    /** What a DASH save line adds when Keep the original sound took xHE-AAC. */
+    private static final String ORIGINAL = ", the sound is xHE-AAC as Keep the original sound is on, and some players "
+            + "can't play xHE-AAC";
+
+    /**
+     * Keep the original sound (PR #1058), off to start: with the two switches off, the #236 reel keeps
+     * its xHE-AAC over its AAC-LC, and beside a manifest with only xHE-AAC it keeps that rather than
+     * the single file's sound (#242). With saves other apps can open on, and with Convert to keep the
+     * full size, it changes nothing: AAC-LC, or the single file's sound under a converted picture.
+     */
+    @Test
+    public void keepTheOriginalSoundKeepsXheAacOnlyWithoutSavesForOtherApps() throws Exception {
+        assertFalse(Settings.DOWNLOAD_ORIGINAL_SOUND.get());
+        Settings.DOWNLOAD_ORIGINAL_SOUND.save(true);
+        String report = save(false, false, MANIFEST, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (720p)" + ORIGINAL + "\n"));
+
+        String xheOnly = manifest(representation(AV1, 1080, 1920, 1_525_000, "1080p", "v1080"),
+                sound("mp4a.40.42", 84_000, "xhe"));
+        report = save(false, false, xheOnly, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (720p)" + ORIGINAL + "\n"));
+        assertFalse(report, report.contains("the sound of mp4"));
+        MediaSave.DashChoice choice = MediaSave.DashChoice.of(DashManifest.parse(xheOnly),
+                SavesForTests.renditions(HD), DownloadQuality.BEST, false, true, null, true);
+        assertFalse(choice.soundFromFile);
+        assertEquals("mp4a.40.42", choice.taken.audio.codecs);
+
+        // Saves other apps can open keep AAC-LC, and a conversion still takes the file's sound.
+        report = save(true, false, MANIFEST, SD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + H264
+                + ", instead of mp4 (360p)" + KEPT));
+        assertFalse(report, report.contains(ORIGINAL));
+        assertFalse(report, report.contains("mp4a.40.42 0x0 84kbps, instead of"));
+        report = save(true, true, xheOnly, HD);
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK
+                + " + the sound of mp4 (720p), instead of mp4 (720p)" + CONVERTED
+                + ", the manifest's sound being only xHE-AAC\n"));
+        choice = MediaSave.DashChoice.of(DashManifest.parse(xheOnly), SavesForTests.renditions(HD),
+                DownloadQuality.BEST, true, true, track -> true, true);
+        assertTrue(choice.converts);
+        assertTrue(choice.soundFromFile);
+        assertNull("the xHE-AAC track isn't joined to a converted picture", choice.taken.audio);
+        assertFalse(MediaSave.originalSound(true));
+        assertTrue(MediaSave.originalSound(false));
     }
 
     /**

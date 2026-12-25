@@ -31,6 +31,7 @@
 %1$d words	%1$d كلمات
 # context: Reels > Blocked words as regular expressions (#883): the switch right under the Blocked words row that reads each entry of that list as a regular expression, and the line the Blocked words row adds naming the entries it matches as plain words instead (%1$s is those entries as typed, already joined into a list); keep Blocked words as that row's name above
 Blocked words as regular expressions	الكلمات المحظورة كتعبيرات نمطية
+Keep the original sound	الاحتفاظ بالصوت الأصلي
 Reads each entry in Blocked words as a regular expression, whatever the case. One that isn't valid, or could take too long to check, is matched as plain words, and Blocked words says which.	يقرأ كل إدخال في الكلمات المحظورة كتعبير نمطي، بغض النظر عن حالة الأحرف. الإدخال غير الصالح، أو الذي قد يستغرق فحصه وقتًا طويلًا، يُطابَق ككلمات عادية، وتوضح الكلمات المحظورة أيها.
 Matched as plain words: %1$s	تُطابَق ككلمات عادية: %1$s
 %1$d%%	%1$d%%
@@ -66,6 +67,7 @@ Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	ت
 %1$s, see who this story mentions	%1$s، انظر من تذكرهم هذه القصة
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. يظهر بمجرد مغادرتك Instagram. إذا اختفت الأيقونة من الشاشة الرئيسية، أضفها من جديد من درج التطبيقات.
 # context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	تأخذ عمليات الحفظ صوت الفيديو بأعلى معدل بت، وغالبًا يكون xHE-AAC، بدلًا من AAC. بعض المشغلات والمعارض لا تستطيع تشغيل xHE-AAC. يظل حفظ مقاطع فيديو يمكن لتطبيقات أخرى فتحها يحتفظ بصيغة AAC.
 Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	سمة الأيقونات في هاتفك ترسم أيقونتها الخاصة لـ Instagram، لذا تبقى هي الظاهرة على الشاشة الرئيسية. أيقونة تطبيق مخصّصة تعمل رغم ذلك.
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. تم ضبطه عند التعديل، لذا لا يمكن لـ Pause إيقافه. لاستبعاده، عدّل من جديد واترك ذلك التعديل.
 %1$s. The others stay as you set them.	%1$s. تبقى البقية كما ضبطتها.

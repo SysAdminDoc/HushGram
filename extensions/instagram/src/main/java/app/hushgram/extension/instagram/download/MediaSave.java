@@ -1053,6 +1053,20 @@ public final class MediaSave {
         }
     }
 
+    /**
+     * Whether the save starting now keeps the original sound ({@link Settings#DOWNLOAD_ORIGINAL_SOUND}):
+     * the highest-bitrate track, xHE-AAC on Instagram, over AAC-LC and HE-AAC, and over a single
+     * file's sound (#242). Never with [compatible] saves, which keep to AAC for other apps and for
+     * the conversion. Never throws: before the settings are ready, or when they can't be read, it's off.
+     */
+    static boolean originalSound(boolean compatible) {
+        try {
+            return !compatible && Utils.settingsReady() && Settings.DOWNLOAD_ORIGINAL_SOUND.get();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** What the phone can convert for a save that converts, else null. */
     private static Predicate<DashManifest.Track> convertible(boolean convert) {
         return convert ? VideoConvert::canConvert : null;
@@ -1065,13 +1079,14 @@ public final class MediaSave {
 
     /**
      * What the report adds to a DASH save line whose sound is xHE-AAC ({@code mp4a.40.42}).
-     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, and
-     * some players can't play it.
+     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, or
+     * with Keep the original sound on ([original]), and some players can't play it.
      */
-    private static String soundNote(DashManifest.Track audio) {
-        return audio != null && DashManifest.isXheAac(audio.codecs.trim())
-            ? ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC"
-            : "";
+    private static String soundNote(DashManifest.Track audio, boolean original) {
+        if (audio == null || !DashManifest.isXheAac(audio.codecs.trim())) return "";
+        return original
+            ? ", the sound is xHE-AAC as Keep the original sound is on, and some players can't play xHE-AAC"
+            : ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC";
     }
 
     /**
@@ -1282,6 +1297,8 @@ public final class MediaSave {
         boolean skipAv1 = skipsAv1();
         boolean skipHdr = skipsHdr();
         boolean allowAv1 = DashSave.canWriteAv1() && !skipAv1;
+        // Read here like the two above. Never with [compatible]: those saves keep to AAC.
+        boolean original = originalSound(compatible);
         // Never save HDR video (#352) takes the HDR pictures out before the pick, so no choice
         // below ever sees them. The report still lists every track the manifest offered.
         List<DashManifest.Track> picks = skipHdr ? withoutHdr(tracks) : tracks;
@@ -1299,7 +1316,8 @@ public final class MediaSave {
         Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
             () -> "the manifest of " + label + " offers " + tracks.size() + " track(s): " + tracks);
 
-        DashChoice choice = DashChoice.of(picks, renditions, quality, compatible, allowAv1, convertible(convert));
+        DashChoice choice = DashChoice.of(picks, renditions, quality, compatible, allowAv1, convertible(convert),
+            original);
         Rendition fallback = choice.fallback;
         DashManifest.Pick kept = choice.kept;
         DashManifest.Pick usual = choice.usual;
@@ -1349,7 +1367,7 @@ public final class MediaSave {
             + ", instead of " + (fallback == null ? "nothing" : describe(fallback))
             + qualityNote(quality)
             + (choice.converts ? ", converted to H.264 for other apps" : compatibleNote(keptCompatible))
-            + (choice.soundFromFile ? ", the manifest's sound being only xHE-AAC" : soundNote(audio))
+            + (choice.soundFromFile ? ", the manifest's sound being only xHE-AAC" : soundNote(audio, original))
             + belowNote(better)
             + av1Note(skipAv1, picks, picture(video, quality), quality)
             + hdrNote(skipHdr, tracks, picture(video, quality), quality));
@@ -1359,7 +1377,7 @@ public final class MediaSave {
         Downloader.Result result = compatible || choice.soundFromFile
             ? dashJob(application, video, audio, fallback, quality, choice.converts, instead,
                 choice.soundFromFile).run(writer, progress)
-            : saveOriginalDash(application, picks, choice, quality, allowAv1, writer, progress);
+            : saveOriginalDash(application, picks, choice, quality, allowAv1, original, writer, progress);
         boolean lower = better != null && noticeablyLower(picture(video, quality), better.shortSide());
         return result.ok() && lower ? result.lower() : result;
     }
@@ -1469,8 +1487,20 @@ public final class MediaSave {
          */
         static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
                 boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible) {
+            return of(tracks, renditions, quality, compatible, allowAv1, convertible, false);
+        }
+
+        /**
+         * As above. With Keep the original sound on ([original]) and saves other apps can open off,
+         * the picture keeps the manifest's highest-bitrate sound, xHE-AAC when it's that, and never
+         * takes a single file's sound in its place (#242). With saves other apps can open on, and so
+         * with a conversion, [original] changes nothing.
+         */
+        static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
+                boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible, boolean original) {
+            boolean keepSound = original && !compatible;
             Rendition fallback = RenditionPicker.pickVideo(renditions, quality);
-            DashManifest.Pick kept = DashManifest.pick(tracks, allowAv1, quality, compatible);
+            DashManifest.Pick kept = DashManifest.pick(tracks, allowAv1, quality, compatible, keepSound);
             DashManifest.Pick usual = compatible ? DashManifest.pick(tracks, allowAv1, quality, false) : kept;
             int fallbackQuality = fallback == null ? 0 : RenditionPicker.qualityOf(fallback);
             DashManifest.Pick convert = compatible && convertible != null
@@ -1491,8 +1521,9 @@ public final class MediaSave {
             // which apps that take AAC play silent, and a single file is offered. Keep the picture as
             // it is and take that file's sound, the join the convert path uses but with no transcode
             // (#242). Only when the two switches are off: with saves other apps can open on, [kept] is
-            // null for such a manifest and the single file is saved whole instead.
-            if (taken != null && fallback != null && taken.audio != null
+            // null for such a manifest and the single file is saved whole instead. Nor with Keep the
+            // original sound on, which asks for that xHE-AAC.
+            if (!keepSound && taken != null && fallback != null && taken.audio != null
                     && DashManifest.bestCompatibleAudio(tracks) == null && DashManifest.hasSound(tracks)) {
                 return new DashChoice(fallback, kept, usual, new DashManifest.Pick(taken.video, null), false, true);
             }
@@ -1523,8 +1554,9 @@ public final class MediaSave {
             if (MediaUrlPolicy.shapeRefusal(track.url) == null) tracks.add(track);
         }
         if (skipsHdr()) tracks = withoutHdr(tracks);
-        DashChoice choice = DashChoice.of(tracks, files, quality, compatibleSaves(), DashSave.canWriteAv1() && !skipsAv1(),
-            convertible(convertSaves()));
+        boolean compatible = compatibleSaves();
+        DashChoice choice = DashChoice.of(tracks, files, quality, compatible, DashSave.canWriteAv1() && !skipsAv1(),
+            convertible(convertSaves()), originalSound(compatible));
         return new Planned(choice.fallback, choice.taken == null ? null : choice.taken.video);
     }
 
@@ -1618,8 +1650,15 @@ public final class MediaSave {
     static Downloader.Result saveOriginalDash(Context application, List<DashManifest.Track> tracks,
             DashChoice choice, DownloadQuality quality, boolean allowAv1,
             MediaStoreWriter writer, Downloader.Progress progress) {
+        return saveOriginalDash(application, tracks, choice, quality, allowAv1, false, writer, progress);
+    }
+
+    /** As above. With [original], Keep the original sound, the sounds are tried highest bitrate first. */
+    static Downloader.Result saveOriginalDash(Context application, List<DashManifest.Track> tracks,
+            DashChoice choice, DownloadQuality quality, boolean allowAv1, boolean original,
+            MediaStoreWriter writer, Downloader.Progress progress) {
         List<DashManifest.Track> videos = DashManifest.rankedVideos(tracks, allowAv1, quality, false);
-        List<DashManifest.Track> sounds = DashManifest.rankedAudio(tracks, false);
+        List<DashManifest.Track> sounds = DashManifest.rankedAudio(tracks, false, original);
         Set<String> failedSounds = new HashSet<>();
         DashManifest.Track best = choice.taken.video;
         DashManifest.Track bestSound = choice.taken.audio;
