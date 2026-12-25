@@ -177,6 +177,24 @@ public class AiLabeledReelsTest {
         }
     }
 
+    /** The post a link just opened stays on Home though it's labeled, and other labeled posts still go. */
+    @Test
+    public void thePostALinkOpenedStaysOnHome() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Clip opened = clip(true, "AI info");
+        Clip labeled = clip(true, "AI info");
+        OpenedLink.useForTests(media -> media == opened.post ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("https://www.instagram.com/p/" + code("3456789012345678901") + "/"));
+            assertSame(opened, feedItem(opened));
+            assertNull(feedItem(labeled));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(OpenedLink.KEPT));
+        } finally {
+            OpenedLink.useForTests(null, null);
+        }
+    }
+
     /** The shortcode of the media pk [pk], as Instagram writes it in a link. */
     static String code(String pk) {
         String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

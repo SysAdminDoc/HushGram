@@ -249,6 +249,7 @@ public final class AiLabeledReels {
             if (!on.getAsBoolean()) return item;
             Object post = postOf.apply(item);
             if (post == null || !labeled(post, reader)) return item;
+            if (OpenedLink.keeps(post, FEED_ROUTE, "AI-labeled posts")) return item;
             FeedFilterCounters.removed(FEED_ROUTE, 1, LABELED);
             FeedSuggestions.followingTook(LABELED);
             Logger.printDebug(() -> "AI-labeled posts: took a post out of a feed");
