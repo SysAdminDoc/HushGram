@@ -399,4 +399,80 @@ public class LinkCleanerTest {
             assertEquals(shim, shadowOf(app).getNextStartedActivity().getDataString());
         }
     }
+
+    /** The post DdbkeGLCNhO's id, as Instagram writes it in the ask for its link: the number and its owner. */
+    private static final String POST = "3988942292852987982_25025320";
+
+    /**
+     * Instagram's newer /share/ links (#1178): the copy-link answer for the one post asked for comes
+     * out as that post's plain link, /reel/ for a reel's and /p/ for the rest, and the classic form
+     * only loses its keys.
+     */
+    @Test
+    public void aShareLinkBecomesThePlainLinkOfThePostAskedFor() {
+        LinkCleaner.forgetAsks();
+        try {
+            String[][] answers = {
+                    {"https://www.instagram.com/share/reel/BAQxH5gZlP/?igsh=MXd4eXZ4", "https://www.instagram.com/reel/DdbkeGLCNhO/"},
+                    {"https://www.instagram.com/share/p/BAQxH5gZlP/", "https://www.instagram.com/p/DdbkeGLCNhO/"},
+                    {"https://www.instagram.com/share/_aB3-xY9Q", "https://www.instagram.com/p/DdbkeGLCNhO/"},
+                    {"https://www.instagram.com/p/DdbkeGLCNhO/?stkn=MWJkaHlkendyazhjbQ==", "https://www.instagram.com/p/DdbkeGLCNhO/"},
+            };
+            for (String[] answer : answers) {
+                LinkCleaner.permalinkAsked(POST);
+                assertEquals(answer[0], answer[1], LinkCleaner.sanitizeShared(answer[0]));
+            }
+            assertEquals("an answer with no ask waiting keeps its share id", "https://www.instagram.com/share/p/BAQxH5gZlP/",
+                    LinkCleaner.sanitizeShared("https://www.instagram.com/share/p/BAQxH5gZlP/?igsh=MXd4eXZ4"));
+        } finally {
+            LinkCleaner.forgetAsks();
+        }
+    }
+
+    /** Two asks for one post are still that post's, and asks for two posts leave the /share/ link as it came, without its keys. */
+    @Test
+    public void aShareLinkKeepsItsIdWhenItsPostIsntKnown() {
+        LinkCleaner.forgetAsks();
+        try {
+            LinkCleaner.permalinkAsked(POST);
+            LinkCleaner.permalinkAsked(POST);
+            assertEquals("https://www.instagram.com/reel/DdbkeGLCNhO/", LinkCleaner.sanitizeShared("https://www.instagram.com/share/reel/BAQ/"));
+            assertEquals("https://www.instagram.com/reel/DdbkeGLCNhO/", LinkCleaner.sanitizeShared("https://www.instagram.com/share/reel/BAQ/"));
+
+            LinkCleaner.permalinkAsked(POST);
+            LinkCleaner.permalinkAsked("3975416847960376150_1");
+            assertEquals("https://www.instagram.com/share/reel/BAQ/", LinkCleaner.sanitizeShared("https://www.instagram.com/share/reel/BAQ/?igsh=a"));
+            assertEquals("a profile or story share isn't a post's", "https://www.instagram.com/share/stories/someone/BAQ/",
+                    LinkCleaner.plainShareLink("https://www.instagram.com/share/stories/someone/BAQ/", POST));
+            assertEquals("another site", "https://example.com/share/p/BAQ/", LinkCleaner.plainShareLink("https://example.com/share/p/BAQ/", POST));
+            assertEquals("an id that isn't a post's", "https://www.instagram.com/share/p/BAQ/",
+                    LinkCleaner.plainShareLink("https://www.instagram.com/share/p/BAQ/", "abc_1"));
+        } finally {
+            LinkCleaner.forgetAsks();
+        }
+    }
+
+    /** An ask waits two minutes for its answer, and none is kept while the switch is off. */
+    @Test
+    public void anAskIsForgottenAfterTwoMinutesAndNotKeptWhileOff() {
+        LinkCleaner.forgetAsks();
+        long[] now = {0};
+        java.util.function.LongSupplier clock = LinkCleaner.clock;
+        LinkCleaner.clock = () -> now[0];
+        try {
+            LinkCleaner.permalinkAsked(POST);
+            now[0] = LinkCleaner.ASK_WAITS_NANOS + 1;
+            assertEquals("https://www.instagram.com/share/p/BAQ/", LinkCleaner.sanitizeShared("https://www.instagram.com/share/p/BAQ/"));
+
+            Settings.SANITIZE_SHARING_LINKS.save(false);
+            LinkCleaner.permalinkAsked(POST);
+            assertEquals("https://www.instagram.com/share/p/BAQ/?igsh=a", LinkCleaner.sanitizeShared("https://www.instagram.com/share/p/BAQ/?igsh=a"));
+            Settings.SANITIZE_SHARING_LINKS.save(true);
+            assertEquals("https://www.instagram.com/share/p/BAQ/", LinkCleaner.sanitizeShared("https://www.instagram.com/share/p/BAQ/"));
+        } finally {
+            LinkCleaner.clock = clock;
+            Settings.SANITIZE_SHARING_LINKS.resetToDefault();
+            LinkCleaner.forgetAsks();
+        }
+    }
 }

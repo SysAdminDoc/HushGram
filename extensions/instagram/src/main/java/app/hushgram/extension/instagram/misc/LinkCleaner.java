@@ -14,7 +14,9 @@ import android.content.IntentSender;
 import android.net.Uri;
 import android.os.Bundle;
 
+import java.math.BigInteger;
 import java.net.URLDecoder;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -23,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,7 +43,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * list below, on an Instagram host. Everything else stays as it was written: the other pairs in
  * their order, how each value is encoded, the fragment, and links to any other site. So a link
  * that carries no tracking key comes back as the same string, and cleaning a clean link changes
- * nothing.
+ * nothing. The one link rewritten whole is a /share/ link the copy-link answer carries, which
+ * becomes the plain link of the post it was asked for ({@link #sanitizeShared}).
  *
  * <p>Three ways in: the two share-link parsers hand their link here as Instagram reads it from
  * the server, and every clipboard copy, share sheet and share Instagram sends straight to one app
@@ -121,14 +125,145 @@ public final class LinkCleaner {
      */
     private static final Pattern WEB_LINK = Pattern.compile("(?i)https?://[^\\s<>\"']*[^\\s<>\"'.,!?;:]");
 
+    /*
+     * Instagram's newer share links (#1178): /share/<id>, /share/p/<id> and /share/reel/<id>. The
+     * id is one the server makes for each share, and opening the link tells Instagram who shared
+     * it, so it can't be cleaned by taking keys off: the link names no post. The copy-link answer's
+     * parser swaps one for the plain /p/<code>/ or /reel/<code>/ link of the post asked for, the
+     * code worked out offline from the post's id. Each of those answers comes from one ask, so the
+     * post is known when the asks waiting for an answer are all for one post. With asks for two
+     * posts waiting, the link goes as it came, without its tracking keys.
+     */
+    private static final Pattern SHARE_PATH = Pattern.compile("/share/(?:(p|reel)/)?[A-Za-z0-9_-]+/?");
+
+    /** The 64 digits of a post's code, in order: its id written in base 64. */
+    private static final String CODE_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+    /** How long an ask for a post's link waits for its answer before it's forgotten. */
+    static final long ASK_WAITS_NANOS = 120_000_000_000L;
+
+    /** The most asks kept waiting. Past that, the oldest is forgotten. */
+    private static final int MAX_ASKS = 16;
+
+    /** The asks for a post's link waiting for an answer, oldest first: the post's id and when it was asked. */
+    private static final ArrayDeque<Object[]> ASKS = new ArrayDeque<>();
+
+    /** The clock the asks are timed by, in nanoseconds. Tests set their own. */
+    static LongSupplier clock = System::nanoTime;
+
+    /**
+     * Injected where Instagram asks the server for a post or reel's link, with the post's id, so the
+     * answer's /share/ link can become the post's own. Nothing is kept while the switch is off,
+     * HushGram is paused or the settings aren't ready yet. Nothing here goes online. Never throws.
+     */
+    public static void permalinkAsked(String mediaId) {
+        HookStatus.invoked(FamilyNames.SANITIZE_SHARING_LINKS);
+        try {
+            if (mediaId == null || !enabled()) return;
+            long now = clock.getAsLong();
+            synchronized (ASKS) {
+                forgetOldAsks(now);
+                ASKS.addLast(new Object[] {mediaId, now});
+                while (ASKS.size() > MAX_ASKS) ASKS.removeFirst();
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.SANITIZE_SHARING_LINKS, "copy-link ask", t);
+        }
+    }
+
     /**
      * Injected where Instagram reads a share link from the server. Answers the link without its
-     * tracking keys, or as it came while the switch is off, HushGram is paused or the settings
-     * aren't ready yet. Never throws.
+     * tracking keys, a /share/ link as the plain link of the post it was asked for, or the link as
+     * it came while the switch is off, HushGram is paused or the settings aren't ready yet. Never
+     * throws.
      */
     public static String sanitizeShared(String url) {
         HookStatus.invoked(FamilyNames.SANITIZE_SHARING_LINKS);
-        return enabled() ? clean(url) : url;
+        if (!enabled()) return url;
+        String cleaned = clean(url);
+        try {
+            String asked = answeredAsk();
+            return asked == null || cleaned == null ? cleaned : plainShareLink(cleaned, asked);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.SANITIZE_SHARING_LINKS, "share link", t);
+            return cleaned;
+        }
+    }
+
+    /**
+     * The post the answer being read was asked for: with every waiting ask for one post, that post,
+     * and its oldest ask is taken as answered. Null with none waiting or asks for two posts.
+     */
+    private static String answeredAsk() {
+        synchronized (ASKS) {
+            forgetOldAsks(clock.getAsLong());
+            String post = null;
+            for (Object[] ask : ASKS) {
+                if (post != null && !post.equals(ask[0])) return null;
+                post = (String) ask[0];
+            }
+            if (post != null) ASKS.removeFirst();
+            return post;
+        }
+    }
+
+    private static void forgetOldAsks(long now) {
+        while (!ASKS.isEmpty() && now - (Long) ASKS.peekFirst()[1] > ASK_WAITS_NANOS) ASKS.removeFirst();
+    }
+
+    /** Forgets every waiting ask, for tests. */
+    static void forgetAsks() {
+        synchronized (ASKS) {
+            ASKS.clear();
+        }
+    }
+
+    /**
+     * {@code link} as the plain link of the post with id {@code mediaId} when it's a /share/ link on
+     * an Instagram host: /reel/<code>/ for /share/reel/, /p/<code>/ for the rest, which opens a reel
+     * too. Anything else, or an id that isn't a post's, comes back as it is.
+     */
+    static String plainShareLink(String link, String mediaId) {
+        int colon = link.indexOf(':');
+        if (colon <= 0 || !link.startsWith("//", colon + 1)) return link;
+        String scheme = link.substring(0, colon).toLowerCase(Locale.ROOT);
+        if (!scheme.equals("http") && !scheme.equals("https")) return link;
+        int path = link.indexOf('/', colon + 3);
+        if (path < 0) return link;
+        int end = link.length();
+        for (char stop : new char[] {'?', '#'}) {
+            int at = link.indexOf(stop, colon + 3);
+            if (at >= 0 && at < end) end = at;
+        }
+        if (path > end || !isInstagramHost(host(link, colon + 1, end))) return link;
+        Matcher share = SHARE_PATH.matcher(link.substring(path, end));
+        String code = postCode(mediaId);
+        if (!share.matches() || code == null) return link;
+        String kind = "reel".equals(share.group(1)) ? "reel" : "p";
+        return link.substring(0, path) + "/" + kind + "/" + code + "/";
+    }
+
+    /**
+     * The code a post's link names, worked out from its id ({@code <number>_<owner>} or the number
+     * alone), or null when the id isn't one.
+     */
+    static String postCode(String mediaId) {
+        int owner = mediaId.indexOf('_');
+        String number = owner < 0 ? mediaId : mediaId.substring(0, owner);
+        if (number.isEmpty() || number.length() > 20) return null;
+        for (int i = 0; i < number.length(); i++) {
+            if (number.charAt(i) < '0' || number.charAt(i) > '9') return null;
+        }
+        BigInteger left = new BigInteger(number);
+        if (left.signum() <= 0) return null;
+        BigInteger base = BigInteger.valueOf(CODE_DIGITS.length());
+        StringBuilder code = new StringBuilder();
+        while (left.signum() > 0) {
+            BigInteger[] step = left.divideAndRemainder(base);
+            code.append(CODE_DIGITS.charAt(step[1].intValue()));
+            left = step[0];
+        }
+        return code.reverse().toString();
     }
 
     /**

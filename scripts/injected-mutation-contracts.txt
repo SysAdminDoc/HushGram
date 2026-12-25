@@ -900,6 +900,11 @@ first-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->setChrome(Lja
 # extension, once, before the parser stores it: the one instance parser holding its model's name.
 # 454 has no parser of its own for a story's share URL, so that link is cleaned where it leaves.
 shared-call Lapp/hushgram/extension/instagram/misc/LinkCleaner;->sanitizeShared(Ljava/lang/String;)Ljava/lang/String; in instance (LX/*;)Ljava/lang/Object; holding PermalinkResponseImpl
+# The ask whose answers that parser reads, the one static method making a request task with the
+# media/%s/permalink/ path (0m5A.A00 on 386614099), hands the post's id to permalinkAsked once, right
+# before the id goes into the path's arguments, so a /share/ answer can become the post's plain link
+# (#1178). Left out, a /share/ link keeps its share id.
+once-call Lapp/hushgram/extension/instagram/misc/LinkCleaner;->permalinkAsked(Ljava/lang/String;)V in static (Lcom/instagram/common/session/UserSession;*)Lcom/instagram/common/api/base/HttpRequestTaskImpl; pooled holding media/%s/permalink/
 #
 # It also hands the page address the in-app browser's menu sends for Share and for Copy link to
 # LinkCleaner.browserLink in the main app's handler for the browser's messages (0S7R.handleMessage on
