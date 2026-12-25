@@ -76,7 +76,7 @@ There are 218 patches for `com.instagram.android`, checked against Instagram 460
 Five patches stay out of simple mode. Tick them in Manager's patch list (Expert mode, then **Choose patches**) if you want them:
 
 - **Change version code** raises the version code for good. Going back means uninstalling Instagram, and every later HushGram build needs it too.
-- **GmsCore support** makes Instagram ask [microG-RE](https://github.com/MorpheApp/MicroG-RE) for push notifications and its other Play services needs. Pick it only if microG-RE is on your phone, because there's no switch to send them back to Google.
+- **GmsCore support** makes Instagram ask [microG-RE](https://github.com/MorpheApp/MicroG-RE) for push notifications and its other Play services needs. Pick it only if microG-RE is on your phone, because there's no switch to send them back to Google. Its option picks the microG-RE you have: MicroG 8 and later (`app.morphe.android.gms`, the default) or MicroG 7 and older (`app.revanced.android.gms`), and HushGram settings shows which one your build was patched for.
 - **Install next to Instagram** makes the build a second app with its own package, data and sign-in (see [Two Instagrams on one phone](#two-instagrams-on-one-phone)).
 - **Pure black dark mode** rewrites Instagram's colors when you patch and has no switch to turn it off.
 - **View DM photos and videos anonymously** is a test feature until the sender's side is checked with two accounts.

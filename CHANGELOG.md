@@ -98,6 +98,7 @@ Every HushGram release, newest first.
 * `Keep the original sound` under Downloads keeps a video's sound at its highest bitrate, often xHE-AAC, for saves and Download audio. Some players and galleries can't play xHE-AAC, and `Save videos other apps can open` still keeps AAC. Starts off.
 * `Where favorite GIFs go` under `Favorite comment GIFs` can send a GIF you add from a comment to the favorites in Instagram's own GIF picker too, one GIF per tap, through the save Instagram uses for a GIF in a chat. Meta can see it, so it carries the red !. Starts on HushGram's list. Asked for in #1136.
 * The diagnostic report's `[PATCHES]` section opens with a line naming each red ! switch that's on. A new Account check or suspension form asks for it, what Instagram showed and where a selfie check was done. Asked for in #1149.
+* `GmsCore support` works with microG-RE 8, which moved to `app.morphe.android.gms` and installs beside 7. A patch option keeps MicroG 7 and older, and `Set when you patched` names the package your build asks. Reported in #748.
 
 ### Bug Fixes
 
