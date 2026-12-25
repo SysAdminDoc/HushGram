@@ -1696,7 +1696,39 @@ public enum PatchFamily {
         }
     }
 
-    /** The [PATCHES] section of the diagnostic report. */
+    /**
+     * The first line of [PATCHES]: the key of each switch with the red ! that acts, in {@link MetaSees}'
+     * order, or none (#1208, #1252). Keys only, no values, so a report sent after an account check
+     * says what Meta could see in one place. A switch acts when it's on, everything above it is on and
+     * its patch is in [inBuild]. A choice acts once it's off its first value, the one that sends
+     * nothing (#1136), as Turn all of these off reads it.
+     */
+    static String metaSeesLine(Set<PatchFamily> inBuild, boolean paused) {
+        List<String> on = new ArrayList<>();
+        for (Setting<?> setting : MetaSees.SETTINGS) {
+            boolean set = setting instanceof BooleanSetting ? ((BooleanSetting) setting).savedValue()
+                    : !setting.defaultValue.equals(setting.savedValue());
+            PatchFamily family = owning(setting);
+            if (set && reachable(setting) && (family == null || inBuild.contains(family))) on.add(setting.key);
+        }
+        String line = "red ! switches on: " + (on.isEmpty() ? "none" : String.join(", ", on));
+        return paused && !on.isEmpty() ? line + " (disabled while paused)" : line;
+    }
+
+    /** The family whose switches hold [setting] or the nearest setting above it, or null when none does. */
+    @Nullable
+    private static PatchFamily owning(Setting<?> setting) {
+        for (PatchFamily family : values()) {
+            if (family.switches.contains(setting)) return family;
+        }
+        for (Setting<?> parent : setting.getParentSettings()) {
+            PatchFamily found = owning(parent);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** The [PATCHES] section of the diagnostic report, the switches Meta can see first. */
     static final LogBufferManager.ReportSection REPORT = new LogBufferManager.ReportSection() {
         @Override
         public String title() {
@@ -1705,7 +1737,12 @@ public enum PatchFamily {
 
         @Override
         public List<String> lines() {
-            return reportLines(inThisBuild(), HushgramPause.isPaused());
+            Set<PatchFamily> inBuild = inThisBuild();
+            boolean paused = HushgramPause.isPaused();
+            List<String> lines = new ArrayList<>();
+            lines.add(metaSeesLine(inBuild, paused));
+            lines.addAll(reportLines(inBuild, paused));
+            return lines;
         }
     };
 }

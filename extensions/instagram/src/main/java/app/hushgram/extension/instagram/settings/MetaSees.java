@@ -23,8 +23,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.shared.L10n;
@@ -51,8 +53,8 @@ final class MetaSees {
      */
     static final String WHERE = "hushgram_meta_sees_where";
 
-    /** The switches Meta can see, by setting key. */
-    static final Set<String> KEYS = keys(
+    /** The switches Meta can see, in the order the diagnostic report names them (#1208, #1252). */
+    static final List<Setting<?>> SETTINGS = Collections.unmodifiableList(Arrays.<Setting<?>>asList(
             // Each holds back a seen, viewed or watched record Instagram would send.
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.VIEW_LIVE_ANONYMOUSLY,
@@ -91,7 +93,10 @@ final class MetaSees {
             Settings.REELS_START_ON_FOLLOWING,
             Settings.INTERESTED_EVERYWHERE,
             // A GIF you favorite from a comment, put in Instagram's favorites on Meta's servers (#1136).
-            Settings.FAVORITE_GIFS_PLACE);
+            Settings.FAVORITE_GIFS_PLACE));
+
+    /** The switches Meta can see, by setting key. */
+    static final Set<String> KEYS = keys(SETTINGS);
 
     /** The red on the dark looks: Material's error tone 60, which reads on the black and charcoal pages. */
     static final int DARK_RED = 0xFFFF5449;
@@ -99,7 +104,7 @@ final class MetaSees {
     private MetaSees() {
     }
 
-    private static Set<String> keys(Setting<?>... settings) {
+    private static Set<String> keys(List<Setting<?>> settings) {
         Set<String> keys = new HashSet<>();
         for (Setting<?> setting : settings) keys.add(setting.key);
         return Collections.unmodifiableSet(keys);

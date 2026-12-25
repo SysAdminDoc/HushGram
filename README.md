@@ -59,6 +59,8 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 >
 > In HushGram settings, a red ! marks each switch that changes what Instagram sends to Meta, so Meta can see it. The patch table below says which ones. If your account does get suspended, `If your account gets suspended` at the bottom of HushGram settings says what to do and how to appeal.
 >
+> If Instagram checks, suspends or disables your account while you use HushGram, please fill in the [account check form](https://github.com/SysAdminDoc/HushGram/issues/new?template=account_check.yml). Nobody knows yet what gets accounts checked, and comparing reports, with which red ! switches were on, is the only way to learn. The diagnostic report names those switches on the first line under `[PATCHES]`.
+>
 > HushGram doesn't post, like, follow or message for you, and it doesn't change how you sign in. It also leaves out Instagram Plus, saving deleted messages, saving the Instants people send you and keeping copies of stories after they expire. Other Instagram mods offer those. People using piko's Instagram patches have reported banned accounts, and I suspect features like these may be part of the reason. Nobody has proven it, so leaving them out is a precaution.
 
 ## Keep your signing key
@@ -374,7 +376,7 @@ The copy has its own data and its own sign-in, and HushGram's settings and downl
 
 ### Getting help
 
-For something that's broken, use the [bug form](https://github.com/SysAdminDoc/HushGram/issues/new?template=bug_report.yml) and attach the diagnostic report it asks for. Ideas go on the [feature form](https://github.com/SysAdminDoc/HushGram/issues/new?template=feature_request.yml). Questions and setup help go in [Discussions](https://github.com/SysAdminDoc/HushGram/discussions). There's no Telegram or Discord group, so nothing gets lost between places. When Morphe Manager misbehaves with every app, not only Instagram, [Morphe's own tracker](https://github.com/MorpheApp/morphe-manager/issues) is the place.
+For something that's broken, use the [bug form](https://github.com/SysAdminDoc/HushGram/issues/new?template=bug_report.yml) and attach the diagnostic report it asks for. Ideas go on the [feature form](https://github.com/SysAdminDoc/HushGram/issues/new?template=feature_request.yml). An account check, suspension or ban goes on the [account check form](https://github.com/SysAdminDoc/HushGram/issues/new?template=account_check.yml). Questions and setup help go in [Discussions](https://github.com/SysAdminDoc/HushGram/discussions). There's no Telegram or Discord group, so nothing gets lost between places. When Morphe Manager misbehaves with every app, not only Instagram, [Morphe's own tracker](https://github.com/MorpheApp/morphe-manager/issues) is the place.
 
 ## Supported Instagram builds
 

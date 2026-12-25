@@ -1,0 +1,125 @@
+name: 🔒 Account check or suspension
+description: Instagram checked, suspended or disabled your account while you used HushGram.
+title: "account check: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Account check or suspension
+
+        Use this form when Instagram asked you to confirm it's you, or suspended or disabled your account, while you used HushGram. Nobody outside Meta knows what gets an account checked, so the only way to learn is to compare reports like yours. Nobody here can see why Meta acted or get an account back.
+
+        - **To appeal,** open HushGram settings and tap **If your account gets suspended** near the bottom, or go to [Instagram's help page](https://help.instagram.com/366993040048856). If Instagram asks for a video selfie or a photo of your ID, do it in the official Instagram app or at instagram.com in a browser, not in HushGram.
+        - **Leave out your username, email address and phone number.** Nothing here needs them.
+        - **Something in HushGram doesn't work?** Use the [bug form](https://github.com/SysAdminDoc/HushGram/issues/new?template=bug_report.yml) instead.
+  - type: input
+    id: date
+    attributes:
+      label: When did it happen?
+      description: The day Instagram showed the check or the suspension. A rough date is fine.
+      placeholder: "2026-12-17"
+    validations:
+      required: true
+  - type: dropdown
+    id: shown
+    attributes:
+      label: What did Instagram show?
+      description: Pick the first thing it showed. Say what came after in the next boxes.
+      options:
+        - A selfie or ID check (confirm it's you)
+        - A human check (a puzzle or a code)
+        - It asked me to change my password
+        - My account is suspended, and I can appeal
+        - My account is disabled for good
+        - It keeps signing me out, or sign-in fails
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: shown_text
+    attributes:
+      label: What did the screen say?
+      description: Copy its words if you can. A screenshot helps too, once your username, picture and anything private are covered.
+  - type: dropdown
+    id: check_done
+    attributes:
+      label: Did you do a selfie or ID check?
+      options:
+        - "No"
+        - Yes, a video selfie
+        - Yes, a photo of my ID
+        - Yes, both
+        - It asked, and I didn't do it
+    validations:
+      required: true
+  - type: dropdown
+    id: check_app
+    attributes:
+      label: Where did you do it?
+      options:
+        - In HushGram (the patched Instagram)
+        - In the official Instagram app
+        - At instagram.com in a browser
+        - I didn't do one
+        - I don't remember
+    validations:
+      required: true
+  - type: textarea
+    id: timeline
+    attributes:
+      label: What happened, in order?
+      description: The check, what you did, and what came after, with rough times.
+      placeholder: |
+        1. Asked for a video selfie in the morning
+        2. Did it in HushGram
+        3. Disabled a few hours later
+  - type: input
+    id: versions
+    attributes:
+      label: HushGram and Instagram versions
+      description: Long press Instagram's icon and tap HushGram settings. Copy what the Version row under About says.
+    validations:
+      required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: How was it installed?
+      options:
+        - Standard install (re-signed)
+        - Root Mount
+        - Install next to Instagram (a second copy)
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: fresh_sign_in
+    attributes:
+      label: Just before it, did you sign in on a fresh install?
+      options:
+        - Yes, a fresh install or a first sign-in on this phone
+        - No, I'd been signed in for a while
+        - I don't remember
+  - type: textarea
+    id: red_switches
+    attributes:
+      label: Which switches with the red ! were on?
+      description: Settings Meta can see, on HushGram settings' main page, lists every one. Name those you had on, or say none. If you attach the report below, it names them for you.
+  - type: textarea
+    id: diagnostic_report
+    attributes:
+      label: Diagnostic report
+      description: |
+        Long press Instagram's icon, tap HushGram settings, tap Export diagnostic report and pick Save full report. That saves a text file in Download/Morphe on your phone (on Android 9, the message says which folder). Drag it into this box, or pick Copy quick report and paste it here. The first line under [PATCHES] names each switch with the red ! that's on.
+        The report leaves out links, IDs, cookies and sign-in tokens. It can't spot a name or message written anywhere else, so read it and remove anything private before you post it.
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Anything else?
+      description: Other apps or mods signed in to the same account, other Instagram mods you used before, and whether an appeal went through.
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Before you send it
+      options:
+        - label: I left my username, email address, phone number and anything private out of what I wrote and attached.
+          required: true

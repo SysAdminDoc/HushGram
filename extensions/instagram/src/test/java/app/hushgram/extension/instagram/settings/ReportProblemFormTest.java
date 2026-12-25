@@ -38,6 +38,25 @@ public class ReportProblemFormTest {
         }
     }
 
+    /**
+     * The account check form (#1208, #1252) asks what the reports so far left out: when, what Instagram
+     * showed, whether a selfie or ID check was done and where, the install type, the red ! switches
+     * and the report, whose [PATCHES] section names them.
+     */
+    @Test
+    public void theAccountCheckFormAsksWhatTheReportsLeftOut() throws IOException {
+        File form = new File(root(), ".github/ISSUE_TEMPLATE/account_check.yml");
+        assertTrue("no account check form at " + form, form.isFile());
+        String yaml = new String(Files.readAllBytes(form.toPath()), StandardCharsets.UTF_8);
+        assertTrue(Pattern.compile("(?m)^name:.*\\bAccount check or suspension\\s*$").matcher(yaml).find());
+        for (String id : Arrays.asList("date", "shown", "check_done", "check_app", "versions", "install_method",
+                "red_switches", "diagnostic_report")) {
+            assertTrue("account_check.yml has no field " + id,
+                    Pattern.compile("(?m)^\\s*id:\\s*" + Pattern.quote(id) + "\\s*$").matcher(yaml).find());
+        }
+        assertTrue("it says where to do the check", yaml.contains("in the official Instagram app or at instagram.com in a browser, not in HushGram"));
+    }
+
     /** The repository root, found from wherever Gradle runs the test. */
     private static File root() {
         for (File dir = new File("").getAbsoluteFile(); dir != null; dir = dir.getParentFile()) {
