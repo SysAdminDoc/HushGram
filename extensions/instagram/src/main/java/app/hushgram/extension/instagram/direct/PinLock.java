@@ -25,13 +25,16 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.nio.CharBuffer;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import javax.crypto.SecretKeyFactory;
@@ -74,6 +77,18 @@ public final class PinLock {
 
     /** The clock the wait runs on, wall time so it holds across a restart. Tests move it. */
     static volatile LongSupplier clock = System::currentTimeMillis;
+
+    /**
+     * Where a typed PIN is hashed: a thread of its own, since 120,000 rounds can hold a slow phone's
+     * screen for a second, and a tap shouldn't wait in line behind HushGram's other background work.
+     * Tests stand in.
+     */
+    static final Executor OWN_THREAD = task -> {
+        Thread thread = new Thread(task, "HushGram PIN check");
+        thread.setDaemon(true);
+        thread.start();
+    };
+    static volatile Executor checker = OWN_THREAD;
 
     private static final SecureRandom RANDOM = new SecureRandom();
     /** The current process still rate-limits guesses when its preference write fails. */
@@ -121,16 +136,28 @@ public final class PinLock {
 
     /** Stores [pin] as a salted hash and forgets earlier misses. False when it isn't 4 to 8 digits. */
     public static boolean set(CharSequence pin) {
-        return set(pin, () -> true);
+        String stored = stored(pin);
+        return stored != null && store(stored, () -> true);
     }
 
-    private static boolean set(CharSequence pin, BooleanSupplier maySave) {
-        if (!validFormat(pin)) return false;
+    /** [pin]'s salted hash as it's kept, or null when it isn't 4 to 8 digits or can't be made. The slow half of a set. */
+    private static String stored(CharSequence pin) {
+        if (!validFormat(pin)) return null;
         try {
             byte[] salt = new byte[16];
             RANDOM.nextBytes(salt);
             byte[] hash = hash(pin, salt, ITERATIONS);
-            String stored = PREFIX + "$" + ITERATIONS + "$" + hex(salt) + "$" + hex(hash);
+            return PREFIX + "$" + ITERATIONS + "$" + hex(salt) + "$" + hex(hash);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.MESSAGES_LOCK, PIN_STEP, t);
+            Logger.printException(() -> "Lock your messages: could not store the PIN", t);
+            return null;
+        }
+    }
+
+    /** Keeps [stored] as the PIN and forgets earlier misses, if [maySave] still allows it then. */
+    private static boolean store(String stored, BooleanSupplier maySave) {
+        try {
             synchronized (PinLock.class) {
                 synchronized (Setting.class) {
                     if (!maySave.getAsBoolean()) return false;
@@ -170,22 +197,62 @@ public final class PinLock {
 
     enum Result { RIGHT, WRONG, WAIT }
 
-    /** Checks [pin] against the PIN, counting a miss and starting the wait after too many. */
-    static synchronized Result attempt(CharSequence pin) {
+    /**
+     * Checks [pin] against the PIN, counting a miss and starting the wait after too many. The hash
+     * runs outside the lock, so a countdown on the main thread never waits for it.
+     */
+    static Result attempt(CharSequence pin) {
         if (waitLeftMs() > 0) return Result.WAIT;
-        if (matches(pin)) {
-            resetMisses();
-            return Result.RIGHT;
+        boolean right = matches(pin);
+        synchronized (PinLock.class) {
+            // Another ask may have spent the last try while this one hashed.
+            if (waitLeftMs() > 0) return Result.WAIT;
+            if (right) {
+                resetMisses();
+                return Result.RIGHT;
+            }
+            syncMisses();
+            long misses = Math.min(MAX_MISSES, Math.max(liveMisses, Settings.LOCK_PIN_MISSES.savedValue())) + 1;
+            liveMisses = misses;
+            if (misses >= MAX_MISSES) liveWaitUntil = clock.getAsLong() + WAIT_MS;
+            Map<Setting<?>, Object> updates = new LinkedHashMap<>();
+            updates.put(Settings.LOCK_PIN_MISSES, misses);
+            if (misses >= MAX_MISSES) updates.put(Settings.LOCK_PIN_WAIT_UNTIL, liveWaitUntil);
+            saveMisses(updates);
+            return Result.WRONG;
         }
-        syncMisses();
-        long misses = Math.min(MAX_MISSES, Math.max(liveMisses, Settings.LOCK_PIN_MISSES.savedValue())) + 1;
-        liveMisses = misses;
-        if (misses >= MAX_MISSES) liveWaitUntil = clock.getAsLong() + WAIT_MS;
-        Map<Setting<?>, Object> updates = new LinkedHashMap<>();
-        updates.put(Settings.LOCK_PIN_MISSES, misses);
-        if (misses >= MAX_MISSES) updates.put(Settings.LOCK_PIN_WAIT_UNTIL, liveWaitUntil);
-        saveMisses(updates);
-        return Result.WRONG;
+    }
+
+    /**
+     * Runs [work] on [digits] on {@link #checker} and hands its answer to [answer] on the main thread,
+     * [failed] when it threw. The digits are wiped once [work] is done with them.
+     */
+    private static <T> void offMain(char[] digits, Function<CharSequence, T> work, T failed, Consumer<T> answer) {
+        Runnable task = () -> {
+            T result = failed;
+            try {
+                result = work.apply(CharBuffer.wrap(digits));
+            } catch (Throwable t) {
+                HookStatus.threw(FamilyNames.MESSAGES_LOCK, PIN_STEP, t);
+                Logger.printException(() -> "Lock your messages: could not check the PIN", t);
+            } finally {
+                Arrays.fill(digits, '\0');
+            }
+            T answered = result;
+            Utils.runOnMainThreadNowOrLater(() -> answer.accept(answered));
+        };
+        try {
+            checker.execute(task);
+        } catch (Throwable noThread) {
+            // No thread to spare: check here rather than leave the button off for good.
+            task.run();
+        }
+    }
+
+    private static char[] digits(CharSequence text) {
+        char[] out = new char[text.length()];
+        for (int i = 0; i < out.length; i++) out[i] = text.charAt(i);
+        return out;
     }
 
     /** How long until another try is allowed, in milliseconds; 0 when one is. */
@@ -289,6 +356,7 @@ public final class PinLock {
         body.addView(message);
         clearErrorOnEdit(field, message, "");
         boolean[] done = {false};
+        boolean[] checking = {false};
         AlertDialog dialog = builder(activity)
                 .setTitle(L10n.t("Enter your PIN"))
                 .setView(scroll(body))
@@ -311,7 +379,7 @@ public final class PinLock {
                         ? View.ACCESSIBILITY_LIVE_REGION_NONE : View.ACCESSIBILITY_LIVE_REGION_POLITE);
                 showWait(message);
                 field.setEnabled(!waiting);
-                dialog.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(!waiting);
+                dialog.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(!waiting && !checking[0]);
                 if (waiting) message.postDelayed(this, 1000);
                 else field.requestFocus();
             }
@@ -334,26 +402,37 @@ public final class PinLock {
         });
         dialog.setOnShowListener(d -> {
             Runnable unlock = () -> {
+                if (checking[0]) return;
                 // An unfinished entry isn't a guess. Keep it for correction without spending a try.
                 if (!validFormat(field.getText())) {
                     error(message, L10n.t("Use 4 to 8 digits."));
                     field.requestFocus();
                     return;
                 }
-                Result result = attempt(field.getText());
-                if (result == Result.RIGHT) {
-                    done[0] = true;
+                // The hash runs off the main thread, and Unlock stays off until it answers, so
+                // the screen keeps drawing and one entry is one try.
+                Button positive = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                checking[0] = true;
+                positive.setEnabled(false);
+                offMain(digits(field.getText()), PinLock::attempt, Result.WRONG, result -> {
+                    checking[0] = false;
+                    // Closed while it hashed: the dismissal has answered the ask already.
+                    if (done[0] || !dialog.isShowing()) return;
+                    positive.setEnabled(true);
+                    if (result == Result.RIGHT) {
+                        done[0] = true;
+                        field.setText("");
+                        dialog.dismiss();
+                        confirmed.run();
+                        return;
+                    }
                     field.setText("");
-                    dialog.dismiss();
-                    confirmed.run();
-                    return;
-                }
-                field.setText("");
-                if (result == Result.WAIT || waitLeftMs() > 0) retry.run();
-                else {
-                    error(message, L10n.t("Wrong PIN. Try again."));
-                    field.requestFocus();
-                }
+                    if (result == Result.WAIT || waitLeftMs() > 0) retry.run();
+                    else {
+                        error(message, L10n.t("Wrong PIN. Try again."));
+                        field.requestFocus();
+                    }
+                });
             };
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> unlock.run());
             field.setOnEditorActionListener((v, action, event) -> {
@@ -482,8 +561,10 @@ public final class PinLock {
                 done.accept(false);
             }
         });
+        boolean[] saving = {false};
         dialog.setOnShowListener(d -> {
             Runnable save = () -> {
+                if (saving[0]) return;
                 String a = first.getText().toString();
                 String b = again.getText().toString();
                 if (!validFormat(a)) {
@@ -502,25 +583,34 @@ public final class PinLock {
                     again.requestFocus();
                     return;
                 }
-                boolean[] refused = {false};
-                if (!set(a, () -> {
-                    refused[0] = !maySave.getAsBoolean();
-                    return !refused[0];
-                })) {
-                    if (refused[0]) {
-                        finished[0] = true;
-                        dialog.dismiss();
-                        done.accept(false);
+                // Hashed off the main thread, then kept here, where the settings lock is asked.
+                Button positive = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                saving[0] = true;
+                positive.setEnabled(false);
+                offMain(a.toCharArray(), PinLock::stored, null, stored -> {
+                    saving[0] = false;
+                    if (finished[0] || !dialog.isShowing()) return;
+                    positive.setEnabled(true);
+                    boolean[] refused = {false};
+                    if (stored == null || !store(stored, () -> {
+                        refused[0] = !maySave.getAsBoolean();
+                        return !refused[0];
+                    })) {
+                        if (refused[0]) {
+                            finished[0] = true;
+                            dialog.dismiss();
+                            done.accept(false);
+                            return;
+                        }
+                        error(message, L10n.t("Couldn't save the PIN."));
                         return;
                     }
-                    error(message, L10n.t("Couldn't save the PIN."));
-                    return;
-                }
-                finished[0] = true;
-                first.setText("");
-                again.setText("");
-                dialog.dismiss();
-                done.accept(true);
+                    finished[0] = true;
+                    first.setText("");
+                    again.setText("");
+                    dialog.dismiss();
+                    done.accept(true);
+                });
             };
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> save.run());
             first.setOnEditorActionListener((v, action, event) -> {

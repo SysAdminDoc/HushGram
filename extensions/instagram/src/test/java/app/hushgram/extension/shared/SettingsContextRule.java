@@ -83,6 +83,9 @@ public final class SettingsContextRule extends ExternalResource {
         // its title, so they start off; CategoryPagesSettingsTest and DescriptionInfoTest test them.
         app.hushgram.extension.instagram.settings.Settings.CATEGORY_OWN_PAGE.save(false);
         app.hushgram.extension.instagram.settings.Settings.DESCRIPTIONS_BEHIND_INFO.save(false);
+        // A PIN is hashed on a thread of its own on a phone. The tests that tap Unlock or Save read
+        // the answer when the tap returns; PinLockTest's own threads cover the other way.
+        app.hushgram.extension.instagram.direct.MessagesLockForTests.checkPinsInPlace();
     }
 
     /**

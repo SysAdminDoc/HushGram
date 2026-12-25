@@ -546,6 +546,94 @@ public class PinLockTest {
         assertEquals(0, PinLock.waitLeftMs());
     }
 
+    // ---------------------------------------------------------------- off the main thread
+
+    /**
+     * 120,000 rounds of PBKDF2 ran in Unlock's click, so a slow phone's screen stood still while it
+     * hashed. The hash runs elsewhere now, Unlock stays off until it answers, and the count is the same.
+     */
+    @Test
+    public void unlockHashesOffTheMainThreadAndStaysOffUntilItAnswers() throws Exception {
+        List<Runnable> queued = new ArrayList<>();
+        PinLock.checker = queued::add;
+        Activity activity = MessagesLockTest.focused().get();
+        boolean[] opened = {false};
+        PinLock.ask(activity, () -> opened[0] = true, () -> { });
+        AlertDialog dialog = latest();
+        EditText field = field(dialog, PinLock.FIELD_TAG);
+
+        type(dialog, PinLock.FIELD_TAG, "0001");
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        assertEquals("the tap hashed on the main thread", 1, queued.size());
+        assertFalse("Unlock stayed on while it checked", dialog.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled());
+        assertEquals("a miss counted before the check", 0L, (long) Settings.LOCK_PIN_MISSES.get());
+        // Another tap or Done while it checks isn't another try.
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        field.onEditorAction(EditorInfo.IME_ACTION_DONE);
+        assertEquals(1, queued.size());
+
+        onAnotherThread(queued.remove(0));
+        ShadowLooper.idleMainLooper();
+        assertEquals("Wrong PIN. Try again.", message(dialog));
+        assertEquals(1L, (long) Settings.LOCK_PIN_MISSES.get());
+        assertTrue(dialog.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled());
+        assertEquals("", field.getText().toString());
+
+        type(dialog, PinLock.FIELD_TAG, PIN);
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        assertFalse("unlocked before the check answered", opened[0]);
+        onAnotherThread(queued.remove(0));
+        assertFalse("answered off the main thread", opened[0]);
+        ShadowLooper.idleMainLooper();
+        assertTrue(opened[0]);
+        assertFalse(dialog.isShowing());
+        assertEquals(0L, (long) Settings.LOCK_PIN_MISSES.get());
+    }
+
+    @Test
+    public void anAskClosedWhileItChecksAnswersOnceAndDoesNotUnlock() throws Exception {
+        List<Runnable> queued = new ArrayList<>();
+        PinLock.checker = queued::add;
+        Activity activity = MessagesLockTest.focused().get();
+        List<Boolean> results = new ArrayList<>();
+        PinLock.ask(activity, () -> results.add(true), () -> results.add(false));
+        AlertDialog dialog = latest();
+        type(dialog, PinLock.FIELD_TAG, PIN);
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        dialog.dismiss();
+        ShadowLooper.idleMainLooper();
+        assertEquals(List.of(false), results);
+
+        onAnotherThread(queued.remove(0));
+        ShadowLooper.idleMainLooper();
+        assertEquals("the late answer reopened a closed ask", List.of(false), results);
+    }
+
+    @Test
+    public void setAPinHashesOnItsOwnThreadAndSavesWhenItAnswers() throws Exception {
+        PinLock.checker = PinLock.OWN_THREAD;
+        Activity activity = MessagesLockTest.focused().get();
+        List<Boolean> results = new ArrayList<>();
+        PinLock.promptNew(activity, results::add);
+        AlertDialog dialog = latest();
+        type(dialog, PinLock.FIELD_TAG, "55556");
+        type(dialog, PinLock.CONFIRM_TAG, "55556");
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        // The answer comes back through the main thread, so nothing has changed when the tap returns.
+        assertFalse("Save stayed on while it hashed", dialog.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled());
+        assertTrue(results.isEmpty());
+        assertTrue("the old PIN stays until the new one is kept", PinLock.matches(PIN));
+
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        while (results.isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+            ShadowLooper.idleMainLooper();
+        }
+        assertEquals(List.of(true), results);
+        assertFalse(dialog.isShowing());
+        assertTrue(PinLock.matches("55556"));
+    }
+
     // ---------------------------------------------------------------- Forgot PIN
 
     @Test
@@ -699,6 +787,14 @@ public class PinLockTest {
     private static void click(AlertDialog dialog, int which) {
         dialog.getButton(which).performClick();
         ShadowLooper.idleMainLooper();
+    }
+
+    /** Runs [task] as the PIN check's own thread would, and waits for it. */
+    private static void onAnotherThread(Runnable task) throws InterruptedException {
+        Thread thread = new Thread(task, "test PIN check");
+        thread.start();
+        thread.join(TimeUnit.SECONDS.toMillis(30));
+        assertFalse("the check didn't finish", thread.isAlive());
     }
 
     /** A dialog showing now whose title is [title], if any. */

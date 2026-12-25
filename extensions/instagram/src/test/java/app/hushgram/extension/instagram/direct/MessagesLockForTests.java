@@ -15,6 +15,11 @@ public final class MessagesLockForTests {
         MessagesLock.resetForTests();
     }
 
+    /** PIN checks run where they're asked, so a tap's answer is in by the time it returns. */
+    public static void checkPinsInPlace() {
+        PinLock.checker = Runnable::run;
+    }
+
     /** Each ask's two answers (confirmed, not confirmed) go into [asks] instead of a prompt. */
     public static void askWith(List<Runnable[]> asks) {
         MessagesLock.asker = (activity, confirmed, notConfirmed) -> asks.add(new Runnable[]{confirmed, notConfirmed});
