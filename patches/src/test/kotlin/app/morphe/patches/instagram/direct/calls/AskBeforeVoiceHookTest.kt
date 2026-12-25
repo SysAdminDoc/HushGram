@@ -31,7 +31,8 @@ class AskBeforeVoiceHookTest {
         val declared = ExtensionDex.classDef(VOICE_CONFIRM).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (method in listOf(SEND_VOICE.substringAfter("->"), "$SEND_NOW_STUB(Ljava/lang/Object;Ljava/lang/Object;)V")) {
+        for (method in listOf(SEND_VOICE.substringAfter("->"), "$SEND_NOW_STUB(Ljava/lang/Object;Ljava/lang/Object;)V",
+            VOICE_RECORDING.substringAfter("->"), "$RECORDING_PATH_STUB(Ljava/lang/Object;)Ljava/lang/String;")) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
     }
@@ -56,7 +57,10 @@ class AskBeforeVoiceHookTest {
 
     private fun builds(bundle: File, label: String) {
         val kept = FixtureDex.classesHolding(bundle, VOICE_SEND_TAG).map { ImmutableClassDef.of(it) }
-        val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(VOICE_CONFIRM))
+        // The recordings the sends take, for the file Cancel deletes.
+        val recordings = kept.flatMap { it.methods }.filter { it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "Ljava/lang/String;" }
+            .map { it.parameterTypes[0].toString() }.toSet()
+        val context = PatchContexts.of(kept.distinctBy { it.type } + FixtureDex.classes(bundle, recordings).values + ExtensionDex.classDef(VOICE_CONFIRM))
 
         val found = context.findVoiceSend()
         val before = found.send.instructions()
@@ -68,8 +72,12 @@ class AskBeforeVoiceHookTest {
         }
         val code = send.instructions()
         val what = "$label ${send.definingClass}->${send.name}"
-        assertEquals("$what: one instruction for one", before.size, code.size)
-        val hook = code[found.at]
+        assertEquals("$what: one instruction for one, and the recording's hand-over", before.size + 1, code.size)
+        assertEquals("$what: the recording goes first", Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+        assertEquals(what, VOICE_RECORDING, (code[0] as ReferenceInstruction).reference.toString())
+        assertEquals("$what: the recording is p1", send.implementation!!.registerCount - 2,
+            (code[0] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction).startRegister)
+        val hook = code[found.at + 1]
         assertEquals("$what: the hook", Opcode.INVOKE_STATIC, hook.opcode)
         assertEquals("$what: the hook", SEND_VOICE, (hook as ReferenceInstruction).reference.toString())
         assertEquals("$what: the host", was.registerC, (hook as FiveRegisterInstruction).registerC)
@@ -81,5 +89,10 @@ class AskBeforeVoiceHookTest {
         val stub = context.mutableClassDefBy(VOICE_CONFIRM).methods.single { it.name == SEND_NOW_STUB }.instructions()
         assertEquals("$label: the stub hands on to the host", found.handOff.toString(),
             stub.first { it.opcode == Opcode.INVOKE_INTERFACE }.let { (it as ReferenceInstruction).reference.toString() })
+        val path = context.mutableClassDefBy(VOICE_CONFIRM).methods.single { it.name == RECORDING_PATH_STUB }.instructions()
+        val read = path.single { it.opcode == Opcode.IGET_OBJECT }
+        assertEquals("$label: the stub reads the recording's path", found.path.toString(), (read as ReferenceInstruction).reference.toString())
+        assertEquals("$label: a String", "Ljava/lang/String;", found.path!!.type)
+        assertEquals("$label: of the recording the send takes", found.send.parameterTypes[0].toString(), found.path.definingClass)
     }
 }

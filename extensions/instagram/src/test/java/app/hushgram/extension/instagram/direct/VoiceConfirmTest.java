@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.direct;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -96,6 +97,49 @@ public class VoiceConfirmTest {
         tap(shown(), DialogInterface.BUTTON_NEGATIVE);
         assertTrue("Cancel sent it", sent.isEmpty());
         assertNull(VoiceConfirm.open());
+    }
+
+    /** Cancel deletes the dropped voice message's recording file; Send keeps it for the upload. */
+    @Test public void onCancelTheRecordingFileIsDeleted() throws java.io.IOException {
+        Settings.ASK_BEFORE_VOICE.save(true);
+        java.io.File kept = java.io.File.createTempFile("audio_1_", "_voice_message.mp4");
+        java.io.File dropped = java.io.File.createTempFile("audio_2_", "_voice_message.mp4");
+        Object sentRecording = new Object();
+        Object droppedRecording = new Object();
+        VoiceConfirm.pathOf = made -> made == sentRecording ? kept.getAbsolutePath() : dropped.getAbsolutePath();
+        try {
+            VoiceConfirm.recording(sentRecording);
+            VoiceConfirm.send(host, task);
+            tap(shown(), DialogInterface.BUTTON_POSITIVE);
+            assertTrue("Send keeps the file", kept.exists());
+
+            VoiceConfirm.recording(droppedRecording);
+            VoiceConfirm.send(host, task);
+            tap(shown(), DialogInterface.BUTTON_NEGATIVE);
+            assertFalse("Cancel deletes the recording", dropped.exists());
+            assertTrue(kept.exists());
+            assertSentOnce();
+        } finally {
+            kept.delete();
+            dropped.delete();
+        }
+    }
+
+    /** With the switch off the recording is sent and its file left alone, and a send handed no recording deletes nothing. */
+    @Test public void offOrWithoutARecordingNothingIsDeleted() throws java.io.IOException {
+        java.io.File file = java.io.File.createTempFile("audio_3_", "_voice_message.mp4");
+        VoiceConfirm.pathOf = made -> file.getAbsolutePath();
+        try {
+            VoiceConfirm.recording(new Object());
+            VoiceConfirm.send(host, task);
+            assertTrue(file.exists());
+            Settings.ASK_BEFORE_VOICE.save(true);
+            VoiceConfirm.send(host, task);
+            tap(shown(), DialogInterface.BUTTON_NEGATIVE);
+            assertTrue("the recording was handed to the earlier send", file.exists());
+        } finally {
+            file.delete();
+        }
     }
 
     @Test public void pausedOrWithNoScreenItGoesAtOnce() {
