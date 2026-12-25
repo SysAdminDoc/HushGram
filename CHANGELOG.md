@@ -238,6 +238,9 @@ Every HushGram release, newest first.
 * `Keep playing in the background` starts its notification while Instagram is still on screen, as Android 17 asks, so the sound keeps going after Home or with the screen off.
 * With `Hide people until you search` on, clearing the search with the keyboard up shrinks the share sheet to Search and the buttons above the keyboard, not a tall empty panel. Reported in #1074.
 * In a split screen or a pop-up window, a reel's seek bar no longer sits raised over room for a navigation bar the window doesn't have.
+* With a keyboard or TalkBack on Android 9, opening a category on its own page lands on its first setting instead of the Search field.
+* When `Lock these settings` closes again on its own, `Pause and diagnostics` opens even while it's a tile in grid view or outside the group picked from the chips.
+* Profile history, Saved profiles and Sent requests load each picture once, instead of fetching it again for a second view of the same row.
 
 ### Improvements
 
@@ -272,6 +275,10 @@ Every HushGram release, newest first.
 * With `Tap to play` on, a tap anywhere on a waiting carousel video starts it, not only a tap on its play button. A double tap still likes.
 * The PIN dialogs no longer freeze while checking your PIN. Unlock and Save stay off until the check answers.
 * On Android 14 and newer, `Accent color` set to the wallpaper follows your phone's color roles, so its theme and contrast settings carry over. On Android 17 the glass tab bar uses the inverse colors for contrast. Asked for in #1223.
+* Clearing your download, viewing, online or unfollower history shows Undo under the page, like Reset does. Leaving the page makes the clear final.
+* The "?" help mark on settings rows takes a finger-sized tap at any text size, and a tap beside it still flips the row's switch.
+* Settings search finds the full screen switches by "fullscreen" or "full-screen", the setup popups by "pop-up", and the glasses label by "glasses" or "ray-ban". Asked for in #1046.
+* The What's new row in HushGram settings goes away once you've opened it, and comes back with the next update that adds settings. Asked for in #1176.
 
 ## 0.0.27 (2026-12-24)
 
