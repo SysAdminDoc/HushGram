@@ -184,6 +184,18 @@ internal fun wallpaperColor(shade: String): String = "hushgram_accent_wallpaper_
 
 internal fun systemColor(role: AccentRole): String = "@android:color/system_accent1_${WALLPAPER_STEPS.getValue(role)}"
 
+/**
+ * The role token each part takes from Android 14 (#1223), in values-v34, as MaterialYou.java's Roles
+ * list them: a theme or contrast setting moves the roles off the accent family's steps.
+ */
+internal val WALLPAPER_ROLES: Map<AccentRole, String> = mapOf(
+    AccentRole.FILL to "system_primary_light", AccentRole.PRESSED to "system_on_primary_fixed_variant",
+    AccentRole.DIM to "system_primary_container_dark", AccentRole.LINK_ON_LIGHT to "system_primary_light",
+    AccentRole.LINK_ON_DARK to "system_primary_dark", AccentRole.PALE to "system_primary_container_light",
+)
+
+internal fun roleColor(role: AccentRole): String = "@android:color/${WALLPAPER_ROLES.getValue(role)}"
+
 internal const val WALLPAPER_PALETTE_STYLE = "HushGramAccentPalette_$WALLPAPER"
 
 internal const val WALLPAPER_BADGE_COLOR = "hushgram_accent_wallpaper_badge"
@@ -842,10 +854,16 @@ internal fun addAccentResources(uses: Set<AccentUse>, attrs: Document, colors: D
  * A see-through shade gets none: a plain color can't give a system color another alpha, and a color
  * state list reads back as a file name to Instagram's own reads, so the extension leaves those
  * attributes on Instagram's blue for its color hooks to swap. Refuses if any name it adds is there.
+ * [colorsV34], when given, points each color a part holds at that part's role token for Android 14
+ * and newer (#1223); the gray text and the backgrounds keep values-v31's steps there.
  */
-internal fun addWallpaperResources(uses: Set<AccentUse>, attrs: Document, colors: Document, colorsV31: Document, styles: Document) {
+internal fun addWallpaperResources(
+    uses: Set<AccentUse>, attrs: Document, colors: Document, colorsV31: Document, styles: Document,
+    colorsV34: Document? = null,
+) {
     val opaque = uses.filter { it.alpha == 0xff }.distinctBy { it.shade }.sortedBy { it.shade }
-    val taken = (colors.children("color") + colorsV31.children("color") + styles.children("style"))
+    val taken = (colors.children("color") + colorsV31.children("color") + colorsV34?.children("color").orEmpty()
+        + styles.children("style"))
         .mapTo(HashSet()) { it.getAttribute("name") }
     val badges = attrs.children("attr").any { it.getAttribute("name") == BADGE_ATTRIBUTE }
     val iconAttributes = iconAttributes(attrs)
@@ -879,7 +897,14 @@ internal fun addWallpaperResources(uses: Set<AccentUse>, attrs: Document, colors
         })
     }
 
-    fun color(name: String, role: AccentRole) = color(name, WALLPAPER_FALLBACK.getValue(role), systemColor(role))
+    fun color(name: String, role: AccentRole) {
+        color(name, WALLPAPER_FALLBACK.getValue(role), systemColor(role))
+        // A part with a role takes it from Android 14; the gray text and backgrounds keep values-v31's.
+        if (colorsV34 != null) colorsV34.documentElement.appendChild(colorsV34.createElement("color").apply {
+            setAttribute("name", name)
+            textContent = roleColor(role)
+        })
+    }
 
     val style = styles.createElement("style").apply { setAttribute("name", WALLPAPER_PALETTE_STYLE) }
     for (use in opaque) {
@@ -937,6 +962,8 @@ internal fun addWallpaperResources(uses: Set<AccentUse>, attrs: Document, colors
 
 private const val COLORS_V31 = "res/values-v31/colors.xml"
 
+private const val COLORS_V34 = "res/values-v34/colors.xml"
+
 private const val EMPTY_RESOURCES = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n</resources>\n"
 
 /**
@@ -956,17 +983,21 @@ internal fun ResourcePatchContext.addAccentTheme(): String {
     for (needed in listOf("igds_color_link", "igds_color_primary_button_indigo")) {
         if (uses.none { it.attribute == needed }) refuse("no style sets $needed to one of Instagram's blues")
     }
-    get(COLORS_V31, false).takeIf { !it.exists() }?.let { file ->
-        file.parentFile.mkdirs()
-        file.writeText(EMPTY_RESOURCES)
+    for (folder in listOf(COLORS_V31, COLORS_V34)) {
+        get(folder, false).takeIf { !it.exists() }?.let { file ->
+            file.parentFile.mkdirs()
+            file.writeText(EMPTY_RESOURCES)
+        }
     }
     return document("res/values/attrs.xml").use { attrs ->
         document("res/values/colors.xml").use { colors ->
             document(COLORS_V31).use { colorsV31 ->
-                document("res/values/styles.xml").use { styles ->
-                    addAccentResources(uses, attrs, colors, styles).also {
-                        accentCustomColors = customColorNames(colors)
-                        addWallpaperResources(uses, attrs, colors, colorsV31, styles)
+                document(COLORS_V34).use { colorsV34 ->
+                    document("res/values/styles.xml").use { styles ->
+                        addAccentResources(uses, attrs, colors, styles).also {
+                            accentCustomColors = customColorNames(colors)
+                            addWallpaperResources(uses, attrs, colors, colorsV31, styles, colorsV34)
+                        }
                     }
                 }
             }

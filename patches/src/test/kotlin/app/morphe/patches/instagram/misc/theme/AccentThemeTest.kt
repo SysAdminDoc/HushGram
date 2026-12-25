@@ -103,6 +103,10 @@ class AccentThemeTest {
         val steps = Regex("""android\.R\.color\.system_accent1_(\d+),""")
             .findAll(File(misc, "MaterialYou.java").readText()).map { it.groupValues[1].toInt() }.toList()
         assertEquals(AccentRole.entries.map { WALLPAPER_STEPS.getValue(it) }, steps)
+        // And Android 14's role tokens (#1223), in its Roles list.
+        val roleTokens = Regex("""android\.R\.color\.(system_(?:primary|on_primary)[a-z_]*),""")
+            .findAll(File(misc, "MaterialYou.java").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(AccentRole.entries.map { WALLPAPER_ROLES.getValue(it) }, roleTokens)
         assertTrue("AccentHue lists the wallpaper", Regex("""^\s+$WALLPAPER\(0, 0, 0\)[,;]""", RegexOption.MULTILINE)
             .containsMatchIn(File(misc, "AccentHue.java").readText()))
     }
@@ -122,13 +126,24 @@ class AccentThemeTest {
         val attrs = parse("<resources><attr name=\"$BADGE_ATTRIBUTE\" format=\"reference|color\" /></resources>")
         val colors = parse("<resources />")
         val colorsV31 = parse("<resources />")
+        val colorsV34 = parse("<resources />")
         val styles = parse("<resources />")
 
         addAccentResources(uses, attrs, colors, styles)
-        addWallpaperResources(uses, attrs, colors, colorsV31, styles)
+        addWallpaperResources(uses, attrs, colors, colorsV31, styles, colorsV34)
 
         val fallback = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
         val system = colorsV31.elements("color").associate { it.getAttribute("name") to it.textContent }
+        // #1223: Android 14 and newer take the role tokens for the same names.
+        assertEquals(
+            mapOf(
+                "hushgram_accent_wallpaper_fill_ff" to "@android:color/system_primary_light",
+                "hushgram_accent_wallpaper_link_on_dark_ff" to "@android:color/system_primary_dark",
+                "hushgram_accent_wallpaper_link_on_light_ff" to "@android:color/system_primary_light",
+                WALLPAPER_BADGE_COLOR to "@android:color/system_primary_light",
+            ),
+            colorsV34.elements("color").associate { it.getAttribute("name") to it.textContent },
+        )
         assertEquals(
             mapOf(
                 "hushgram_accent_wallpaper_fill_ff" to "@android:color/system_accent1_500",
@@ -1564,6 +1579,12 @@ class AccentThemeTest {
                 assertEquals("$code: the wallpaper's fill", "@android:color/system_accent1_500", system["hushgram_accent_wallpaper_fill_ff"])
                 assertEquals("$code: the wallpaper's dark link", "@android:color/system_accent1_200", system["hushgram_accent_wallpaper_link_on_dark_ff"])
                 assertEquals("$code: the wallpaper's dark icons", "@android:color/system_accent1_200", system[iconColor(WALLPAPER, IconTheme.DARK)])
+                // #1223: the role tokens survive the encode, so the framework the patcher compiles against has them.
+                val roles = parse(File(res, "values-v34/colors.xml").readText()).elements("color")
+                    .associate { it.getAttribute("name") to it.textContent.trim() }
+                assertEquals("$code: the wallpaper's fill on Android 14", "@android:color/system_primary_light", roles["hushgram_accent_wallpaper_fill_ff"])
+                assertEquals("$code: the wallpaper's dark link on Android 14", "@android:color/system_primary_dark", roles["hushgram_accent_wallpaper_link_on_dark_ff"])
+                assertEquals("$code: no gray text there", null, roles[subtextColor(WALLPAPER, IconTheme.DARK)])
                 // It declares the story gradient and the backgrounds, so every color gets those styles (#187).
                 assertTrue("$code: the wallpaper rings", "style/${ringStyle(WALLPAPER)}" in added)
                 assertTrue("$code: the light backgrounds", "style/${backgroundStyle("PURPLE", IconTheme.LIGHT)}" in added)

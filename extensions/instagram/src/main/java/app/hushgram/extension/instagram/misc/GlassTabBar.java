@@ -1950,8 +1950,8 @@ public final class GlassTabBar {
      * The color the pill's glass is made from under [tint] (#875), over a bar whose own color is [base]: the bar's
      * own for Instagram's, white for light, the iPhone's dark grey for dark, black for AMOLED black, and the phone's
      * Material You accent for the wallpaper's, a deep tone of it over a dark bar and a pale one over a light bar
-     * (Android 12 and newer, where older phones keep the bar's). Custom is [custom] as typed, or the bar's own
-     * while nothing that's a color is.
+     * ({@link MaterialYou#glass}: Android 12 and newer, where older phones keep the bar's). Custom is [custom] as
+     * typed, or the bar's own while nothing that's a color is.
      */
     public static int glassColor(Context context, int base, @Nullable GlassTint tint, @Nullable String custom) {
         if (tint == null) return base;
@@ -1963,8 +1963,8 @@ public final class GlassTabBar {
             case AMOLED:
                 return Color.BLACK;
             case WALLPAPER:
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return base;
-                return context.getColor(isDark(base) ? android.R.color.system_accent1_700 : android.R.color.system_accent1_200) | 0xff000000;
+                int system = MaterialYou.glass(Build.VERSION.SDK_INT, isDark(base));
+                return system == 0 ? base : context.getColor(system) | 0xff000000;
             case CUSTOM:
                 String color = CustomAccent.normalize(custom);
                 return color == null ? base : Integer.parseInt(color.substring(1), 16) | 0xff000000;

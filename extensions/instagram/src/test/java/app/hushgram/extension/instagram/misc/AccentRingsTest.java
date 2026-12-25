@@ -286,7 +286,7 @@ public class AccentRingsTest {
                 assertEquals(gray, AccentRings.seen(gray));
                 return;
             }
-            int fill = RuntimeEnvironment.getApplication().getColor(android.R.color.system_accent1_500) & 0xffffff;
+            int fill = RuntimeEnvironment.getApplication().getColor(MaterialYou.colors(android.os.Build.VERSION.SDK_INT)[0]) & 0xffffff;
             assertEquals(AccentRings.SEEN_ALPHA << 24 | fill, AccentRings.seen(gray));
         } finally {
             MaterialYou.reset();
