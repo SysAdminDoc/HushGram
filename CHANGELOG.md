@@ -94,6 +94,7 @@ Every HushGram release, newest first.
 * `Search loaded posts` is new under Profiles. It adds a row to a profile's three-dot menu: type words or hashtags, and the posts grid and Reels tab show only the loaded posts and reels whose caption, hashtags or alt text match. Loading more waits until you clear the search. Starts off. Asked for in #1095.
 * `Search in Saved` is new under Profiles. It adds Search loaded posts to the options of Saved and of each collection: the grid then shows only loaded posts whose caption, hashtags or @username hold your words, and no more load until you clear it. A locked collection asks for its unlock first. Starts off. Asked for in #1098.
 * Chat photos, chat videos and voice messages can each go to a folder you pick in Downloads settings, apart from your other saves. `Folder per account` works inside the photo and video folders. Unset, they save where they do today. Asked for in #1264.
+* `Speed button on feed videos` puts a round speed button next to the sound button on Home feed videos. Tap it to pick 0.5x to 3x for that video, and the next video plays at normal speed. Off to start, under Feed. Asked for in #976.
 
 ### Bug Fixes
 
