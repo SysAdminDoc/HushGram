@@ -751,6 +751,12 @@ Ghost mode partly changed. Check the switches below.	โหมด Ghost เป�
 Ghost mode partly changed. Check HushGram settings.	โหมด Ghost เปลี่ยนไปบางส่วน โปรดตรวจสอบการตั้งค่า HushGram
 Don't report screenshots	ไม่รายงานการจับภาพหน้าจอ
 Ghost mode	โหมด Ghost
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	เปิดโหมด Ghost เป็นเวลา
+8 hours	8 ชั่วโมง
+Until tomorrow	จนถึงพรุ่งนี้
+Ghost mode is on until %1$s.	โหมด Ghost เปิดอยู่จนถึง %1$s
+Ghost mode's time is up, so it's off.	หมดเวลาโหมด Ghost แล้ว จึงปิดไป
 Ghost mode is off, and so is each of its switches.	โหมด Ghost ปิดอยู่ รวมถึงสวิตช์แต่ละตัวก็ปิดอยู่เช่นกัน
 Ghost mode is on, and so is each of its switches.	โหมด Ghost เปิดอยู่ รวมถึงสวิตช์แต่ละตัวก็เปิดอยู่เช่นกัน
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	Instagram จะไม่ตรวจพบเมื่อคุณจับภาพหน้าจอ ดังนั้นผู้ที่ส่งรูปภาพหรือวิดีโอแบบดูแล้วหายไปจะไม่ได้รับการแจ้งเตือน ภาพหน้าจอของคุณจะบันทึกตามปกติ

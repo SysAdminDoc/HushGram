@@ -754,6 +754,12 @@ Ghost mode partly changed. Check the switches below.	Không đổi hết công t
 Ghost mode partly changed. Check HushGram settings.	Không đổi hết công tắc Chế độ ẩn. Hãy kiểm tra lại.
 Don't report screenshots	Không báo chụp màn hình
 Ghost mode	Chế độ ẩn
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	Bật chế độ ẩn trong
+8 hours	8 giờ
+Until tomorrow	Đến ngày mai
+Ghost mode is on until %1$s.	Chế độ ẩn bật đến %1$s.
+Ghost mode's time is up, so it's off.	Hết thời gian chế độ ẩn nên nó đã tắt.
 Ghost mode is off, and so is each of its switches.	Chế độ ẩn đang tắt, các công tắc của nó cũng vậy.
 Ghost mode is on, and so is each of its switches.	Chế độ ẩn đang bật, các công tắc của nó cũng vậy.
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	Instagram không biết khi bạn chụp màn hình nên người gửi ảnh hoặc video tự hủy cho bạn sẽ không được báo. Ảnh chụp màn hình vẫn lưu như bình thường.

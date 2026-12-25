@@ -1463,6 +1463,14 @@ public class Settings extends BaseSettings {
     /** When the wait after too many wrong PINs ends, in wall clock milliseconds. Left out of a backup. */
     public static final LongSetting LOCK_PIN_WAIT_UNTIL = new LongSetting("hushgram_lock_pin_wait_until", 0L, false, false);
 
+    /**
+     * When Ghost mode turned on for a while turns itself off again
+     * ({@link app.hushgram.extension.instagram.settings.GhostMode#onFor}): the phone's start count, the
+     * time since that start it began at, its length and its end on the wall clock, or empty with no timer.
+     * Left out of a backup.
+     */
+    public static final StringSetting GHOST_MODE_UNTIL = new StringSetting("hushgram_ghost_mode_until", "", false, false);
+
     static {
         // The locks keep answering what you chose while HushGram is paused or in safe mode, so
         // neither one, nor the marker file that pauses it from outside, gets around them.

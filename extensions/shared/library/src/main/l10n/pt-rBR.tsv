@@ -754,6 +754,12 @@ Ghost mode partly changed. Check the switches below.	O modo fantasma mudou só e
 Ghost mode partly changed. Check HushGram settings.	O modo fantasma mudou só em parte. Confira o HushGram.
 Don't report screenshots	Não avisar sobre capturas de tela
 Ghost mode	Modo fantasma
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	Ativar o modo fantasma por
+8 hours	8 horas
+Until tomorrow	Até amanhã
+Ghost mode is on until %1$s.	O modo fantasma está ativo até %1$s.
+Ghost mode's time is up, so it's off.	O modo fantasma acabou e foi desativado.
 Ghost mode is off, and so is each of its switches.	O modo fantasma está desativado, e cada uma das chaves dele também.
 Ghost mode is on, and so is each of its switches.	O modo fantasma está ativado, e cada uma das chaves dele também.
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	O Instagram não percebe quando você faz uma captura de tela, então quem te mandou uma foto ou vídeo temporário não é avisado. Suas capturas são salvas normalmente.

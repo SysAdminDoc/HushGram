@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.settings;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -13,6 +14,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +28,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.Date;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -80,6 +83,7 @@ public final class GhostHeaderButton {
             HookStatus.invoked(ROUTE);
             if (header == null) return;
             lastHeader = new WeakReference<>(header);
+            GhostMode.endIfDue();
             header.post(() -> placeAll(header));
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "ghost button", failure);
@@ -201,6 +205,7 @@ public final class GhostHeaderButton {
         button.setContentDescription(L10n.t("Ghost mode"));
         button.setAccessibilityDelegate(SWITCH);
         button.setOnClickListener(GhostHeaderButton::press);
+        button.setOnLongClickListener(GhostHeaderButton::hold);
         return button;
     }
 
@@ -217,6 +222,40 @@ public final class GhostHeaderButton {
             HookStatus.threw(ROUTE, "ghost button tap", failure);
             Logger.printException(() -> "Ghost mode: the header button's tap failed", failure);
         }
+    }
+
+    /** The long press's choices: how long Ghost mode stays on, 0 for until the day ends. */
+    static final long[] WHILES = {GhostMode.HOUR_MS, 8 * GhostMode.HOUR_MS, 0};
+
+    /**
+     * The long press: Ghost mode on for 1 hour, 8 hours or until tomorrow, after which it turns
+     * itself off. False-safe as the tap is. Answers true, since the press is taken either way.
+     */
+    static boolean hold(View view) {
+        try {
+            if (!Utils.settingsReady() || HushgramPause.isPaused()) return true;
+            List<BooleanSetting> switches = GhostMode.picked(GhostMode.switches(PatchFamily.inThisBuild()));
+            if (switches.isEmpty()) return true;
+            String[] names = {L10n.t("1 hour"), L10n.t("8 hours"), L10n.t("Until tomorrow")};
+            AlertDialog dialog = new AlertDialog.Builder(view.getContext())
+                    .setTitle(L10n.t("Turn on Ghost mode for"))
+                    .setItems(names, (shown, which) -> {
+                        long now = GhostMode.wall.getAsLong();
+                        long ms = WHILES[which] != 0 ? WHILES[which] : GhostMode.endOfDay(now) - now;
+                        long end = GhostMode.onFor(switches, ms);
+                        view.invalidate();
+                        Utils.showToastShort(L10n.f("Ghost mode is on until %1$s.",
+                                DateFormat.getTimeFormat(view.getContext()).format(new Date(end))));
+                    })
+                    .setNegativeButton(L10n.t("Cancel"), null)
+                    .create();
+            dialog.show();
+            ScreenColors.dialog(dialog);
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ghost button long press", failure);
+            Logger.printException(() -> "Ghost mode: the header button's long press failed", failure);
+        }
+        return true;
     }
 
     /**

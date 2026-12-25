@@ -753,6 +753,12 @@ Ghost mode partly changed. Check the switches below.	고스트 모드 스위치�
 Ghost mode partly changed. Check HushGram settings.	고스트 모드 스위치를 모두 바꾸지 못했습니다. HushGram 설정에서 확인하세요.
 Don't report screenshots	스크린샷 알리지 않기
 Ghost mode	고스트 모드
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	고스트 모드 켜는 시간
+8 hours	8시간
+Until tomorrow	내일까지
+Ghost mode is on until %1$s.	%1$s까지 고스트 모드가 켜져 있어요.
+Ghost mode's time is up, so it's off.	고스트 모드 시간이 끝나서 꺼졌어요.
 Ghost mode is off, and so is each of its switches.	고스트 모드가 꺼졌고 각 스위치도 모두 꺼졌습니다.
 Ghost mode is on, and so is each of its switches.	고스트 모드가 켜졌고 각 스위치도 모두 켜졌습니다.
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	스크린샷을 찍어도 Instagram이 알아채지 못하므로 사라지는 사진이나 동영상을 보낸 사람에게 알림이 가지 않습니다. 스크린샷은 평소처럼 저장됩니다.

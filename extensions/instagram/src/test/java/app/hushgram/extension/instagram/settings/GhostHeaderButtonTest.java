@@ -12,6 +12,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -34,7 +35,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
 import app.hushgram.extension.instagram.reels.HomeHeader;
@@ -80,6 +84,8 @@ public class GhostHeaderButtonTest {
         Settings.READ_WITHOUT_SEEN_RECEIPT.resetToDefault();
         Settings.HIDE_TYPING.resetToDefault();
         Settings.GHOST_MODE_PICKS.resetToDefault();
+        Settings.GHOST_MODE_UNTIL.resetToDefault();
+        GhostMode.resetForTests();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -369,5 +375,114 @@ public class GhostHeaderButtonTest {
         assertNull(ghost());
         assertEquals(2, row.getChildCount());
         screen.close();
+    }
+
+    // ---------------------------------------------------------------- for a while
+
+    private final long[] elapsed = {5_000_000L};
+    private final long[] wall = {1_800_000_000_000L};
+    private final int[] boot = {7};
+
+    private void clocks() {
+        GhostMode.elapsed = () -> elapsed[0];
+        GhostMode.wall = () -> wall[0];
+        GhostMode.boots = () -> boot[0];
+    }
+
+    private void later(long ms) {
+        elapsed[0] += ms;
+        wall[0] += ms;
+    }
+
+    private boolean ghostOn() {
+        return Settings.READ_WITHOUT_SEEN_RECEIPT.get() && Settings.HIDE_TYPING.get();
+    }
+
+    /** The long press offers 1 hour, 8 hours and until tomorrow, and 1 hour turns Ghost mode on, then off an hour later. */
+    @Test public void aLongPressTurnsGhostModeOnForAWhile() {
+        clocks();
+        try (ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup()) {
+            View button = new View(screen.get());
+            assertTrue(GhostHeaderButton.hold(button));
+            AlertDialog dialog = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("no list", dialog);
+            assertEquals(3, dialog.getListView().getAdapter().getCount());
+            assertEquals("1 hour", String.valueOf(dialog.getListView().getAdapter().getItem(0)));
+            assertEquals("8 hours", String.valueOf(dialog.getListView().getAdapter().getItem(1)));
+            assertEquals("Until tomorrow", String.valueOf(dialog.getListView().getAdapter().getItem(2)));
+            Shadows.shadowOf(dialog).clickOnItem(0);
+            ShadowLooper.idleMainLooper();
+            assertTrue(ghostOn());
+            assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Ghost mode is on until "));
+            assertEquals(GhostMode.HOUR_MS, GhostMode.leftMs());
+
+            later(GhostMode.HOUR_MS - 1);
+            GhostMode.endIfDue();
+            assertTrue("off a moment early", ghostOn());
+            later(1);
+            GhostMode.endIfDue();
+            assertFalse(Settings.READ_WITHOUT_SEEN_RECEIPT.get());
+            assertFalse(Settings.HIDE_TYPING.get());
+            assertEquals("Ghost mode's time is up, so it's off.", ShadowToast.getTextOfLatestToast());
+            assertEquals("no timer left", -1, GhostMode.leftMs());
+        }
+    }
+
+    /** Until tomorrow ends at the next midnight on the phone's clock. */
+    @Test public void untilTomorrowEndsAtMidnight() {
+        java.util.Calendar noon = java.util.Calendar.getInstance();
+        noon.set(2026, java.util.Calendar.DECEMBER, 25, 12, 0, 0);
+        noon.set(java.util.Calendar.MILLISECOND, 0);
+        assertEquals(12 * GhostMode.HOUR_MS, GhostMode.endOfDay(noon.getTimeInMillis()) - noon.getTimeInMillis());
+    }
+
+    /** The end holds across a restart of Instagram and a clock change, and a clock set back after the phone restarts can't stretch it. */
+    @Test public void theEndHoldsAcrossARestartAndAClockChange() {
+        clocks();
+        List<app.hushgram.extension.shared.settings.BooleanSetting> switches =
+                GhostMode.picked(GhostMode.switches(PatchFamily.inThisBuild()));
+        GhostMode.onFor(switches, GhostMode.HOUR_MS);
+
+        // The phone's clock moved a day either way: the time since the phone started still decides.
+        later(10 * 60_000L);
+        wall[0] += 24 * GhostMode.HOUR_MS;
+        GhostMode.endIfDue();
+        assertTrue("a clock moved forward ended it", ghostOn());
+        assertEquals(50 * 60_000L, GhostMode.leftMs());
+        wall[0] -= 48 * GhostMode.HOUR_MS;
+        assertEquals(50 * 60_000L, GhostMode.leftMs());
+        wall[0] += 24 * GhostMode.HOUR_MS;
+
+        // Instagram starting again keeps nothing but the saved timer, which still ends on time.
+        GhostMode.resetForTests();
+        clocks();
+        assertEquals(50 * 60_000L, GhostMode.leftMs());
+
+        // The phone started again: only the wall clock is left, and set back it can't stretch the hour.
+        boot[0]++;
+        elapsed[0] = 30_000L;
+        later(20 * 60_000L);
+        assertEquals(30 * 60_000L, GhostMode.leftMs());
+        wall[0] -= 5 * GhostMode.HOUR_MS;
+        assertEquals(GhostMode.HOUR_MS, GhostMode.leftMs());
+        wall[0] += 5 * GhostMode.HOUR_MS;
+        later(30 * 60_000L);
+        GhostMode.endIfDue();
+        assertFalse(ghostOn());
+    }
+
+    /** A tap that flips Ghost mode ends the timer, so Ghost mode stays as the tap left it. */
+    @Test public void aTapEndsTheTimer() {
+        clocks();
+        List<app.hushgram.extension.shared.settings.BooleanSetting> switches =
+                GhostMode.picked(GhostMode.switches(PatchFamily.inThisBuild()));
+        GhostMode.onFor(switches, GhostMode.HOUR_MS);
+        GhostMode.flip(switches);
+        GhostMode.flip(switches);
+        assertTrue(ghostOn());
+        assertEquals(-1, GhostMode.leftMs());
+        later(2 * GhostMode.HOUR_MS);
+        GhostMode.endIfDue();
+        assertTrue("the old timer turned it off", ghostOn());
     }
 }

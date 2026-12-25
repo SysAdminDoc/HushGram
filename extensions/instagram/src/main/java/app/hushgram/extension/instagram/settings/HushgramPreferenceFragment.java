@@ -2838,6 +2838,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 + "stories anonymously and Hide that you're typing. Each one keeps its own switch."));
         row.setOnPreferenceChangeListener((preference, value) -> {
             boolean on = Boolean.TRUE.equals(value);
+            GhostMode.endTimer();
             List<BooleanSetting> picked = GhostMode.picked(ghostSwitches);
             for (BooleanSetting setting : picked) {
                 Preference own = findPreference(setting.key);

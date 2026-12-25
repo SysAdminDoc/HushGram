@@ -759,6 +759,12 @@ Ghost mode partly changed. Check the switches below.	无法变更所有幽灵模
 Ghost mode partly changed. Check HushGram settings.	无法变更所有幽灵模式开关，请打开 HushGram 设置确认。
 Don't report screenshots	不上报截屏
 Ghost mode	幽灵模式
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	开启幽灵模式的时间
+8 hours	8 小时
+Until tomorrow	直到明天
+Ghost mode is on until %1$s.	幽灵模式开启至 %1$s。
+Ghost mode's time is up, so it's off.	幽灵模式时间已到，已关闭。
 Ghost mode is off, and so is each of its switches.	幽灵模式与其所有开关皆已关闭。
 Ghost mode is on, and so is each of its switches.	幽灵模式与其所有开关皆已打开。
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	Instagram 不会检测到你截屏，因此不会通知发送限时照片或视频的人。截屏仍会照常保存。

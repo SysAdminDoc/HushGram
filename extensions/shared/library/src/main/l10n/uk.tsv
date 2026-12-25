@@ -927,6 +927,12 @@ Gap above the gesture line	Відступ над смугою жестів
 Get Edits	Завантажити Edits
 Getting the file ready	Підготовка файлу
 Ghost mode	Режим невидимки
+# context: Home's Ghost mode button > its long press: a list titled Turn on Ghost mode for, with 1 hour, 8 hours and Until tomorrow, the toast once one is picked (%1$s is the clock time it ends) and the toast when that time is up; use this table's word for Ghost mode
+Turn on Ghost mode for	Увімкнути режим невидимки на
+8 hours	8 годин
+Until tomorrow	До завтра
+Ghost mode is on until %1$s.	Режим невидимки увімкнено до %1$s.
+Ghost mode's time is up, so it's off.	Час режиму невидимки минув, його вимкнено.
 Ghost mode button on Home's header	Кнопка режиму невидимки на верхній панелі Головної
 Ghost mode is off, and so is each of its switches.	Режим невидимки вимкнено, як і всі його перемикачі.
 Ghost mode is on, and so is each of its switches.	Режим невидимки ввімкнено, як і всі його перемикачі.
