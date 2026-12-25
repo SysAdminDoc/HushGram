@@ -76,6 +76,9 @@ Every HushGram release, newest first.
 * `Hide the picture on shared posts` is new under Stories. It leaves the profile picture off the card of a post you share to your story, and the name stays where it was. Starts off. Asked for in #1064.
 * `Slide onto the long press menu` is new under Reels. Keep holding after a long press opens a reel's menu, slide onto a row and let go to pick it. Starts off. Asked for in #1126.
 * `Captions when the sound is off` is new under Reels. Instagram's captions show on reels playing muted, and follow Instagram's own Captions switch with the sound on. Starts off. Asked for in #1185.
+* `Instagram's messages too` is new under `Toasts above the tab bar`. Instagram's own short messages show above the tab bar in the same look, in place of the dark box mid-screen. Starts off. Asked for in #1084.
+* `Pill position` is new under `Liquid glass`. It puts the glass pill against the left or right side at the same width, so every tab sits under one thumb. Raise `Side margin` for a narrower pill. Asked for in #1133.
+* `Text color`, `Link color` and `Divider color` are new under `Accent color`. They take a color of your own for text, links and the lines between rows, wherever the accent color already reaches. Android 11 and newer. Asked for in #1223.
 
 ### Bug Fixes
 
