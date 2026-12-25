@@ -3623,6 +3623,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	Tombol peta di Pencarian
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Menambahkan tombol peta ke bilah atas tab Pencarian. Tombol ini membuka peta milik Instagram sendiri, tempat kamu bisa mencari tempat dan melihat postingan di sekitarnya.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	Ruang di atas bilah pencarian
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	Memindahkan bilah pencarian di Cari ke tengah bilah tempatnya berada, sehingga ada ruang di bawah bilah status dan hampir tidak bergeser saat kamu mengetuknya.
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	Peta
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map

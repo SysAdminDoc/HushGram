@@ -3626,6 +3626,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	搜索中的地图按钮
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	在搜索标签页的顶栏添加一个地图按钮。它会打开 Instagram 自己的地图，你可以在其中搜索地点并查看附近的帖子。
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	搜索栏上方留白
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	将“搜索”的搜索栏移到所在横栏的中间，让它和状态栏之间有空间，点按时也几乎不会移动。
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	地图
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map

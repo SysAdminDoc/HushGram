@@ -3163,6 +3163,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	زر الخريطة في البحث
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	يضيف زر خريطة إلى الشريط العلوي لتبويب البحث. ويفتح خريطة Instagram نفسها، حيث يمكنك البحث عن مكان ورؤية المنشورات من حوله.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	مساحة فوق شريط البحث
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	ينقل شريط البحث في البحث إلى منتصف الشريط الذي يقع فيه، فتصبح له مساحة تحت شريط الحالة ولا يكاد يتحرك عند النقر عليه.
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	الخريطة
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map

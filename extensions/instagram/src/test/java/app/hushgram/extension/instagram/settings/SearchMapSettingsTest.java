@@ -10,7 +10,7 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -22,6 +22,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import app.hushgram.extension.instagram.settings.pictures.Sketches;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -74,11 +75,27 @@ public class SearchMapSettingsTest {
         PreferenceCategory explore = categoryHolding(page.getPreferenceScreen(), map);
         assertNotNull(explore);
         assertEquals("Explore", explore.getTitle().toString());
-        assertEquals(1, explore.getPreferenceCount());
+        assertEquals("the map button and Room above the search bar", 2, explore.getPreferenceCount());
         assertFalse(map.isChecked());
         assertFalse(Settings.SEARCH_MAP_BUTTON.get());
-        assertEquals(Collections.singletonList(Settings.SEARCH_MAP_BUTTON), PatchFamily.SEARCH_MAP.switches);
+        assertEquals(Arrays.asList(Settings.SEARCH_MAP_BUTTON, Settings.SEARCH_BOX_ROOM), PatchFamily.SEARCH_MAP.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEARCH_MAP_BUTTON.key));
+    }
+    /** Room above the search bar (#1218) rides on the same hook, the bar's bind: beside the map button, off to start. */
+    @Test public void roomAboveTheSearchBarSitsUnderTheMapButtonAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference room = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SEARCH_BOX_ROOM.key);
+        assertNotNull(room);
+        assertEquals("Room above the search bar", room.getTitle().toString());
+        assertTrue(room.getSummary().toString(), room.getSummary().toString().contains("under the status bar"));
+        PreferenceCategory explore = categoryHolding(page.getPreferenceScreen(), room);
+        assertNotNull(explore);
+        assertEquals("Explore", explore.getTitle().toString());
+        assertSame(room, explore.getPreference(1));
+        assertFalse(room.isChecked());
+        assertEquals(Boolean.FALSE, Settings.SEARCH_BOX_ROOM.defaultValue);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEARCH_BOX_ROOM.key));
+        assertTrue("it has a picture", Sketches.keys().contains(Settings.SEARCH_BOX_ROOM.key));
     }
     @Test public void theSwitchPersistsAndHonorsPause() throws Exception {
         open(true);

@@ -101,6 +101,9 @@ final class ExploreCategory {
                 explore.addPreference(toggle(context, Settings.SEARCH_MAP_BUTTON, L10n.t("Map button on Search"),
                         L10n.t("Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you "
                                 + "can search for a place and see posts from around it.")));
+                explore.addPreference(toggle(context, Settings.SEARCH_BOX_ROOM, L10n.t("Room above the search bar"),
+                        L10n.t("Moves the search bar on Search down to the middle of the bar it sits in, so it has room "
+                                + "under the status bar and barely moves when you tap it.")));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 explore.addPreference(toggle(context, Settings.FULL_SCREEN_EXPLORE, L10n.t("Full screen Explore"),

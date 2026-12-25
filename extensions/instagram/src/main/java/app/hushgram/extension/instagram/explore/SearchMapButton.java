@@ -48,7 +48,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * map asks for location permission itself when it wants it. When it doesn't open, a toast says so.
  *
  * <p>With the switch off or HushGram paused the button is hidden at the next bind or when settings
- * close. A tap while paused does nothing. Nothing in here throws.
+ * close. A tap while paused does nothing. The bar goes on to {@link SearchBoxRoom} after each bind and
+ * when settings close, for Room above the search bar (#1218). Nothing in here throws.
  */
 public final class SearchMapButton {
     private SearchMapButton() { }
@@ -106,7 +107,10 @@ public final class SearchMapButton {
                 }
             }
             lastBar = new WeakReference<>(view);
-            view.post(() -> place(view));
+            view.post(() -> {
+                place(view);
+                SearchBoxRoom.place(view);
+            });
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "map button bind", failure);
         }
@@ -117,7 +121,12 @@ public final class SearchMapButton {
         try {
             WeakReference<View> last = lastBar;
             View bar = last != null ? last.get() : null;
-            if (bar != null && bar.isAttachedToWindow()) bar.post(() -> place(bar));
+            if (bar != null && bar.isAttachedToWindow()) {
+                bar.post(() -> {
+                    place(bar);
+                    SearchBoxRoom.place(bar);
+                });
+            }
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "map button", failure);
         }

@@ -2517,6 +2517,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_search_map_button", FALSE);
 
     /**
+     * The search box on the Search tab's top bar in the middle of the bar, with room above it under the status bar
+     * ({@link app.hushgram.extension.instagram.explore.SearchBoxRoom}, #1218). Read as the bar is bound, each time it
+     * lays out anew and when settings close. Off to start.
+     */
+    public static final BooleanSetting SEARCH_BOX_ROOM =
+            new BooleanSetting("hushgram_search_box_room", FALSE);
+
+    /**
      * The row of notes at the top of your messages, its Map bubble included
      * ({@link app.hushgram.extension.instagram.direct.NotesRow}). Read each time Instagram works out
      * your messages again, so a change shows the next time they update. Off to start.

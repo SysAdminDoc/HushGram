@@ -3623,6 +3623,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	Botão de mapa na Pesquisa
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Adiciona um botão de mapa à barra superior da aba Pesquisa. Ele abre o mapa do próprio Instagram, onde você pode pesquisar um lugar e ver posts dos arredores.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	Espaço acima da barra de pesquisa
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	Desce a barra de pesquisa da Pesquisa para o meio da barra em que ela fica, para que tenha espaço abaixo da barra de status e quase não se mova quando você toca nela.
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	Mapa
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map

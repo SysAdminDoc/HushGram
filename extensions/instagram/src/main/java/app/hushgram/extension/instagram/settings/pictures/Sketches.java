@@ -184,6 +184,7 @@ public final class Sketches {
         toggle("hushgram_hide_reel_social_footer", Sketches::hideReelSocialFooter);
         // Explore.
         toggle("hushgram_search_date_button", Sketches::searchDateButton);
+        toggle("hushgram_search_box_room", Sketches::searchBoxRoom);
         // Playback.
         toggle("hushgram_replay_button", Sketches::replayButton);
     }
@@ -504,6 +505,25 @@ public final class Sketches {
         }
         float tabs = HEIGHT - NAVIGATION - TAB_BAR;
         p.grid(top + 11, tabs);
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
+    }
+
+    /**
+     * Search's box right under the status bar with the rest of its bar empty under it, then in the middle of the bar,
+     * outlined in the accent, with as much room above it as under it (#1218).
+     */
+    private static void searchBoxRoom(Phone p, boolean on) {
+        p.statusBar(false);
+        float bar = 13;
+        float top = STATUS + (on ? 2.5f : 0);
+        p.rect(4, top, WIDTH - 14, top + 8, 4, p.block);
+        if (on) p.outline(4, top, WIDTH - 14, top + 8, 4, 0.8f, p.accent);
+        p.circle(WIDTH - 8, top + 4, 2.4f, p.line);
+        float chips = STATUS + bar + 1;
+        for (int chip = 0; chip < 4; chip++) p.rect(4 + chip * 20, chips, 21 + chip * 20, chips + 5, 2.5f, p.bar);
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.grid(chips + 8, tabs);
         p.tabBar(tabs, false);
         p.navigationBar(false);
     }

@@ -3622,6 +3622,10 @@ Picking your tabs and their order, Activity on the tab bar and the buttons on Ho
 Map button on Search	검색의 지도 버튼
 # context: Explore settings: summary of the Map button on Search switch
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	검색 탭 상단 바에 지도 버튼을 추가합니다. Instagram 자체 지도가 열리며, 장소를 검색하고 그 주변의 게시물을 볼 수 있습니다.
+# context: Explore settings: title of the switch that moves the Search tab's search box down to the middle of its top bar (#1218)
+Room above the search bar	검색창 위 여백
+# context: Explore settings: summary of the Room above the search bar switch
+Moves the search bar on Search down to the middle of the bar it sits in, so it has room under the status bar and barely moves when you tap it.	검색 탭의 검색창을 그 막대의 가운데로 내려, 상태 표시줄 아래에 여백이 생기고 탭해도 거의 움직이지 않게 합니다.
 # context: Screen reader label of the map button on the Search tab's top bar
 Map	지도
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
