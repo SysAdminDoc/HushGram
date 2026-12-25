@@ -8,8 +8,16 @@
     same version, to see what still applies where. Only the latest official Instagram release is
     supported, so builds of any other version kept in the folder are named and skipped unless -Only
     asks for them. This runs the desktop CLI over each build with every patch in patches-list.json,
-    the way verify-all-patches.ps1 does (--exclusive --continue-on-error --unsigned), with -f for a
-    build the catalog doesn't declare.
+    the way verify-all-patches.ps1 does (--exclusive --continue-on-error --unsigned
+    --verify-with-sdk), with -f for a build the catalog doesn't declare.
+
+    --verify-with-sdk has the CLI check the dex it wrote with the Android SDK's dexdump and d8 and
+    check the class hierarchy across every DEX file, and fail on a problem the original APK
+    doesn't have. The SDK is -AndroidSdk, or the one local.properties or ANDROID_HOME names. A
+    build whose check fails, or whose log shows no check, fails the run, forced or not, and
+    summary.json records what the check found for each build. It costs about two and a half
+    minutes a build: patching 460.0.0.45.74 with all 217 patches took 180 s with it and 26 s
+    without (2026-12-25).
 
     The builds come from -FixtureDir (HUSHGRAM_FIXTURE_DIR by default). Each one is named
     instagram-<version>-<version code>, as a file (.apks, .apkm, .xapk or .apk) or as a folder
@@ -27,9 +35,10 @@
     With -ListOnly the builds and the input each would be patched from are listed, and nothing is
     patched.
 
-    Exits 1 when a run breaks (the CLI exits non-zero or writes no report) or a declared build
-    misses a patch. A forced build missing some is reported and, without -RequireAll, doesn't
-    fail the run, since older and other builds are expected to miss a few.
+    Exits 1 when a run breaks (the CLI exits non-zero, writes no report or shows no passing
+    Android SDK check) or a declared build misses a patch. A forced build missing some is
+    reported and, without -RequireAll, doesn't fail the run, since older and other builds are
+    expected to miss a few.
 
 .EXAMPLE
     scripts/release/patch-all-builds.ps1 -OutDir C:\scratch\all-builds
@@ -48,6 +57,8 @@ param(
     [string]$DesktopJar,
     [string]$Java,
     [string]$Aapt2,
+    # The SDK --verify-with-sdk checks the patched dex with; local.properties or ANDROID_HOME when left out.
+    [string]$AndroidSdk,
     # Version codes or version names to patch, such as 385611438, older versions included; every
     # build of the declared version when left out.
     [string[]]$Only,
@@ -129,6 +140,7 @@ if ($ListOnly) { exit 0 }
 . (Join-Path $scripts 'apk-facts.ps1')
 $Java = Resolve-Java -Explicit $Java
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $Root
+$AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $Root
 $DesktopJar = Resolve-DesktopCli -Explicit $DesktopJar -Root $Root -Required
 if (-not $Bundle) { $Bundle = Get-ReleaseBundlePath -Root $Root -Version (Get-BundleVersion -Root $Root) }
 $gateRun = $null
@@ -157,7 +169,7 @@ foreach ($build in $builds) {
     $log = Join-Path $buildDir 'patch.log'
     $entry = [ordered]@{ build = $build.Label; input = Split-Path -Leaf $build.Path; kind = $build.Kind
         versionName = $null; versionCode = $null; forced = $null; source = 'patched here'; cliExit = $null
-        applied = 0; failed = @(); warnings = @(); ok = $false; broken = $false }
+        applied = 0; failed = @(); warnings = @(); sdkVerification = $null; ok = $false; broken = $false }
     $job = $null
     try {
         $job = Enter-HeavyJob -Label "all-builds $($build.Label)"
@@ -177,9 +189,10 @@ foreach ($build in $builds) {
             Copy-Item -LiteralPath $kept.Result -Destination $result -Force
             $entry.source = "the gate's run of $($gateRun.Commit.Substring(0, 12))"
             $entry.cliExit = 0
+            $entry.sdkVerification = $kept.Stamp.sdkVerification
         } else {
-            $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', '-p', $Bundle,
-                '-o', (Join-Path $work 'patched.apk'), '-t', (Join-Path $work 'tmp'), '-r', $result)
+            $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', (Get-SdkVerifyArgument -AndroidSdk $AndroidSdk),
+                '-p', $Bundle, '-o', (Join-Path $work 'patched.apk'), '-t', (Join-Path $work 'tmp'), '-r', $result)
             if ($forced) { $arguments += '-f' }
             foreach ($name in $names) { $arguments += '-e'; $arguments += $name }
             # Merged first, as every other patching script does: the CLI links a bundle into its
@@ -197,6 +210,7 @@ foreach ($build in $builds) {
                 $ErrorActionPreference = $preference
             }
             $entry.warnings = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '\b(WARNING|SEVERE)\b' } | ForEach-Object { $_.Trim() })
+            $entry.sdkVerification = Get-SdkVerification -Lines @(Get-Content -LiteralPath $log) -CliExitCode $entry.cliExit
         }
         if (Test-Path -LiteralPath $result -PathType Leaf) {
             $report = ConvertFrom-PatchJson (Get-Content -LiteralPath $result -Raw)
@@ -220,6 +234,15 @@ foreach ($build in $builds) {
             $entry.broken = $true
             $entry.failed = @([ordered]@{ name = '(no report)'; reason = "the CLI exited $($entry.cliExit) and wrote no report" })
         }
+        # No passing check breaks the run, forced or not. A check that started, or a clean exit
+        # with none in the log, is named as the failure; a CLI that broke before it is named above.
+        if (-not ($entry.sdkVerification -and $entry.sdkVerification.passed)) {
+            if ($entry.sdkVerification -and ($entry.cliExit -eq 0 -or $entry.sdkVerification.dexFiles -gt 0)) {
+                $entry.failed += [ordered]@{ name = '(Android SDK check)'; reason = $entry.sdkVerification.problem }
+            }
+            $entry.broken = $true
+            $entry.ok = $false
+        }
     } catch {
         $entry.broken = $true
         $entry.failed = @([ordered]@{ name = '(run)'; reason = $_.Exception.Message })
@@ -229,8 +252,11 @@ foreach ($build in $builds) {
     }
     $note = if ($build.Kind -eq 'base split') { ', from its base split alone' } else { '' }
     $forcedNote = if ($entry.forced) { ', forced' } else { '' }
+    $sdkNote = if ($entry.sdkVerification -and $entry.sdkVerification.passed) {
+        ", Android SDK check passed on $($entry.sdkVerification.dexFiles) DEX files"
+    } else { ', no passing Android SDK check' }
     Write-Host ("[all-builds] $($build.Label) ($($entry.versionName) $($entry.versionCode)$forcedNote$note): " +
-        "$($entry.applied)/$($names.Count) applied, $($entry.failed.Count) failed, $($entry.warnings.Count) WARNING lines, $($entry.source)")
+        "$($entry.applied)/$($names.Count) applied, $($entry.failed.Count) failed, $($entry.warnings.Count) WARNING lines$sdkNote, $($entry.source)")
     foreach ($failure in $entry.failed) { Write-Host "[all-builds]   failed $($failure.name): $($failure.reason)" }
     foreach ($warning in @($entry.warnings | Select-Object -First 10)) { Write-Host "[all-builds]   $warning" }
     if ($entry.warnings.Count -gt 10) { Write-Host "[all-builds]   and $($entry.warnings.Count - 10) more in $log" }

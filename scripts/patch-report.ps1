@@ -288,6 +288,73 @@ function Test-ReportedPatchNames {
     return $true
 }
 
+function Get-SdkVerifyArgument {
+    <#
+    The desktop CLI's --verify-with-sdk with the SDK joined by '='. The option's value is
+    optional, so a path given as the next argument would not be read as its value.
+    #>
+    param([Parameter(Mandatory = $true)][string]$AndroidSdk)
+    return "--verify-with-sdk=$AndroidSdk"
+}
+
+function Get-SdkVerification {
+    <#
+    .SYNOPSIS
+        What the desktop CLI's --verify-with-sdk said about one patch run, read from its log.
+    .DESCRIPTION
+        Morphe Desktop 2.8.0 checks the dex it wrote with the SDK's dexdump and d8 and checks the
+        class hierarchy across every DEX file, before it rebuilds the APK. It checks the original
+        DEX files the same way and fails only on a problem they don't have: the rebuild step fails
+        ("Rebuilding APK failed: ...") and the CLI exits 1. A DEX file d8 can't check, because d8
+        fails on the original one too, is named in the log and doesn't fail the run. The check of
+        the rebuilt APK after that runs aapt2 and then apksigner, which always refuses that APK
+        because nothing has signed it yet, so the CLI only warns there; any other warning from that
+        check is a problem.
+
+        Answers passed, dexFiles (how many it checked), uncheckedByD8 (the files d8 couldn't
+        check), ignoredHierarchyIssues (issues the original app already has) and problem ($null,
+        or why it didn't pass). A log with no check in it doesn't pass: the option was left out, or
+        the CLI stopped before it.
+    #>
+    param([AllowEmptyCollection()][AllowNull()][object[]]$Lines, [int]$CliExitCode)
+    $text = @(@($Lines) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+    $firstGroup = {
+        param([string]$Pattern)
+        foreach ($line in $text) {
+            $match = [regex]::Match($line, $Pattern)
+            if ($match.Success) { return $match.Groups[1].Value }
+        }
+        return $null
+    }
+    $checked = & $firstGroup 'Verifying (\d+) DEX files with dexdump/d8'
+    $ignored = & $firstGroup 'Ignored (\d+) class hierarchy issue\(s\) that the original app already has'
+    $hierarchyOk = $null -ne $ignored -or $null -ne (& $firstGroup '(Cross-DEX class hierarchy verification: OK)')
+    $rebuildFailed = & $firstGroup 'Rebuilding APK failed: (.*)$'
+    $found = & $firstGroup '((?:Found \d+ use\(s\) of a method or field that does not exist|Cross-DEX class hierarchy verification found \d+ issue\(s\)).*)$'
+    $apkWarning = @($text | ForEach-Object { [regex]::Match($_, 'SDK DEX Verification warning: (.*)$') } |
+        Where-Object { $_.Success -and $_.Groups[1].Value -notmatch '^apksigner failed on ' } |
+        ForEach-Object { $_.Groups[1].Value.Trim() } | Select-Object -First 1)
+    $unchecked = @($text | ForEach-Object { [regex]::Match($_, 'd8 cannot check (\S+), because it also fails on the original') } |
+        Where-Object { $_.Success } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+
+    $problem = if ($null -eq $checked) {
+        if ($CliExitCode -eq 0) { 'the CLI ran no Android SDK check of the dex' }
+        else { "the CLI exited $CliExitCode before its Android SDK check of the dex" }
+    } elseif ($rebuildFailed) { "the Android SDK check of the dex failed: $($rebuildFailed.Trim())" }
+    elseif ($found) { "the Android SDK check of the dex failed: $($found.Trim())" }
+    elseif ($apkWarning.Count -gt 0) { "the Android SDK check of the rebuilt APK warned: $($apkWarning[0])" }
+    elseif (-not $hierarchyOk) { "the Android SDK check of the dex didn't finish (CLI exit $CliExitCode)" }
+    elseif ($CliExitCode -ne 0) { "the CLI exited $CliExitCode after its Android SDK check of the dex" }
+    else { $null }
+    return [ordered]@{
+        passed                 = $null -eq $problem
+        dexFiles               = if ($null -ne $checked) { [int]$checked } else { 0 }
+        uncheckedByD8          = @($unchecked)
+        ignoredHierarchyIssues = if ($null -ne $ignored) { [int]$ignored } else { 0 }
+        problem                = $problem
+    }
+}
+
 function Test-TrueBoolean {
     param([object]$Value)
     return $Value -is [bool] -and [bool]$Value

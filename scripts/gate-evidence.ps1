@@ -500,7 +500,8 @@ function Get-GateKeptRun {
     <#
     .SYNOPSIS
         The gate's kept patch run of one build, when it was made with this bundle, APK, patch list
-        and CLI and forced or not the same way, or $null with -Why saying what differs.
+        and CLI, forced or not the same way, and passed the Android SDK check of its dex, or $null
+        with -Why saying what differs.
     .DESCRIPTION
         The kept run is the patched APK, the CLI's result report and, for a split bundle, the
         merge the CLI patched, written by verify-all-patches.ps1 -KeepIn with a stamp of what
@@ -522,6 +523,9 @@ function Get-GateKeptRun {
     if (-not (Test-Path -LiteralPath $stampPath -PathType Leaf)) { & $say "the gate kept no run of $VersionName"; return $null }
     try { $stamp = Get-Content -LiteralPath $stampPath -Raw | ConvertFrom-Json }
     catch { & $say "the stamp of the gate's run of $VersionName doesn't parse"; return $null }
+    if (-not (Test-KeptSdkVerification -Stamp $stamp)) {
+        & $say "the gate's run of $VersionName was made without the Android SDK check of its dex"; return $null
+    }
     $checks = [ordered]@{
         'bundle'     = [string]$stamp.bundleSha256 -ceq $BundleSha256
         'APK'        = [string]$stamp.apkSha256 -ceq (Get-EvidenceHash -Path $Apk)
@@ -590,14 +594,28 @@ function Get-GateRunGap {
         if ([string]$stamp.bundleSha256 -cne [string]$Evidence.Manifest.bundle.sha256) {
             return "that gate's run of $($fixture.Version) was made with another bundle"
         }
+        if (-not (Test-KeptSdkVerification -Stamp $stamp)) {
+            return "that gate patched $($fixture.Version) without the Android SDK check of its dex"
+        }
     }
     return $null
+}
+
+function Test-KeptSdkVerification {
+    <#
+    Whether a kept run's stamp records a passing Android SDK check of the patched dex
+    (Get-SdkVerification in patch-report.ps1). A stamp written before that check has none.
+    #>
+    param([Parameter(Mandatory = $true)]$Stamp)
+    $verification = $Stamp.sdkVerification
+    return $null -ne $verification -and $verification.passed -eq $true -and [int]$verification.dexFiles -gt 0
 }
 
 function Write-GateKeptRun {
     <#
     Keeps a passing patch run for the release scripts: the patched APK and the merge are moved in,
-    the report copied, and the stamp written last. Called by verify-all-patches.ps1 -KeepIn.
+    the report copied, and the stamp written last, with what the Android SDK check of its dex
+    found. Called by verify-all-patches.ps1 -KeepIn.
     #>
     param(
         [Parameter(Mandatory = $true)][string]$KeepIn,
@@ -610,8 +628,12 @@ function Write-GateKeptRun {
         [Parameter(Mandatory = $true)][string]$DesktopJar,
         [Parameter(Mandatory = $true)][string]$VersionName,
         [string]$VersionCode,
-        [Parameter(Mandatory = $true)][bool]$Forced
+        [Parameter(Mandatory = $true)][bool]$Forced,
+        [Parameter(Mandatory = $true)]$SdkVerification
     )
+    if (-not (Test-KeptSdkVerification -Stamp ([pscustomobject]@{ sdkVerification = $SdkVerification }))) {
+        throw 'A run whose Android SDK check of the dex did not pass is not kept.'
+    }
     New-Item -ItemType Directory -Force -Path $KeepIn | Out-Null
     # An earlier keep's stamp would vouch for files this one is about to replace.
     Remove-Item -LiteralPath (Join-Path $KeepIn 'stamp.json') -Force -ErrorAction SilentlyContinue
@@ -631,7 +653,8 @@ function Write-GateKeptRun {
         patchedSha256    = Get-EvidenceHash -Path (Join-Path $KeepIn 'patched.apk')
         resultSha256     = Get-EvidenceHash -Path (Join-Path $KeepIn 'result.json')
         mergedSha256     = if ($MergedApk) { Get-EvidenceHash -Path (Join-Path $KeepIn 'stock-merged.apk') } else { $null }
+        sdkVerification  = $SdkVerification
     }
-    [System.IO.File]::WriteAllText((Join-Path $KeepIn 'stamp.json'), ($stamp | ConvertTo-Json),
+    [System.IO.File]::WriteAllText((Join-Path $KeepIn 'stamp.json'), ($stamp | ConvertTo-Json -Depth 4),
         (New-Object System.Text.UTF8Encoding($false)))
 }

@@ -25,7 +25,7 @@ $passed = 0
 $variables = @('HUSHGRAM_FIXTURE_DIR', 'HUSHGRAM_DESKTOP_JAR', 'HUSHGRAM_WORKDIR', 'HUSHGRAM_JAVA', 'HUSHGRAM_AAPT2',
     'HUSHGRAM_ALLOW_RELEASE', 'HUSHGRAM_BUILD_WRAPPER', 'HUSHGRAM_GATE_CACHE', 'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY',
     'BUILD_QUEUE_TICKET', 'HUSHGRAM_HELPERS_LOG', 'HUSHGRAM_HELPERS_STALE', 'HUSHGRAM_HELPERS_GRADLE_EXIT',
-    'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT', 'PATH')
+    'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT', 'HUSHGRAM_HELPERS_SDK_FAIL', 'PATH')
 $saved = @{}
 foreach ($name in $variables) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, [EnvironmentVariableTarget]::Process) }
 # Run from the machine's queue, this process inherits that slot's ticket, and the all-builds checks
@@ -287,7 +287,9 @@ try {
 
     # Stand-ins. The JDK answers -version and plays the desktop CLI: it logs each patch run, says a
     # WARNING on stderr, and writes a report with every patch applied, one failed on the other build,
-    # and nothing at all on 439 (the run breaks). aapt2 prints the APK, which is a manifest dump.
+    # and nothing at all on 439 (the run breaks). With --verify-with-sdk it logs the SDK and what a
+    # clean check logs, or, with HUSHGRAM_HELPERS_SDK_FAIL set, fails the rebuild on a new problem.
+    # aapt2 prints the APK, which is a manifest dump.
     $tools = Join-Path $scratch 'tools'
     $javaStub = Join-Path $tools 'java-stub.ps1'
     Write-Text $javaStub (@'
@@ -300,6 +302,20 @@ $forced = [int]($args -contains '-f')
 Add-Content -LiteralPath $env:HUSHGRAM_HELPERS_LOG -Value "patch $(Split-Path -Leaf (Split-Path -Parent $apkIn))/$(Split-Path -Leaf $apkIn) forced=$forced"
 [Console]::Error.WriteLine("WARNING: a stand-in warning for $(Split-Path -Leaf $apkIn)")
 if ($apkIn -like '*384510833*') { exit 3 }
+# From the command line itself: pwsh -File splits an argument like -name:value at the colon.
+$sdk = [regex]::Match([Environment]::CommandLine, '--verify-with-sdk=(\S+)')
+if ($sdk.Success) {
+    Add-Content -LiteralPath $env:HUSHGRAM_HELPERS_LOG -Value "sdk $($sdk.Groups[1].Value)"
+    'INFO: Verifying 3 DEX files with dexdump/d8'
+    if ($env:HUSHGRAM_HELPERS_SDK_FAIL) {
+        [Console]::Error.WriteLine('SEVERE: Rebuilding APK failed: Found 1 use(s) of a method or field that does not exist, which fail if they are run:')
+        Set-Content -LiteralPath $values['-r'] -Value (@{ success = $false; appliedPatches = @(); failedPatches = @()
+            stepResults = @(@{ step = 'PATCHING'; success = $true }, @{ step = 'REBUILDING'; success = $false }) } | ConvertTo-Json -Depth 5)
+        exit 1
+    }
+    'WARN: d8 cannot check classes2.dex, because it also fails on the original classes2.dex'
+    'INFO: Ignored 4 class hierarchy issue(s) that the original app already has'
+}
 $names = @()
 for ($i = 0; $i -lt $args.Count - 1; $i++) { if ($args[$i] -eq '-e') { $names += $args[$i + 1] } }
 $failed = @()
@@ -315,6 +331,10 @@ exit 0
         ":run`r`ntype `"%APK%`"`r`nexit /b %errorlevel%`r`n")
     $desktop = Join-Path $tools 'morphe-desktop-stand-in.jar'
     Write-Text $desktop 'jar'
+    # An SDK as --verify-with-sdk needs it: build-tools carrying d8 and dexdump.
+    $sdkDir = Join-Path $tools 'android-sdk'
+    Write-Text (Join-Path $sdkDir 'build-tools/36.0.0/d8.bat') ''
+    Write-Text (Join-Path $sdkDir 'build-tools/36.0.0/dexdump.exe') ''
     $bundle = Join-Path $tools 'patches-0.0.1.mpp'
     Write-Text $bundle 'bundle'
     $queue = Join-Path $tools 'queue.ps1'
@@ -335,7 +355,8 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
 '@
     $allBuilds = Join-Path $releaseDir 'patch-all-builds.ps1'
     $out = Join-Path $scratch 'all-builds'
-    $common = @('-FixtureDir', $fixtures, '-Root', $repo, '-Bundle', $bundle, '-DesktopJar', $desktop, '-Java', $java, '-Aapt2', $aapt2)
+    $common = @('-FixtureDir', $fixtures, '-Root', $repo, '-Bundle', $bundle, '-DesktopJar', $desktop, '-Java', $java, '-Aapt2', $aapt2,
+        '-AndroidSdk', $sdkDir)
     function Invoke-AllBuilds([string[]]$Extra) {
         Clear-Log
         Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
@@ -377,12 +398,20 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
         $patchRuns -contains "patch instagram-$declared-${otherCode}/base.apk forced=1" -and
         $patchRuns -contains 'patch work/439.0.0.37.89-384510833-merged.apk forced=1') `
         "The builds weren't patched from the right inputs, forced where undeclared: $($patchRuns -join '; ') $($run.Output)"
+    # The two runs that got that far were checked with the SDK given; 439 broke before its check.
+    $sdkRuns = @(Read-Log | Where-Object { $_ -like 'sdk *' })
+    Assert-True ($sdkRuns.Count -eq 2 -and @($sdkRuns | Where-Object { $_ -ceq "sdk $sdkDir" }).Count -eq 2) `
+        "A build wasn't patched with --verify-with-sdk and the SDK given: $($sdkRuns -join '; ')"
     $queueLines = @(Read-Log | Where-Object { $_ -like 'queue *' })
     Assert-True ($queueLines.Count -eq 6 -and @($queueLines | Where-Object { $_ -like 'queue enter hushgram all-builds * release' }).Count -eq 3) `
         "Each build didn't take a release slot of its own: $($queueLines -join '; ')"
     $declaredEntry = $byBuild["$declared-${declaredCode}"]
     $splitEntry = $byBuild["$declared-${otherCode}"]
     $olderEntry = $byBuild['439.0.0.37.89-384510833']
+    Assert-True ($declaredEntry.sdkVerification.passed -eq $true -and $declaredEntry.sdkVerification.dexFiles -eq 3 -and
+        $declaredEntry.sdkVerification.ignoredHierarchyIssues -eq 4 -and (@($declaredEntry.sdkVerification.uncheckedByD8) -join ',') -ceq 'classes2.dex' -and
+        $olderEntry.sdkVerification.passed -eq $false -and $run.Output -like "*Android SDK check passed on 3 DEX files*") `
+        "The summary doesn't record what the Android SDK check found: $($summary.builds.sdkVerification | ConvertTo-Json -Compress)"
     Assert-True ($declaredEntry.ok -and $declaredEntry.applied -eq $patchNames.Count -and -not $declaredEntry.forced -and
         $declaredEntry.kind -eq 'bundle' -and @($declaredEntry.warnings).Count -eq 1 -and $declaredEntry.warnings[0] -like 'WARNING: a stand-in warning*') `
         "The declared build's report is wrong: $($declaredEntry | ConvertTo-Json -Compress -Depth 4)"
@@ -396,6 +425,17 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
         @(Get-ChildItem -LiteralPath $out -Recurse -Directory -Filter 'work').Count -eq 0 -and
         (Test-Path -LiteralPath (Join-Path $out "$declared-${declaredCode}/result.json")) -and (Test-Path -LiteralPath (Join-Path $out "$declared-${declaredCode}/patch.log"))) `
         'The patched APKs or working folders were left behind, or the reports were not kept.'
+    # A new problem the Android SDK check finds fails the run, on a forced build too.
+    $env:HUSHGRAM_HELPERS_SDK_FAIL = '1'
+    try {
+        $run = Invoke-AllBuilds @('-Only', $otherCode)
+    } finally {
+        Remove-Item Env:\HUSHGRAM_HELPERS_SDK_FAIL
+    }
+    $entry = @((Read-Summary).builds)[0]
+    Assert-True ($run.Exit -eq 1 -and $entry.broken -and $entry.sdkVerification.passed -eq $false -and
+        @($entry.failed | Where-Object { $_.name -eq '(Android SDK check)' -and $_.reason -like '*Found 1 use(s) of a method or field*' }).Count -eq 1 -and
+        $run.Output -like "*refused: $declared-${otherCode} did not finish*") "A failed Android SDK check didn't fail the run: $($run.Output)"
     # A forced build missing a patch is reported without failing the run, unless -RequireAll.
     $run = Invoke-AllBuilds @('-Only', "${declaredCode},${otherCode}")
     Assert-True ($run.Exit -eq 0 -and $run.Output -like '*1 of 2 builds took every patch*') "A forced build's missing patch failed the run: $($run.Output)"
@@ -419,14 +459,29 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
     Write-Text (Join-Path $scratch 'kept-patched.apk') 'patched'
     Write-GateKeptRun -KeepIn (Join-Path $gateDir "fixtures/$declared/kept") -PatchedApk (Join-Path $scratch 'kept-patched.apk') -Result $keptResult `
         -Apk $declaredBundle -Bundle $bundle -PatchList (Join-Path $repo 'patches-list.json') -DesktopJar $desktop `
-        -VersionName $declared -VersionCode $declaredCode -Forced $false
+        -VersionName $declared -VersionCode $declaredCode -Forced $false `
+        -SdkVerification ([ordered]@{ passed = $true; dexFiles = 3; uncheckedByD8 = @(); ignoredHierarchyIssues = 0 })
     Save-GateEvidence -Directory $gateDir -GateRoot $gateTree -Commit $repoHead -Passed $true -Stage 'done' -FixturesPatched $true | Out-Null
     Assert-True (Test-Path -LiteralPath (Join-Path $gateDir 'test-results/test/stories/TEST-fixture.Suite.xml')) `
         'The gate did not preserve a nested patch test report.'
     $run = Invoke-AllBuilds @('-Only', $declaredCode, '-FromGate')
     $entry = @((Read-Summary).builds)[0]
     Assert-True ($run.Exit -eq 0 -and @(Read-Log | Where-Object { $_ -like 'patch *' }).Count -eq 0 -and $entry.ok -and
-        $entry.source -eq "the gate's run of $($repoHead.Substring(0, 12))") "The gate's kept run of the declared build wasn't read: $($run.Output)"
+        $entry.source -eq "the gate's run of $($repoHead.Substring(0, 12))" -and $entry.sdkVerification.passed -eq $true -and
+        $entry.sdkVerification.dexFiles -eq 3) "The gate's kept run of the declared build wasn't read: $($run.Output)"
+    # A kept run stamped before the Android SDK check is patched again.
+    $stampPath = Join-Path $gateDir "fixtures/$declared/kept/stamp.json"
+    $stampText = [IO.File]::ReadAllText($stampPath)
+    $unchecked = $stampText | ConvertFrom-Json
+    $unchecked.PSObject.Properties.Remove('sdkVerification')
+    [IO.File]::WriteAllText($stampPath, ($unchecked | ConvertTo-Json -Depth 4))
+    try {
+        $run = Invoke-AllBuilds @('-Only', $declaredCode, '-FromGate')
+    } finally {
+        [IO.File]::WriteAllText($stampPath, $stampText)
+    }
+    Assert-True ($run.Exit -eq 0 -and $run.Output -like '*made without the Android SDK check of its dex, so it is patched here*' -and
+        (Read-Log) -contains "patch work/$declared-$declaredCode-merged.apk forced=0") "A kept run with no Android SDK check was read: $($run.Output)"
     $otherDesktop = Join-Path $tools 'morphe-desktop-other.jar'
     Write-Text $otherDesktop 'another jar'
     $run = Invoke-Script $allBuilds (@('-FixtureDir', $fixtures, '-Root', $repo, '-Bundle', $bundle, '-DesktopJar', $otherDesktop, '-Java', $java,

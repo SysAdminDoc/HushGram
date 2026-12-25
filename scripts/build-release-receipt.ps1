@@ -11,7 +11,11 @@
 
     Nothing here is asserted. Each fixture is patched with the real desktop CLI, the verdicts
     come out of the CLI's own result report, and both manifests are read back with aapt2: the
-    patched one, and the one the patches started from. A split bundle is merged into one APK first
+    patched one, and the one the patches started from. The CLI runs with --verify-with-sdk, which
+    checks the dex it wrote with the Android SDK's dexdump and d8 and the class hierarchy across
+    every DEX file and fails on a problem the original APK doesn't have; the SDK is -AndroidSdk,
+    or the one local.properties or ANDROID_HOME names. Each target records what that check found,
+    and a fixture whose check fails, or whose log shows none, gets no receipt. A split bundle is merged into one APK first
     with the CLI's own merger (Get-MergedApk), the CLI patches that merge, and its manifest is the
     baseline, since the merge rewrites the manifest before any patch runs. A
     patch that fails on any fixture stops the run with its name and no receipt is written: the
@@ -96,6 +100,8 @@ param(
     # For working with no network only: OSV isn't asked about the SBOM's libraries, and the run
     # says so. The index push asks again, so a release can't go out on it.
     [switch]$SkipAdvisoryCheck,
+    # The SDK --verify-with-sdk checks the patched dex with; local.properties or ANDROID_HOME when left out.
+    [string]$AndroidSdk,
     # Reads the push gate's run of HEAD (gate-evidence.ps1) instead of doing its work again: its
     # bundle and SBOM are copied into patches/build/release when none was built here, and each
     # build the gate patched with this bundle, catalog, CLI and APK is read back from its kept run
@@ -118,6 +124,7 @@ if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 
 $Java = Resolve-Java -Explicit $Java
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $Root
+$AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $Root
 # The receipt records real patch verdicts, so it has to actually patch each fixture.
 $DesktopJar = Resolve-DesktopCli -Explicit $DesktopJar -Root $Root -Required
 
@@ -395,6 +402,7 @@ foreach ($apk in $Fixture) {
             $resultPath = $keptRun.Result
             $patchInput = if ($keptRun.MergedApk) { $keptRun.MergedApk } else { $apk }
             $cliExitCode = 0
+            $sdkVerification = $keptRun.Stamp.sdkVerification
         } else {
             $out = Resolve-WithinRoot -Path (Join-Path $runDir 'patched.apk') -Root $workRoot
             $temp = Resolve-WithinRoot -Path (Join-Path $runDir 'tmp') -Root $workRoot
@@ -407,8 +415,8 @@ foreach ($apk in $Fixture) {
 
             $enable = @()
             foreach ($name in $patchNames) { $enable += '-e'; $enable += $name }
-            $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', '-p', $Bundle,
-                '-o', $out, '-t', $temp, '-r', $resultPath)
+            $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', (Get-SdkVerifyArgument -AndroidSdk $AndroidSdk),
+                '-p', $Bundle, '-o', $out, '-t', $temp, '-r', $resultPath)
             if ($forced) { $arguments += '-f' }
             $arguments = $arguments + $enable + @($patchInput)
             # Continue for the call alone: the CLI logs WARNING and SEVERE on stderr, which Windows
@@ -418,11 +426,16 @@ foreach ($apk in $Fixture) {
             try {
                 $ErrorActionPreference = 'Continue'
                 $global:LASTEXITCODE = -1
-                & $Java '-jar' $DesktopJar @arguments 2>&1 | Out-Null
+                $cliOutput = @(& $Java '-jar' $DesktopJar @arguments 2>&1)
                 $cliExitCode = $LASTEXITCODE
             } finally {
                 $ErrorActionPreference = $preference
             }
+            $sdkVerification = Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode
+        }
+        # A check that started and failed says more than the failed step it leaves in the report.
+        if (-not $sdkVerification.passed -and [int]$sdkVerification.dexFiles -gt 0) {
+            throw "$label failed the Android SDK check: $($sdkVerification.problem)"
         }
 
         if (-not (Test-Path -LiteralPath $resultPath -PathType Leaf)) {
@@ -435,6 +448,7 @@ foreach ($apk in $Fixture) {
             -ExpectedPackageVersion $stock.versionName
         if (-not $validation.Valid) { throw "$label did not patch cleanly: $($validation.Reason)" }
         if ($cliExitCode -ne 0) { throw "The desktop CLI exited with $cliExitCode on $label." }
+        if (-not $sdkVerification.passed) { throw "$label has no passing Android SDK check: $($sdkVerification.problem)" }
 
         $coverage = @(Get-ApkTargetCoverage -Apk $out -Java $Java -DesktopJar $DesktopJar -Names $patchNames)
         $coverageVerdict = Test-TargetCoverage -Coverage $coverage -Names $patchNames -Package $stock.package `
@@ -469,6 +483,12 @@ foreach ($apk in $Fixture) {
             patches       = $verdicts
             coverage      = $coverage
             coverageReviewed = $coverageVerdict.Reviewed
+            sdkVerification = [ordered]@{
+                passed                 = [bool]$sdkVerification.passed
+                dexFiles               = [int]$sdkVerification.dexFiles
+                uncheckedByD8          = @($sdkVerification.uncheckedByD8 | ForEach-Object { [string]$_ })
+                ignoredHierarchyIssues = [int]$sdkVerification.ignoredHierarchyIssues
+            }
             minSdkVersion = $patched.minSdkVersion
             manifestDelta = [ordered]@{
                 permissionsAdded          = @($delta.permissionsAdded)

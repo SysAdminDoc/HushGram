@@ -420,6 +420,7 @@ try {
             patches = @([ordered]@{ name = 'Alpha'; applied = $true; reason = $null },
                         [ordered]@{ name = 'Beta'; applied = $true; reason = $null })
             coverage = @(); coverageReviewed = $true; minSdkVersion = 28
+            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681 }
             manifestDelta = [ordered]@{ permissionsAdded = @(); permissionsRemoved = @()
                 exportedComponentsAdded = @(); exportedComponentsRemoved = @(); versionCodeChanged = @() }
         }, [ordered]@{
@@ -429,6 +430,7 @@ try {
             patches = @([ordered]@{ name = 'Alpha'; applied = $true; reason = $null },
                         [ordered]@{ name = 'Beta'; applied = $true; reason = $null })
             coverage = @(); coverageReviewed = $true; minSdkVersion = 28
+            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681 }
             manifestDelta = [ordered]@{ permissionsAdded = @(); permissionsRemoved = @()
                 exportedComponentsAdded = @(); exportedComponentsRemoved = @(); versionCodeChanged = @() }
         })
@@ -467,10 +469,11 @@ try {
         Assert-True (-not $result.Valid -and $result.Reason -like '*identity*') `
             "A missing or different bundle identity was not specifically refused: $($result.Reason)"
     }
-    foreach ($historical in @(1, 2, 3)) {
+    foreach ($historical in @(1, 2, 3, 4)) {
         $old = New-TestReceipt
         $old.schemaVersion = $historical
-        $old.PSObject.Properties.Remove('buildIdentity')
+        foreach ($target in $old.targets) { $target.PSObject.Properties.Remove('sdkVerification') }
+        if ($historical -lt 4) { $old.PSObject.Properties.Remove('buildIdentity') }
         if ($historical -lt 2) { $old.PSObject.Properties.Remove('sbom') }
         $legacy = Test-ReleaseReceipt -Receipt $old -ExpectedVersion '9.9.9' -ExpectedPatchNames @('Alpha', 'Beta') `
             -ExpectedPatcherVersion '1.12.0' -ExpectedManagerFloor '1.29.0' -ExpectedPackageName 'com.example.host' `
@@ -532,6 +535,10 @@ try {
         'no coverage review flag'              = { param($r) $r.targets[0].PSObject.Properties.Remove('coverageReviewed') }
         'an untyped coverage review flag'      = { param($r) $r.targets[0].coverageReviewed = 'true' }
         'forged coverage review'               = { param($r) $r.targets[0].coverageReviewed = $false }
+        'no Android SDK check'                 = { param($r) $r.targets[1].PSObject.Properties.Remove('sdkVerification') }
+        'a failed Android SDK check'           = { param($r) $r.targets[0].sdkVerification.passed = $false }
+        'an untyped Android SDK verdict'       = { param($r) $r.targets[0].sdkVerification.passed = 'true' }
+        'an Android SDK check of no DEX file'  = { param($r) $r.targets[0].sdkVerification.dexFiles = 0 }
     }
     foreach ($description in $mutations.Keys) {
         $result = Test-TestReceipt -Receipt (New-TestReceipt -Mutate $mutations[$description])
@@ -3198,6 +3205,7 @@ try {
                 patches       = @($releaseNames | ForEach-Object { [ordered]@{ name = $_; applied = $true; reason = $null } })
                 coverage      = $releaseCoverage
                 coverageReviewed = $Builds[$i] -ceq $declaredBuild -and $code -ceq $declaredCode
+                sdkVerification = [ordered]@{ passed = $true; dexFiles = 3; uncheckedByD8 = @(); ignoredHierarchyIssues = 0 }
                 minSdkVersion = 28
                 manifestDelta = $approvedDelta
             }
@@ -3265,6 +3273,11 @@ try {
     $stubJar = Join-Path $tools 'morphe-desktop.jar'
     $javaLog = Join-Path $tools 'java.log'
     $mergeLog = Join-Path $tools 'merge.log'
+    $sdkLog = Join-Path $tools 'sdk.log'
+    # An SDK as --verify-with-sdk needs it: build-tools carrying d8 and dexdump. The stand-in CLI runs neither.
+    $stubSdk = Join-Path $tools 'android-sdk'
+    New-Item -ItemType Directory -Path (Join-Path $stubSdk 'build-tools/36.0.0') -Force | Out-Null
+    foreach ($tool in 'd8.bat', 'dexdump.exe') { Set-Content -LiteralPath (Join-Path $stubSdk "build-tools/36.0.0/$tool") -Value '' }
     [System.IO.File]::WriteAllText($stubJava, ((@(
         '@echo off',
         'setlocal EnableExtensions EnableDelayedExpansion',
@@ -3277,7 +3290,7 @@ try {
         'rem -Xmx -cp <jar> <tool>.java and the tool''s arguments.',
         'if /i "%~nx4"=="MergeSplits.java" goto merge',
         'if /i "%~nx4"=="PatchCoverage.java" goto coverage',
-        'set "OUT=" & set "RESULT=" & set "LAST=" & set "PREV=" & set "FORCED=0"',
+        'set "OUT=" & set "RESULT=" & set "LAST=" & set "PREV=" & set "FORCED=0" & set "SDK=0"',
         'shift',
         'shift',
         ':next',
@@ -3286,6 +3299,8 @@ try {
         'if "!PREV!"=="-o" set "OUT=!V!"',
         'if "!PREV!"=="-r" set "RESULT=!V!"',
         'if "!V!"=="-f" set "FORCED=1"',
+        'rem --verify-with-sdk=<sdk> arrives as one argument or, split at the =, as two.',
+        'if "!V:~0,17!"=="--verify-with-sdk" set "SDK=1"',
         'set "PREV=!V!"',
         'set "LAST=!V!"',
         'shift',
@@ -3304,10 +3319,20 @@ try {
         'echo WARNING: a patch named a target this build lacks, and still applied 1>&2',
         'rem A case that needs something to change while a fixture is patched leaves this behind.',
         'if exist "!HERE!during-patch.cmd" call "!HERE!during-patch.cmd"',
+        'rem What --verify-with-sdk logs on a clean check, or the rebuild it fails on a new problem.',
+        'if not "!SDK!"=="1" goto patched',
+        'echo INFO: Verifying 3 DEX files with dexdump/d8',
+        'if exist "!HERE!sdk-check-fails.txt" goto sdkfails',
+        'echo INFO: Cross-DEX class hierarchy verification: OK (10 classes across 3 files)',
+        '>>"!HERE!sdk.log" echo sdk !SRC!',
+        ':patched',
         'copy /y "!SRC!.result.json" "!RESULT!" >nul || exit /b 3',
         'copy /y "!HERE!patched.apk" "!OUT!" >nul || exit /b 4',
         'copy /y "!SRC!.patched.txt" "!OUT!.xmltree" >nul || exit /b 5',
         'exit /b 0',
+        ':sdkfails',
+        'echo SEVERE: Rebuilding APK failed: Found 1 use(s) of a method or field that does not exist, which fail if they are run: 1>&2',
+        'exit /b 1',
         'rem MergeSplits.java <bundle> <merged.apk>. A case can make it fail, or leave no APK behind.',
         ':merge',
         '>>"!HERE!merge.log" echo merge %~5',
@@ -3486,7 +3511,7 @@ try {
     function Invoke-ReceiptBuilder([string[]]$Fixtures, [string]$Bundle,
             [string]$WorkDir = (Join-Path $releaseRoot 'work'), [string]$DesktopJar = $stubJar, [switch]$SkipAdvisoryCheck,
             [switch]$FromGate) {
-        Remove-Item -LiteralPath $javaLog, $mergeLog -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $javaLog, $mergeLog, $sdkLog -Force -ErrorAction SilentlyContinue
         $saved = @{}
         foreach ($variable in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) {
             $saved[$variable.Name] = $variable.Value
@@ -3513,7 +3538,8 @@ try {
             }
             . $osvStandIn
             $global:LASTEXITCODE = 0
-            $arguments = @{ Root = $releaseRepo; WorkDir = $WorkDir; DesktopJar = $DesktopJar; Java = $stubJava; Aapt2 = $stubAapt2; DependencyGraph = $releaseGraph }
+            $arguments = @{ Root = $releaseRepo; WorkDir = $WorkDir; DesktopJar = $DesktopJar; Java = $stubJava; Aapt2 = $stubAapt2
+                AndroidSdk = $stubSdk; DependencyGraph = $releaseGraph }
             if ($Fixtures) { $arguments['Fixture'] = $Fixtures }
             if ($Bundle) { $arguments['Bundle'] = $Bundle }
             if ($SkipAdvisoryCheck) { $arguments['SkipAdvisoryCheck'] = $true }
@@ -3548,6 +3574,21 @@ try {
     } catch {
         throw "build-release-receipt.ps1 refused a run of the declared build: $($_.Exception.Message)"
     }
+    $built = Get-Content -LiteralPath $releaseReceipt -Raw | ConvertFrom-Json
+    $builtTargets = @($built.targets)
+    # Every fixture patched with --verify-with-sdk, and each target recording the check's verdict.
+    Assert-True (@(Get-Content -LiteralPath $sdkLog).Count -eq $builtBuilds.Count -and
+        @($builtTargets | Where-Object { $_.sdkVerification.passed -eq $true -and $_.sdkVerification.dexFiles -eq 3 }).Count -eq $builtBuilds.Count) `
+        "A fixture was patched without --verify-with-sdk, or its target records no passing check: $($builtTargets.sdkVerification | ConvertTo-Json -Compress)"
+    # A new problem the check finds stops the receipt and says what it found.
+    Set-Content -LiteralPath (Join-Path $tools 'sdk-check-fails.txt') -Value 'fail'
+    try {
+        Assert-Throws { Invoke-ReceiptBuilder -Fixtures $allFixtures } '*failed the Android SDK check: the Android SDK check of the dex failed: Found 1 use(s) of a method or field*' `
+            'build-release-receipt.ps1 went ahead past a failed Android SDK check.'
+    } finally {
+        Remove-Item -LiteralPath (Join-Path $tools 'sdk-check-fails.txt') -Force
+    }
+    Invoke-ReceiptBuilder -Fixtures $allFixtures
     $built = Get-Content -LiteralPath $releaseReceipt -Raw | ConvertFrom-Json
     $builtTargets = @($built.targets)
     $builtVersions = @($builtTargets | ForEach-Object { [string]$_.source.versionName })
@@ -3823,7 +3864,8 @@ try {
     Write-GateKeptRun -KeepIn $gateKept -PatchedApk (Join-Path $gateStaging 'patched.apk') `
         -Result (Join-Path $gateStaging 'result.json') -MergedApk (Join-Path $gateStaging 'stock-merged.apk') `
         -Apk $declaredFixture -Bundle $releaseBundle -PatchList (Join-Path $releaseRepo 'patches-list.json') `
-        -DesktopJar $stubJar -VersionName $declaredBuild -VersionCode $declaredCode -Forced $false
+        -DesktopJar $stubJar -VersionName $declaredBuild -VersionCode $declaredCode -Forced $false `
+        -SdkVerification ([ordered]@{ passed = $true; dexFiles = 3; uncheckedByD8 = @(); ignoredHierarchyIssues = 0 })
     # The aapt2 stand-in reads a patched APK's manifest from the file beside it.
     Copy-Item -LiteralPath "$declaredFixture.patched.txt" -Destination (Join-Path $gateKept 'patched.apk.xmltree')
     Save-GateEvidence -Directory $gateDir -GateRoot $releaseRepo -Commit $releaseCommit -Passed $true -Stage 'done' `
@@ -3894,6 +3936,13 @@ try {
         foreach ($spoiled in @(
                 @{ Name = 'a kept run made with another bundle'; Pattern = "*was made with another bundle, so it is patched here*"
                     Spoil = { [System.IO.File]::WriteAllText($gateStampPath, ($gateStampText -replace '"bundleSha256":\s*"[0-9A-F]{64}"', "`"bundleSha256`": `"$otherBundleHash`"")) } },
+                @{ Name = 'a kept run stamped without the Android SDK check'
+                    Pattern = "*was made without the Android SDK check of its dex, so it is patched here*"
+                    Spoil = {
+                        $unchecked = $gateStampText | ConvertFrom-Json
+                        $unchecked.PSObject.Properties.Remove('sdkVerification')
+                        [System.IO.File]::WriteAllText($gateStampPath, ($unchecked | ConvertTo-Json -Depth 4))
+                    } },
                 @{ Name = 'a gate that did not pass'; Pattern = "*isn't used: that gate didn't pass*"
                     Spoil = { [System.IO.File]::WriteAllText($gateManifestPath, ($gateManifestText -replace '"passed":\s*true', '"passed": false')) } },
                 @{ Name = 'a bundle here other than the one the gate built'; Pattern = "*isn't the one the gate built and tested, so the gate's run isn't read*"

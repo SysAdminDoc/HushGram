@@ -18,7 +18,11 @@
     out of that run, since its result is no longer Instagram, and applied in a run of its own once
     the rest pass; that one has to save a package other than Instagram's.
     A split bundle is merged into one APK first, with the CLI's own merger (Get-MergedApk), and
-    the CLI patches that merge. A clean run reads the manifests of the merge and the patched APK
+    the CLI patches that merge. Both runs pass --verify-with-sdk with the Android SDK from
+    -AndroidSdk, local.properties or ANDROID_HOME (Resolve-AndroidSdk): the CLI checks the dex it
+    wrote with the SDK's dexdump and d8 and the class hierarchy across every DEX file, and fails on
+    a problem the original APK doesn't have. A run whose log shows no such check fails too
+    (Get-SdkVerification). A clean run reads the manifests of the merge and the patched APK
     with aapt2 and prints what patching changed: permissions asked for or dropped, components
     exported or no longer. A change scripts/manifest-delta-allowlist.txt doesn't approve stops
     the run there. It then holds the patched APK's resource table to the merge's with
@@ -37,8 +41,9 @@
     With -KeepIn, a run that passes every check moves the patched APK and the merge it was
     patched from into that folder, copies the result report beside them, and writes a stamp of
     what made them: the bundle, the APK, the patch list and the CLI by SHA-256, and whether it was
-    forced. The push gate keeps its runs this way, and build-release-receipt.ps1 -FromGate reads
-    one back instead of patching the same build again when every hash in the stamp still matches.
+    forced, and what the Android SDK check found. The push gate keeps its runs this way, and
+    build-release-receipt.ps1 -FromGate reads one back instead of patching the same build again
+    when every hash in the stamp still matches.
 
 .EXAMPLE
     scripts/verify-all-patches.ps1 -Apk C:\path\to\native-fixture.apk `
@@ -64,7 +69,9 @@ param(
     [switch]$Force,
     [string]$Aapt2,
     # Where a passing run is kept, stamped, for the release scripts to read back.
-    [string]$KeepIn
+    [string]$KeepIn,
+    # The SDK --verify-with-sdk checks the patched dex with; local.properties or ANDROID_HOME when left out.
+    [string]$AndroidSdk
 )
 
 $ErrorActionPreference = 'Stop'
@@ -122,6 +129,7 @@ $stockApk = Get-BaseApk -Apk $Apk -Destination (Resolve-WithinRoot -Path (Join-P
 # which tells the CLI to go ahead with -f.
 . (Join-Path $PSScriptRoot 'apk-facts.ps1')
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
+$AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $root
 $stock = Get-ApkManifestFacts -Apk $stockApk -Aapt2 $Aapt2
 if ($stock.package -ne $expectedTarget.PackageName) {
     throw "$(Split-Path -Leaf $Apk) is $($stock.package), not the catalog's target $($expectedTarget.PackageName)."
@@ -161,8 +169,8 @@ try {
     if ($patchInput -eq $mergedApk) { Write-Host "[verify] merged $(Split-Path -Leaf $Apk) into one APK for the CLI" }
     $enable = @()
     foreach ($name in $names) { $enable += '-e'; $enable += $name }
-    $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', '-p', $Bundle,
-        '-o', $out, '-t', $temp, '-r', $result)
+    $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', (Get-SdkVerifyArgument -AndroidSdk $AndroidSdk),
+        '-p', $Bundle, '-o', $out, '-t', $temp, '-r', $result)
     if ($forced) { $arguments += '-f' }
     $arguments = $arguments + $enable + @($patchInput)
 
@@ -196,6 +204,13 @@ try {
     if ($dropped.Count -and $validation.Valid) {
         $validation = [pscustomobject]@{ Valid = $false; Reason = ("the inline assembler left $($dropped.Count) " +
             "instruction(s) out, and ART would reject the class: $($dropped -join '; ')") }
+    }
+    $sdkVerification = Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode
+    Write-Host ("[verify] Android SDK check: $(if ($sdkVerification.passed) { 'passed' } else { $sdkVerification.problem }); " +
+        "$($sdkVerification.dexFiles) DEX files, $($sdkVerification.ignoredHierarchyIssues) class hierarchy issues the original " +
+        "already has, d8 can't check $(if ($sdkVerification.uncheckedByD8.Count) { $sdkVerification.uncheckedByD8 -join ', ' } else { 'none' })")
+    if (-not $sdkVerification.passed -and $validation.Valid) {
+        $validation = [pscustomobject]@{ Valid = $false; Reason = $sdkVerification.problem }
     }
     $reportApplied = if ($null -ne $report) { @($report.appliedPatches).Count } else { 0 }
     $reportFailed = if ($null -ne $report) { @($report.failedPatches).Count } else { 0 }
@@ -308,8 +323,8 @@ try {
         $secondOut = Resolve-WithinRoot -Path (Join-Path $runDir 'verify-second-app.apk') -Root $workRoot
         $secondTemp = Resolve-WithinRoot -Path (Join-Path $runDir 'verify-second-app-tmp') -Root $workRoot
         $secondResult = Resolve-WithinRoot -Path (Join-Path $workRoot "verify-second-app-result-$runId.json") -Root $workRoot
-        $secondArguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', '-p', $Bundle,
-            '-o', $secondOut, '-t', $secondTemp, '-r', $secondResult)
+        $secondArguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', (Get-SdkVerifyArgument -AndroidSdk $AndroidSdk),
+            '-p', $Bundle, '-o', $secondOut, '-t', $secondTemp, '-r', $secondResult)
         if ($forced) { $secondArguments += '-f' }
         foreach ($name in $secondAppNames) { $secondArguments += '-e'; $secondArguments += $name }
         $secondArguments += $patchInput
@@ -317,13 +332,14 @@ try {
         try {
             $ErrorActionPreference = 'Continue'
             $global:LASTEXITCODE = -1
-            @(& $Java '-jar' $DesktopJar @secondArguments 2>&1) | ForEach-Object {
-                $line = [string]$_
-                if ($line -match 'SEVERE|ERROR|Exception') { Write-Host "[verify] $line" }
-            }
+            $secondOutput = @(& $Java '-jar' $DesktopJar @secondArguments 2>&1)
             $secondExitCode = $LASTEXITCODE
         } finally {
             $ErrorActionPreference = $preference
+        }
+        $secondOutput | ForEach-Object {
+            $line = [string]$_
+            if ($line -match 'SEVERE|ERROR|Exception') { Write-Host "[verify] $line" }
         }
         $secondReport = $null
         if (Test-Path -LiteralPath $secondResult -PathType Leaf) {
@@ -334,6 +350,10 @@ try {
             -AllowedDependencyNames @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $secondAppNames) `
             -OutputPath $secondOut -ExpectedPackageName $expectedTarget.PackageName -ExpectedPackageVersion $expectedVersion
         $secondLabel = $secondAppNames -join ', '
+        $secondSdk = Get-SdkVerification -Lines $secondOutput -CliExitCode $secondExitCode
+        if ($secondValidation.Valid -and -not $secondSdk.passed) {
+            $secondValidation = [pscustomobject]@{ Valid = $false; Reason = $secondSdk.problem }
+        }
         if ($secondExitCode -ne 0 -or -not $secondValidation.Valid) {
             Write-Warning "[verify] $secondLabel did not apply on its own: $($secondValidation.Reason) (CLI exit $secondExitCode)"
         } else {
@@ -354,7 +374,7 @@ try {
             Write-GateKeptRun -KeepIn $KeepIn -PatchedApk $out -Result $result `
                 -MergedApk $(if ($patchInput -eq $mergedApk) { $mergedApk } else { $null }) -Apk $Apk -Bundle $Bundle `
                 -PatchList $PatchList -DesktopJar $DesktopJar -VersionName ([string]$stock.versionName) `
-                -VersionCode ([string]$stock.versionCode) -Forced ([bool]$forced)
+                -VersionCode ([string]$stock.versionCode) -Forced ([bool]$forced) -SdkVerification $sdkVerification
             Write-Host "[verify] kept the patched APK and its stamp in $KeepIn"
         } catch {
             Write-Warning "[verify] could not keep the run in ${KeepIn}: $($_.Exception.Message)"

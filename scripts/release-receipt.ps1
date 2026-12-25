@@ -51,9 +51,10 @@ function Get-ReleaseReceiptSchemaVersion {
 
         2 added sbom: the file name, SHA-256 and component count of the release SBOM.
         3 added input-derived per-target coverage and exact-fixture coverage review.
-        4 adds the canonical production identity and verifies its exact extension payload bytes.
+        4 added the canonical production identity and verifies its exact extension payload bytes.
+        5 adds each target's Android SDK check of the patched dex (--verify-with-sdk).
     #>
-    return 4
+    return 5
 }
 
 function Resolve-ReceiptSchema {
@@ -1218,6 +1219,14 @@ function Test-ReleaseReceipt {
             if (-not $coverageVerdict.Valid -or $reviewedProperty.Value -ne $coverageVerdict.Reviewed -or
                 ($atDeclaredVersion -and -not $coverageVerdict.Reviewed)) {
                 return Fail "The receipt target coverage for $label is not certified: $($coverageVerdict.Reason)"
+            }
+        }
+        if ($ExpectedSchemaVersion -ge 5) {
+            $sdkProperty = $target.PSObject.Properties['sdkVerification']
+            $sdk = if ($null -ne $sdkProperty) { $sdkProperty.Value } else { $null }
+            if ($null -eq $sdk -or $sdk.passed -isnot [bool] -or -not $sdk.passed -or
+                ($sdk.dexFiles -isnot [int] -and $sdk.dexFiles -isnot [long]) -or $sdk.dexFiles -lt 1) {
+                return Fail "The receipt records no passing Android SDK check of the patched dex for $label."
             }
         }
         foreach ($entry in ConvertTo-ManifestDeltaEntries -Delta $target.manifestDelta) {
