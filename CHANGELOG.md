@@ -112,6 +112,7 @@ Every HushGram release, newest first.
 * `Patch health` is new under `Pause and diagnostics`. It lists each patch as attached, missing, part missing or not in this build, missing ones first, and Copy puts the list on the clipboard for a bug report.
 * `Hide AI-labeled posts on Home` is new under `Hide AI-labeled reels`. It also leaves out posts with Instagram's AI label on Home and in the posts Explore opens. Starts off. Asked for in #174.
 * `Block button on follow lists` puts a Block button on each account in Followers and Following lists. A tap opens Instagram's own block screen, and nothing is blocked until you confirm there. Starts off. Asked for in #613 and #723.
+* `Captions when the sound is off` covers Home videos too: one that starts muted shows Instagram's captions until you turn its sound on. Asked for in #1185.
 
 ### Bug Fixes
 
@@ -244,6 +245,7 @@ Every HushGram release, newest first.
 * When `Lock these settings` closes again on its own, `Pause and diagnostics` opens even while it's a tile in grid view or outside the group picked from the chips.
 * Profile history, Saved profiles and Sent requests load each picture once, instead of fetching it again for a second view of the same row.
 * `Sanitize sharing links` turns Instagram's newer /share/ links for posts and reels into the plain post or reel link, so the link no longer says who shared it. Reported in #1178.
+* With `Captions when the sound is off` on, a Home video no longer gets captions because the last reel you watched was muted.
 
 ### Improvements
 
@@ -282,6 +284,7 @@ Every HushGram release, newest first.
 * The "?" help mark on settings rows takes a finger-sized tap at any text size, and a tap beside it still flips the row's switch.
 * Settings search finds the full screen switches by "fullscreen" or "full-screen", the setup popups by "pop-up", and the glasses label by "glasses" or "ray-ban". Asked for in #1046.
 * The What's new row in HushGram settings goes away once you've opened it, and comes back with the next update that adds settings. Asked for in #1176.
+* With `Ask before sending a voice message` on, Cancel also deletes the recording, so dropped voice messages don't pile up in Instagram's storage.
 
 ## 0.0.27 (2026-12-24)
 
