@@ -219,6 +219,57 @@ public class StoryViewersSettingsTest {
         }
     }
 
+    /**
+     * Where Back comes through callbacks and never as a key, as it does from Android 16 on for
+     * Instagram's target, Back from an opened story still goes back to the stories, not off the
+     * page, and the next Back is the dialog's own again.
+     */
+    @Config(sdk = 37)
+    @Test public void backThroughCallbacksGoesFromAStoryBackToTheStories() throws Exception {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(org.robolectric.shadows.ShadowWindowOnBackInvokedDispatcher.class,
+                "setEnablePredictiveBack", org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        android.content.pm.ApplicationInfo app = RuntimeEnvironment.getApplication().getApplicationInfo();
+        int target = app.targetSdkVersion;
+        app.targetSdkVersion = 37;
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(app, "setEnableOnBackInvokedCallback",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        Context context = RuntimeEnvironment.getApplication();
+        long now = System.currentTimeMillis();
+        StoryViewersRows.keep(context, "101", now - 2 * DAY, 2, now, "11", "ana", "12", "bo");
+        StoryViewersRows.keep(context, "102", now - DAY, 1, now, "11", "ana");
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_VIEWERS);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment settings = DownloadSettingsTest.pageIn(controller);
+            Preference row = settings.findPreference(HushgramPreferenceFragment.STORY_VIEWERS_ROW);
+            StoryViewersPage page = StoryViewersPage.open(controller.get(), row);
+            settle();
+            Object before = topCallback(page.dialog);
+            assertFalse("Back off the page is the dialog's own", before instanceof StoryViewersPage.BackCallback);
+            page.views.getChildAt(3).performClick();
+            page.list.performItemClick(null, 0, 0);
+            assertNotNull(page.opened);
+            Object top = topCallback(page.dialog);
+            assertTrue("over the dialog's own: " + top, top instanceof StoryViewersPage.BackCallback);
+            ((android.window.OnBackInvokedCallback) top).onBackInvoked();
+            assertNull("back goes to the stories, not off the page", page.opened);
+            assertTrue(page.dialog.isShowing());
+            assertEquals(2, page.list.getAdapter().getCount());
+            assertFalse("and it's gone once Back leaves the page", topCallback(page.dialog) instanceof StoryViewersPage.BackCallback);
+        } finally {
+            org.robolectric.shadows.ShadowWindowOnBackInvokedDispatcher.reset();
+            app.targetSdkVersion = target;
+            org.robolectric.util.ReflectionHelpers.callInstanceMethod(app, "setEnableOnBackInvokedCallback",
+                    org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        }
+    }
+
+    /** The callback a Back on [dialog]'s window goes to now. */
+    private static Object topCallback(android.app.Dialog dialog) {
+        Object root = org.robolectric.util.ReflectionHelpers.callInstanceMethod(dialog.getWindow().getDecorView(), "getViewRootImpl");
+        Object dispatcher = org.robolectric.util.ReflectionHelpers.callInstanceMethod(root, "getOnBackInvokedDispatcher");
+        return org.robolectric.util.ReflectionHelpers.callInstanceMethod(dispatcher, "getTopCallback");
+    }
+
     @Test public void withoutAFollowersListThePageSaysHowToGetOne() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         long now = System.currentTimeMillis();

@@ -48,6 +48,13 @@ public class GlassScrollHideTest {
     public static class Probe extends Activity {
         int touches;
         int keys;
+        /** Back handed on to the screen's own handling. */
+        int backs;
+
+        @SuppressWarnings("deprecation")
+        @Override public void onBackPressed() {
+            backs++;
+        }
 
         @Override public boolean dispatchTouchEvent(MotionEvent event) {
             touches++;
@@ -924,6 +931,57 @@ public class GlassScrollHideTest {
         viewer.setVisibility(View.GONE);
         idle(10_000);
         assertFalse(hide.isHidden());
+    }
+
+    /**
+     * Where Back comes through callbacks and never as a key, as it does from Android 16 on for
+     * Instagram's target, a callback takes it while the bar is away: the bar comes back, the wait
+     * starts over and Back goes on to the screen. It's gone again once the bar is back, and Back is
+     * the screen's alone.
+     */
+    @org.robolectric.annotation.Config(sdk = 37)
+    @Test public void backThroughCallbacksBringsItBackAndGoesOnToTheScreen() {
+        ReflectionHelpers.callStaticMethod(org.robolectric.shadows.ShadowWindowOnBackInvokedDispatcher.class,
+                "setEnablePredictiveBack", ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        android.content.pm.ApplicationInfo app = org.robolectric.RuntimeEnvironment.getApplication().getApplicationInfo();
+        int target = app.targetSdkVersion;
+        app.targetSdkVersion = 37;
+        ReflectionHelpers.callInstanceMethod(app, "setEnableOnBackInvokedCallback",
+                ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        try {
+            // The screen again, built with Back on callbacks.
+            controller.close();
+            setUp();
+            onReels(false, 2000);
+            Object before = topCallback();
+            assertFalse(before instanceof GlassScrollHide.BackCallback);
+            idle(2100);
+            assertTrue(hide.isHidden());
+            Object top = topCallback();
+            assertTrue("over the screen's own: " + top, top instanceof GlassScrollHide.BackCallback);
+            ((android.window.OnBackInvokedCallback) top).onBackInvoked();
+            assertFalse(hide.isHidden());
+            assertEquals("Back went on to the screen", 1, activity.backs);
+            assertFalse("and it's gone with the bar back", topCallback() instanceof GlassScrollHide.BackCallback);
+            idle(1900);
+            assertFalse("the wait started over", hide.isHidden());
+            idle(200);
+            assertTrue(hide.isHidden());
+            hide.restoreNow();
+            assertFalse("a bar put back at once lets it go too", topCallback() instanceof GlassScrollHide.BackCallback);
+        } finally {
+            org.robolectric.shadows.ShadowWindowOnBackInvokedDispatcher.reset();
+            app.targetSdkVersion = target;
+            ReflectionHelpers.callInstanceMethod(app, "setEnableOnBackInvokedCallback",
+                    ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        }
+    }
+
+    /** The callback a Back on the screen's window goes to now. */
+    private Object topCallback() {
+        Object root = ReflectionHelpers.callInstanceMethod(activity.getWindow().getDecorView(), "getViewRootImpl");
+        Object dispatcher = ReflectionHelpers.callInstanceMethod(root, "getOnBackInvokedDispatcher");
+        return ReflectionHelpers.callInstanceMethod(dispatcher, "getTopCallback");
     }
 
     /** The glass bar puts the bar back as its activity pauses, and starts the wait as it comes to the front. */

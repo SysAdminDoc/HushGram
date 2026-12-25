@@ -4,7 +4,11 @@
  */
 package app.hushgram.extension.instagram.misc;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -15,8 +19,11 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
@@ -30,6 +37,7 @@ import app.hushgram.extension.instagram.download.HoldDownload;
 import app.hushgram.extension.instagram.reels.BurnInGuard;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.ViewingHistoryReturn;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -220,6 +228,8 @@ final class GlassScrollHide {
     private boolean roomGiven;
     /** Whether a scroll shrank the bar, in place of sliding it away. */
     private boolean shrunk;
+    /** The callback that takes Back while the bar is away, from Android 13, or null. */
+    @Nullable private Object backCallback;
     /** Instagram's bottom sheet holder in the bar's window, once found. It stays once Instagram adds it. */
     @Nullable private WeakReference<View> sheetHolder;
     /** When the holder was last looked for and wasn't there. */
@@ -474,6 +484,23 @@ final class GlassScrollHide {
     }
 
     /**
+     * Where Back comes through callbacks and never as a key, as it does from Android 16 on for
+     * Instagram's target, the window's watcher never sees it. So while the bar is away a callback
+     * takes Back, does what the Back key does here and hands Back on to the screen's own handling.
+     * It sits under the callbacks HushGram puts over Instagram's, and only while the bar is away.
+     */
+    private void followBack() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (hidden == (backCallback != null)) return;
+        if (hidden) {
+            backCallback = BackCallback.register(this);
+        } else {
+            ((BackCallback) backCallback).unregister();
+            backCallback = null;
+        }
+    }
+
+    /**
      * Whether one of Instagram's bottom sheets is up over the screen ({@link GlassTabBar#showsASheet}).
      * Looked for at most every {@link GlassTabBar#SHEET_LOOK_MS} until Instagram adds the holder.
      */
@@ -609,6 +636,7 @@ final class GlassScrollHide {
         guard = held;
         byReels = reels;
         hidden = true;
+        followBack();
         bar.removeCallbacks(watch);
         bar.postDelayed(watch, WATCH_MS);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, counted);
@@ -623,6 +651,7 @@ final class GlassScrollHide {
         if (!hidden) return;
         hidden = false;
         byReels = false;
+        followBack();
         bar.removeCallbacks(watch);
         if (shrunk) {
             shrunk = false;
@@ -661,6 +690,7 @@ final class GlassScrollHide {
         hidden = false;
         byReels = false;
         fingerDown = false;
+        followBack();
         if (shrunk) {
             shrunk = false;
             shrinker.shrink(false, true);
@@ -732,5 +762,63 @@ final class GlassScrollHide {
             if (coveringVideo(group.getChildAt(i), width, height, depth + 1)) return true;
         }
         return false;
+    }
+
+    /**
+     * Back while the bar is away, where Back comes through callbacks. Over Instagram's own, at the
+     * default priority so a callback HushGram puts over Instagram's stays over this one.
+     */
+    @RequiresApi(33)
+    static final class BackCallback implements OnBackInvokedCallback {
+        private final GlassScrollHide hide;
+        private final WeakReference<Activity> activity;
+        private final OnBackInvokedDispatcher dispatcher;
+
+        private BackCallback(GlassScrollHide hide, Activity activity, OnBackInvokedDispatcher dispatcher) {
+            this.hide = hide;
+            this.activity = new WeakReference<>(activity);
+            this.dispatcher = dispatcher;
+        }
+
+        /** Registers one on the bar's screen, or answers null for a bar with no screen to hand Back on to. */
+        @Nullable
+        static BackCallback register(GlassScrollHide hide) {
+            Activity activity = activityOf(hide.bar.getContext());
+            if (activity == null) return null;
+            OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+            BackCallback callback = new BackCallback(hide, activity, dispatcher);
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return callback;
+        }
+
+        @SuppressWarnings("deprecation") // onBackPressed hands Back to Instagram's own handling.
+        @Override public void onBackInvoked() {
+            try {
+                hide.onBack();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "scroll hide", failure);
+                hide.restoreNow();
+            }
+            Activity owner = activity.get();
+            if (owner != null && !owner.isFinishing() && !owner.isDestroyed()) owner.onBackPressed();
+        }
+
+        void unregister() {
+            try {
+                dispatcher.unregisterOnBackInvokedCallback(this);
+            } catch (RuntimeException gone) {
+                Logger.printDebug(() -> "Glass tab bar: the Back callback was already gone");
+            }
+        }
+
+        @Nullable
+        private static Activity activityOf(@Nullable Context context) {
+            Context at = context;
+            for (int depth = 0; depth < 10 && at instanceof ContextWrapper; depth++) {
+                if (at instanceof Activity) return (Activity) at;
+                at = ((ContextWrapper) at).getBaseContext();
+            }
+            return null;
+        }
     }
 }
