@@ -3469,7 +3469,7 @@ Clear the search	Очистить поиск
 # context: Profiles: hint in the Search loaded posts text box (#1095)
 Words or #hashtags	Слова или #хэштеги
 # context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
-%1$d of %2$d loaded posts match	Совпадает %1$d из %2$d загруженных публикаций
+%1$d of %2$d loaded posts match	Совпадает %1$d из %2$d загруженных
 # context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
 Showing all loaded posts	Показаны все загруженные публикации
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)

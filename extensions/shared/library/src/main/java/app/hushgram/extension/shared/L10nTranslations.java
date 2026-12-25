@@ -13734,7 +13734,7 @@ public final class L10nTranslations {
             table.put("%1$d notification types are muted.",
                     "%1$d tipos de notificaci\u00f3n est\u00e1n silenciados.");
             table.put("%1$d of %2$d loaded posts match",
-                    "Coinciden %1$d de %2$d publicaciones cargadas");
+                    "Coinciden %1$d de %2$d cargadas");
             table.put("%1$d of them because storage is low.",
                     "%1$d de ellos porque queda poco almacenamiento.");
             table.put("%1$d people stopped following you",
@@ -47668,7 +47668,7 @@ public final class L10nTranslations {
             table.put("%1$d notification types are muted.",
                     "\u041e\u0442\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0442\u0438\u043f\u043e\u0432 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439: %1$d.");
             table.put("%1$d of %2$d loaded posts match",
-                    "\u0421\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 %1$d \u0438\u0437 %2$d \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0439");
+                    "\u0421\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 %1$d \u0438\u0437 %2$d \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d\u043d\u044b\u0445");
             table.put("%1$d of them because storage is low.",
                     "%1$d \u0438\u0437 \u043d\u0438\u0445 \u0438\u0437-\u0437\u0430 \u043d\u0435\u0445\u0432\u0430\u0442\u043a\u0438 \u043f\u0430\u043c\u044f\u0442\u0438.");
             table.put("%1$d people stopped following you",
@@ -68034,7 +68034,7 @@ public final class L10nTranslations {
             table.put("%1$d notification types are muted.|few",
                     "\u0412\u0438\u043c\u043a\u043d\u0435\u043d\u043e %1$d \u0442\u0438\u043f\u0438 \u0441\u043f\u043e\u0432\u0456\u0449\u0435\u043d\u044c.");
             table.put("%1$d of %2$d loaded posts match",
-                    "\u0417\u0431\u0456\u0433\u0430\u0454\u0442\u044c\u0441\u044f %1$d \u0456\u0437 %2$d \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u0438\u0445 \u0434\u043e\u043f\u0438\u0441\u0456\u0432");
+                    "\u0417\u0431\u0456\u0433\u0430\u0454\u0442\u044c\u0441\u044f %1$d \u0456\u0437 %2$d \u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0435\u043d\u0438\u0445");
             table.put("%1$d of them because storage is low.",
                     "%1$d \u0456\u0437 \u043d\u0438\u0445 \u0447\u0435\u0440\u0435\u0437 \u0431\u0440\u0430\u043a \u043c\u0456\u0441\u0446\u044f \u0432 \u043f\u0430\u043c'\u044f\u0442\u0456.");
             table.put("%1$d people stopped following you",
