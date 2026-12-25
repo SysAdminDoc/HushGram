@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.flags.FlagLoad
 import app.morphe.patches.instagram.misc.flags.answerFlagLoads
 import app.morphe.patches.instagram.misc.flags.findFlagLoads
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
@@ -90,7 +91,7 @@ val hideReelsTabPatch = bytecodePatch(
 ) {
     // Most of its switches sit under Tab bar, as the glass tab bar's do, and Reels was past 15 patches.
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

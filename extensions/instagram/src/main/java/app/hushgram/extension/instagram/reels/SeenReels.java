@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -222,7 +223,7 @@ public final class SeenReels {
                 if (at >= goes.length) return null;
                 String key = item == null ? null : key(ids.apply(item));
                 if (key != null) reels++;
-                boolean hit = key != null && watched.contains(key);
+                boolean hit = key != null && watched.contains(key) && !OpenedLink.keepsId(key, route, "Seen reels");
                 if (hit) {
                     matched++;
                     FeedFilterCounters.sawKind(route, SEEN);

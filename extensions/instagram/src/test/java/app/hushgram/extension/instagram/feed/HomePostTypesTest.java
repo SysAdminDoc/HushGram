@@ -20,6 +20,9 @@ import org.robolectric.annotation.Config;
 
 import java.util.function.ToIntFunction;
 
+import android.net.Uri;
+
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -119,6 +122,27 @@ public class HomePostTypesTest {
         for (BooleanSetting setting : SWITCHES) setting.save(true);
         for (int type : types) assertNull("type " + type, FeedSuggestions.homeItem(new Item(type), typeOf));
         assertTrue(FeedSuggestions.typesTookOut);
+    }
+
+    /** The post a link just opened stays with Hide videos on, and the other videos still go. */
+    @Test
+    public void thePostALinkOpenedStays() {
+        Settings.HIDE_FEED_VIDEOS.save(true);
+        Item opened = new Item(FeedSuggestions.VIDEO);
+        Item video = new Item(FeedSuggestions.VIDEO);
+        FeedSuggestions.linkedPostOf = item -> item;
+        OpenedLink.useForTests(post -> post == opened ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("instagram://media?id=3456789012345678901_77"));
+
+            assertSame(opened, FeedSuggestions.homeItem(opened, typeOf));
+            assertNull(FeedSuggestions.homeItem(video, typeOf));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(OpenedLink.KEPT));
+        } finally {
+            FeedSuggestions.linkedPostOf = FeedSuggestions::homePost;
+            OpenedLink.useForTests(null, null);
+        }
     }
 
     /** An item with no post, a post that doesn't say, or a type that's none of the three stays. */

@@ -19,6 +19,7 @@ import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.ads.Ads;
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.reels.CaptionLanguage;
 import app.hushgram.extension.instagram.reels.CaptionWordReels;
 import app.hushgram.extension.instagram.reels.CaptionWordStats;
@@ -138,6 +139,9 @@ public final class FeedSuggestions {
 
     /** When a post in Home was posted, in seconds since 1970, or null. Tests stand in. */
     static volatile Function<Object, Long> postedOf = FeedSuggestions::itemTakenAt;
+
+    /** The post a feed item carries, as {@link #linkedPost} asks {@link OpenedLink} about it. Tests stand in. */
+    static volatile Function<Object, Object> linkedPostOf = FeedSuggestions::homePost;
 
     /** Now, in milliseconds, for a post's age. Tests stand in. */
     static volatile LongSupplier wallClock = System::currentTimeMillis;
@@ -669,6 +673,7 @@ public final class FeedSuggestions {
             }
             BooleanSetting setting = switchFor(kind);
             if (!Utils.settingsReady() || !setting.get()) return item;
+            if (SUGGESTED_POST.equals(kind) && linkedPost(item, ROUTE, "Hide suggested posts")) return item;
             FeedFilterCounters.removed(ROUTE, 1, kind);
             followingTook(kind);
             tookOut = true;
@@ -698,6 +703,7 @@ public final class FeedSuggestions {
         FeedFilterCounters.sawKind(ROUTE, MARKED_SUGGESTION);
         if (!Utils.settingsReady() || !Settings.HIDE_SUGGESTED_POSTS.get()) return item;
         if (sponsoredOf.applyAsInt(item) != 0 || followingOf.applyAsInt(item) != NOT_FOLLOWING) return item;
+        if (linkedPost(item, ROUTE, "Hide suggested posts")) return item;
         FeedFilterCounters.removed(ROUTE, 1, MARKED_SUGGESTION);
         followingTook(MARKED_SUGGESTION);
         HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, MARKED_REMOVED);
@@ -796,9 +802,9 @@ public final class FeedSuggestions {
      * a business or creator account while Hide posts from business and creator accounts is on, or a post
      * whose caption holds one of Hide reels by caption words' words while its Also on Home is on, and
      * [item] itself otherwise, or when anything goes wrong. An item with no post, a row of suggested
-     * accounts for one, stays. Inside a page of Home's feed response it also counts the item toward
-     * that page, and whether it was lost to {@link #filter} or to its own removals, for
-     * {@link #homePageParsed}. Never throws.
+     * accounts for one, stays, and so does the post a link just opened ({@link #linkedPost}). Inside
+     * a page of Home's feed response it also counts the item toward that page, and whether it was
+     * lost to {@link #filter} or to its own removals, for {@link #homePageParsed}. Never throws.
      */
     public static Object homeItem(Object item) {
         return homeItem(item, FeedSuggestions::itemType, FeedSuggestions::itemLiked, FeedSuggestions::author,
@@ -872,7 +878,10 @@ public final class FeedSuggestions {
             if ("MEDIA".equals(kind)) page[4]++;
             else if (END_CARD_KIND.equals(kind)) page[5]++;
         }
-        Object kept = byType(item, typeOf) == null ? null
+        // The post a link just opened stays, whatever the switches say.
+        boolean linked = linkedPost(item, TYPES_ROUTE, "Home's post filters");
+        Object kept = linked ? item
+                : byType(item, typeOf) == null ? null
                 : byLiked(item, likedOf) == null ? null
                 : byAuthor(item, authorOf, typeOf) == null ? null
                 : byFollowing(item, followingOf) == null ? null
@@ -1271,6 +1280,21 @@ public final class FeedSuggestions {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "post read", failure);
             return null;
+        }
+    }
+
+    /**
+     * Whether the post [item] carries is the one a link just opened ({@link OpenedLink#keeps}), which
+     * [filter] then leaves in, counted on [route]. Hide ads and Hide the home feed ask it too. False
+     * while no link opened a post, and when anything goes wrong. Never throws.
+     */
+    public static boolean linkedPost(Object item, String route, String filter) {
+        if (item == null || !OpenedLink.active()) return false;
+        try {
+            return OpenedLink.keeps(linkedPostOf.apply(item), route, filter);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "linked post", failure);
+            return false;
         }
     }
 

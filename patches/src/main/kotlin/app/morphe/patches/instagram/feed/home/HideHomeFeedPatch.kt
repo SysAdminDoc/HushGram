@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsConstStringContaining
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -61,7 +62,7 @@ val hideHomeFeedPatch = bytecodePatch(
     default = true,
 ) {
     category("Feed")
-    dependsOn(settingsPatch, instagramExtensionPatch, emptiedFeedEndPatch, emptiedPageHeaderPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, emptiedFeedEndPatch, emptiedPageHeaderPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
@@ -80,7 +81,7 @@ val hideAiLabeledReelsPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, emptiedPageHeaderPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, emptiedPageHeaderPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

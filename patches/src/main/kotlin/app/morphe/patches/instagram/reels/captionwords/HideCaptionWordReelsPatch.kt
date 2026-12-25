@@ -34,6 +34,7 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
@@ -83,7 +84,7 @@ val hideCaptionWordReelsPatch = bytecodePatch(
         "Turn it on and type the words or languages in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

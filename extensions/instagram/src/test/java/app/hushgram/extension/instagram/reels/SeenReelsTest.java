@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +29,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -158,6 +160,26 @@ public class SeenReelsTest {
         assertEquals(Arrays.asList(fresh, other), kept);
         String report = FeedFilterCounters.report().toString();
         assertTrue(report, report.contains(SeenReels.ROUTE));
+    }
+
+    /** The reel a link just opened stays though it was seen, and the other seen reels still go. */
+    @Test
+    public void theReelALinkOpenedStaysThoughSeen() {
+        SeenReels.watched("3456789012345678901", ON);
+        SeenReels.watched("3456789012345678902", ON);
+        Clip opened = clip("3456789012345678901_77");
+        Clip seen = clip("3456789012345678902_77");
+        Clip fresh = clip("222_77");
+        OpenedLink.useForTests(null, null);
+        try {
+            OpenedLink.openForTests(Uri.parse("instagram://clips_home?media_id=3456789012345678901_77"));
+
+            assertEquals(Arrays.asList(opened, fresh), SeenReels.page(items(opened, seen, fresh), REELS_TAB, ON, IDS));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(OpenedLink.KEPT));
+        } finally {
+            OpenedLink.useForTests(null, null);
+        }
     }
 
     /** A profile's or a chat's reels, the switch off, nothing seen, or a page where every reel was seen come back whole. */

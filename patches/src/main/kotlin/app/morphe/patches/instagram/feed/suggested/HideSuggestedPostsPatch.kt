@@ -25,6 +25,7 @@ import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
@@ -88,7 +89,7 @@ val hideSuggestedPostsPatch = bytecodePatch(
     category("Feed")
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.instagram())
-    dependsOn(instagramExtensionPatch, emptiedFeedEndPatch, emptiedPageHeaderPatch)
+    dependsOn(instagramExtensionPatch, emptiedFeedEndPatch, emptiedPageHeaderPatch, openedLinkPatch)
 
     execute {
         requireStatusMethod(FEED_TYPES_STATUS)

@@ -18,10 +18,14 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import android.net.Uri;
+
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
@@ -131,6 +135,24 @@ public class AdsTest {
         String family = String.join("\n", HookStatus.report());
         assertTrue(family, family.contains(Ads.UNITS_REMOVED + " 2"));
         assertFalse(family, family.contains(Ads.REMOVED));
+    }
+
+    /** A sponsored post a link just opened stays, and another sponsored post still goes. */
+    @Test
+    public void aSponsoredPostALinkOpenedStays() {
+        Object opened = new Item(Kind.MEDIA);
+        Object other = new Item(Kind.MEDIA);
+        OpenedLink.useForTests(post -> post == opened ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("instagram://media?id=3456789012345678901_77"));
+            Predicate<Object> linked = item -> OpenedLink.keeps(item, Ads.ROUTE, "Hide ads");
+
+            assertSame(opened, Ads.feedItem(opened, new Sponsored(), linked));
+            assertNull(Ads.feedItem(other, new Sponsored(), linked));
+            assertNull("the unpatched post read finds no post", Ads.feedItem(opened, new Sponsored()));
+        } finally {
+            OpenedLink.useForTests(null, null);
+        }
     }
 
     /** Another kind of unit without ad details stays: a row of suggested reels isn't an ad. */

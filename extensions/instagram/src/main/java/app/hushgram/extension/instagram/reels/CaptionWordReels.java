@@ -14,6 +14,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -232,7 +233,8 @@ public final class CaptionWordReels {
                 boolean hit = holdsAny(caption, blocked)
                         || accounts && media != null && postedByAny(reader.author(media), blocked);
                 boolean foreignHit = !hit && other != null && other.isOther(caption);
-                if ((hit || foreignHit) && ReelsAdds.keepsOpening(held, firstReel, route, "Caption word reels")) {
+                if ((hit || foreignHit) && (ReelsAdds.keepsOpening(held, firstReel, route, "Caption word reels")
+                        || OpenedLink.keeps(media, route, "Caption word reels"))) {
                     hit = false;
                     foreignHit = false;
                 }

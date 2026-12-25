@@ -11,6 +11,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.net.Uri;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,6 +28,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -151,6 +154,35 @@ public class AiLabeledReelsTest {
         assertTrue(report, report.contains("AI label 2"));
         assertTrue(HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString(),
                 HookStatus.missing(FamilyNames.AI_LABELED_REELS).isEmpty());
+    }
+
+    /** The reel a link just opened stays though it's labeled, and the other labeled reels still go. */
+    @Test
+    public void theReelALinkOpenedStays() {
+        Clip opened = clip(true, "AI info");
+        Clip labeled = clip(true, "AI info");
+        Clip plain = new Clip(new Post(null));
+        OpenedLink.useForTests(media -> media == opened.post ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("https://www.instagram.com/reel/" + code("3456789012345678901") + "/"));
+
+            assertEquals(Arrays.asList(opened, plain), page(Arrays.asList(opened, labeled, plain)));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(OpenedLink.KEPT));
+
+            OpenedLink.openForTests(Uri.parse("https://www.instagram.com/someone/"));
+            assertEquals("a link to no post forgets the reel", Collections.singletonList(plain), page(Arrays.asList(opened, labeled, plain)));
+        } finally {
+            OpenedLink.useForTests(null, null);
+        }
+    }
+
+    /** The shortcode of the media pk [pk], as Instagram writes it in a link. */
+    static String code(String pk) {
+        String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        StringBuilder code = new StringBuilder();
+        for (long number = Long.parseLong(pk); number > 0; number /= 64) code.insert(0, alphabet.charAt((int) (number % 64)));
+        return code.toString();
     }
 
     /**

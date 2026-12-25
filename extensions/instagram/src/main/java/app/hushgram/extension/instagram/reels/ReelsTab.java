@@ -91,6 +91,9 @@ public final class ReelsTab {
     /** What a switch to the Reels tab that opened Favorites on Home is counted under (#643). */
     static final String FAVORITES_IN_PLACE = "Favorites opened in place of Reels";
 
+    /** What a reel link that opened its reel over Home, the Reels tab being away, is counted under. */
+    static final String LINK_OVER_HOME = "reel links opened over Home";
+
     /** The diagnostic counter route: each tab list Instagram builds, and the tabs taken out of it. */
     static final String ROUTE = "Reels tab";
 
@@ -465,6 +468,17 @@ public final class ReelsTab {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object reelsOf(Enum<?> any) {
         return Enum.valueOf((Class) any.getDeclaringClass(), REELS);
+    }
+
+    /**
+     * Whether a link meant to open its reel on the Reels tab opens it over Home instead: while Hide
+     * the Reels tab or Favorites on the Reels tab sends a switch to that tab to Home, which would
+     * leave the link's reel unopened. Counts each one. Off while paused or before settings are ready.
+     */
+    public static boolean linkOverHome() {
+        if (!hiddenByName(REELS) && !favoritesInPlace()) return false;
+        HookStatus.counted(FamilyNames.REELS_TAB, LINK_OVER_HOME);
+        return true;
     }
 
     /** Whether a switch to the Reels tab opens Favorites on Home: the switch on, in a build that hooked Home's feed switch. */

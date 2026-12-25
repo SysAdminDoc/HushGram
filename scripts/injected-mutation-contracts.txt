@@ -3408,6 +3408,17 @@ shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(La
 start-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding com.instagram.inappbrowser.SCOPED_NAVIGATION_ID LX/*;->*:Ljava/util/Map;
 shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding com.instagram.inappbrowser.SCOPED_NAVIGATION_ID LX/*;->*:Ljava/util/Map;
 #
+# The filters on the Reels tab and Home leave in the post or reel a link just opened. The URL
+# launcher a web link opens hands itself to OpenedLink.launched first thing in its onCreate, the one
+# method holding the labels of its start and end. The clips_home link's handler, the one method
+# reading open_in_tab, hands its answer and its link to OpenedLink.inTab right after the read, so a
+# reel link opens over Home while Hide the Reels tab is on. Left out, a link's reel or post can be
+# taken out by a filter, or lost with the tab. OpenedLinkPatchTest checks on every fixture build
+# that each lands where it should.
+start-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->launched(Landroid/app/Activity;)V in instance (Landroid/os/Bundle;)V pooled holding URL_LAUNCHER_ACTIVITY_ONCREATE_START URL_LAUNCHER_ACTIVITY_ONCREATE_END
+once-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->launched(Landroid/app/Activity;)V in instance (Landroid/os/Bundle;)V pooled holding URL_LAUNCHER_ACTIVITY_ONCREATE_START URL_LAUNCHER_ACTIVITY_ONCREATE_END
+once-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->inTab(ILandroid/net/Uri;)I in instance (Landroid/net/Uri;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding open_in_tab
+#
 # Hide group buttons on the share sheet asks the extension first thing in the share sheet's build of
 # its New group button, which inflates the button's stub and keeps it, loads no string and is the
 # one method of its shape writing the createGroupButton field. 451 copies the reveal, which shows

@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
@@ -86,7 +87,7 @@ val hideLowViewReelsPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

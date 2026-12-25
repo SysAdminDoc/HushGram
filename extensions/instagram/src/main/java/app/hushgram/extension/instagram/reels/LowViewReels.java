@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -458,6 +459,7 @@ public final class LowViewReels {
                         FeedFilterCounters.sawKind(ROUTE, FOLLOWED);
                         why = null;
                     }
+                    if (why != null && OpenedLink.keeps(media, ROUTE, "Low view reels")) why = null;
                 }
                 if (why != null) {
                     matched++;
@@ -596,6 +598,7 @@ public final class LowViewReels {
                     FeedFilterCounters.sawKind(route, FOLLOWED);
                     why = null;
                 }
+                if (why != null && OpenedLink.keeps(media, route, "Low view reels")) why = null;
                 if (why != null && opening && first) {
                     FeedFilterCounters.sawKind(route, OPENING_KEPT);
                     Logger.printDebug(() -> "Low view reels: kept the first " + label + " reel, the one the viewer opens on");

@@ -20,6 +20,9 @@ import org.robolectric.annotation.Config;
 
 import java.util.function.BooleanSupplier;
 
+import android.net.Uri;
+
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -59,6 +62,23 @@ public class HomeFeedTest {
         HomeFeed.tookOut = false;
         FeedSuggestions.tookOut = false;
         HookStatus.clear();
+    }
+
+    /** The post a link just opened stays on an emptied Home, and every other item still goes. */
+    @Test
+    public void thePostALinkOpenedStays() {
+        Item opened = new Item();
+        FeedSuggestions.linkedPostOf = item -> item;
+        OpenedLink.useForTests(post -> post == opened ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("instagram://media?id=3456789012345678901_77"));
+
+            assertSame(opened, HomeFeed.filter(opened));
+            assertNull(HomeFeed.filter(new Item()));
+        } finally {
+            FeedSuggestions.linkedPostOf = FeedSuggestions::homePost;
+            OpenedLink.useForTests(null, null);
+        }
     }
 
     @Test

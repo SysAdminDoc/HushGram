@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.feed.FeedItemKinds;
@@ -85,7 +86,8 @@ public final class Ads {
     /**
      * Injected at the return of Instagram's feed item parse helper. Answers null for one of the
      * {@link #AD_UNITS} or an item whose post is sponsored ({@link #sponsored}) while Hide ads is
-     * on, and [item] itself otherwise: with the switch off, HushGram paused, the settings not ready
+     * on, but the post a link just opened ({@link FeedSuggestions#linkedPost}), and [item] itself
+     * otherwise: with the switch off, HushGram paused, the settings not ready
      * or anything thrown. Inside a page of Home's response the item still counts toward that page as
      * one taken out, so a page left with no posts ends the way one the feed switches emptied does.
      * Never throws.
@@ -95,6 +97,10 @@ public final class Ads {
     }
 
     static Object feedItem(Object item, ToIntFunction<Object> sponsoredOf) {
+        return feedItem(item, sponsoredOf, each -> FeedSuggestions.linkedPost(each, ROUTE, "Hide ads"));
+    }
+
+    static Object feedItem(Object item, ToIntFunction<Object> sponsoredOf, Predicate<Object> linkedOf) {
         if (item == null) return null;
         HookStatus.invoked(FamilyNames.HIDE_ADS);
         try {
@@ -110,7 +116,7 @@ public final class Ads {
             }
             boolean sponsored = sponsoredOf.applyAsInt(item) == 1;
             FeedFilterCounters.sawKind(ROUTE, sponsored ? SPONSORED : NOT_SPONSORED);
-            if (!sponsored) return item;
+            if (!sponsored || linkedOf.test(item)) return item;
             FeedFilterCounters.removed(ROUTE, 1, SPONSORED);
             HookStatus.counted(FamilyNames.HIDE_ADS, REMOVED);
             FeedSuggestions.adTakenOut();

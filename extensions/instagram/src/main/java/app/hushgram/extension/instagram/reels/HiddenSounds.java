@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -188,6 +189,7 @@ public final class HiddenSounds {
                 String id = media == null ? null : reader.soundId(media);
                 boolean hit = id != null && ids.contains(id);
                 if (hit && ReelsAdds.keepsOpening(held, firstReel, route, "Hidden sounds")) hit = false;
+                if (hit && OpenedLink.keeps(media, route, "Hidden sounds")) hit = false;
                 if (hit) {
                     matched++;
                     FeedFilterCounters.sawKind(route, HIDDEN);

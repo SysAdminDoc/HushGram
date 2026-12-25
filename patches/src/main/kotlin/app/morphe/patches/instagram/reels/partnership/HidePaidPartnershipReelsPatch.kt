@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.patches.instagram.reels.suggested.reelsItemConverter
@@ -88,7 +89,7 @@ val hidePaidPartnershipReelsPatch = bytecodePatch(
         "their own switch. Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Ads")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

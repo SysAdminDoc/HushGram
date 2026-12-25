@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.direct.ViewerChat;
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -150,6 +151,7 @@ public final class PaidPartnershipReels {
                 Object media = item == null ? null : reader.media(item);
                 if (media != null) reels++;
                 String reason = media == null ? null : reasonFor(media, reader);
+                if (reason != null && OpenedLink.keeps(media, ROUTE, "Paid partnership reels")) reason = null;
                 if (PARTNERSHIP.equals(reason)) partnerships++;
                 if (BOOSTED.equals(reason)) boosted++;
                 if (reason != null) FeedFilterCounters.sawKind(ROUTE, reason);

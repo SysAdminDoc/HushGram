@@ -44,7 +44,8 @@ public final class HomeFeed {
 
     /**
      * Injected right after Home keeps each item it reads. Answers null for every item while
-     * the switch is on, and [item] itself otherwise, or when anything goes wrong. Never throws.
+     * the switch is on, but the post a link just opened ({@link FeedSuggestions#linkedPost}), and
+     * [item] itself otherwise, or when anything goes wrong. Never throws.
      */
     public static Object filter(Object item) {
         return filter(item, HomeFeed::switchedOn);
@@ -55,6 +56,7 @@ public final class HomeFeed {
         try {
             HookStatus.invoked(FamilyNames.HOME_FEED);
             if (!on.getAsBoolean()) return item;
+            if (FeedSuggestions.linkedPost(item, FeedSuggestions.TYPES_ROUTE, "Hide the home feed")) return item;
             HookStatus.counted(FamilyNames.HOME_FEED, TAKEN_OUT);
             FeedSuggestions.homeFollowingTook(HOME_HIDDEN);
             if (!tookOut) {

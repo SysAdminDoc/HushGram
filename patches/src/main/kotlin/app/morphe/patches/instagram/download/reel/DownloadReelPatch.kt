@@ -34,6 +34,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
@@ -239,7 +240,7 @@ val downloadReelPatch = bytecodePatch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.instagram())
     // Hide reels by sound filters the Reels tab's viewers, so it has to know a chat's (#982).
-    dependsOn(instagramExtensionPatch, playerQueriesPatch, playerSurfacesPatch, chatViewerModulesPatch)
+    dependsOn(instagramExtensionPatch, playerQueriesPatch, playerSurfacesPatch, chatViewerModulesPatch, openedLinkPatch)
 
     execute {
         requireStatusMethod("reelDownload")

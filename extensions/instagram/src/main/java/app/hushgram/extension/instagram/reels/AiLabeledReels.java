@@ -11,6 +11,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import app.hushgram.extension.instagram.feed.FeedSuggestions;
+import app.hushgram.extension.instagram.misc.OpenedLink;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -179,6 +180,7 @@ public final class AiLabeledReels {
                 if (media != null) reels++;
                 boolean goes = media != null && labeled(media, reader);
                 if (goes && ReelsAdds.keepsOpening(held, firstReel, route, "AI-labeled reels")) goes = false;
+                if (goes && OpenedLink.keeps(media, route, "AI-labeled reels")) goes = false;
                 if (goes) {
                     matched++;
                     FeedFilterCounters.sawKind(route, LABELED);

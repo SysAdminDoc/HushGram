@@ -33,6 +33,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.instagram.misc.extension.modelMedia
+import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 
 private const val PATCH = "Hide reels you've seen"
 internal const val SEEN_REELS = "$EXTENSION_PACKAGE/reels/SeenReels;"
@@ -61,7 +62,7 @@ val hideSeenReelsPatch = bytecodePatch(
         "Reels you open from a profile or a chat still play. Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, openedLinkPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
