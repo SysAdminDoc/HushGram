@@ -140,7 +140,7 @@ val accentColorPatch = bytecodePatch(
     default = true,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, accentThemePatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, accentThemePatch, sideTabBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

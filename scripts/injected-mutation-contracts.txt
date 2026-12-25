@@ -4029,6 +4029,13 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->chatBackground(La
 # the header to AccentTheme.chatHeader right after that call. Left out, the header stays black over the
 # chat's navy page under Classic colors (#528). ChatBackgroundTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->chatHeader(Landroid/view/View;)V in instance (LX/*;)V holding const:0x14d400c4
+# A big screen's strip of tabs down the side (id/ls_nav_bar, 0x7f0b255a on all three of 460's builds) sits
+# in a layout behind a stub the tab bar's holder inflates the first time the window is big, and the holder
+# then finds the strip in it and casts it to a ViewGroup (01lK.A00 on 386614099, which also finds its
+# shadow, 0x7f0b255b). Accent color, Pure black and Glass tab bar share the hook handing the strip to
+# SideTabBar.rail right after the cast. Left out, a tablet's strip keeps its layout's color under a
+# painted page (#1250). SideTabBarTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/SideTabBar;->rail(Landroid/view/View;)V in instance (Lcom/instagram/common/session/UserSession;I)Landroid/view/ViewGroup; holding const:0x7f0b255a const:0x7f0b255b
 # An opened chat's header colors its back arrow and its buttons with the icon colors of the chat's
 # theme, white or black for the default one, through the SRC_ATOP filter maker the top bar uses
 # (03fF.A00 on 386314286, 03qD.A00 on 386314340): in the method holding the header's trace key and in

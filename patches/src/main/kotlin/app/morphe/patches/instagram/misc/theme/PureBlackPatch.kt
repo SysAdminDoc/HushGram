@@ -471,7 +471,7 @@ val pureBlackPatch = bytecodePatch(
     default = false,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, pureBlackStylesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, pureBlackStylesPatch, sideTabBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

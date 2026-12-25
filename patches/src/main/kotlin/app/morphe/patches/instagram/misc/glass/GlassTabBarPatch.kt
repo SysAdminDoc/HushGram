@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.misc.theme.sideTabBarPatch
 import app.morphe.patches.instagram.reels.fullscreen.CAMERA_STATUS_BAR_HEIGHT_HOOK
 import app.morphe.patches.instagram.reels.fullscreen.FULL_SCREEN_BARS_PATCH
 import app.morphe.patches.instagram.reels.fullscreen.barHeightStores
@@ -77,7 +78,7 @@ val glassTabBarPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Tab bar, then restart Instagram.",
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch, sideTabBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
