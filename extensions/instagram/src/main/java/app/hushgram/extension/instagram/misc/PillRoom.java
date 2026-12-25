@@ -197,9 +197,17 @@ final class PillRoom {
                 feedLeft = true;
                 return;
             }
-            if (!pages(group, ownBottom(group)) && group.getHeight() * 2 >= holder.getHeight()
-                    && group.getWidth() * 2 >= holder.getWidth()) {
+            boolean big = group.getHeight() * 2 >= holder.getHeight() && group.getWidth() * 2 >= holder.getWidth();
+            if (big && !pages(group, ownBottom(group))) {
                 found.add(group);
+                return;
+            }
+            if (big && holdsOneStillRow(group)) {
+                int before = found.size();
+                look(group.getChildAt(0), holder);
+                // A row with no list of its own is the list's whole content, as an empty profile's grid is its
+                // Create your first post, so the list gets the room as any list does.
+                if (found.size() == before) found.add(group);
                 return;
             }
         }
@@ -232,6 +240,18 @@ final class PillRoom {
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LIST_PADDED);
         note(list, own, room);
         return true;
+    }
+
+    /**
+     * Whether [list] holds one row that fills it and scrolls neither way: not a pager, which scrolls across its
+     * pages, nor a feed showing one tall row, which scrolls on. One given room already stays one, since its row
+     * may reach into the room and scroll that far.
+     */
+    private boolean holdsOneStillRow(ViewGroup list) {
+        if (list.getChildCount() != 1) return false;
+        if (lists.containsKey(list)) return true;
+        return !list.canScrollVertically(1) && !list.canScrollVertically(-1)
+                && !list.canScrollHorizontally(1) && !list.canScrollHorizontally(-1);
     }
 
     /** [list]'s own bottom padding: what it has, less the room given while that's still what it has. */

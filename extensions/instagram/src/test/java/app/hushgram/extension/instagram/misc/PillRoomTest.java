@@ -260,6 +260,78 @@ public class PillRoomTest {
         assertTrue(PillRoom.named(new MainFeedRecyclerView(activity), PillRoom.HOME_FEED));
     }
 
+    /**
+     * An empty own profile's grid holds one row that fills it, its Create your first post, and no list of its own.
+     * It read as a pager and got no room, so the button sat under the pill. It gets the room now, on either bar and
+     * either navigation, and the button sits clear of the bar. A list showing one tall row that still scrolls on, as
+     * a feed with one tall reel, and a pager that scrolls across its pages, still get none.
+     */
+    @Test
+    public void anEmptyProfilesGridGetsTheRoomAndItsButtonSitsClear() {
+        for (int nav : NAVS) {
+            for (int barPx : bars(nav)) {
+                String where = "bar " + barPx + " px, navigation bar " + nav;
+                RecyclerView grid = new RecyclerView(activity);
+                FrameLayout empty = new FrameLayout(activity);
+                View button = new View(activity);
+                FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(600, 120, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                under.bottomMargin = 48;
+                empty.addView(button, under);
+                int full = ViewGroup.LayoutParams.MATCH_PARENT;
+                grid.addView(empty, new FrameLayout.LayoutParams(full, full));
+                screen(barPx, barPx > OLD_BAR + nav, grid);
+                assertTrue(where + ": the button starts under the bar", bottomOf(button) > topOf(bar));
+                PillRoom room = new PillRoom();
+                assertTrue(where + ": the padding changed", frame(room, true));
+                assertEquals(where + ": the bar's height", barPx, grid.getPaddingBottom());
+                assertTrue(where + ": the button sits clear of the bar", bottomOf(button) <= topOf(bar));
+                assertFalse(where + ": nothing more the next frame", frame(room, true));
+                assertTrue(where + ": the pill went", frame(room, false));
+                assertEquals(where + ": its own padding back", 0, grid.getPaddingBottom());
+            }
+        }
+        int barPx = NEW_BAR + NAVS[1];
+        Scrolling feed = new Scrolling(activity, true);
+        feed.addView(new FrameLayout(activity), new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        Scrolling pager = new Scrolling(activity, false);
+        pager.addView(new FrameLayout(activity), new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        screen(barPx, true, feed, pager);
+        PillRoom room = new PillRoom();
+        frame(room, true);
+        assertEquals("a feed showing one tall row", 0, feed.getPaddingBottom());
+        assertEquals("a pager with more pages", 0, pager.getPaddingBottom());
+    }
+
+    /** Where [view]'s foot is in its window. */
+    private static int bottomOf(View view) {
+        return topOf(view) + view.getHeight();
+    }
+
+    /** Where [view]'s top is in its window. */
+    private static int topOf(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
+    }
+
+    /** A list that scrolls on down, or across to more pages. */
+    private static final class Scrolling extends RecyclerView {
+        private final boolean down;
+
+        Scrolling(Context context, boolean down) {
+            super(context);
+            this.down = down;
+        }
+
+        @Override public boolean canScrollVertically(int direction) {
+            return down && direction > 0;
+        }
+
+        @Override public boolean canScrollHorizontally(int direction) {
+            return !down && direction > 0;
+        }
+    }
+
     private static int margin(View view) {
         return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
     }
