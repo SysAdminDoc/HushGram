@@ -97,6 +97,7 @@ Every HushGram release, newest first.
 * `Speed button on feed videos` puts a round speed button next to the sound button on Home feed videos. Tap it to pick 0.5x to 3x for that video, and the next video plays at normal speed. Off to start, under Feed. Asked for in #976.
 * `Keep the original sound` under Downloads keeps a video's sound at its highest bitrate, often xHE-AAC, for saves and Download audio. Some players and galleries can't play xHE-AAC, and `Save videos other apps can open` still keeps AAC. Starts off.
 * `Where favorite GIFs go` under `Favorite comment GIFs` can send a GIF you add from a comment to the favorites in Instagram's own GIF picker too, one GIF per tap, through the save Instagram uses for a GIF in a chat. Meta can see it, so it carries the red !. Starts on HushGram's list. Asked for in #1136.
+* The diagnostic report's `[PATCHES]` section opens with a line naming each red ! switch that's on. A new Account check or suspension form asks for it, what Instagram showed and where a selfie check was done. Asked for in #1149.
 
 ### Bug Fixes
 
@@ -236,6 +237,8 @@ Every HushGram release, newest first.
 * With `Icons in the accent color` on, the buttons on the reply bar under a reel, photo or video you open in a chat take your color too. The text stays white so it reads over the video. Asked for in #187.
 * A second tap on a reel or post in a chat that's still opening now says Opening..., so it's clear the first tap was heard. Reported in #1125.
 * The diagnostic report now says, when the Stories tray floats over Home, which looks at the top of Home were on and whether the floating tray's stories and pictures loaded. For #1163.
+* `If your account gets suspended` says to do a selfie or ID check in the official Instagram app or a browser, not in HushGram. piko's maintainers saw bans follow checks done in patched apps. Reported in discussions #1208 and #1252.
+* README's Help says why sign-in can fail on a patched Instagram while the official app works: most likely Instagram's Play Integrity and Keystore checks, which see the re-signed key. HushGram doesn't touch sign-in. Reported in #1237.
 
 ## 0.0.27 (2026-12-24)
 
