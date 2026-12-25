@@ -80,6 +80,10 @@ Every HushGram release, newest first.
 * `Pill position` is new under `Liquid glass`. It puts the glass pill against the left or right side at the same width, so every tab sits under one thumb. Raise `Side margin` for a narrower pill. Asked for in #1133.
 * `Text color`, `Link color` and `Divider color` are new under `Accent color`. They take a color of your own for text, links and the lines between rows, wherever the accent color already reaches. Android 11 and newer. Asked for in #1223.
 * `Send a comment in a chat` is new under Comments, below `View the commenter's profile`. It adds Send in a chat to a comment's menu, which opens the post's share sheet with the comment's text in the message box, even for comments with a GIF or photo. Nothing is sent until you tap Send. Starts off. Asked for in #1244.
+* `Sort comments by likes` is new under Comments. The comments already loaded go in order of their likes, pinned ones first, and replies stay under their comment. Nothing more is loaded. Starts off. Asked for in #994.
+* `Mute reaction notifications` is new under Notifications. No push when someone reacts to or likes your message in a chat. The reaction still shows in the chat, and other message notifications stay. Starts off. Asked for in #1248.
+* `Favorites on the Reels tab` is new under Tab bar. A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Starts off. Asked for in #643.
+* `Save comments` is new under Comments. It adds Save comment to a comment's menu, which keeps its text, author, post link and time on your phone. `Your saved comments` lists them to open, copy or remove. Starts off. Asked for in #1243.
 
 ### Bug Fixes
 
