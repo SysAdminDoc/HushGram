@@ -446,21 +446,26 @@ public final class ReelFill {
      * box when it shows and above the system's bars at the bottom; with three-button navigation the
      * room loses the button bar's height, so the band above is too short for the header, and the frame
      * then shrinks to fit between them, keeping 9:16 and at least {@link #LEAST_SHRINK} of its height.
-     * Null keeps it centered: no header on top of it, or no room below to move into.
+     * A centered frame clear of the header that runs over the reply box or the bars moves up to end over
+     * them, as far as the header lets it, and shrinks the same way past that.
+     * Null keeps it centered: clear of the header and of what's below, or no room to move into.
      */
     @Nullable
     private static FrameLayout.LayoutParams belowHeader(View frame, View room, int roomHeight, int height) {
         int header = StoryButtonsRoom.headerBottomIn(room, frame);
-        if (header == Integer.MIN_VALUE) return null;
         int padTop = room.getPaddingTop();
         int centered = padTop + (roomHeight - padTop - room.getPaddingBottom() - height) / 2;
-        if (header <= centered) return null;
         int bottom = Math.min(roomHeight - room.getPaddingBottom(),
                 Math.min(StoryButtonsRoom.footerTopIn(room, frame), roomHeight - StoryButtonsRoom.barsOver(room)));
+        // A centered story clear of the header can still run over the reply box or the button bar below it, as on a
+        // page that runs behind three-button navigation with its reply row padded for it: it moves up to end over
+        // them, and below the header still (#1076).
+        if (header <= centered && centered + height <= bottom) return null;
+        int ceiling = Math.max(padTop, header);
         int width = ViewGroup.LayoutParams.MATCH_PARENT;
-        int top = header;
+        int top = Math.max(ceiling, Math.min(centered, bottom - height));
         if (top + height > bottom) {
-            int fits = bottom - header;
+            int fits = bottom - ceiling;
             if (fits >= height * LEAST_SHRINK) {
                 width = Math.round(fits * REEL_SHAPE);
                 height = fits;

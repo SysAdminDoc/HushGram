@@ -268,6 +268,23 @@ public class WholeStoryFrameTest {
         assertDrawn("reply box showing", HEADER, Math.round(fits * 9f / 16f), fits);
     }
 
+    /**
+     * #1076 with three-button navigation on a page that runs behind the buttons, its reply row padded for
+     * them: a story centered under a header that fits the band above ran 56 px under the reply box. It
+     * moves up to end over the box, below the header still, and shrinks to fit there.
+     */
+    @Test
+    public void aCenteredStoryClearOfTheHeaderStaysAboveTheReplyBox() {
+        open(0, BUTTON_BAR, 150, true, new FrameLayout(controller.get()));
+        instagramLaysOut(1);
+        nextDraw();
+        int replyTop = TALL - BUTTON_BAR - REPLY_ROW;
+        assertEquals("the reply box row starts at 1384", replyTop, windowTop(footer));
+        assertTrue("a centered story would end at 1440", (TALL - WHOLE) / 2 + WHOLE > replyTop);
+        int fits = replyTop - 150;
+        assertDrawn("under a header in the band", 150, Math.round(fits * 9f / 16f), fits);
+    }
+
     /** A header that ends in the band above a centered story, or no header, leaves the story centered. */
     @Test
     public void aHeaderInsideTheBandLeavesTheStoryCentered() {
