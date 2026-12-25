@@ -416,6 +416,13 @@ Bold	Жирный
 Both bars	Обе панели
 Both sides	По обе стороны
 Break length	Длительность перерыва
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	Дневной лимит
+No daily limit	Без дневного лимита
+%1$d minutes a day	%1$d мин. в день
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	Наибольшее время в день в Главной, Reels и «Интересном». Когда оно израсходовано, они закрыты до завтра, и смена времени на телефоне его не вернёт.
+That's it for today	На сегодня всё
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	Время на сегодня в Главной, Reels и «Интересном» израсходовано. Они снова откроются завтра. Сообщения и ваш профиль продолжают работать.
 Burn-in guard	Защита от выгорания
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Защита от выгорания также затемняет верх и низ истории, включая значок глаза, пока вы смотрите без касаний. Любое нажатие вернёт их.
 Buttons in the message box	Кнопки в поле сообщения

@@ -832,6 +832,13 @@ After %1$d minutes	%1$d 分钟后
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	已关闭。可在使用首页、Reels 与探索一段时间后，遮住这些标签页让你休息一下。
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	在首页、Reels 与探索标签页使用 %1$d 分钟后，会显示休息画面并遮住这些标签页 %2$d 分钟。消息、主页与标签栏仍可使用。
 Break length	休息时间长度
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	每日上限
+No daily limit	无每日上限
+%1$d minutes a day	每天 %1$d 分钟
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	每天在首页、Reels 与探索最多能用的时间。用完后会遮住到明天，更改手机时钟也不会还回来。
+That's it for today	今天就到这里
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	今天在首页、Reels 与探索的时间已用完。明天会重新开放。消息与主页仍可使用。
 %1$d minutes	%1$d 分钟
 Time for a break	该休息一下了
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	倒数结束后，首页、Reels 与探索会重新开放。消息与主页仍可使用。

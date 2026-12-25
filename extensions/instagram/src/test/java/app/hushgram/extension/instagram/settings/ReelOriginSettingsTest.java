@@ -97,9 +97,10 @@ public class ReelOriginSettingsTest {
         assertEquals(Settings.REEL_CAP_BREAK.key, keys[cap + 2]);
         assertEquals("then Take a scroll break", Settings.SCROLL_BREAK.key, keys[cap + 3]);
         assertEquals("and its Break length slider (#297)", Settings.SCROLL_BREAK_LENGTH.key, keys[cap + 4]);
-        assertEquals("then this switch", Settings.FIND_REEL_ORIGIN.key, keys[cap + 5]);
-        assertEquals("then Wait for a tap, last", Settings.FIND_REEL_ORIGIN_ON_TAP.key, keys[cap + 6]);
-        assertEquals(keys.length - 1, cap + 6);
+        assertEquals("and its Daily limit slider", Settings.SCROLL_BREAK_DAILY.key, keys[cap + 5]);
+        assertEquals("then this switch", Settings.FIND_REEL_ORIGIN.key, keys[cap + 6]);
+        assertEquals("then Wait for a tap, last", Settings.FIND_REEL_ORIGIN_ON_TAP.key, keys[cap + 7]);
+        assertEquals(keys.length - 1, cap + 7);
         assertFalse(row.isChecked());
         assertFalse(Settings.FIND_REEL_ORIGIN.get());
         assertFalse("each profile opened from a reel reads the switch, so no restart prompt", Settings.FIND_REEL_ORIGIN.rebootApp);

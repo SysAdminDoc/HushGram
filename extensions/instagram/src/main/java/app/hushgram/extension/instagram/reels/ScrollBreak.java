@@ -28,6 +28,8 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
+import java.util.TimeZone;
+import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -53,6 +55,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * running break's end and when Instagram went to the background are saved on the wall clock as it
  * leaves the screen and when a break starts, so closing Instagram or Android ending it in the
  * background doesn't hand back a fresh count (#297).
+ *
+ * <p>The daily limit on the slider under it ({@link Settings#SCROLL_BREAK_DAILY}) adds up the same time
+ * for the whole day, and once it's used a screen covers the three until the next day. The day is read
+ * from the clock since the phone started, set against the wall clock once a run, so setting the
+ * phone's clock doesn't hand the time back. After a restart of the phone only the wall clock is left,
+ * and a clock set back then still can't go before the last time saved.
  *
  * <p>Off, or HushGram paused, nothing counts and no break screen shows. It's all views over
  * Instagram's own: nothing of Instagram's changes.
@@ -93,6 +101,17 @@ public final class ScrollBreak {
     static final String USED = "used";
     static final String BREAK_ENDS = "break_ends";
     static final String HIDDEN_AT = "hidden_at";
+    static final String DAY = "day";
+    static final String DAY_USED = "day_used";
+    static final String SEEN_WALL = "seen_wall";
+    static final String SEEN_CLOCK = "seen_clock";
+    static final String SEEN_BOOT = "seen_boot";
+
+    /** What's counted each day the daily limit is used up. */
+    static final String DAY_UP = "daily limit used up";
+
+    /** How many times the phone has started, so a restart of the phone is told from one of Instagram. Tests set it. */
+    static volatile IntSupplier boots = ScrollBreak::bootCount;
 
     /** The longest break the slider offers, so a saved end a wall clock jump moved far out is let go. */
     static final long LONGEST_BREAK_MS = 120 * 60_000L;
@@ -115,6 +134,16 @@ public final class ScrollBreak {
     private static volatile boolean registered;
     /** Whether the counts saved by an earlier run were read back in this one. */
     private static boolean restored;
+    /** Time on the counted screens on {@link #day}, in ms. */
+    private static long dayUsed;
+    /** The local day {@link #dayUsed} counts, as days since 1970, or {@link Long#MIN_VALUE} before one is read. */
+    private static long day = Long.MIN_VALUE;
+    /**
+     * The wall clock as it read at {@link #anchorClock} on {@link #clock}, or -1 for anchorClock before it's
+     * set. The day is read from these two and the clock since, not from the wall clock again.
+     */
+    private static long anchorWall;
+    private static long anchorClock = -1;
 
     private ScrollBreak() {
     }
@@ -175,6 +204,7 @@ public final class ScrollBreak {
         try {
             SharedPreferences store = store();
             if (store == null) return;
+            restoreDay(store, now);
             long at = wall.getAsLong();
             long ends = store.getLong(BREAK_ENDS, 0);
             long left = ends - at;
@@ -196,17 +226,68 @@ public final class ScrollBreak {
         }
     }
 
+    /**
+     * Reads back the day's count, at [now] on {@link #clock}. While the phone hasn't started again, the
+     * time since the save is read from the clock nobody can set. After a restart of the phone only the
+     * wall clock is left, and it still can't go back past the last time saved.
+     */
+    private static void restoreDay(SharedPreferences store, long now) {
+        long seenWall = store.getLong(SEEN_WALL, 0);
+        long seenClock = store.getLong(SEEN_CLOCK, -1);
+        if (seenClock >= 0 && now >= seenClock && store.getInt(SEEN_BOOT, Integer.MIN_VALUE) == boots.getAsInt()) {
+            anchorClock = seenClock;
+            anchorWall = seenWall;
+        } else {
+            anchorClock = now;
+            anchorWall = Math.max(wall.getAsLong(), seenWall);
+        }
+        day = today(now);
+        dayUsed = store.getLong(DAY, Long.MIN_VALUE) == day ? Math.max(0, store.getLong(DAY_USED, 0)) : 0;
+    }
+
+    /** The local day at [now] on {@link #clock}, as days since 1970, read from the anchor rather than the wall clock. */
+    static long today(long now) {
+        if (anchorClock < 0 || now < anchorClock) {
+            anchorClock = now;
+            anchorWall = wall.getAsLong();
+        }
+        long at = anchorWall + (now - anchorClock);
+        return Math.floorDiv(at + TimeZone.getDefault().getOffset(at), 86_400_000L);
+    }
+
+    /** The daily limit picked on the slider, in milliseconds, or 0 for none. */
+    static long dailyMillis() {
+        if (!Utils.settingsReady()) return 0;
+        Integer minutes = Settings.SCROLL_BREAK_DAILY.get();
+        return minutes == null ? 0 : Math.max(0, minutes) * 60_000L;
+    }
+
+    private static int bootCount() {
+        try {
+            Context context = Utils.getContext();
+            return context == null ? -1 : android.provider.Settings.Global.getInt(context.getContentResolver(),
+                    android.provider.Settings.Global.BOOT_COUNT, -1);
+        } catch (Throwable unreadable) {
+            return -1;
+        }
+    }
+
     /** Keeps the counts as of [now] on {@link #clock}, on the wall clock, for the next run to read. */
     static void save(long now) {
         try {
             SharedPreferences store = store();
             if (store == null) return;
             long at = wall.getAsLong();
-            store.edit()
+            SharedPreferences.Editor edit = store.edit()
                     .putLong(USED, used)
                     .putLong(BREAK_ENDS, breakUntil == 0 ? 0 : at + Math.max(0, breakUntil - now))
-                    .putLong(HIDDEN_AT, hiddenAt == 0 ? 0 : at - Math.max(0, now - hiddenAt))
-                    .apply();
+                    .putLong(HIDDEN_AT, hiddenAt == 0 ? 0 : at - Math.max(0, now - hiddenAt));
+            if (day != Long.MIN_VALUE) {
+                edit.putLong(DAY, day).putLong(DAY_USED, dayUsed)
+                        .putLong(SEEN_WALL, anchorWall + (now - anchorClock)).putLong(SEEN_CLOCK, now)
+                        .putInt(SEEN_BOOT, boots.getAsInt());
+            }
+            edit.apply();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SCROLLING, "scroll break save", failure);
         }
@@ -257,15 +338,31 @@ public final class ScrollBreak {
             } else {
                 boolean counted = counted(decor);
                 long since = lastTick;
+                long today = today(now);
+                if (today != day) {
+                    // A new day: the daily limit starts over.
+                    day = today;
+                    dayUsed = 0;
+                }
+                long daily = dailyMillis();
+                boolean dayWasUp = daily > 0 && dayUsed >= daily;
                 if (breakUntil != 0 && now >= breakUntil) {
                     // Only the time after the break ended counts toward the next one.
                     since = Math.max(since, breakUntil);
                     breakUntil = 0;
                     used = 0;
                 }
-                if (breakUntil == 0) {
-                    if (counted && since != 0) used += Math.max(0, Math.min(now - since, MAX_STEP_MS));
-                    if (used >= limit.millis()) {
+                if (breakUntil == 0 && !dayWasUp) {
+                    if (counted && since != 0) {
+                        long step = Math.max(0, Math.min(now - since, MAX_STEP_MS));
+                        used += step;
+                        dayUsed += step;
+                    }
+                    if (daily > 0 && dayUsed >= daily) {
+                        save(now);
+                        HookStatus.counted(FamilyNames.REEL_SCROLLING, DAY_UP);
+                        Logger.printDebug(() -> "Scroll break: the daily limit is used up, covered until tomorrow");
+                    } else if (used >= limit.millis()) {
                         long length = breakMillis();
                         breakUntil = now + length;
                         save(now);
@@ -275,7 +372,8 @@ public final class ScrollBreak {
                     }
                 }
                 lastTick = now;
-                if (breakUntil != 0 && counted) show(activity, decor, breakUntil - now);
+                if (daily > 0 && dayUsed >= daily && counted) show(activity, decor, -1);
+                else if (breakUntil != 0 && counted) show(activity, decor, breakUntil - now);
                 else hide(activity);
             }
         } catch (Throwable failure) {
@@ -346,6 +444,10 @@ public final class ScrollBreak {
      */
     static final class Cover extends FrameLayout {
         private final TextView countdown;
+        private final TextView title;
+        private final TextView body;
+        /** Whether it says today's time is used up, rather than counting a break down. */
+        private boolean dayUp;
         /** Where the tab bar is, left uncovered and reachable, or null to cover everything. */
         @Nullable private Rect open;
 
@@ -363,10 +465,10 @@ public final class ScrollBreak {
             column.setGravity(Gravity.CENTER_HORIZONTAL);
             int side = dp(context, 32);
             column.setPadding(side, 0, side, 0);
-            TextView title = text(context, L10n.t("Time for a break"), 22, 0xFFECEFF4);
+            title = text(context, L10n.t("Time for a break"), 22, 0xFFECEFF4);
             title.setTypeface(Typeface.DEFAULT_BOLD);
             column.addView(title);
-            TextView body = text(context, L10n.t("Home, Reels and Explore open again when the countdown ends. "
+            body = text(context, L10n.t("Home, Reels and Explore open again when the countdown ends. "
                     + "Messages and your profile still work."), 15, 0xFFB8C0CC);
             body.setPadding(0, dp(context, 12), 0, dp(context, 20));
             column.addView(body);
@@ -410,7 +512,22 @@ public final class ScrollBreak {
             return super.dispatchTouchEvent(event);
         }
 
+        /** Counts [left] down, or for a negative [left] says the daily limit is used up, with no countdown. */
         void showLeft(long left) {
+            boolean up = left < 0;
+            if (up != dayUp) {
+                dayUp = up;
+                title.setText(up ? L10n.t("That's it for today") : L10n.t("Time for a break"));
+                body.setText(up
+                        ? L10n.t("You've used today's time on Home, Reels and Explore. They open again tomorrow. "
+                                + "Messages and your profile still work.")
+                        : L10n.t("Home, Reels and Explore open again when the countdown ends. "
+                                + "Messages and your profile still work."));
+                countdown.setText("");
+                countdown.setVisibility(up ? GONE : VISIBLE);
+                if (up) setContentDescription(body.getText());
+            }
+            if (up) return;
             String time = clockText(left);
             if (!time.contentEquals(countdown.getText())) {
                 countdown.setText(time);
@@ -450,6 +567,7 @@ public final class ScrollBreak {
         if (store != null) store.edit().clear().commit();
         clock = SystemClock::elapsedRealtime;
         wall = System::currentTimeMillis;
+        boots = ScrollBreak::bootCount;
     }
 
     /** Forgets what this run held but keeps what it saved, the way Android ending Instagram does. For tests. */
@@ -461,6 +579,10 @@ public final class ScrollBreak {
         hiddenAt = 0;
         started = 0;
         restored = false;
+        dayUsed = 0;
+        day = Long.MIN_VALUE;
+        anchorWall = 0;
+        anchorClock = -1;
         front = new WeakReference<>(null);
     }
 }

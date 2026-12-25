@@ -828,6 +828,13 @@ After %1$d minutes	%1$d분 후
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	꺼짐. 홈, 릴스, 탐색 탭에서 한동안 시간을 보내면 쉬는 시간 동안 그 탭들을 가릴 수 있습니다.
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	홈, 릴스, 탐색 탭에서 %1$d분을 보내면 쉬는 시간 화면이 %2$d분 동안 그 탭들을 가립니다. 메시지, 내 프로필, 탭 바는 계속 쓸 수 있습니다.
 Break length	쉬는 시간 길이
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	하루 제한
+No daily limit	하루 제한 없음
+%1$d minutes a day	하루 %1$d분
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	홈, 릴스, 탐색에서 하루에 쓸 수 있는 최대 시간입니다. 다 쓰면 내일까지 가려지며, 휴대폰 시계를 바꿔도 돌아오지 않습니다.
+That's it for today	오늘은 여기까지
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	오늘 홈, 릴스, 탐색에서 쓸 시간을 다 썼습니다. 내일 다시 열립니다. 메시지와 내 프로필은 계속 쓸 수 있습니다.
 %1$d minutes	%1$d분
 Time for a break	쉬는 시간입니다
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	카운트다운이 끝나면 홈, 릴스, 탐색이 다시 열립니다. 메시지와 내 프로필은 계속 쓸 수 있습니다.

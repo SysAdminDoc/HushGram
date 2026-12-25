@@ -829,6 +829,13 @@ After %1$d minutes	Setelah %1$d menit
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	Mati. Fitur ini bisa menutup tab Beranda, Reels, dan Jelajahi untuk istirahat setelah kamu cukup lama di sana.
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	Setelah %1$d menit di tab Beranda, Reels, dan Jelajahi, layar istirahat menutupnya selama %2$d menit. Pesan, profilmu, dan bilah tab tetap berfungsi.
 Break length	Lama istirahat
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	Batas harian
+No daily limit	Tanpa batas harian
+%1$d minutes a day	%1$d menit sehari
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	Waktu terlama sehari di Beranda, Reels, dan Jelajahi. Setelah habis, semuanya tertutup sampai besok, dan mengubah jam ponsel tidak mengembalikannya.
+That's it for today	Cukup untuk hari ini
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	Waktu hari ini di Beranda, Reels, dan Jelajahi sudah habis. Semuanya terbuka lagi besok. Pesan dan profilmu tetap berfungsi.
 %1$d minutes	%1$d menit
 Time for a break	Waktunya istirahat
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	Beranda, Reels, dan Jelajahi terbuka lagi saat hitung mundur selesai. Pesan dan profilmu tetap berfungsi.

@@ -829,6 +829,13 @@ After %1$d minutes	Después de %1$d minutos
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	Desactivado. Puede tapar las pestañas Inicio, Reels y Explorar para un descanso después de pasar un rato en ellas.
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	Después de %1$d minutos en las pestañas Inicio, Reels y Explorar, una pantalla de descanso las tapa durante %2$d minutos. Los mensajes, tu perfil y la barra de pestañas siguen funcionando.
 Break length	Duración del descanso
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	Límite diario
+No daily limit	Sin límite diario
+%1$d minutes a day	%1$d minutos al día
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	El tiempo máximo al día en Inicio, Reels y Explorar. Cuando se acaba, quedan cubiertos hasta mañana, y cambiar la hora del teléfono no lo devuelve.
+That's it for today	Eso es todo por hoy
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	Ya usaste el tiempo de hoy en Inicio, Reels y Explorar. Se abren de nuevo mañana. Los mensajes y tu perfil siguen funcionando.
 %1$d minutes	%1$d minutos
 Time for a break	Hora de un descanso
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	Inicio, Reels y Explorar se abren de nuevo cuando termina la cuenta atrás. Los mensajes y tu perfil siguen funcionando.

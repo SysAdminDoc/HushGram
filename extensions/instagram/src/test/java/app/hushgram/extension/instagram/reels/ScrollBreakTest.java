@@ -62,6 +62,7 @@ public class ScrollBreakTest {
     @Before public void prepare() {
         Settings.SCROLL_BREAK.resetToDefault();
         Settings.SCROLL_BREAK_LENGTH.resetToDefault();
+        Settings.SCROLL_BREAK_DAILY.resetToDefault();
         PauseForTests.resume();
         ScrollBreak.forgetForTests();
         ScrollBreak.clock = () -> now;
@@ -94,6 +95,7 @@ public class ScrollBreakTest {
         controller.close();
         Settings.SCROLL_BREAK.resetToDefault();
         Settings.SCROLL_BREAK_LENGTH.resetToDefault();
+        Settings.SCROLL_BREAK_DAILY.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -415,5 +417,123 @@ public class ScrollBreakTest {
         assertEquals("1:01", ScrollBreak.clockText(61 * SECOND));
         assertEquals("0:01", ScrollBreak.clockText(1));
         assertEquals("0:00", ScrollBreak.clockText(0));
+    }
+
+    // ---------------------------------------------------------------- daily limit
+
+    private final int[] boot = {3};
+
+    /** A break after two hours, which these never reach, and a daily limit of [minutes]. */
+    private void daily(int minutes) {
+        Settings.SCROLL_BREAK.save(ScrollBreakTime.TWO_HOURS);
+        Settings.SCROLL_BREAK_DAILY.save(minutes);
+        ScrollBreak.boots = () -> boot[0];
+    }
+
+    /** [hour]:00 on 25 December 2026 on the phone's clock. */
+    private static long at(int hour) {
+        java.util.Calendar at = java.util.Calendar.getInstance();
+        at.set(2026, java.util.Calendar.DECEMBER, 25, hour, 0, 0);
+        at.set(java.util.Calendar.MILLISECOND, 0);
+        return at.getTimeInMillis();
+    }
+
+    /** Only time on Home, Reels and Explore counts, and once the day's is used they stay covered until midnight. */
+    @Test public void theDailyLimitCoversTheThreeUntilTomorrow() {
+        daily(30);
+        wallNow = at(20);
+        open();
+        select(profileTab);
+        spend(40 * MINUTE);
+        assertNull("the profile doesn't count", cover());
+        select(homeTab);
+        spend(20 * MINUTE);
+        select(reelsTab);
+        spend(10 * MINUTE - SECOND);
+        assertNull("not yet", cover());
+        spend(SECOND);
+        assertNotNull("thirty minutes on the three", cover());
+        assertEquals("no countdown for a day", "", cover().countdownText());
+        assertTrue(String.valueOf(cover().getContentDescription()),
+                String.valueOf(cover().getContentDescription()).startsWith("You've used today's time"));
+        select(profileTab);
+        spend(SECOND);
+        assertNull("the profile still works", cover());
+        select(searchTab);
+        spend(SECOND);
+        assertNotNull("Explore stays covered", cover());
+
+        // An hour later on the clock nobody can set, still the same day.
+        now += 60 * MINUTE;
+        spend(SECOND);
+        assertNotNull(cover());
+        // Past midnight it's a new day.
+        now += 3 * 60 * MINUTE;
+        spend(SECOND);
+        assertNull("a new day opens them", cover());
+    }
+
+    /** Setting the phone's clock ahead, or back after the phone starts again, doesn't hand the day's time back. */
+    @Test public void aClockChangeDoesNotHandTheTimeBack() {
+        daily(30);
+        wallNow = at(20);
+        open();
+        spend(30 * MINUTE);
+        assertNotNull(cover());
+
+        wallNow += 24 * 60 * MINUTE;
+        spend(SECOND);
+        assertNotNull("a clock set a day ahead didn't open them", cover());
+
+        leave();
+        ScrollBreak.restartForTests();
+        now += MINUTE;
+        open();
+        assertNotNull("nor did Instagram starting again", cover());
+
+        leave();
+        ScrollBreak.restartForTests();
+        boot[0]++;
+        now = 30 * SECOND;
+        wallNow -= 48 * 60 * MINUTE;
+        open();
+        assertNotNull("nor the phone starting again with its clock set back", cover());
+
+        now += 4 * 60 * MINUTE;
+        spend(SECOND);
+        assertNull("the next day opens them", cover());
+    }
+
+    /** The minutes used today stay after Instagram is ended, so a restart doesn't start the day over. */
+    @Test public void theDaysMinutesStayAfterARestart() {
+        daily(30);
+        wallNow = at(10);
+        open();
+        spend(29 * MINUTE);
+        leave();
+        restartAfter(3 * 60 * MINUTE);
+        open();
+        spend(MINUTE - SECOND);
+        assertNull(cover());
+        spend(SECOND);
+        assertNotNull("the twenty-nine minutes from before still counted", cover());
+    }
+
+    /** Pause takes the cover off at once, and the day's count is still there after it. */
+    @Test public void pauseTakesTheDailyCoverOffAtOnce() {
+        daily(30);
+        wallNow = at(20);
+        open();
+        spend(30 * MINUTE);
+        assertNotNull(cover());
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        spend(SECOND);
+        assertNull("paused, nothing covers them", cover());
+        PauseForTests.resume();
+        spend(SECOND);
+        assertNotNull("and the day's count stayed", cover());
+        Settings.SCROLL_BREAK_DAILY.save(0);
+        spend(SECOND);
+        assertNull("no limit, no cover", cover());
     }
 }

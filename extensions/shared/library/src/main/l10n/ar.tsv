@@ -420,6 +420,13 @@ Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR
 Bold	عريض
 Both bars	كلا الشريطين
 Break length	مدة الاستراحة
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	الحد اليومي
+No daily limit	بلا حد يومي
+%1$d minutes a day	%1$d دقيقة يوميًا
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	أقصى وقت يوميًا على الرئيسية وReels وExplore. بعد استهلاكه تبقى مغطاة حتى الغد، وتغيير ساعة الهاتف لا يعيده.
+That's it for today	هذا كل شيء لليوم
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	استهلكت وقت اليوم على الرئيسية وReels وExplore. تُفتح مجددًا غدًا. تظل الرسائل وملفك الشخصي تعمل.
 Burn-in guard	حماية من الاحتراق
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	تُبهت حماية الاحتراق أيضًا أعلى وأسفل القصّة أثناء المشاهدة دون لمس، وزر العين كذلك. أي نقرة تعيدهما.
 # context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name

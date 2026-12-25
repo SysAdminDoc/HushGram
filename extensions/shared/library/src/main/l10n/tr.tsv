@@ -829,6 +829,13 @@ After %1$d minutes	%1$d dakika sonra
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	Kapalı. Ana Sayfa, Reels ve Keşfet sekmelerinde bir süre geçirdikten sonra bu sekmeleri bir mola için kapatabilir.
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	Ana Sayfa, Reels ve Keşfet sekmelerinde %1$d dakika geçirdikten sonra bir mola ekranı onları %2$d dakika boyunca kapatır. Mesajlar, profilin ve sekme çubuğu çalışmaya devam eder.
 Break length	Mola süresi
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	Günlük sınır
+No daily limit	Günlük sınır yok
+%1$d minutes a day	Günde %1$d dakika
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	Ana Sayfa, Reels ve Keşfet'te günde en fazla süre. Dolunca yarına kadar kapalı kalırlar ve telefonun saatini değiştirmek süreyi geri vermez.
+That's it for today	Bugünlük bu kadar
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	Ana Sayfa, Reels ve Keşfet için bugünkü süreni kullandın. Yarın yeniden açılırlar. Mesajlar ve profilin çalışmaya devam eder.
 %1$d minutes	%1$d dakika
 Time for a break	Mola zamanı
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	Geri sayım bitince Ana Sayfa, Reels ve Keşfet yeniden açılır. Mesajlar ve profilin çalışmaya devam eder.

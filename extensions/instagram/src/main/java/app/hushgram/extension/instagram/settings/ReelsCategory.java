@@ -36,6 +36,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSeekGapRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelTabBarGapRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakDailyRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -559,6 +560,7 @@ final class ReelsCategory {
             reels.add(reelCapBreakRow(context));
             reels.add(scrollBreakRow(context));
             reels.add(scrollBreakLengthRow(context));
+            reels.add(scrollBreakDailyRow(context));
         }
         if (build.contains(PatchFamily.SAVED_REELS_SWIPE)) {
             reels.add(toggle(context, Settings.SWIPE_SAVED_REELS, L10n.t("Swipe through saved reels"),

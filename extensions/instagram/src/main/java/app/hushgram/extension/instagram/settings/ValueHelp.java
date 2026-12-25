@@ -55,6 +55,7 @@ final class ValueHelp {
         // Sliders.
         t.put(Settings.MEDIA_CACHE_LIMIT_MB.key, () -> L10n.t("How much room Instagram's saved photos and videos can take on your phone before they're cleared."));
         t.put(Settings.SCROLL_BREAK_LENGTH.key, () -> L10n.t("How many minutes the break screen stays. Time with Instagram in the background counts toward it."));
+        t.put(Settings.SCROLL_BREAK_DAILY.key, () -> L10n.t("The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back."));
         t.put(Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key, () -> L10n.t("How strong the tick feels each time the highlight moves to another tab."));
         t.put(Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key, () -> L10n.t("How loud the click is each time the highlight moves to another tab."));
         t.put(Settings.FEED_DOUBLE_TAP_SKIP_SECONDS.key, () -> L10n.t("How far a double tap on a feed video goes back or ahead."));

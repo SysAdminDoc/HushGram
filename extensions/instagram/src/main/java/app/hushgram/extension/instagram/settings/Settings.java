@@ -6368,6 +6368,23 @@ public class Settings extends BaseSettings {
                     }).withRange(5, 120);
 
     /**
+     * Under {@link #SCROLL_BREAK_LENGTH}: the most minutes a day on Home's feed, Reels and Explore, after
+     * which a screen covers them until the next day ({@link app.hushgram.extension.instagram.reels.ScrollBreak}).
+     * The day is read from the clock since the phone started, so setting the phone's clock doesn't hand
+     * the time back. 0, no limit, to start, and only offered while a break time is picked.
+     */
+    public static final IntegerSetting SCROLL_BREAK_DAILY =
+            new IntegerSetting("hushgram_scroll_break_daily", 0, false, new Setting.Availability() {
+                        @Override public boolean isAvailable() {
+                            return SCROLL_BREAK.savedValue() != app.hushgram.extension.instagram.reels.ScrollBreakTime.OFF;
+                        }
+
+                        @Override public List<Setting<?>> getParentSettings() {
+                            return Collections.singletonList(SCROLL_BREAK);
+                        }
+                    }).withRange(0, 240);
+
+    /**
      * A profile opened from a reel scrolls its Reels tab to that reel, or its posts grid for a photo
      * reel, and labels its tile You just watched for a few seconds ({@link app.hushgram.extension.instagram.reels.ReelOrigin}).
      * Read as the profile opens and each time its Reels tab or posts grid comes up, so a change shows on

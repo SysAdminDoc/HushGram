@@ -52,6 +52,7 @@ public class ScrollBreakSettingsTest {
     @Before public void prepare() {
         Settings.SCROLL_BREAK.resetToDefault();
         Settings.SCROLL_BREAK_LENGTH.resetToDefault();
+        Settings.SCROLL_BREAK_DAILY.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -64,6 +65,7 @@ public class ScrollBreakSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.SCROLL_BREAK.resetToDefault();
         Settings.SCROLL_BREAK_LENGTH.resetToDefault();
+        Settings.SCROLL_BREAK_DAILY.resetToDefault();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
@@ -178,5 +180,36 @@ public class ScrollBreakSettingsTest {
         open(EnumSet.noneOf(PatchFamily.class));
         assertNull(page.getPreferenceScreen().findPreference(Settings.SCROLL_BREAK.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SCROLL_BREAK.key));
+    }
+
+    /** The daily limit is a slider right under Break length, 0 to 240 minutes, starting on no limit, and it's backed up. */
+    @Test public void dailyLimitIsASliderUnderBreakLength() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_SCROLLING));
+        ListPreference list = (ListPreference) page.getPreferenceScreen().findPreference(Settings.SCROLL_BREAK.key);
+        Preference found = page.getPreferenceScreen().findPreference(Settings.SCROLL_BREAK_DAILY.key);
+        assertTrue(found instanceof HushgramPreferenceFragment.SliderRow);
+        HushgramPreferenceFragment.SliderRow daily = (HushgramPreferenceFragment.SliderRow) found;
+        assertEquals("Daily limit", String.valueOf(daily.getTitle()));
+        PreferenceGroup reels = list.getParent();
+        int at = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            if (Settings.SCROLL_BREAK_LENGTH.key.equals(reels.getPreference(i).getKey())) at = i;
+        }
+        assertEquals("right under Break length", Settings.SCROLL_BREAK_DAILY.key, reels.getPreference(at + 1).getKey());
+
+        assertFalse(daily.isEnabled());
+        assertEquals("Turn on Take a scroll break to use this slider.", String.valueOf(daily.getSummary()));
+        assertEquals("0 to 240 minutes in steps of 15", 16, sliderOf(daily).getMax());
+
+        list.setValue("TEN_MINUTES");
+        ShadowLooper.idleMainLooper();
+        assertTrue(daily.isEnabled());
+        assertEquals("No daily limit", String.valueOf(daily.getSummary()));
+        daily.choose(90);
+        ShadowLooper.idleMainLooper();
+        assertEquals(90, (int) Settings.SCROLL_BREAK_DAILY.savedValue());
+        assertEquals("90 minutes a day", String.valueOf(daily.getSummary()));
+        assertFalse("the next look reads it", Settings.SCROLL_BREAK_DAILY.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SCROLL_BREAK_DAILY.key));
     }
 }

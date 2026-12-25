@@ -1091,7 +1091,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.BURN_IN_STORIES.key.equals(key) || Settings.BURN_IN_DIM_HEART.key.equals(key)
                             || Settings.START_REEL_CLEAR_MODE.key.equals(key));
                     belongs |= family == PatchFamily.REEL_SCROLLING && (Settings.SCROLL_BREAK.key.equals(key)
-                            || Settings.SCROLL_BREAK_LENGTH.key.equals(key)
+                            || Settings.SCROLL_BREAK_LENGTH.key.equals(key) || Settings.SCROLL_BREAK_DAILY.key.equals(key)
                             || Settings.REEL_CAP_COUNT.key.equals(key) || Settings.REEL_CAP_BREAK.key.equals(key));
                     belongs |= family == PatchFamily.PLAYBACK_QUALITY && (Settings.PLAYBACK_QUALITY.key.equals(key)
                             || Settings.PLAYBACK_QUALITY_STEPS_DOWN.key.equals(key));
@@ -8211,6 +8211,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /** The most time a day on the Home, Reels and Explore tabs, from a slider under Break length. 0 is no limit. */
+    static SliderRow scrollBreakDailyRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.SCROLL_BREAK_DAILY, 15, L10n.t("%1$d minutes a day"));
+        row.zero = L10n.t("No daily limit");
+        row.setTitle(L10n.t("Daily limit"));
+        row.setText(String.valueOf(Settings.SCROLL_BREAK_DAILY.savedValue()));
+        return row;
+    }
+
     /** The home screen icon (#284). Its summary says the choice. */
     static AppIconRow appIconRow(Context context) {
         AppIconRow row = new AppIconRow(context);
@@ -13278,6 +13287,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         @Nullable java.util.function.IntConsumer live;
         /** Why the slider is greyed out, shown in place of its value, or null while it can be used. */
         @Nullable private String reason;
+        /** What the summary says for 0 on a slider whose 0 turns it off, or null to show 0 as a number. */
+        @Nullable String zero;
 
         SliderRow(Context context, IntegerSetting setting, int step, String format) {
             super(context);
@@ -13321,6 +13332,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
          * Instagram's language, as every other row's do, and not the phone's, which can differ.
          */
         String label(int value) {
+            if (value == 0 && zero != null) return zero;
             String amount = String.format(L10n.locale(), format, value);
             return value == setting.defaultValue ? L10n.f("%1$s (standard)", amount) : amount;
         }

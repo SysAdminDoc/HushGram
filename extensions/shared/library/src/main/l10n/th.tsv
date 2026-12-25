@@ -2612,6 +2612,13 @@ Photo size	ขนาดรูปภาพ
 Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.	ปิดอยู่ สามารถปิดบังแท็บหน้าหลัก รีลส์ และสำรวจเพื่อพักหลังจากที่คุณใช้งานแท็บเหล่านี้มาสักพัก
 After %1$d minutes on the Home, Reels and Explore tabs, a break screen covers them for %2$d minutes. Messages, your profile and the tab bar still work.	หลังจากใช้แท็บหน้าหลัก รีลส์ และสำรวจครบ %1$d นาที หน้าจอพักจะปิดบังแท็บเหล่านี้เป็นเวลา %2$d นาที ข้อความ โปรไฟล์ของคุณ และแถบแท็บยังใช้งานได้
 Break length	ระยะเวลาพัก
+# context: HushGram settings > Reels > Daily limit, a slider of minutes under Take a scroll break and Break length (0 reads No daily limit), its help text, and the screen that covers Home, Reels and Explore once the day's minutes are used, a title and its line; use this table's words for the three tabs
+Daily limit	จำกัดต่อวัน
+No daily limit	ไม่จำกัดต่อวัน
+%1$d minutes a day	%1$d นาทีต่อวัน
+The most time a day on the Home, Reels and Explore tabs. Once it's used they stay covered until tomorrow, and changing the phone's clock doesn't give it back.	เวลาสูงสุดต่อวันบนหน้าหลัก รีลส์ และสำรวจ เมื่อใช้หมดแล้วจะถูกปิดไว้จนถึงพรุ่งนี้ และการเปลี่ยนนาฬิกาของโทรศัพท์จะไม่คืนเวลาให้
+That's it for today	วันนี้พอแค่นี้
+You've used today's time on Home, Reels and Explore. They open again tomorrow. Messages and your profile still work.	คุณใช้เวลาของวันนี้บนหน้าหลัก รีลส์ และสำรวจหมดแล้ว จะเปิดได้อีกครั้งพรุ่งนี้ ข้อความและโปรไฟล์ของคุณยังใช้งานได้
 %1$d minutes	%1$d นาที
 Stop background feed refresh	หยุดการรีเฟรชฟีดในพื้นหลัง
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	ประมาณทุกครึ่งชั่วโมง Instagram จะปลุกโทรศัพท์ของคุณเพื่อดาวน์โหลดฟีดล่วงหน้า ตัวเลือกนี้จะหยุดการทำงานดังกล่าว ฟีดจะโหลดเมื่อคุณเปิดแอปแทน และข้อความกับการแจ้งเตือนยังคงเข้ามาตามปกติ
