@@ -5646,11 +5646,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         });
         screen.addPreference(section);
         suspendedRows.clear();
-        // Text with no title, each with an icon like every row in a category, so they line up.
+        // Text with no title, each with an icon like every row in a category, so they line up. The check goes
+        // outside the patched app (#1208, #1252): piko's maintainers saw it done in a patched app before every
+        // ban they know of (piko #2251), which is what they saw, not a proven cause. A search for selfie shows
+        // that row alone, so it names the place itself.
         String[][] steps = {
-                {SettingsIcons.PHONE, L10n.t("Open Instagram or instagram.com in a browser, sign in and follow the steps "
-                        + "on the suspension screen. The notice says how long you have to appeal, usually 180 days.")},
-                {SettingsIcons.PERSON, L10n.t("It may ask for a video selfie or a photo of your ID. That's Meta's normal check.")},
+                {SettingsIcons.PHONE, L10n.t("Sign in at instagram.com in a browser or in the official Instagram app, "
+                        + "and follow the steps on the suspension screen. The notice says how long you have to appeal, "
+                        + "usually 180 days.")},
+                {SettingsIcons.PERSON, L10n.t("If Instagram asks for a video selfie or a photo of your ID, do it in the "
+                        + "official Instagram app or a browser, not in HushGram. The people behind piko, another "
+                        + "Instagram mod, say every banned account they've seen did this check in the patched app. "
+                        + "That's what they saw, not a proven cause.")},
                 {SettingsIcons.BLOCK, L10n.t("Don't make a new account while you wait, and ignore anyone who offers to get "
                         + "your account back for money.")},
                 {SettingsIcons.SETTINGS, L10n.t("When you're back in, turn off the switches marked with a red ! if you'd "

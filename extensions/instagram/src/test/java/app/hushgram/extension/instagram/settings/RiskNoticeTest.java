@@ -457,6 +457,10 @@ public class RiskNoticeTest {
                     (HushgramPreferenceFragment.Heading) screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY);
             assertNotNull(section);
             assertEquals("just the row that says it", 1, section.getPreferenceCount());
+            // Shown alone, the row still says where to do the check, and that it's outside the patched app (#1208).
+            String selfie = String.valueOf(section.getPreference(0).getSummary());
+            assertTrue(selfie, selfie.contains("official Instagram app or a browser, not in HushGram"));
+            assertTrue(selfie, selfie.contains("not a proven cause"));
             page.searchSettings("zzzz nothing");
             assertNull(screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
             page.searchSettings("");
@@ -517,9 +521,11 @@ public class RiskNoticeTest {
 
     private static List<String> steps() {
         return List.of(
-                "Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. "
-                        + "The notice says how long you have to appeal, usually 180 days.",
-                "It may ask for a video selfie or a photo of your ID. That's Meta's normal check.",
+                "Sign in at instagram.com in a browser or in the official Instagram app, and follow the steps on the "
+                        + "suspension screen. The notice says how long you have to appeal, usually 180 days.",
+                "If Instagram asks for a video selfie or a photo of your ID, do it in the official Instagram app or a "
+                        + "browser, not in HushGram. The people behind piko, another Instagram mod, say every banned "
+                        + "account they've seen did this check in the patched app. That's what they saw, not a proven cause.",
                 "Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.",
                 "When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.",
                 "To lower the risk from the start, try a spare account first. Installing updates over the top with the "

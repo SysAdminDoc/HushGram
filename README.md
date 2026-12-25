@@ -55,6 +55,7 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 > - **Assume Meta can tell.** A patched Instagram has a different signing certificate, and Instagram 456 carries Play Integrity and Keystore attestation code. `Restore trust on re-signed builds` keeps parts of the app working on a re-signed build, but it doesn't make the APK Meta-signed.
 > - **Try a spare account first** if you'd rather not put the one you care about on the line. People whose accounts were suspended on patched Instagram often describe a new or long-idle account signing in on a fresh install. That's what they saw, not a proven cause.
 > - **Keep the sign-in you have.** Update over the top with the same signing key, or use Root Mount on a rooted phone, rather than starting fresh each time.
+> - **Do a selfie or ID check outside the patched app.** If Instagram asks for a video selfie or a photo of your ID, finish it in the official Instagram app or at instagram.com in a browser, not in HushGram. A browser is quickest, since the official app can't sit beside a standard install. piko's maintainers say every banned account they've seen had done that check in piko. That's what they saw, not a proven cause, and doing it elsewhere doesn't make an account safe.
 >
 > In HushGram settings, a red ! marks each switch that changes what Instagram sends to Meta, so Meta can see it. The patch table below says which ones. If your account does get suspended, `If your account gets suspended` at the bottom of HushGram settings says what to do and how to appeal.
 >
