@@ -63,6 +63,7 @@ Every HushGram release, newest first.
 * `Keep the zoom` is new under Reels, below `Pinch to zoom`. A reel stays zoomed in when you lift your fingers. Drag with one finger to look around, and a tap lets it go back. Starts off. Asked for in #1233.
 * `Tab names` is new under Tab bar, below `Full-size Reels icon`. Each tab's name shows under its icon in Instagram's language, and the open tab's name is bold. Starts off. Asked for in #1038.
 * `Dark grey highlight` is new under Liquid glass. The highlight round the open tab is drawn in dark grey in place of light glass. Starts off. Asked for in #1257.
+* `Room above the search bar` is new under Explore. Search's box sits in the middle of its bar with room under the status bar, so it barely moves when tapped. Starts off. Asked for in #1218.
 
 ### Bug Fixes
 
@@ -163,6 +164,7 @@ Every HushGram release, newest first.
 * `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
 * A picked font now reaches the text Instagram draws with Litho and Bloks, like post authors and comment rows, which kept the phone's font. Reported in #1042.
 * `Tall` and `Extra tall` make the glass tab bar taller again on Instagram 459 and newer, where every size looked like Standard. Reported in #1256.
+* With `Full screen Reels` on, reels no longer stop short of the glass pill's slot with a black band under them, and with `Run Reels behind the tab bar` on they reach the bottom of the screen. Reported in #1255, #989 and #843.
 
 ### Improvements
 
@@ -178,6 +180,7 @@ Every HushGram release, newest first.
 * `Tab icon size` also sizes the heart and the other buttons in Home's top bar now. Asked for in #1258.
 * `Glass reply box on stories` now says to turn on `Stories fill the screen`, so the story runs on behind the frosted box. Reported in #1110.
 * `Your font on shared posts` now asks for a font file of its own, so changing your story fonts leaves the name alone. The name is drawn at the iOS size with a tighter shadow. From PR #1180 by AdityaAndra, thanks! Asked for in #968.
+* `Glass menus`, `iOS look for shared posts` and `Seek bar on stories` show Off and On pictures in their ? sheets now.
 
 ## 0.0.27 (2026-12-24)
 
