@@ -3460,3 +3460,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	Загруженные публикации и Reels профиля показываются начиная с тех, у которых больше всего лайков. Прокрутите вниз, чтобы загрузить ещё.
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	Загруженные публикации и Reels профиля показываются начиная с тех, у которых больше всего комментариев. Прокрутите вниз, чтобы загрузить ещё.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	Поиск по загруженным публикациям
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	Добавляет «Поиск по загруженным публикациям» в меню профиля. Тогда сетки показывают только загруженные публикации и Reels, в подписи, хэштегах или альтернативном тексте которых есть ваши слова. Новые публикации не загружаются, пока вы не очистите поиск.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	Очистить поиск
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	Слова или #хэштеги
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	Совпадает %1$d из %2$d загруженных публикаций
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	Показаны все загруженные публикации
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	Нет загруженных публикаций для поиска

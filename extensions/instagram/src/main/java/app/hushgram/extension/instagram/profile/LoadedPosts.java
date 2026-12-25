@@ -90,25 +90,37 @@ public final class LoadedPosts {
     /** Injected first thing in the posts grid's rebuild, with the grid. Never throws. */
     public static void postsRebuilding(Object grid) {
         postsBuilding = new WeakReference<>(grid);
+        try {
+            LoadedSearch.seen(grid, true);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, LoadedSearch.FILTER, failure);
+        }
     }
 
     /** Injected first thing in the Reels grid's build of its rows, with the grid. Never throws. */
     public static void reelsRebuilding(Object grid) {
         reelsBuilding = new WeakReference<>(grid);
+        try {
+            LoadedSearch.seen(grid, false);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, LoadedSearch.FILTER, failure);
+        }
     }
 
     /**
      * Injected right after the posts grid reads the posts it has loaded. Answers the list the grid
-     * builds its rows from: [items] as Instagram has them, or a copy in the order picked. Never throws.
+     * builds its rows from: [items] as Instagram has them, or a copy in the order picked, holding only
+     * the posts that match while its profile has a search on (#1095). Never throws.
      */
     public static List<?> posts(List<?> items) {
+        Object grid = postsBuilding.get();
         postsBuilding = new WeakReference<>(null);
         try {
             HookStatus.invoked(FamilyNames.PROFILE_REEL_SORT);
             Reads with = reads;
             List<?> ordered = ordered(items, choice.get(), with::postMedia, with::gridPins, with);
             if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, ORDERED);
-            return ordered;
+            return LoadedSearch.filter(grid, ordered, with::postMedia, true);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, ORDER, failure);
             return items;
@@ -118,7 +130,7 @@ public final class LoadedPosts {
     /**
      * Injected right after the Reels grid reads the reels it has loaded, before it builds its rows.
      * Answers [items] as they are unless the grid is a profile's Reels tab, else a copy in the order
-     * picked. Never throws.
+     * picked, holding only the reels that match while its profile has a search on (#1095). Never throws.
      */
     public static List<?> reels(List<?> items) {
         Object grid = reelsBuilding.get();
@@ -126,11 +138,12 @@ public final class LoadedPosts {
         try {
             HookStatus.invoked(FamilyNames.PROFILE_REEL_SORT);
             LoadedOrder order = choice.get();
-            if (order == null || order == LoadedOrder.INSTAGRAM || !profileReels(grid)) return items;
+            boolean ordering = order != null && order != LoadedOrder.INSTAGRAM;
+            if (!ordering && !LoadedSearch.active() || !profileReels(grid)) return items;
             Reads with = reads;
-            List<?> ordered = ordered(items, order, with::reelMedia, with::reelPins, with);
+            List<?> ordered = ordering ? ordered(items, order, with::reelMedia, with::reelPins, with) : items;
             if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, ORDERED);
-            return ordered;
+            return LoadedSearch.filter(grid, ordered, with::reelMedia, false);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, ORDER, failure);
             return items;

@@ -4311,3 +4311,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	Bir profilin yüklenen gönderileri ve reels'leri en çok beğenilenden başlayarak görünür. Daha fazlasını yüklemek için aşağı kaydır.
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	Bir profilin yüklenen gönderileri ve reels'leri en çok yorumlanandan başlayarak görünür. Daha fazlasını yüklemek için aşağı kaydır.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	Yüklenen gönderilerde ara
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	Bir profildeki menüye Yüklenen gönderilerde ara seçeneğini ekler. Izgaralar bundan sonra yalnızca açıklamasında, hashtaglerinde veya alternatif metninde kelimelerinizin geçtiği yüklenmiş gönderileri ve reels videolarını gösterir. Aramayı temizleyene kadar başka gönderi yüklenmez.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	Aramayı temizle
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	Kelimeler veya #hashtagler
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	Yüklenen %2$d gönderiden %1$d tanesi eşleşiyor
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	Yüklenen tüm gönderiler gösteriliyor
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	Aranacak yüklenmiş gönderi yok

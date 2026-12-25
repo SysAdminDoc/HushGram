@@ -3851,3 +3851,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	تظهر المنشورات ومقاطع Reels المحمّلة في الملف الشخصي من الأكثر إعجابًا أولًا. مرّر لأسفل لتحميل المزيد.
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	تظهر المنشورات ومقاطع Reels المحمّلة في الملف الشخصي من الأكثر تعليقًا أولًا. مرّر لأسفل لتحميل المزيد.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	البحث في المنشورات المحمّلة
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	يضيف البحث في المنشورات المحمّلة إلى القائمة في الملف الشخصي. بعدها تعرض الشبكات فقط المنشورات ومقاطع ريلز المحمّلة التي يحتوي وصفها أو وسومها أو نصها البديل على كلماتك. لن يتم تحميل المزيد من المنشورات حتى تمسح البحث.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	مسح البحث
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	كلمات أو #وسوم
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	يطابق %1$d من %2$d من المنشورات المحمّلة
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	عرض كل المنشورات المحمّلة
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	لا توجد منشورات محمّلة للبحث فيها

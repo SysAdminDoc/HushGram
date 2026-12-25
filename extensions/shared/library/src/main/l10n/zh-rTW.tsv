@@ -4314,3 +4314,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	個人檔案已載入的貼文和 Reels 會以最多讚的優先顯示。向下捲動可載入更多。
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	個人檔案已載入的貼文和 Reels 會以最多留言的優先顯示。向下捲動可載入更多。
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	搜尋已載入的貼文
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	在個人檔案的選單中加入「搜尋已載入的貼文」。之後格狀檢視只會顯示說明文字、主題標籤或替代文字含有你輸入字詞的已載入貼文和 Reels。清除搜尋前不會再載入更多貼文。
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	清除搜尋
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	字詞或 #主題標籤
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	已載入的 %2$d 則貼文中有 %1$d 則符合
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	正在顯示所有已載入的貼文
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	沒有可搜尋的已載入貼文

@@ -4308,3 +4308,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	โพสต์และรีลที่โหลดแล้วของโปรไฟล์จะแสดงโดยถูกใจมากที่สุดก่อน เลื่อนลงเพื่อโหลดเพิ่ม
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	โพสต์และรีลที่โหลดแล้วของโปรไฟล์จะแสดงโดยมีความคิดเห็นมากที่สุดก่อน เลื่อนลงเพื่อโหลดเพิ่ม
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	ค้นหาในโพสต์ที่โหลดแล้ว
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	เพิ่ม ค้นหาในโพสต์ที่โหลดแล้ว ลงในเมนูของโปรไฟล์ จากนั้นตารางจะแสดงเฉพาะโพสต์และรีลที่โหลดแล้วซึ่งมีคำของคุณในคำบรรยาย แฮชแท็ก หรือข้อความแสดงแทน จะไม่โหลดโพสต์เพิ่มจนกว่าคุณจะล้างการค้นหา
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	ล้างการค้นหา
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	คำหรือ #แฮชแท็ก
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	ตรงกัน %1$d จาก %2$d โพสต์ที่โหลดแล้ว
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	แสดงโพสต์ที่โหลดแล้วทั้งหมด
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	ไม่มีโพสต์ที่โหลดแล้วให้ค้นหา

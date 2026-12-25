@@ -5454,6 +5454,18 @@ once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->posts(Ljava/ut
 start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsRebuilding(Ljava/lang/Object;)V in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsRebuilding(Ljava/lang/Object;)V in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reels(Ljava/util/List;)Ljava/util/List; in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
+# Search loaded posts (#1095), a part of Sort reels on profiles, holds a profile's loads while a
+# search hides grid items, so a grid left short doesn't page on by itself. LoadedSearch.mayLoadMore
+# goes first in the profile's load more (UserDetailFragment.A1I on 460, the one method logging
+# UserDetailFragment.loadMore, which every profile tab's paging calls), and LoadedSearch.mayFetchMore
+# first in the reels fetcher's fetch of its next page (0KBg.A0E on 460, the (List)V method of the
+# class logging AbstractPaginatingClipsItemsFetcher.makeFetchRequest that hands its own fetch on),
+# which the Reels tab pages through. Left out, a search could page a profile on by itself; twice or
+# elsewhere, it isn't the guard the patch wrote. LoadedPostsSearchHookTest checks where they land.
+start-call Lapp/hushgram/extension/instagram/profile/LoadedSearch;->mayLoadMore(Ljava/lang/Object;)I in instance (L*;)V pooled holding UserDetailFragment.loadMore
+once-call Lapp/hushgram/extension/instagram/profile/LoadedSearch;->mayLoadMore(Ljava/lang/Object;)I in instance (L*;)V pooled holding UserDetailFragment.loadMore
+start-call Lapp/hushgram/extension/instagram/profile/LoadedSearch;->mayFetchMore(Ljava/lang/Object;)I in instance (Ljava/util/List;)V calling instance LX/*;->*(Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZ)V pooled class-holding AbstractPaginatingClipsItemsFetcher.makeFetchRequest
+once-call Lapp/hushgram/extension/instagram/profile/LoadedSearch;->mayFetchMore(Ljava/lang/Object;)I in instance (Ljava/util/List;)V calling instance LX/*;->*(Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZ)V pooled class-holding AbstractPaginatingClipsItemsFetcher.makeFetchRequest
 # Sent follow requests (#690) hands SentRequests.seen the session, the account and the follow status
 # right before each return of the follow button helper's status read (04gP.A03 on 454, the one
 # instance (session, account) method of the helper FollowButtonBase.getHelper() answers that answers

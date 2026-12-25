@@ -4310,3 +4310,17 @@ A profile's loaded posts and reels show oldest first. Scroll down to load more.	
 A profile's loaded posts and reels show the most liked first. Scroll down to load more.	프로필에 불러온 게시물과 릴스가 좋아요 많은순으로 표시됩니다. 더 불러오려면 아래로 스크롤하세요.
 # context: Profiles: description of the Most commented choice of Order of loaded posts on profiles (#1096). Only what has loaded is ordered, and scrolling loads the next page
 A profile's loaded posts and reels show the most commented first. Scroll down to load more.	프로필에 불러온 게시물과 릴스가 댓글 많은순으로 표시됩니다. 더 불러오려면 아래로 스크롤하세요.
+# context: Profiles: switch, the row in a profile's three dot menu and the title of its text box, which shows only the loaded posts holding the typed words (#1095)
+Search loaded posts	불러온 게시물 검색
+# context: Profiles: summary of the Search loaded posts switch (#1095)
+Adds Search loaded posts to the menu on a profile. The grids then show only the loaded posts and reels whose caption, hashtags or alt text have your words. No more posts load until you clear it.	프로필 메뉴에 불러온 게시물 검색을 추가합니다. 그러면 그리드에 캡션, 해시태그 또는 대체 텍스트에 입력한 단어가 있는 불러온 게시물과 릴스만 표시됩니다. 검색을 지울 때까지 게시물을 더 불러오지 않습니다.
+# context: Profiles: the row in a profile's three dot menu that takes away the search of its loaded posts (#1095)
+Clear the search	검색 지우기
+# context: Profiles: hint in the Search loaded posts text box (#1095)
+Words or #hashtags	단어 또는 #해시태그
+# context: Profiles: toast after a search of a profile's loaded posts, how many of them hold the words (#1095)
+%1$d of %2$d loaded posts match	불러온 게시물 %2$d개 중 %1$d개 일치
+# context: Profiles: toast after Clear the search, the grids show every loaded post again (#1095)
+Showing all loaded posts	불러온 게시물을 모두 표시합니다
+# context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
+No loaded posts to search	검색할 불러온 게시물이 없습니다

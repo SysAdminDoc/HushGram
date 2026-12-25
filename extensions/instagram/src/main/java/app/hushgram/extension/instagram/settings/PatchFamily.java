@@ -282,7 +282,8 @@ public enum PatchFamily {
             Settings.HIDE_PROFILE_LINKS),
     PROFILE_POSTS_LIST(FamilyNames.PROFILE_POSTS_LIST, "profilePostsList", null, Settings.PROFILE_POSTS_LIST),
     PROFILE_GRID_JUMP(FamilyNames.PROFILE_GRID_JUMP, "profileGridJump", null, Settings.PROFILE_GRID_JUMP),
-    PROFILE_REEL_SORT(FamilyNames.PROFILE_REEL_SORT, "profileReelSort", null, Settings.PROFILE_REEL_SORT),
+    PROFILE_REEL_SORT(FamilyNames.PROFILE_REEL_SORT, "profileReelSort", null, Settings.PROFILE_REEL_SORT,
+            Settings.PROFILE_LOADED_SEARCH),
     PROFILE_FOLLOW_COUNTS(FamilyNames.PROFILE_FOLLOW_COUNTS, "profileFollowCounts", null,
             Settings.HIDE_PROFILE_FOLLOW_COUNTS, Settings.HIDE_PROFILE_FOLLOW_BUTTONS),
     ACTIVITY_SELECT_ALL(FamilyNames.ACTIVITY_SELECT_ALL, "activitySelectAll", null, Settings.ACTIVITY_SELECT_ALL),
@@ -1106,6 +1107,23 @@ public enum PatchFamily {
         return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedOrder();
     }
 
+    /** Whether a test says this build searches a profile's loaded posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean loadedSearchForTests;
+
+    /**
+     * Whether this build can search a profile's loaded posts (#1095). Sort reels on profiles goes in
+     * without it when the profile's load more or the Reels tab's fetch has moved, and its row sits in the
+     * profile menu Save profile picture fills, so it's offered only with both.
+     */
+    public static boolean loadedSearchInBuild() {
+        Boolean forced = loadedSearchForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT) && families.contains(PROFILE_PICTURE);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedSearch() && PROFILE_PICTURE.inBuild();
+    }
+
     /** Whether a test says this build zooms view once photos, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean viewOnceZoomForTests;
@@ -1367,6 +1385,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_REEL_SORT && !loadedOrderInBuild()) {
                     lines.add("  Order of loaded posts on profiles: not in this build (a profile grid's list didn't match)");
+                }
+                if (family == PROFILE_REEL_SORT && !loadedSearchInBuild()) {
+                    lines.add("  Search loaded posts: not in this build (a profile's load more or the profile menu didn't match)");
                 }
                 if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
                     lines.add("  Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");

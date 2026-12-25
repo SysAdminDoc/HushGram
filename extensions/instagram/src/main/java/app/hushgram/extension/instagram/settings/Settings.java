@@ -4182,6 +4182,15 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_profile_loaded_order", app.hushgram.extension.instagram.profile.LoadedOrder.INSTAGRAM, false);
 
     /**
+     * Search loaded posts (#1095): a row in the menu on a profile that shows only the loaded posts and
+     * reels whose caption, hashtags or alt text hold the words typed
+     * ({@link app.hushgram.extension.instagram.profile.LoadedSearch}). Read when the menu opens and as
+     * each grid builds its rows, so no restart. Off to start.
+     */
+    public static final BooleanSetting PROFILE_LOADED_SEARCH =
+            new BooleanSetting("hushgram_profile_loaded_search", FALSE);
+
+    /**
      * A sideways swipe on Home that would open the camera
      * ({@link app.hushgram.extension.instagram.feed.SwipeToCreate}). Read at each step of a swipe,
      * so a change shows on the next one. Off to start.

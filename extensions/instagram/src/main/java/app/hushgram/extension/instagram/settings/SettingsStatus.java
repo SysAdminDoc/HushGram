@@ -492,6 +492,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Search loaded posts, the Sort reels on profiles patch's holds on a profile's loads (#1095). */
+    public static boolean profileLoadedSearch() {
+        return false;
+    }
+
     public static boolean homeFeed() {
         return false;
     }

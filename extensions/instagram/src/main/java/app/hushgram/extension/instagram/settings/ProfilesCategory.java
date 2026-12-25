@@ -369,6 +369,12 @@ final class ProfilesCategory {
                                 + "Most viewed where Instagram took the choice away.")));
                 // Its hooks can miss a build the rest of the patch fits (#1096).
                 if (PatchFamily.loadedOrderInBuild()) profiles.addPreference(loadedOrderRow(context));
+                if (PatchFamily.loadedSearchInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.PROFILE_LOADED_SEARCH, L10n.t("Search loaded posts"),
+                            L10n.t("Adds Search loaded posts to the menu on a profile. The grids then show only the "
+                                    + "loaded posts and reels whose caption, hashtags or alt text have your words. "
+                                    + "No more posts load until you clear it.")));
+                }
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 profiles.addPreference(toggle(context, Settings.FULL_SCREEN_PROFILE, L10n.t("Full screen profile"),
