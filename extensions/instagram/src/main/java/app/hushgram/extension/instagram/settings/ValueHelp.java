@@ -58,6 +58,7 @@ final class ValueHelp {
         t.put(Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key, () -> L10n.t("How strong the tick feels each time the highlight moves to another tab."));
         t.put(Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key, () -> L10n.t("How loud the click is each time the highlight moves to another tab."));
         t.put(Settings.FEED_DOUBLE_TAP_SKIP_SECONDS.key, () -> L10n.t("How far a double tap on a feed video goes back or ahead."));
+        t.put(Settings.HOME_POST_MAX_DAYS.key, () -> L10n.t("How many days old a post in Home can be before it goes."));
         t.put(Settings.FEED_AUTO_SCROLL_SECONDS.key, () -> L10n.t("How long a photo or carousel stays before Home moves on. A video moves on when it ends."));
         t.put(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key, () -> L10n.t("How far a double tap on a reel goes back or ahead."));
         t.put(Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, () -> L10n.t("How far a double tap on a video story goes back or ahead."));

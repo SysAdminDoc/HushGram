@@ -1100,6 +1100,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);
                     belongs |= family == PatchFamily.FEED_AUTO_SCROLL && Settings.FEED_AUTO_SCROLL_SECONDS.key.equals(key);
+                    belongs |= family == PatchFamily.FEED_SUGGESTIONS && Settings.HOME_POST_MAX_DAYS.key.equals(key);
                     belongs |= family == PatchFamily.EXPAND_CAPTIONS && (Settings.CAPTION_LINES.key.equals(key)
                             || Settings.REEL_CAPTION_LINES.key.equals(key));
                     belongs |= family == PatchFamily.FEED_HEADER_LINE && (Settings.FEED_HEADER_LINE_HIDDEN.key.equals(key)
@@ -8160,6 +8161,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.FEED_DOUBLE_TAP_SKIP_SECONDS, 5, L10n.t("%1$d seconds"));
         row.setTitle(L10n.t("Skip length"));
         row.setText(String.valueOf(Settings.FEED_DOUBLE_TAP_SKIP_SECONDS.savedValue()));
+        return row;
+    }
+
+    /** How many days old a post in Home can be, from a slider under Hide older posts (#1047). */
+    static SliderRow homePostAgeRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.HOME_POST_MAX_DAYS, 1, L10n.t("%1$d days"));
+        row.setTitle(L10n.t("Oldest post"));
+        row.setText(String.valueOf(Settings.HOME_POST_MAX_DAYS.savedValue()));
         return row;
     }
 

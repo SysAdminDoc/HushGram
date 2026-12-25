@@ -208,6 +208,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide suggested posts when a post's taken_at was found too (#1047). */
+    public static boolean homePostAge() {
+        return false;
+    }
+
     public static boolean metaAi() {
         return false;
     }

@@ -13,6 +13,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.cornerSizeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.favoritesTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedAutoScrollTimeRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homePostAgeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSeekBarLookRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.captionLinesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSeekShapeRow;
@@ -174,6 +175,12 @@ final class FeedCategory {
                     if (PatchFamily.favoritesSourceInBuild()) professional += " " + L10n.t("Favorites still shows them.");
                     feed.addPreference(toggle(context, Settings.HIDE_FEED_PROFESSIONAL,
                             L10n.t("Hide posts from business and creator accounts"), professional));
+                }
+                if (PatchFamily.homePostAgeInBuild()) {
+                    feed.addPreference(toggle(context, Settings.HIDE_OLD_HOME_POSTS, L10n.t("Hide older posts"),
+                            L10n.t("Removes posts older than Oldest post from Home and Following. Ads stay as they are. "
+                                    + "Pull down on Home to refresh after changing it.")));
+                    feed.addPreference(homePostAgeRow(context));
                 }
                 feed.addPreference(page.hiddenAccountsRow(context));
                 feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_REELS, L10n.t("Keep hidden accounts' reels"),

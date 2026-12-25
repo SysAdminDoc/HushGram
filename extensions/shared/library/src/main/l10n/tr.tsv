@@ -4142,3 +4142,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	Izgaradaki bir gönderiye basılı tutunca kaldırılanlar: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	Beğen
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	Eski gönderileri gizle
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	En eski gönderi'den eski gönderileri Ana Sayfa'dan ve Takip Edilenler'den kaldırır. Reklamlar olduğu gibi kalır. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
+# context: Settings slider value: a number of days
+%1$d days	%1$d gün
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	Ana Sayfa'daki bir gönderinin kaldırılmadan önce kaç günlük olabileceği.

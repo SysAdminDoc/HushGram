@@ -4145,3 +4145,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	长按网格帖子时移除：%1$s。
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	赞
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	隐藏较旧的帖子
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	从首页与已关注移除比“最旧的帖子”更旧的帖子。广告保持原样。变更后请下拉刷新首页。
+# context: Settings slider value: a number of days
+%1$d days	%1$d 天
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	首页中的帖子最多可以是几天前的，超过就会移除。

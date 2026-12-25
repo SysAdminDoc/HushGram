@@ -174,7 +174,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_THREADS_POSTS, Settings.HIDE_FEED_SURVEYS,
             Settings.HIDE_FEED_STORY_ROWS, Settings.HIDE_FEED_SHOPPING, Settings.HIDE_FEED_INTEREST, Settings.HIDE_REEL_INTEREST, Settings.HIDE_CAUGHT_UP_CARD, Settings.HIDE_CHANNEL_JOIN_BAR, Settings.HIDE_FEED_VIDEOS,
             Settings.HIDE_FEED_PHOTOS, Settings.HIDE_FEED_CAROUSELS, Settings.HIDE_FEED_LIKED, Settings.HIDE_FEED_PROFESSIONAL,
-            Settings.HIDDEN_IN_FAVORITES, Settings.HIDDEN_KEEP_REELS, Settings.HIDDEN_KEEP_POSTS),
+            Settings.HIDE_OLD_HOME_POSTS, Settings.HIDDEN_IN_FAVORITES, Settings.HIDDEN_KEEP_REELS, Settings.HIDDEN_KEEP_POSTS),
     HOME_FEED(FamilyNames.HOME_FEED, "homeFeed", null, Settings.HIDE_HOME_FEED),
     FOLLOWING_FEED(FamilyNames.FOLLOWING_FEED, "followingFeed", null, Settings.START_ON_FOLLOWING,
             Settings.START_ON_FAVORITES, Settings.ONLY_FOLLOWING, Settings.LOGO_ON_FOLLOWING, Settings.FOLLOWING_FALLBACK, Settings.FOLLOWING_MIX, Settings.FAVORITES_TAB_BAR),
@@ -850,6 +850,22 @@ public enum PatchFamily {
         return feedTypesInBuild() && SettingsStatus.feedProfessional();
     }
 
+    /** Whether a test says this build reads when a post was posted, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean homePostAgeForTests;
+
+    /**
+     * Whether this build reads when a post was posted, which Hide older posts needs (#1047). Hide
+     * suggested posts goes in without it when a post's taken_at has moved, so that switch isn't offered then.
+     */
+    public static boolean homePostAgeInBuild() {
+        Boolean forced = homePostAgeForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FEED_SUGGESTIONS);
+        return feedTypesInBuild() && SettingsStatus.homePostAge();
+    }
+
     /** Whether a test says this build mixes Following into For you, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean followingMixForTests;
@@ -1122,6 +1138,9 @@ public enum PatchFamily {
                     }
                     if (!professionalInBuild()) {
                         lines.add("  Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
+                    }
+                    if (!homePostAgeInBuild()) {
+                        lines.add("  Hide older posts: not in this build (a post's date didn't match)");
                     }
                 }
                 if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {

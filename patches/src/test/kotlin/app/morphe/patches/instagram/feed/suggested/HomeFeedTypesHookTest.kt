@@ -145,6 +145,7 @@ class HomeFeedTypesHookTest {
     private fun media(
         getters: List<Method> = listOf(
             integerGetter("A6L", "like_count"), integerGetter("A6M", "media_type"), likedGetter(), userGetter(), coauthorsGetter(),
+            mediaGetter("A7q", "taken_at", "Ljava/lang/Long;"),
         ),
     ) = type(MEDIA, *getters.toTypedArray())
 
@@ -366,6 +367,24 @@ class HomeFeedTypesHookTest {
      * Hide posts you've liked's stub takes a post and answers its has_liked, unboxed, through the
      * Boolean getter holding its hash, returning 0 when the post doesn't say, so it stays.
      */
+    /** Hide older posts' stub takes a post and answers its taken_at through the getter holding its hash, with p0 alone (#1047). */
+    @Test
+    fun theAgeStubReadsThePostsTakenAt() {
+        val context = PatchContexts.of(classes())
+
+        requireNotNull(context.homePostAgeOrWarn()).write()
+
+        val code = stub(context, "takenAt")
+        assertEquals(
+            listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            code.take(4).map { it.opcode },
+        )
+        assertEquals(MEDIA, ((code[0] as ReferenceInstruction).reference as TypeReference).type)
+        assertEquals("$MEDIA->A7q()Ljava/lang/Long;", ((code[1] as ReferenceInstruction).reference as MethodReference).toString())
+        val p0 = (code[0] as OneRegisterInstruction).registerA
+        assertTrue("the body uses p0 alone", code.take(4).filterIsInstance<OneRegisterInstruction>().all { it.registerA == p0 })
+    }
+
     @Test
     fun theLikedStubReadsThePostsHasLiked() {
         val context = PatchContexts.of(classes())

@@ -93,6 +93,7 @@ val hideSuggestedPostsPatch = bytecodePatch(
     execute {
         requireStatusMethod(FEED_TYPES_STATUS)
         requireStatusMethod(FAVORITES_SOURCE_STATUS)
+        requireStatusMethod(HOME_POST_AGE_STATUS)
         // Found before anything changes, so a build where Explore's sections or the products
         // indicator moved stops the patch with Home's filter not yet written.
         val exploreShops = findExploreShopSections()
@@ -142,7 +143,10 @@ val hideSuggestedPostsPatch = bytecodePatch(
             val following = professional?.let { homeFollowingOrWarn() }
             // The marks of a suggestion on a post, which Following loses with the author unfollowed (#989).
             val marks = homeSuggestionMarksOrWarn()
+            // Hide older posts (#1047) reads when each post was posted.
+            val age = homePostAgeOrWarn()
             it.write()
+            age?.write()
             professional?.write()
             following?.write()
             marks?.write()
@@ -154,6 +158,7 @@ val hideSuggestedPostsPatch = bytecodePatch(
             enableStatus(FEED_TYPES_STATUS)
             if (requestSource != null) enableStatus(FAVORITES_SOURCE_STATUS)
             if (professional != null) enableStatus(FEED_PROFESSIONAL_STATUS)
+            if (age != null) enableStatus(HOME_POST_AGE_STATUS)
         }
         enableStatus("feedSuggestions")
     }
@@ -162,6 +167,30 @@ val hideSuggestedPostsPatch = bytecodePatch(
 internal const val FEED_TYPES_STATUS = "feedTypes"
 internal const val FAVORITES_SOURCE_STATUS = "favoritesSource"
 internal const val FEED_PROFESSIONAL_STATUS = "feedProfessional"
+internal const val HOME_POST_AGE_STATUS = "homePostAge"
+
+/** Fills FeedSuggestions.takenAt with a post's taken_at, which Hide older posts reads (#1047). */
+internal class HomePostAge(private val stub: MutableMethod, private val getter: Method) {
+    fun write() {
+        stub.addInstructions(
+            0,
+            """
+                check-cast p0, ${getter.definingClass}
+                invoke-virtual { p0 }, ${getter.definingClass}->${getter.name}()${getter.returnType}
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
+}
+
+/** Finds what Hide older posts needs, or answers null after the patch log says why, and Hide suggested posts goes in without it. */
+internal fun BytecodePatchContext.homePostAgeOrWarn(): HomePostAge? = try {
+    HomePostAge(staticStub(FEED_SUGGESTIONS, "takenAt", "Ljava/lang/Long;"), publicGetter(MEDIA, "taken_at", "Ljava/lang/Long;"))
+} catch (moved: PatchException) {
+    patchLog.warning("${moved.message}. Hide suggested posts goes in without Hide older posts.")
+    null
+}
 internal const val FEED_SUGGESTIONS = "$EXTENSION_PACKAGE/feed/FeedSuggestions;"
 internal const val HOME_TYPES_FILTER = "$FEED_SUGGESTIONS->homeItem(Ljava/lang/Object;)Ljava/lang/Object;"
 

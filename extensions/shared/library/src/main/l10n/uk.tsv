@@ -3301,3 +3301,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	Прибрано під час утримання допису в сітці: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	Подобається
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	Приховувати старі дописи
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	Прибирає з Головної та Підписок дописи, старші за «Найстаріший допис». Реклама лишається як є. Потягніть вниз на Головній, щоб оновити після зміни.
+# context: Settings slider value: a number of days
+%1$d days	%1$d дн.
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	Скільки днів може бути допису на Головній, перш ніж він зникне.

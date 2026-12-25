@@ -4139,3 +4139,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	นำออกเมื่อกดค้างโพสต์ในตาราง: %1$s
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	ถูกใจ
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	ซ่อนโพสต์ที่เก่ากว่า
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	ลบโพสต์ที่เก่ากว่า "โพสต์ที่เก่าที่สุด" ออกจากหน้าหลักและ "กำลังติดตาม" โฆษณายังคงอยู่เหมือนเดิม ให้ดึงหน้าหลักลงเพื่อรีเฟรชหลังจากเปลี่ยนการตั้งค่านี้
+# context: Settings slider value: a number of days
+%1$d days	%1$d วัน
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	โพสต์ในหน้าหลักจะมีอายุได้กี่วันก่อนที่จะถูกนำออก

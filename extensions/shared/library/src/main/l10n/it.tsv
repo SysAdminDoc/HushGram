@@ -4142,3 +4142,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	Tolte quando tieni premuto un post della griglia: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	Mi piace
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	Nascondi i post più vecchi
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	Rimuove dalla Home e da Seguiti i post più vecchi di Post più vecchio. Le pubblicità restano come sono. Tira verso il basso nella Home per aggiornare dopo averlo cambiato.
+# context: Settings slider value: a number of days
+%1$d days	%1$d giorni
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	Quanti giorni può avere un post nella Home prima di sparire.

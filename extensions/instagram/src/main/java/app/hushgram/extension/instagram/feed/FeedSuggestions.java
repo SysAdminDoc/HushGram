@@ -130,6 +130,18 @@ public final class FeedSuggestions {
     /** The report's count of posts Hide posts from business and creator accounts took out of Home. */
     static final String PROFESSIONAL_REMOVED = "business and creator posts removed";
 
+    /** Why a post posted longer ago than Hide older posts allows was taken out, on {@link #TYPES_ROUTE} (#1047). */
+    static final String OLD_POST = "older than the oldest post";
+
+    /** The report's count of posts Hide older posts took out of Home. */
+    static final String OLD_REMOVED = "older posts removed";
+
+    /** When a post in Home was posted, in seconds since 1970, or null. Tests stand in. */
+    static volatile Function<Object, Long> postedOf = FeedSuggestions::itemTakenAt;
+
+    /** Now, in milliseconds, for a post's age. Tests stand in. */
+    static volatile LongSupplier wallClock = System::currentTimeMillis;
+
     /** What {@link #itemProfessional} answers: the author doesn't say, a personal account, a business or creator one. */
     static final int UNSAID = 0, PERSONAL = 1, PROFESSIONAL_ACCOUNT = 2;
 
@@ -377,7 +389,7 @@ public final class FeedSuggestions {
 
     /** Whether any switch {@link #homeItem} takes posts out for is on, a name on Hidden accounts included. */
     private static boolean postSwitchOn() {
-        return Settings.HIDE_FEED_VIDEOS.get() || Settings.HIDE_FEED_PHOTOS.get()
+        return Settings.HIDE_FEED_VIDEOS.get() || Settings.HIDE_FEED_PHOTOS.get() || Settings.HIDE_OLD_HOME_POSTS.get()
                 || Settings.HIDE_FEED_CAROUSELS.get() || Settings.HIDE_FEED_LIKED.get()
                 || Settings.HIDE_FEED_PROFESSIONAL.get() || !HiddenAccounts.hidden().isEmpty() || !CaptionWordReels.homeWordsWhenOn().isEmpty()
                 || CaptionLanguage.homeRuleWhenOn() != null || LowViewReels.homeOn() || !HiddenSounds.homeWhenOn().isEmpty()
@@ -867,7 +879,8 @@ public final class FeedSuggestions {
                 : byMark(item, markOf, followingOf, sponsoredOf) == null ? null
                 : byProfessional(item, professionalOf) == null ? null
                 : byCaption(item, captionOf, authorOf) == null ? null
-                : byNumbers(item, numbersOf) == null ? null : bySound(item, soundOf);
+                : byNumbers(item, numbersOf) == null ? null
+                : byAge(item, sponsoredOf) == null ? null : bySound(item, soundOf);
         if (kept == null && page != null) page[1]++;
         if (kept != null && page != null && "MEDIA".equals(kind)) {
             try {
@@ -1048,6 +1061,29 @@ public final class FeedSuggestions {
             return null;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, HiddenAccounts.HIDDEN, failure);
+            return item;
+        }
+    }
+
+    /**
+     * [item], or null while Hide older posts is on and its post was posted more than Oldest post's days
+     * ago (#1047). An ad stays, for Hide ads to decide, and so do an item with no post and a post that
+     * doesn't say when it was posted.
+     */
+    private static Object byAge(Object item, ToIntFunction<Object> sponsoredOf) {
+        try {
+            if (!Utils.settingsReady() || !Settings.HIDE_OLD_HOME_POSTS.get()) return item;
+            if (sponsoredOf.applyAsInt(item) != 0) return item;
+            Long posted = postedOf.apply(item);
+            if (posted == null || posted <= 0) return item;
+            long days = Math.max(1, Settings.HOME_POST_MAX_DAYS.get());
+            if (wallClock.getAsLong() / 1000L - posted <= days * 86_400L) return item;
+            typesRemoved(OLD_POST);
+            HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, OLD_REMOVED);
+            typesTookOut = true;
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, OLD_POST, failure);
             return item;
         }
     }
@@ -1297,6 +1333,17 @@ public final class FeedSuggestions {
      */
     public static int mediaType(Object post) {
         return 0;
+    }
+
+    /** A post's taken_at, when it was posted in seconds since 1970, or null. The patch writes the body (#1047). Null as built. */
+    public static Long takenAt(Object post) {
+        return null;
+    }
+
+    /** {@link #takenAt} of the post {@link #homePost} finds in [item], null without one. */
+    static Long itemTakenAt(Object item) {
+        Object post = homePost(item);
+        return post == null ? null : takenAt(post);
     }
 
     /**

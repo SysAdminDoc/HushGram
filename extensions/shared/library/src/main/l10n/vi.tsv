@@ -4058,3 +4058,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	Đã bỏ khi giữ một bài viết trong lưới: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	Thích
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	Ẩn bài viết cũ hơn
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	Gỡ bài viết cũ hơn Bài viết cũ nhất khỏi trang chủ và Đang theo dõi. Quảng cáo vẫn giữ nguyên. Hãy kéo xuống trên trang chủ để làm mới sau khi thay đổi.
+# context: Settings slider value: a number of days
+%1$d days	%1$d ngày
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	Một bài viết trên trang chủ được cũ bao nhiêu ngày trước khi bị gỡ.

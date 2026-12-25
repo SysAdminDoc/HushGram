@@ -354,6 +354,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.FEED_AUTO_SCROLL.inBuild()) {
             settings.put(Settings.FEED_AUTO_SCROLL_SECONDS.key, Settings.FEED_AUTO_SCROLL_SECONDS);
         }
+        if (PatchFamily.homePostAgeInBuild()) settings.put(Settings.HOME_POST_MAX_DAYS.key, Settings.HOME_POST_MAX_DAYS);
         if (PatchFamily.STORY_SEEK_BAR.inBuild()) {
             settings.put(Settings.STORY_SEEK_BAR_LOOK.key, Settings.STORY_SEEK_BAR_LOOK);
             settings.put(Settings.STORY_SEEK_BAR_POSITION.key, Settings.STORY_SEEK_BAR_POSITION);

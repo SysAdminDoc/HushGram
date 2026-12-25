@@ -4141,3 +4141,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	그리드 게시물을 길게 누를 때 뺀 항목: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	좋아요
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	오래된 게시물 숨기기
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	가장 오래된 게시물보다 오래된 게시물을 홈과 팔로잉에서 없앱니다. 광고는 그대로 둡니다. 바꾼 뒤에는 홈을 아래로 당겨 새로고침하세요.
+# context: Settings slider value: a number of days
+%1$d days	%1$d일
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	홈의 게시물이 사라지기 전까지 며칠 지나도 되는지 정합니다.

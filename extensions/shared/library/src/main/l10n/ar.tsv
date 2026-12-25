@@ -3682,3 +3682,11 @@ Every item shows. Untick the ones you don't want under a post you hold in a grid
 Left off when you hold a grid post: %1$s.	محذوفة عند الضغط مطولًا على منشور في الشبكة: %1$s.
 # context: Feed: the Like item in the list of items under a post you hold up from a grid (#603)
 Like	إعجاب
+# context: Feed settings: title of the switch that takes old posts out of Home (#1047)
+Hide older posts	إخفاء المنشورات الأقدم
+# context: Feed settings: summary of Hide older posts. Oldest post is the slider under it
+Removes posts older than Oldest post from Home and Following. Ads stay as they are. Pull down on Home to refresh after changing it.	يزيل من الرئيسية وFollowing المنشورات الأقدم من أقدم منشور. تبقى الإعلانات كما هي. اسحب للأسفل في الرئيسية للتحديث بعد تغييره.
+# context: Settings slider value: a number of days
+%1$d days	%1$d يوم
+# context: Help for the Oldest post slider under Hide older posts
+How many days old a post in Home can be before it goes.	كم يومًا يمكن أن يكون عمر المنشور في الرئيسية قبل أن يختفي.

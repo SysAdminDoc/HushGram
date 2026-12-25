@@ -1960,6 +1960,19 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_feed_professional", FALSE);
 
     /**
+     * Hide older posts (#1047): Home and Following leave out a post posted more than
+     * {@link #HOME_POST_MAX_DAYS} days ago, by its taken_at, in Home's own post filter. Ads stay as
+     * Hide ads leaves them. Off until enabled.
+     */
+    public static final BooleanSetting HIDE_OLD_HOME_POSTS =
+            new BooleanSetting("hushgram_hide_old_home_posts", FALSE);
+
+    /** Under {@link #HIDE_OLD_HOME_POSTS}: how many days old a post can be, from a slider (#1047). Read at each post. */
+    public static final IntegerSetting HOME_POST_MAX_DAYS =
+            new IntegerSetting("hushgram_home_post_max_days", 7, false, parent(HIDE_OLD_HOME_POSTS))
+                    .withRange(1, 30);
+
+    /**
      * The accounts whose posts Home leaves out ({@link app.hushgram.extension.instagram.feed.HiddenAccounts}),
      * a line for each: the id of the signed-in account it was hidden for, a tab, and the username.
      * Empty to start. A name on the list is the switch. It reads empty while HushGram is paused, and

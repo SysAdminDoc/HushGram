@@ -35,10 +35,10 @@ public class FeedTypeSettingsTest {
     /** A method, not a static field, so the settings load once the rule has given them a context. */
     private static BooleanSetting[] switches() {
         return new BooleanSetting[] {Settings.HIDE_FEED_VIDEOS, Settings.HIDE_FEED_PHOTOS, Settings.HIDE_FEED_CAROUSELS,
-                Settings.HIDE_FEED_LIKED, Settings.HIDE_FEED_PROFESSIONAL};
+                Settings.HIDE_FEED_LIKED, Settings.HIDE_FEED_PROFESSIONAL, Settings.HIDE_OLD_HOME_POSTS};
     }
     private static final String[] TITLES = {"Hide videos", "Hide photos", "Hide carousels", "Hide posts you've liked",
-            "Hide posts from business and creator accounts"};
+            "Hide posts from business and creator accounts", "Hide older posts"};
     private ActivityController<Activity> controller;
     private HushgramPreferenceFragment page;
 
@@ -56,6 +56,8 @@ public class FeedTypeSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.feedTypesForTests = null;
         PatchFamily.professionalForTests = null;
+        PatchFamily.homePostAgeForTests = null;
+        Settings.HOME_POST_MAX_DAYS.resetToDefault();
         for (BooleanSetting setting : switches()) setting.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -113,6 +115,33 @@ public class FeedTypeSettingsTest {
         assertTrue(report.toString(), report.contains(
                 "  Hide posts from business and creator accounts: not in this build (an account's type didn't match)"));
     }
+    /** Hide older posts (#1047): its days slider sits under it, a week to start, read at each post and kept in a backup. */
+    @Test public void hideOlderPostsHasItsDaysSlider() throws Exception {
+        open(true);
+        Object found = page.getPreferenceScreen().findPreference(Settings.HOME_POST_MAX_DAYS.key);
+        assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.SliderRow);
+        assertEquals("Oldest post", ((HushgramPreferenceFragment.SliderRow) found).getTitle().toString());
+        assertEquals(7, (int) Settings.HOME_POST_MAX_DAYS.defaultValue);
+        assertFalse("read at each post", Settings.HOME_POST_MAX_DAYS.rebootApp);
+        Settings.HOME_POST_MAX_DAYS.save(99);
+        assertEquals("a month at most", 30, (int) Settings.HOME_POST_MAX_DAYS.get());
+        Settings.HOME_POST_MAX_DAYS.save(0);
+        assertEquals("a day at least", 1, (int) Settings.HOME_POST_MAX_DAYS.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HOME_POST_MAX_DAYS.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_OLD_HOME_POSTS.key));
+    }
+
+    @Test public void aBuildWhosePostDateMovedKeepsTheOtherTypeSwitches() throws Exception {
+        PatchFamily.homePostAgeForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_OLD_HOME_POSTS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HOME_POST_MAX_DAYS.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FEED_PROFESSIONAL.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.HOME_POST_MAX_DAYS.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.FEED_SUGGESTIONS), false);
+        assertTrue(report.toString(), report.contains("  Hide older posts: not in this build (a post's date didn't match)"));
+    }
+
     @Test public void aBuildFilteringByTypeReportsNothingMissing() throws Exception {
         open(true);
         assertTrue(PatchFamily.feedTypesInBuild());
