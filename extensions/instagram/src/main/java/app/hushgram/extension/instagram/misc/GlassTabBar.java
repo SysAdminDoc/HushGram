@@ -2333,6 +2333,20 @@ public final class GlassTabBar {
     }
 
     /**
+     * The room left of the pill and right of it (#1133), from [outer], the room Side margin gives each side, for a
+     * screen [widthPx] wide. In the middle both sides get [outer]. Against a side the pill keeps 5% of the width, at
+     * least 16dp, from that edge, never more than [outer], and the other side takes the rest, so the pill keeps its
+     * width and only moves over. Left and right are the screen's.
+     */
+    static int[] pillSides(int widthPx, float density, int outer, @Nullable GlassPillSide side) {
+        if (side == null || side == GlassPillSide.MIDDLE) return new int[] {outer, outer};
+        int edge = Math.max(Math.round(MIN_SIDE_DP * density), Math.round(widthPx * SIDE_SHARE));
+        int near = Math.max(0, Math.min(edge, outer));
+        int far = 2 * outer - near;
+        return side == GlassPillSide.LEFT ? new int[] {near, far} : new int[] {far, near};
+    }
+
+    /**
      * How far the pill is kept clear of each side: 5% of the width, at least 16dp, and enough on a
      * wide screen that the pill is no wider than {@link #MAX_PILL_DP}.
      */
@@ -2717,6 +2731,8 @@ public final class GlassTabBar {
         private final int[] barAt = new int[2];
         /** How far each side of the pill is kept clear, as of the last layout. */
         private int outer;
+        /** The room left of the pill and right of it, [outer] each in the middle, as Pill position has it (#1133). */
+        private int outerLeft, outerRight;
         /** The bottom margin Instagram gave the content, as first seen, to tell its changes from ours. */
         private int contentMargin = -1;
         /** The height Instagram gave the bar, before this changed it: what it sizes the screens above it by. */
@@ -3701,6 +3717,9 @@ public final class GlassTabBar {
             keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             outer = roomyOuter(width, outerAsked);
+            int[] sides = pillSides(width, density, outer, Settings.GLASS_TAB_BAR_PILL_SIDE.get());
+            outerLeft = sides[0];
+            outerRight = sides[1];
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
@@ -3713,8 +3732,8 @@ public final class GlassTabBar {
                 lastBarHeight = wanted;
             }
 
-            int left = keptLeft + outer + dp(INNER_DP);
-            int right = keptRight + outer + dp(INNER_DP);
+            int left = keptLeft + outerLeft + dp(INNER_DP);
+            int right = keptRight + outerRight + dp(INNER_DP);
             int above = emptyAbove + gap();
             int under = emptyUnder + gap() + room;
             if (left != bar.getPaddingLeft() || right != bar.getPaddingRight()
@@ -4195,9 +4214,9 @@ public final class GlassTabBar {
 
             /** Puts the pill's bounds in [into], in the bar's coordinates, and says whether it has any. */
             private boolean pillBounds(RectF into) {
-                float left = outer;
+                float left = outerLeft;
                 float top = emptyAbove + gap() + pillInset();
-                float right = bar.getWidth() - outer;
+                float right = bar.getWidth() - outerRight;
                 float bottomEdge = bar.getHeight() - room - emptyUnder - gap() - pillInset();
                 if (right - left <= 0 || bottomEdge - top <= 0) return false;
                 into.set(left, top, right, bottomEdge);

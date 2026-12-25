@@ -163,6 +163,7 @@ import app.hushgram.extension.instagram.profile.ProfileTabs;
 import app.hushgram.extension.instagram.misc.GlassCorners;
 import app.hushgram.extension.instagram.misc.GlassHeight;
 import app.hushgram.extension.instagram.misc.GlassLift;
+import app.hushgram.extension.instagram.misc.GlassPillSide;
 import app.hushgram.extension.instagram.misc.GlassReelsHide;
 import app.hushgram.extension.instagram.misc.GlassTint;
 import app.hushgram.extension.instagram.misc.TabIconSize;
@@ -1130,6 +1131,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.GLASS_TAB_BAR_CORNERS.key.equals(key) || Settings.GLASS_TAB_BAR_REELS_HIDE.key.equals(key)
                             || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
+                            || Settings.GLASS_TAB_BAR_PILL_SIDE.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
                     belongs |= family == PatchFamily.SHARED_POST_LOOK && Settings.IOS_SHARED_POST_SHADOW.key.equals(key);
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
@@ -8334,6 +8336,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SIDE_MARGIN, 10, L10n.t("%1$d%%"));
         row.setTitle(L10n.t("Side margin"));
         row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SIDE_MARGIN.savedValue()));
+        return row;
+    }
+
+    /** Where the pill sits across the screen (#1133). Its values are the places' own names. */
+    static ChoiceRow<GlassPillSide> glassPillSideRow(Context context) {
+        ChoiceRow<GlassPillSide> row = new ChoiceRow<>(context, Settings.GLASS_TAB_BAR_PILL_SIDE,
+                GlassPillSide.values(), new String[] {
+                        L10n.t("The pill sits in the middle of the screen, as it always has."),
+                        L10n.t("The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower."),
+                        L10n.t("The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower."),
+                }, null);
+        fill(row, Settings.GLASS_TAB_BAR_PILL_SIDE, GlassPillSide.values(), new String[] {
+                L10n.t("Middle"),
+                L10n.t("Left"),
+                L10n.t("Right"),
+        }, L10n.t("Pill position"));
         return row;
     }
 

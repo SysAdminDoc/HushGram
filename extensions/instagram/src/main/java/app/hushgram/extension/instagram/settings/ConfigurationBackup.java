@@ -399,6 +399,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT);
             settings.put(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM);
             settings.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_SIDE_MARGIN);
+            settings.put(Settings.GLASS_TAB_BAR_PILL_SIDE.key, Settings.GLASS_TAB_BAR_PILL_SIDE);
             settings.put(Settings.GLASS_TAB_BAR_SATURATION.key, Settings.GLASS_TAB_BAR_SATURATION);
         }
         if (PatchFamily.SHARED_POST_LOOK.inBuild()) {

@@ -3035,6 +3035,16 @@ Glass lens under your finger	Lente de cristal bajo tu dedo
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Mantén un dedo sobre la burbuja de la píldora de cristal líquido, o deslízala por las pestañas, y la burbuja crece y curva más lo que hay detrás, como el cristal bajo la yema de un dedo. Vuelve a su tamaño al soltarla. Al tocar otra pestaña también crece de camino a ella. La curvatura necesita Desenfoque tras la barra de pestañas y Android 13 o posterior. Reinicia Instagram tras cambiarlo.
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	Mantener la Búsqueda en la píldora
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	Posición de la píldora
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	En el centro
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	La píldora queda en el centro de la pantalla, como siempre.
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	La píldora se pega al lado izquierdo, con el espacio de «Margen lateral» a su derecha. Sube «Margen lateral» para hacer la píldora más estrecha.
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	La píldora se pega al lado derecho, con el espacio de «Margen lateral» a su izquierda. Sube «Margen lateral» para hacer la píldora más estrecha.
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	Con Aspecto de cristal líquido activado, la Búsqueda se queda en la píldora con las demás pestañas en lugar de en un círculo de cristal propio. Reinicia Instagram después de cambiarlo.
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	Guardar espectadores de historias

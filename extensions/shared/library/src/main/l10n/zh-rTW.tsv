@@ -3038,6 +3038,16 @@ Glass lens under your finger	手指下的玻璃透鏡
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	用手指按住液態膠囊的泡泡，或在分頁間滑動它，泡泡會變大，並更強烈地折射後方的內容，就像指尖下的玻璃。放開後會恢復原狀。點按其他分頁時，泡泡在移過去的途中也會變大。折射需要開啟「模糊分頁列後方內容」及 Android 13 或以上版本。變更後請重新啟動 Instagram。
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	將搜尋保留在膠囊內
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	膠囊位置
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	置中
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	膠囊和以往一樣位於螢幕中間。
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	膠囊靠在左側，「側邊邊距」留出的空間都在它右邊。調高「側邊邊距」可讓膠囊變窄。
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	膠囊靠在右側，「側邊邊距」留出的空間都在它左邊。調高「側邊邊距」可讓膠囊變窄。
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	開啟液態玻璃外觀時，搜尋會和其他分頁一起留在膠囊內，而不是放入獨立的玻璃圓圈。變更後請重新啟動 Instagram。
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	保留限時動態觀看者

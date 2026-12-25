@@ -81,6 +81,7 @@ public final class Sketches {
                 () -> L10n.t("Standard"), () -> L10n.t("More"));
         choice("hushgram_glass_tab_bar_side_margin_percent", Sketches::sideMargin,
                 () -> L10n.f("%1$d%%", 0), () -> L10n.f("%1$d%%", 300));
+        choice("hushgram_glass_tab_bar_pill_side", Sketches::pillSide, () -> L10n.t("Middle"), () -> L10n.t("Right"));
         toggle("hushgram_glass_tab_bar_float", Sketches::contentBehindTabBar);
         toggle("hushgram_glass_tab_bar_search_in_pill", Sketches::searchInPill);
         toggle("hushgram_glass_tab_bar_material", Sketches::materialLook);
@@ -258,6 +259,19 @@ public final class Sketches {
         p.home(HEIGHT);
         float side = on ? 14 : 1;
         p.pill(side, PILL_TOP, WIDTH - side, PILL_BOTTOM, 4, true, Phone.ALL_TABS);
+        p.gestureLine(GESTURE, p.line);
+    }
+
+    /** A narrow liquid pill and Search's circle in the middle, then against the right side within a thumb's reach (#1133). */
+    private static void pillSide(Phone p, boolean on) {
+        p.home(HEIGHT);
+        float wide = 55;
+        float left = on ? WIDTH - 5 - wide : (WIDTH - wide) / 2f;
+        float middle = (PILL_TOP + PILL_BOTTOM) / 2f;
+        float circle = left + wide - 9;
+        p.pill(left, PILL_TOP, left + wide - 20, PILL_BOTTOM, 9, false, Phone.TABS_BUT_SEARCH);
+        p.circle(circle, middle, 9, p.soft);
+        p.tab(Phone.SEARCH, circle, middle, p.line);
         p.gestureLine(GESTURE, p.line);
     }
 

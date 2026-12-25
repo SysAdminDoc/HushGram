@@ -8,6 +8,7 @@ import static app.hushgram.extension.instagram.settings.StoryTimeSettingsTest.se
 import static org.junit.Assert.*;
 
 import android.app.Activity;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
@@ -80,6 +81,7 @@ public class LiquidGlassSettingsTest {
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
         Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
         Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.GLASS_TAB_BAR_PILL_SIDE.resetToDefault();
         Settings.CENTER_HOME_LOGO.resetToDefault();
         Settings.HOME_HEADER_BUTTONS_SIDE.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -187,7 +189,13 @@ public class LiquidGlassSettingsTest {
         int liquid = keys.indexOf(Settings.GLASS_TAB_BAR_LIQUID.key);
         assertEquals("Stretch between tabs right after the liquid look", Settings.GLASS_TAB_BAR_STRETCH.key, keys.get(liquid + 1));
         int height = keys.indexOf(Settings.GLASS_TAB_BAR_HEIGHT.key);
-        assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
+        assertEquals("Side margin, then Pill position (#1133), right before Tab bar height",
+                Arrays.asList(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_PILL_SIDE.key), keys.subList(height - 2, height));
+        ListPreference pillSide = (ListPreference) row(Settings.GLASS_TAB_BAR_PILL_SIDE.key);
+        assertEquals("Pill position", String.valueOf(pillSide.getTitle()));
+        assertEquals(Arrays.asList("Middle", "Left", "Right"), Arrays.asList(Arrays.stream(pillSide.getEntries()).map(String::valueOf).toArray()));
+        assertEquals("MIDDLE", pillSide.getValue());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_PILL_SIDE.key));
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
                 Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,

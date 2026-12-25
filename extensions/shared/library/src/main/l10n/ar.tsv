@@ -1094,6 +1094,16 @@ Always hold Seen in this chat	حجب حالة المقروء دائمًا في �
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	اضغط بإصبعك على فقاعة الحبة السائلة، أو اسحبها عبر التبويبات، فتنتفخ الفقاعة وتثني ما خلفها بقوة أكبر كزجاج تحت طرف إصبع. وتنبسط عندما ترفع إصبعك. وعند النقر على تبويب آخر تنتفخ أيضًا في طريقها إليه. ويحتاج الانثناء إلى Blur خلف شريط التبويبات و Android 13 أو أحدث. أعد تشغيل Instagram بعد تغييره.
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	أبقِ البحث داخل الكبسولة
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	موضع الكبسولة
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	في المنتصف
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	تبقى الكبسولة في منتصف الشاشة كما كانت دائمًا.
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	تلتصق الكبسولة بالجانب الأيسر، وتكون المساحة الناتجة عن «الهامش الجانبي» على يمينها. ارفع «الهامش الجانبي» لتصبح الكبسولة أضيق.
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	تلتصق الكبسولة بالجانب الأيمن، وتكون المساحة الناتجة عن «الهامش الجانبي» على يسارها. ارفع «الهامش الجانبي» لتصبح الكبسولة أضيق.
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	عند تفعيل مظهر الزجاج السائل، يبقى البحث داخل الكبسولة مع التبويبات الأخرى بدلاً من دائرة زجاجية خاصة به. أعد تشغيل Instagram بعد تغييره.
 Hold for 2x on feed videos	اضغط مطوّلًا للسرعة 2x على فيديوهات الموجز
 Hold the Friends tab on Reels and pick from the friends it has shown you. It then keeps only reels they liked or shared.	اضغط مطوّلًا على تبويب Friends في Reels واختر من الأصدقاء الذين عرضتهم. ثم يُبقي بعدها Reels التي أعجبتهم أو شاركوها فقط.

@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.misc;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -93,6 +94,7 @@ public class GlassTabSlotsTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.GLASS_TAB_BAR_PILL_SIDE.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -314,6 +316,58 @@ public class GlassTabSlotsTest {
                 }
             }
         }
+    }
+
+    /**
+     * Pill position (#1133): with Side margin at 300%, against the right side the liquid pill and Search's circle keep
+     * the width they have in the middle and sit 5% of the screen from its right edge, and against the left side from
+     * its left edge. Every icon stays in its slot, Search's in its circle, either way round.
+     */
+    @Test
+    public void pillPositionMovesThePillOverAtTheSameWidth() {
+        for (boolean rtl : new boolean[]{false, true}) {
+            float middleWidth = -1f;
+            for (GlassPillSide side : GlassPillSide.values()) {
+                try (IgBar host = new IgBar(rtl, 0, 0, REPORTERS)) {
+                    Settings.GLASS_TAB_BAR_SIDE_MARGIN.save(300);
+                    Settings.GLASS_TAB_BAR_PILL_SIDE.save(side);
+                    host.apply();
+                    String where = side + ", " + (rtl ? "right to left" : "left to right");
+                    assertIconsInSlots(where, host);
+                    RectF pill = host.holder();
+                    pill.union(host.circle());
+                    float edge = Math.max(host.dp(GlassTabBar.MIN_SIDE_DP), Math.round(host.width * GlassTabBar.SIDE_SHARE));
+                    if (side == GlassPillSide.MIDDLE) {
+                        middleWidth = pill.width();
+                        assertEquals(where + ": in the middle", pill.left, host.width - pill.right, 1f);
+                        assertTrue(where + ": Side margin narrows it", pill.left > 2 * edge);
+                    } else {
+                        assertEquals(where + ": as wide as in the middle", middleWidth, pill.width(), 1f);
+                        if (side == GlassPillSide.RIGHT) assertEquals(where + ": against the right edge", host.width - edge, pill.right, 1f);
+                        else assertEquals(where + ": against the left edge", edge, pill.left, 1f);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Pill position's sides worked by hand (#1133): the pill moves over by what the near side gives up, and no more. */
+    @Test
+    public void pillSidesKeepTheRoomAndMoveIt() {
+        // 1080 px at 2.625: 5% is 54 px, more than 16 dp (42 px).
+        assertArrayEquals(new int[]{162, 162}, GlassTabBar.pillSides(1080, 2.625f, 162, GlassPillSide.MIDDLE));
+        assertArrayEquals(new int[]{162, 162}, GlassTabBar.pillSides(1080, 2.625f, 162, null));
+        assertArrayEquals(new int[]{270, 54}, GlassTabBar.pillSides(1080, 2.625f, 162, GlassPillSide.RIGHT));
+        assertArrayEquals(new int[]{54, 270}, GlassTabBar.pillSides(1080, 2.625f, 162, GlassPillSide.LEFT));
+        // At Side margin's own 100% the near side already has its 5%: nothing to move.
+        assertArrayEquals(new int[]{54, 54}, GlassTabBar.pillSides(1080, 2.625f, 54, GlassPillSide.RIGHT));
+        // Less room than 5%, down to the edge at 0: the near side never gets more than its share.
+        assertArrayEquals(new int[]{20, 20}, GlassTabBar.pillSides(1080, 2.625f, 20, GlassPillSide.LEFT));
+        assertArrayEquals(new int[]{0, 0}, GlassTabBar.pillSides(1080, 2.625f, 0, GlassPillSide.RIGHT));
+        // A small screen keeps 16 dp: 32 px at 2.0 on 600 px, where 5% would be 30.
+        assertArrayEquals(new int[]{168, 32}, GlassTabBar.pillSides(600, 2f, 100, GlassPillSide.RIGHT));
+        assertEquals(GlassPillSide.MIDDLE, Settings.GLASS_TAB_BAR_PILL_SIDE.defaultValue);
+        assertFalse(Settings.GLASS_TAB_BAR_PILL_SIDE.rebootApp);
     }
 
     /** Side margin held down so the tabs fit (#997), each number worked by hand from the slots and tabs it gives. */

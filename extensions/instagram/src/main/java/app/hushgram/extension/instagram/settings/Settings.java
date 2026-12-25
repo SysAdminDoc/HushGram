@@ -3127,6 +3127,15 @@ public class Settings extends BaseSettings {
                     .withRange(0, 500);
 
     /**
+     * Under {@link #GLASS_TAB_BAR}: where the pill sits across the screen (#1133). In the middle as it always has, or
+     * against the left or the right side with the room Side margin gives both sides all on the other one
+     * ({@link app.hushgram.extension.instagram.misc.GlassTabBar#pillSides}). Read as the bar lays out.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.misc.GlassPillSide> GLASS_TAB_BAR_PILL_SIDE =
+            new EnumSetting<>("hushgram_glass_tab_bar_pill_side", app.hushgram.extension.instagram.misc.GlassPillSide.MIDDLE,
+                    false, parent(GLASS_TAB_BAR));
+
+    /**
      * Under {@link #GLASS_TAB_BAR_BLUR}: how strong the colours of what's blurred behind the pill come through, in
      * percent, from a slider (#875). 100 keeps them as they are, 150 is the look it has always had, 0 is grey.
      * Read as each frame records the backdrop.

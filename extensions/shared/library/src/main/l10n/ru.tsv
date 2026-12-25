@@ -1320,6 +1320,16 @@ Keep HDR on video uploads	Сохранять HDR при загрузке вид�
 Keep Home's top bar	Закрепить верхнюю панель Главной
 Keep Instagram's saved photos and videos from filling your phone.	Не давайте сохранённым фото и видео Instagram заполнять память телефона.
 Keep Search in the pill	Оставить «Поиск» в капсуле
+# context: Liquid glass settings: choice of where the glass tab bar's pill sits across the screen: in the middle, against the left side or against the right side (#1133)
+Pill position	Положение капсулы
+# context: Liquid glass settings: Pill position choice that keeps the pill in the middle of the screen (#1133)
+Middle	По центру
+# context: Liquid glass settings: description of Pill position's Middle choice (#1133)
+The pill sits in the middle of the screen, as it always has.	Капсула стоит посередине экрана, как всегда.
+# context: Liquid glass settings: description of Pill position's Left choice (#1133). Side margin is the slider of that name
+The pill sits against the left side, with the room from Side margin on its right. Raise Side margin to make the pill narrower.	Капсула прижата к левому краю, а место из «Бокового отступа» остаётся справа от неё. Увеличьте «Боковой отступ», чтобы капсула стала уже.
+# context: Liquid glass settings: description of Pill position's Right choice (#1133). Side margin is the slider of that name
+The pill sits against the right side, with the room from Side margin on its left. Raise Side margin to make the pill narrower.	Капсула прижата к правому краю, а место из «Бокового отступа» остаётся слева от неё. Увеличьте «Боковой отступ», чтобы капсула стала уже.
 Keep a seek bar	Оставлять полосу перемотки
 Keep a viewing history	Вести историю просмотров
 Keep at least two speeds.	Оставьте как минимум две скорости.

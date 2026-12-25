@@ -11,6 +11,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassHeightRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassLiftRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassOpacityRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassPillSideRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassRefractRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSaturationRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSideMarginRow;
@@ -172,6 +173,7 @@ final class LiquidGlassCategory {
         preview.redrawOn(material);
         glass.addPreference(material);
         glass.addPreference(glassSideMarginRow(context));
+        glass.addPreference(glassPillSideRow(context));
         glass.addPreference(glassHeightRow(context));
         glass.addPreference(glassCornersRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_FLOAT, L10n.t("Show content behind the tab bar"),
