@@ -13,6 +13,9 @@ package app.hushgram.extension.instagram.settings;
  * true, so the settings screen offers only the switches this APK backs and the diagnostic report
  * lists only the patches it carries. Coverage strings start empty and are stamped from the
  * targets that patching actually handled, not from activity observed on the phone.
+ *
+ * <p>Other bundles patched into the same app call these by name, so one is renamed or removed only
+ * on purpose ({@code AddOnNamesTest} lists them).
  */
 @SuppressWarnings({"unused", "SameReturnValue"})
 public final class SettingsStatus {

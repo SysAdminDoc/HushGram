@@ -754,7 +754,7 @@ public final class SettingsEntry {
     }
 
     /**
-     * Shows the screen over the given activity.
+     * Shows the screen over the given activity. Other bundles call it by name ({@code AddOnNamesTest}).
      *
      * @return whether the screen is showing (or already was) over this activity.
      */

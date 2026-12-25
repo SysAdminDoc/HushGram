@@ -107,6 +107,10 @@ public abstract class Setting<T> {
      */
     public static final SharedPrefCategory preferences = new SharedPrefCategory(PREFERENCES_NAME);
 
+    /**
+     * The setting saved under [str], its key, or null. Other bundles call this and
+     * {@link #resetToDefault} by name ({@code AddOnNamesTest}).
+     */
     @Nullable
     public static Setting<?> getSettingFromPath(String str) {
         return PATH_TO_SETTINGS.get(str);
