@@ -181,6 +181,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * arrives after its finger lifted or moved away returns before Instagram acts on it (#992).
  * Instagram's read of its own Captions setting asks the extension first, which answers on while the
  * reel on screen plays with its sound off and the switch for that is on (#1185, [findCaptionsRead]).
+ * The feed's sound setter tells the extension each time a feed video's sound goes off or on, and the
+ * extension turns that video's captions on or off through its player ([findFeedCaptionsSite]).
  *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
@@ -213,6 +215,8 @@ val reelTapAndVolumePatch = bytecodePatch(
         val sheetSlide = if (touch != null) findLongPressSheetView() else null
         // Captions while the sound is off (#1185) read the sound through the stub the speaker icon's hook fills.
         val captionsRead = if (speakerSite != null) findCaptionsRead() else null
+        // Feed videos (#1185) read that switch only as they bind, so the feed's sound setter turns their captions.
+        val feedCaptions = if (captionsRead != null) findFeedCaptionsSite() else null
         applyReelTap(tapSite)
         applyKeepMuted(volumeSite)
         speakerSite?.let { applySpeaker(it) }
@@ -222,6 +226,7 @@ val reelTapAndVolumePatch = bytecodePatch(
         longPresses?.let { applyReelLongPress(it) }
         sheetSlide?.let { applyLongPressSheetSlide(it) }
         captionsRead?.let { applyMutedCaptions(it) }
+        if (captionsRead != null && feedCaptions != null) applyFeedCaptions(feedCaptions, captionsRead)
         enableStatus("reelTapAndVolume")
     }
 }
@@ -501,7 +506,7 @@ private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instr
 }
 
 /** Whether code in [from]'s class can use a member of [type] with [flags]: same package, or public in a public class. */
-private fun BytecodePatchContext.opensTo(from: String, type: String, flags: Int): Boolean =
+internal fun BytecodePatchContext.opensTo(from: String, type: String, flags: Int): Boolean =
     type.substringBeforeLast('/') == from.substringBeforeLast('/') ||
         (AccessFlags.PUBLIC.isSet(flags) && classDefByOrNull(type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true)
 

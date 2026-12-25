@@ -285,7 +285,7 @@ public class ReelTapAndVolumeSettingsTest {
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_CAPTIONS_WHEN_MUTED.key);
         assertNotNull(row);
         assertEquals("Captions when the sound is off", row.getTitle().toString());
-        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Shows Instagram's captions on reels"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Shows Instagram's captions on reels and feed videos"));
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];

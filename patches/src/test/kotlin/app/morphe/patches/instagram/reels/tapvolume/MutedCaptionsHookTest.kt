@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.feed.sound.FEED_CONTROLLER_STRING
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -36,6 +38,9 @@ class MutedCaptionsHookTest {
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val reader = "Lfixture/CaptionsSetting;"
     private val typed = "Lfixture/Typed;"
+
+    /** What the contract rule names the feed's sound setter by: a string its class holds. */
+    private val FEED_SOUND_MARKER = "paused_for_music_audio_off"
 
     /** The hook the patch writes is in the MutedCaptions the bundle ships, public and static. */
     @Test
@@ -108,6 +113,55 @@ class MutedCaptionsHookTest {
             patch.applyMutedCaptions(found)
             patch.mutableClassDefBy(found.definingClass).methods.single { it.name == found.name && it.returnType == "Z" &&
                 it.parameterTypes.map(Any::toString) == listOf(session) }.assertAnswersFirst("$name: ${read.id()}", stock)
+        }
+    }
+
+    /**
+     * The feed half: on every declared build the feed's sound setter hands MutedCaptions.feedSound the audio
+     * controller and the sound first thing, by the range form, and the two stubs are filled, the subtitle call on
+     * the feed player and Instagram's Captions read with the controller's session. What
+     * scripts/injected-mutation-contracts.txt picks for the hook, the instance (ZI)V in the class holding its
+     * marker, is the setter alone.
+     */
+    @Test
+    fun eachDeclaredBuildHooksTheFeedSoundSetter() {
+        val read = classes().single().methods.single { it.name == "read" }
+        for (bundle in bundles()) {
+            val name = bundle.label()
+            val controllers = FixtureDex.classesLoading(bundle, FEED_CONTROLLER_STRING)
+            assertEquals("$name: one feed controller", 1, controllers.size)
+            val near = FixtureDex.classes(bundle, controllers.single().fields.map { it.type }.filter { it.startsWith("L") }.toSet())
+            val farther = near.values.flatMap { c -> c.fields.map { it.type } }.filter { it.startsWith("L") }.toSet() - near.keys
+            val slice = controllers + near.values + FixtureDex.classes(bundle, farther).values
+            val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, slice) + ExtensionDex.classDef(MUTED_CAPTIONS) + classes())
+            val site = patch.findFeedCaptionsSite()
+            assertNotNull("$name: the feed sound setter", site)
+            val audio = site!!.setter.definingClass
+            val stock = site.setter.code()
+            patch.applyFeedCaptions(site, read)
+            val setter = patch.mutableClassDefBy(audio).methods.single {
+                it.name == site.setter.name && it.parameterTypes.map(Any::toString) == listOf("Z", "I")
+            }
+            val code = setter.code()
+            assertEquals("$name: the hook comes first", Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+            assertEquals(name, FEED_CAPTIONS_SOUND, code[0].reference().toString())
+            val range = code[0] as RegisterRangeInstruction
+            assertEquals("$name: this and the sound", setter.implementation!!.registerCount - 3, range.startRegister)
+            assertEquals(name, 2, range.registerCount)
+            assertStockKept("$name: $audio->${site.setter.name}", stock, code.drop(1))
+
+            val bridges = patch.mutableClassDefBy(MUTED_CAPTIONS).methods
+            val subtitles = bridges.single { it.name == SUBTITLES_STUB }.code()
+            assertEquals("$name: the stub calls the player's subtitle call", 1, subtitles.count { it.reference()?.toString() == site.subtitles.toString() })
+            assertTrue("$name: the player is read through the feed controller", subtitles.any { it.reference()?.toString() == site.player.toString() })
+            val own = bridges.single { it.name == OWN_CAPTIONS_STUB }.code()
+            assertTrue("$name: Instagram's read is asked", own.any { it.opcode == Opcode.INVOKE_STATIC && it.reference()?.toString() == "${read.definingClass}->read($session)Z" })
+            assertTrue("$name: with the controller's session", own.any { it.reference()?.toString() == site.session.toString() })
+
+            val picked = FixtureDex.classesHolding(bundle, FEED_SOUND_MARKER).flatMap { it.methods }.filter {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z", "I")
+            }.map { it.id() }
+            assertEquals("$name: the contract rule picks the setter alone", listOf("$audio->${site.setter.name}"), picked)
         }
     }
 

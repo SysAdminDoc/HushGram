@@ -164,6 +164,8 @@ public final class ReelTapAndVolume {
             if (controller == null) return;
             WeakReference<Object> held = onScreen;
             if (held == null || held.get() != controller) onScreen = new WeakReference<>(controller);
+            // Reels are in front again, so Instagram's Captions reader goes by this reel's sound (#1185).
+            MutedCaptions.reelStarting();
             // A new reel may start muted or with sound, so the icon reads it again.
             ReelMuteButton.refresh();
             // And it plays, so the play button shows pause again (#990).

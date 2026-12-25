@@ -5732,6 +5732,13 @@ once-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetSho
 # patch wrote. MutedCaptionsHookTest checks where it lands on every declared build.
 start-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->captionsOn()Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x15136812
 once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->captionsOn()Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x15136812
+# The feed's sound setter (the feed audio controller's one instance (ZI)V, 03kR.A0F on 386614099, in the class
+# holding paused_for_music_audio_off) hands MutedCaptions.feedSound the controller and the sound first thing, so a
+# feed video starting muted gets its captions on and sound coming on takes them off (#1185). Left out, feed videos
+# keep Instagram's captions; twice or elsewhere, it isn't the hook the patch wrote. MutedCaptionsHookTest checks
+# where it lands on every declared build.
+start-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->feedSound(Ljava/lang/Object;I)V in instance (ZI)V class-holding paused_for_music_audio_off
+once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->feedSound(Ljava/lang/Object;I)V in instance (ZI)V class-holding paused_for_music_audio_off
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.

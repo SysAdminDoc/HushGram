@@ -4291,8 +4291,8 @@ Slide onto the long press menu	滑動選取長按選單
 When a long press on a reel opens Instagram's menu, keep holding, slide onto a row and let go to pick it. Let go without sliding and the menu stays for a tap.	長按 Reel 開啟 Instagram 的選單時，繼續按住並滑到某一列，放開即可選取。沒有滑動就放開，選單會保持開啟供你點按。
 # context: Reels page > title of a switch: Instagram's own captions show on a reel while it plays muted (#1185)
 Captions when the sound is off	靜音時顯示字幕
-# context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
-Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	在靜音播放的 Reels 上顯示 Instagram 的字幕。開啟聲音時，字幕會依照 Instagram 本身的字幕開關。
+# context: Summary of Captions when the sound is off; feed videos are the videos on Home; Captions switch is Instagram's own captions toggle in a video's menu (#1185)
+Shows Instagram's captions on reels and feed videos that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	在靜音播放的 Reels 和動態首頁影片上顯示 Instagram 的字幕。開啟聲音時，字幕會依照 Instagram 本身的字幕開關。
 # context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
 Sort comments by likes	依讚數排序留言
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
