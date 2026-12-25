@@ -578,7 +578,12 @@ function Get-GradleDistributionGraph {
 # library's metadata after dropping the classes an advisory is about, and only the classes are
 # exposure. An advisory missing here is unreviewed and is never read as absent.
 # GHSA-xxph-c9ww-hj94, reviewed 2026-10-18: the CompactHash* family and MapMaker's internal map.
+# GHSA-cggx-vw4r-j93f (CVE-2026-12860), reviewed 2026-12-24: bc-java ea5970ea fixes only the lightweight
+# RSADigestSigner, whose NULL-omitted compare stopped two bytes short. The provider's rsa/DigestSignatureSpi
+# has its own engineVerify that compares the whole trailing region (javap of Desktop 2.8.0's copy), and no
+# class in that JAR names RSADigestSigner.
 $script:ReviewedAdvisoryClasses = @{
+    'GHSA-cggx-vw4r-j93f' = @('org/bouncycastle/crypto/signers/RSADigestSigner.class')
     'GHSA-xxph-c9ww-hj94' = @('CompactHashMap', 'CompactHashSet', 'CompactLinkedHashMap', 'CompactLinkedHashSet',
         'CompactHashing', 'MapMakerInternalMap', 'MapMaker') | ForEach-Object { "com/google/common/collect/$_.class" }
 }
