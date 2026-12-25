@@ -170,6 +170,7 @@ val accentColorPatch = bytecodePatch(
         tintReelButtons()
         tintReelText()
         tintBarIcons()
+        tintReplyBarIcons()
         tintTextIcons()
         tintMenuIcons()
         tintSavedFilters()

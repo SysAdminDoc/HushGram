@@ -4036,6 +4036,13 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->chatHeader(Landro
 # SideTabBar.rail right after the cast. Left out, a tablet's strip keeps its layout's color under a
 # painted page (#1250). SideTabBarTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/SideTabBar;->rail(Landroid/view/View;)V in instance (Lcom/instagram/common/session/UserSession;I)Landroid/view/ViewGroup; holding const:0x7f0b255a const:0x7f0b255b
+# The reply bar under a reel, photo or video opened in a chat (layout direct_composer_bar_media_viewer_replies)
+# applies the chat theme's colors in its controller's one method setting the text box's hint color (0m1J.A03
+# on 386614099): the theme's icon color becomes one ColorFilter the voice, gallery, sticker and + buttons share
+# through the class's static (ColorFilter, ImageView) helper. Accent color hands that color to
+# AccentTheme.replyBarIcons right before the filter is made. Left out, the buttons stay white with Icons in the
+# accent color on (#187). ReplyBarIconsTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->replyBarIcons(I)I in instance (LX/*;)V holding Landroid/widget/TextView;->setHintTextColor(I)V Landroid/graphics/drawable/GradientDrawable;->setStroke(IIFF)V Landroid/widget/TextView;->setTextAppearance(Landroid/content/Context;I)V
 # An opened chat's header colors its back arrow and its buttons with the icon colors of the chat's
 # theme, white or black for the default one, through the SRC_ATOP filter maker the top bar uses
 # (03fF.A00 on 386314286, 03qD.A00 on 386314340): in the method holding the header's trace key and in

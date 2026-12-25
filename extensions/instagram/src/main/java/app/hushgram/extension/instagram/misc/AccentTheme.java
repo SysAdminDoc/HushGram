@@ -1584,6 +1584,26 @@ public final class AccentTheme {
         }
     }
 
+    /**
+     * Injected right before the reply bar under a reel, photo or video you open in a chat makes the icon color
+     * of the chat's theme, [color], into the filter its voice, gallery, sticker and + buttons share (#187). The
+     * default theme's is white over the media, which no icon style reaches. Answers {@link #barIcons(int)}'s
+     * answer, the picked color's light shade for white, so the buttons follow Icons in the accent color and stay
+     * readable over the media. The bar's text keeps its white. Answers [color] with the switch off, HushGram
+     * paused, a theme's own color or anything thrown.
+     */
+    public static int replyBarIcons(int color) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            int icons = iconShade(color);
+            if (icons != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, BAR_ICONS);
+            return icons;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "reply bar icons", failure);
+            return color;
+        }
+    }
+
     /** Counted each time a tab's icon on Instagram's newer tab bar takes the picked color (#187). */
     static final String NEWER_TAB_ICONS = "Newer tab bar icons given the accent color";
 
