@@ -4417,3 +4417,9 @@ List restored.	목록이 복원되었습니다
 Hide AI-labeled posts on Home	홈에서 AI 라벨이 있는 게시물 숨기기
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	홈과 탐색에서 여는 게시물에서도 그 라벨이 있는 게시물을 뺍니다.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	팔로우 목록의 차단 버튼
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	모든 팔로워 또는 팔로잉 목록의 각 계정에 차단 버튼을 넣습니다. 탭하면 그 계정에 대한 Instagram의 차단 화면이 열리고, 거기서 확인하기 전에는 아무것도 차단되지 않습니다.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	차단 화면을 열 수 없습니다

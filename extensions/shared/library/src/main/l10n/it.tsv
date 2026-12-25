@@ -4418,3 +4418,9 @@ List restored.	Elenco ripristinato.
 Hide AI-labeled posts on Home	Nascondi i post con etichetta IA nella Home
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	Toglie anche i post con quell'etichetta dalla Home e dai post che apre Esplora.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Pulsante Blocca negli elenchi dei follower
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Mette un pulsante Blocca su ogni account in qualsiasi elenco di follower o seguiti. Un tocco apre la schermata di blocco di Instagram per quell'account, e nulla viene bloccato finché non confermi lì.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Impossibile aprire la schermata di blocco

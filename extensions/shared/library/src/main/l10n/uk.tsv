@@ -3574,3 +3574,9 @@ List restored.	Список відновлено.
 Hide AI-labeled posts on Home	Приховати дописи з міткою ШІ на Головній
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	Також прибирає дописи з цією міткою на Головній і в дописах, які відкриває «Цікаве».
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Кнопка «Заблокувати» у списках підписок
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Додає кнопку «Заблокувати» до кожного акаунта в будь-якому списку підписників або підписок. Дотик відкриває екран блокування самого Instagram для цього акаунта, і нічого не блокується, доки ви не підтвердите там.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Не вдалося відкрити екран блокування

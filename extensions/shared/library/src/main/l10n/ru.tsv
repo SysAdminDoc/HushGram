@@ -3564,3 +3564,9 @@ List restored.	Список восстановлен.
 Hide AI-labeled posts on Home	Скрыть публикации с меткой ИИ на Главной
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	Также убирает публикации с этой меткой на Главной и в публикациях, которые открывает «Интересное».
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Кнопка «Заблокировать» в списках подписок
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Добавляет кнопку «Заблокировать» к каждому аккаунту в любом списке подписчиков или подписок. Нажатие открывает экран блокировки самого Instagram для этого аккаунта, и ничего не блокируется, пока вы не подтвердите там.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Не удалось открыть экран блокировки

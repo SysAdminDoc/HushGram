@@ -118,6 +118,7 @@ val friendshipStatusPatch = bytecodePatch(
         val found = findProfileName()
         val screen = screenAnswerOrWarn()
         val mark = followRowOrWarn()
+        val block = mark?.let { blockSheetOrWarn(it.row) }
         val followers = mark?.let { followersPartsOrWarn(it.order) }
         val stubs = friendshipStubs()
         val rowStubs = followingStubs()
@@ -130,6 +131,7 @@ val friendshipStatusPatch = bytecodePatch(
             askFollowAnswers(mark.answers)
             orderFollowRows(mark.order)
             rowStubs.fill(mark.row, mark.answers)
+            block?.let { fillFollowListBlock(mark.row, it) }
             rowStubs.fillOrder(mark.order)
             enableStatus(FOLLOWING_LIST_STATUS)
             if (followers != null) {

@@ -238,12 +238,14 @@ public final class FollowingList {
      * Injected right after a follow list's binder has filled in a row. Adds Doesn't follow you to the
      * name line when the row is on your own Following list and its account doesn't follow you back,
      * or with the picture switch on, a check or a cross on its profile picture. There too, Hide
-     * Message on your Following list takes the row's Message button off ({@link FollowingMessage}).
+     * Message on your Following list takes the row's Message button off ({@link FollowingMessage}), and
+     * Block button on follow lists puts a Block button on the row ({@link FollowListBlock}).
      * Never throws.
      */
     public static void row(Object binder, int position, View row, Object user) {
         FollowListFilter.watch(row);
         FollowingMessage.row(binder, row, user);
+        FollowListBlock.row(binder, row, user);
         row(binder, row, user, PATCHED, FollowingList::switchedOn, FollowingList::pictureSwitchedOn,
                 FollowDates.switchedOn() ? FollowDates::label : NO_DATES);
     }

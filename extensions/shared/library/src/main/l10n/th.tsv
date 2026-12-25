@@ -4415,3 +4415,9 @@ List restored.	กู้คืนรายการแล้ว
 Hide AI-labeled posts on Home	ซ่อนโพสต์ที่มีป้ายกำกับ AI ในหน้าหลัก
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	ซ่อนโพสต์ที่มีป้ายกำกับนี้ในหน้าหลักและในโพสต์ที่สำรวจเปิดด้วย
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	ปุ่มบล็อกในรายการผู้ติดตาม
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	ใส่ปุ่มบล็อกให้ทุกบัญชีในรายการผู้ติดตามหรือกำลังติดตามใดก็ได้ แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Instagram เองสำหรับบัญชีนั้น และจะไม่มีการบล็อกจนกว่าคุณจะยืนยันที่นั่น
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	เปิดหน้าจอบล็อกไม่ได้

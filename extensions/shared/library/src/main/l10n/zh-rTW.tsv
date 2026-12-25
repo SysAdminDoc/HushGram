@@ -4421,3 +4421,9 @@ List restored.	已還原清單。
 Hide AI-labeled posts on Home	在首頁隱藏標示為 AI 的貼文
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	也會略過首頁和探索開啟的貼文中帶有該標籤的貼文。
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	追蹤名單中的封鎖按鈕
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	在任何粉絲或追蹤中名單的每個帳號旁加上封鎖按鈕。點一下會開啟 Instagram 自己針對該帳號的封鎖畫面，在那裡確認前不會封鎖任何人。
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	無法開啟封鎖畫面

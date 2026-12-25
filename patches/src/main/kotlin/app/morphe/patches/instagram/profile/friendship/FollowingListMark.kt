@@ -7,14 +7,19 @@ package app.morphe.patches.instagram.profile.friendship
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.patches.instagram.reels.partnership.fillStub
+import app.morphe.patches.instagram.reels.partnership.isStaticStub
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.reachingWrites
@@ -590,5 +595,126 @@ internal fun BytecodePatchContext.followingStubs(): FollowingStubs {
             it.name == "rebuildRows" && it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.parameterTypes.map(Any::toString) == listOf(OBJECT, "Z", "Z")
         } ?: refuse("$FOLLOWING_LIST has no static V rebuildRows($OBJECT" + "ZZ)"),
+    )
+}
+
+internal const val FOLLOW_LIST_BLOCK = "$EXTENSION_PACKAGE/profile/FollowListBlock;"
+
+/**
+ * A string only the method opening Instagram's block sheet holds, a surface it tells apart there
+ * (`LX/0N0J;->A00` on 386614099).
+ */
+internal const val BLOCK_SHEET_MARK = "comment_deletion_bottom_sheet_upsell"
+
+private const val CONTEXT = "Landroid/content/Context;"
+private const val ACTIVITY = "Landroid/app/Activity;"
+private const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
+private const val GET_MODULE_NAME = "getModuleName"
+
+/**
+ * Instagram's own block sheet as a profile's menu opens it ([open], an instance method of the class
+ * holding [BLOCK_SHEET_MARK], on its one [instance]), and the follow list binder's activity and
+ * analytics module ([activity], [module], whose [moduleType] declares getModuleName).
+ */
+internal class BlockSheet(
+    val open: Method,
+    val instance: FieldReference,
+    val activity: FieldReference,
+    val module: FieldReference,
+    val moduleType: String,
+    val moduleInterface: Boolean,
+)
+
+/**
+ * Finds the block sheet: the one class outside the extension loading [BLOCK_SHEET_MARK], its one
+ * public instance method taking (Context, FragmentActivity, UserSession, a user, a listener, String,
+ * String) and answering nothing, the call the profile menu and the other block buttons make with
+ * the screen's module name, and the class's one static field of its own type. On the follow list
+ * binder [row], the one Activity field and the one field whose type declares getModuleName.
+ *
+ * Fails when any of them isn't there exactly once, the class isn't public, or the extension lacks
+ * the stubs [fillFollowListBlock] fills.
+ */
+internal fun BytecodePatchContext.findBlockSheet(row: FollowRow): BlockSheet {
+    val extension = classDefByOrNull(FOLLOW_LIST_BLOCK) ?: refuse("the extension has no $FOLLOW_LIST_BLOCK")
+    for ((stub, parameters) in listOf("ready" to emptyList(), "openBlock" to listOf(OBJECT, OBJECT))) {
+        if (extension.methods.none { it.isStaticStub(stub, parameters, "Z") }) refuse("$FOLLOW_LIST_BLOCK has no static boolean $stub to fill")
+    }
+    val holders = classesLoadingString(BLOCK_SHEET_MARK).filter { !it.type.startsWith(EXTENSION_ROOT) }
+    val sheet = holders.singleOrNull() ?: refuse("expected one class loading \"$BLOCK_SHEET_MARK\", found ${holders.map { it.type }}")
+    val user = USER
+    val opens = sheet.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString).let {
+                it.size == 7 && it[0] == CONTEXT && it[1] == FRAGMENT_ACTIVITY && it[2] == USER_SESSION && it[3] == user &&
+                    it[4].startsWith("L") && it[4] != STRING && it[5] == STRING && it[6] == STRING
+            }
+    }
+    val open = opens.singleOrNull() ?: refuse("expected one block sheet opener on ${sheet.type}, found ${opens.map { it.name }}")
+    if (!AccessFlags.PUBLIC.isSet(sheet.accessFlags)) refuse("${sheet.type}, the block sheet, isn't public")
+    val instances = sheet.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == sheet.type }
+    val instance = instances.singleOrNull() ?: refuse("expected one instance of ${sheet.type} in its own static field, found ${instances.size}")
+
+    val binder = classDefBy(row.type)
+    val activities = binder.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == ACTIVITY }
+    val activity = activities.singleOrNull() ?: refuse("expected one Activity on the follow list binder ${row.type}, found ${activities.size}")
+    val modules = binder.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.methods?.any {
+            it.name == GET_MODULE_NAME && it.parameterTypes.isEmpty() && it.returnType == STRING
+        } == true
+    }
+    val module = modules.singleOrNull() ?: refuse("expected one analytics module on the follow list binder ${row.type}, found ${modules.size}")
+    val moduleInterface = AccessFlags.INTERFACE.isSet(classDefBy(module.type).accessFlags)
+    return BlockSheet(open, instance, activity, module, module.type, moduleInterface)
+}
+
+/** [findBlockSheet], or null with a warning, so the follow list goes in without Block button on follow lists. */
+internal fun BytecodePatchContext.blockSheetOrWarn(row: FollowRow): BlockSheet? = try {
+    findBlockSheet(row)
+} catch (moved: PatchException) {
+    patchLog.warning("${moved.message}. The follow list goes in without Block button on follow lists.")
+    null
+}
+
+/**
+ * Fills FollowListBlock's stubs: ready answers true, and openBlock(binder, user) opens the block
+ * sheet for the user from the binder's activity (as the FragmentActivity it hands on when it is
+ * one), its signed-in account and its module's name, with no listener and no extra, and answers
+ * true. With no activity it answers false and opens nothing.
+ */
+internal fun BytecodePatchContext.fillFollowListBlock(row: FollowRow, sheet: BlockSheet) {
+    val open = sheet.open
+    val opener = "${open.definingClass}->${open.name}(${open.parameterTypes.joinToString("")})${open.returnType}"
+    fillStub(FOLLOW_LIST_BLOCK, "ready", "Z", 1, "const/4 v0, 0x1\nreturn v0", emptyList())
+    // Eight locals for the range call, then the binder and the user.
+    fillStub(
+        FOLLOW_LIST_BLOCK, "openBlock", "Z", 10,
+        """
+            check-cast p0, ${row.type}
+            iget-object v1, p0, ${sheet.activity}
+            if-nez v1, :activity
+            const/4 v0, 0x0
+            return v0
+            :activity
+            const/4 v2, 0x0
+            instance-of v0, v1, $FRAGMENT_ACTIVITY
+            if-eqz v0, :plain
+            move-object v2, v1
+            check-cast v2, $FRAGMENT_ACTIVITY
+            :plain
+            iget-object v3, p0, ${row.session}
+            move-object v4, p1
+            check-cast v4, $USER
+            const/4 v5, 0x0
+            iget-object v6, p0, ${sheet.module}
+            ${if (sheet.moduleInterface) "invoke-interface" else "invoke-virtual"} { v6 }, ${sheet.moduleType}->$GET_MODULE_NAME()$STRING
+            move-result-object v6
+            const-string v7, ""
+            sget-object v0, ${sheet.instance}
+            invoke-virtual/range { v0 .. v7 }, $opener
+            const/4 v0, 0x1
+            return v0
+        """,
+        listOf(OBJECT, OBJECT),
     )
 }

@@ -338,7 +338,19 @@ public class FollowingListSettingsTest {
         assertFalse(message.isChecked());
         assertFalse(Settings.HIDE_FOLLOWING_MESSAGE.get());
         assertEquals(dates.getOrder() + 1, message.getOrder());
-        assertEquals(message.getOrder() + 1, export.getOrder());
+        // #613, #723: Block button on follow lists sits right under it, off to start.
+        SwitchPreference block = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS.key);
+        assertNotNull(block);
+        assertEquals("Block button on follow lists", block.getTitle().toString());
+        assertEquals("Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's "
+                + "own block screen for that account, and nothing is blocked until you confirm there.", block.getSummary().toString());
+        assertFalse(block.isChecked());
+        assertFalse(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS.get());
+        assertFalse(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS.key));
+        assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS));
+        assertEquals(message.getOrder() + 1, block.getOrder());
+        assertEquals(block.getOrder() + 1, export.getOrder());
         assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.HIDE_FOLLOWING_MESSAGE));
         page.searchSettings("Export usernames");
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
@@ -355,6 +367,7 @@ public class FollowingListSettingsTest {
         PatchFamily.followingListMarkForTests = false;
         open(true);
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOWING_MESSAGE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS.key));
         PatchFamily.unfollowersForTests = null;
     }
 

@@ -266,7 +266,7 @@ public enum PatchFamily {
             Settings.MARK_FOLLOWING_LIST, Settings.FOLLOW_MARK_ON_PICTURE, Settings.FRIENDSHIP_STATUS_CHIP,
             Settings.FOLLOW_ICON_AT_TOP, Settings.FOLLOWING_NOT_BACK_FIRST,
             Settings.TRACK_UNFOLLOWERS, Settings.NOTIFY_UNFOLLOWS, Settings.FOLLOW_LIST_FILTER, Settings.FOLLOW_DATES,
-            Settings.HIDE_FOLLOWING_MESSAGE),
+            Settings.HIDE_FOLLOWING_MESSAGE, Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS),
     PROFILE_SUGGESTIONS(FamilyNames.PROFILE_SUGGESTIONS, "profileSuggestions", null, Settings.HIDE_PROFILE_SUGGESTIONS,
             Settings.HIDE_FOLLOW_LIST_SUGGESTIONS, Settings.HIDE_PROFILE_COMPLETION, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS,
             Settings.HIDE_NOTIFICATION_SUGGESTIONS, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES, Settings.HIDE_NOTIFICATION_FEATURED,
@@ -516,6 +516,16 @@ public enum PatchFamily {
         if (forced != null) return forced;
         if (!followingListMarkInBuild()) return false;
         return inBuildForTests != null || SettingsStatus.unfollowers();
+    }
+
+    /**
+     * Whether this build keeps Block button on follow lists. It goes in with the Following list
+     * switches' row hook, and only when the patch found Instagram's block sheet as well.
+     */
+    public static boolean followListBlockInBuild() {
+        if (!followingListMarkInBuild()) return false;
+        return inBuildForTests != null || followingListMarkForTests != null
+                || app.hushgram.extension.instagram.profile.FollowListBlock.ready();
     }
 
     /** Whether a test says this build copies a commenter's username, instead of asking {@link SettingsStatus}. */

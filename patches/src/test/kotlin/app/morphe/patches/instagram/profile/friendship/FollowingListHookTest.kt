@@ -491,9 +491,34 @@ class FollowingListHookTest {
         context.followingStubs().fillOrder(order)
         assertOrdered(label, context, order)
 
+        blocks(label, bundle, classes, context, found)
+
         val binder = classes.single { it.type == found.type }
         assertRefused(classes + copyOf(binder, "Lfixture/SecondBinder;"), "found 2")
         assertRefused(classes.filter { it.type != FOLLOW_LIST_DATA }, "$FOLLOW_LIST_DATA isn't in this build")
+    }
+
+    /**
+     * The block sheet a profile's menu opens is found, its opener takes the binder's account and a
+     * user, and openBlock calls it once on the sheet's own instance. Without the sheet's class the
+     * follow list still goes in, without the button.
+     */
+    private fun blocks(label: String, bundle: File, classes: List<ClassDef>, context: BytecodePatchContext, found: FollowRow) {
+        val sheet = context.findBlockSheet(found)
+        val opener = sheet.open.parameterTypes.map(CharSequence::toString)
+        assertEquals("$label: the block sheet's account", USER_SESSION, opener[2])
+        assertEquals("$label: the block sheet's user", FixtureDex.models(bundle).user, opener[3])
+        assertEquals("$label: the block sheet's own instance", sheet.open.definingClass, sheet.instance.type)
+        assertEquals("$label: the binder's activity", "Landroid/app/Activity;", sheet.activity.type)
+        assertEquals("$label: the binder's module", found.type, sheet.module.definingClass)
+        context.fillFollowListBlock(found, sheet)
+        val openBlock = context.mutableClassDefBy(FOLLOW_LIST_BLOCK).methods.single { it.name == "openBlock" }
+        val calls = openBlock.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertEquals("$label: openBlock opens the sheet once", 1, calls.count { it.definingClass == sheet.open.definingClass && it.name == sheet.open.name })
+        assertTrue("$label: openBlock reads the module's name", calls.any { it.definingClass == sheet.moduleType && it.name == "getModuleName" })
+
+        val without = PatchContexts.of(classes.filter { it.type != sheet.open.definingClass })
+        assertTrue("$label: no block sheet, no button", without.blockSheetOrWarn(found) == null)
     }
 
     /**
@@ -521,7 +546,9 @@ class FollowingListHookTest {
             .flatMap { classDef -> classDef.fields.map { it.type } + classDef.methods.flatMap { it.referencedTypes() } }
             .toSet() + nameHelpers - wanted
         val second = FixtureDex.classes(bundle, more)
-        return (binders + first.values + second.values + ExtensionDex.classDef(FOLLOWING_LIST))
+        // The block sheet a profile's menu opens, for the Block button on each row.
+        val sheet = FixtureDex.classesLoading(bundle, BLOCK_SHEET_MARK)
+        return (binders + first.values + second.values + sheet + ExtensionDex.classDef(FOLLOWING_LIST) + ExtensionDex.classDef(FOLLOW_LIST_BLOCK))
             .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
 

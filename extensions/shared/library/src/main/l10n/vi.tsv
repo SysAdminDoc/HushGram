@@ -4334,3 +4334,9 @@ List restored.	Đã khôi phục danh sách.
 Hide AI-labeled posts on Home	Ẩn bài viết có nhãn AI trên trang chủ
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	Cũng bỏ qua các bài viết có nhãn đó trên trang chủ và trong các bài viết mà Khám phá mở.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Nút Chặn trong danh sách theo dõi
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Đặt nút Chặn cho từng tài khoản trong mọi danh sách Người theo dõi hoặc Đang theo dõi. Một lần chạm mở màn hình chặn của chính Instagram cho tài khoản đó, và không gì bị chặn cho đến khi bạn xác nhận ở đó.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Không mở được màn hình chặn

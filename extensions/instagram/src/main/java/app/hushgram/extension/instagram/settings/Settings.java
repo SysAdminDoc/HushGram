@@ -3872,6 +3872,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_following_message", FALSE);
 
     /**
+     * A Block button on each row of a Followers or Following list (#613, #723) that opens Instagram's
+     * own block sheet for that account ({@link app.hushgram.extension.instagram.profile.FollowListBlock}).
+     * Off to start. Read each time Instagram binds a row of a follow list.
+     */
+    public static final BooleanSetting BLOCK_BUTTON_ON_FOLLOW_LISTS =
+            new BooleanSetting("hushgram_block_button_on_follow_lists", FALSE);
+
+    /**
      * Recent unfollowers ({@link app.hushgram.extension.instagram.profile.Unfollowers}): your own
      * Followers list compared each time it has loaded to the end. Off to start. Read each time
      * Instagram rebuilds the rows of a follow list.

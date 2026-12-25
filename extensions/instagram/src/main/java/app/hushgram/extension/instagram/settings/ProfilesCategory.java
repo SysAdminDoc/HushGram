@@ -179,6 +179,12 @@ final class ProfilesCategory {
                             L10n.t("Leaves out the Message button at the end of each account you follow on your own "
                                     + "Following list, so the name gets the room. The three dots still unfollow.")));
                 }
+                if (PatchFamily.followListBlockInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.BLOCK_BUTTON_ON_FOLLOW_LISTS, L10n.t("Block button on follow lists"),
+                            L10n.t("Puts a Block button on each account in any Followers or Following list. A tap opens "
+                                    + "Instagram's own block screen for that account, and nothing is blocked until you "
+                                    + "confirm there.")));
+                }
                 if (PatchFamily.unfollowersInBuild()) {
                     Row exportFollowing = new Row(context);
                     exportFollowing.setKey(EXPORT_FOLLOWING);

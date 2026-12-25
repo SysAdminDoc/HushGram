@@ -4418,3 +4418,9 @@ List restored.	Liste geri yüklendi.
 Hide AI-labeled posts on Home	Ana sayfada yapay zeka etiketli gönderileri gizle
 # context: the line under the Hide AI-labeled posts on Home switch
 Also leaves out posts with that label on Home and in the posts Explore opens.	Bu etiketi taşıyan gönderileri Ana sayfada ve Keşfet'in açtığı gönderilerde de dışarıda bırakır.
+# context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
+Block button on follow lists	Takip listelerinde Engelle düğmesi
+# context: the line under the Block button on follow lists switch
+Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Herhangi bir Takipçiler veya Takip edilenler listesindeki her hesaba bir Engelle düğmesi koyar. Dokunmak o hesap için Instagram'ın kendi engelleme ekranını açar ve sen orada onaylayana kadar hiçbir şey engellenmez.
+# context: toast when a tap on that Block button couldn't open Instagram's block screen
+Couldn't open the block screen	Engelleme ekranı açılamadı
