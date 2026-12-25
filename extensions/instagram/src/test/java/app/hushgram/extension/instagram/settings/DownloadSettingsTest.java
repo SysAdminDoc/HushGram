@@ -1799,7 +1799,9 @@ public class DownloadSettingsTest {
             assertTrue("no file name row with a download in the build",
                     nameAt >= 0 && rows.get(nameAt) instanceof HushgramPreferenceFragment.FileNameRow);
             HushgramPreferenceFragment.FileNameRow name = (HushgramPreferenceFragment.FileNameRow) rows.get(nameAt);
-            assertEquals("the file name row isn't next to the folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 1, nameAt);
+            // One album for photos and videos sits between them, under the folder it changes.
+            assertEquals("the file name row isn't next to the folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 2, nameAt);
+            assertEquals(indexOfKey(rows, Settings.SAVE_ONE_ALBUM.key) + 1, nameAt);
             assertEquals("Download file name", String.valueOf(name.getTitle()));
             assertTrue(String.valueOf(name.getDialogMessage()).contains("{shortcode}"));
             assertTrue(String.valueOf(name.getDialogMessage()).contains(L10n.isolate("{display_name}")));
