@@ -90,6 +90,7 @@ Every HushGram release, newest first.
 * Saved comments can go into folders you name. Save comment asks which one once you have folders, and `Your saved comments` groups them, moves a comment to another folder and renames or removes a folder. Asked for in #1243.
 * Settings exports now carry your saved comments with their folders, and an import adds back the ones missing. Undo takes them off again. Asked for in #1243.
 * Tapping a comment in `Your saved comments` opens its post at that comment. Comments saved without their id open just the post. Asked for in #1243.
+* `Order of loaded posts on profiles` is new under Profiles, below `Sort reels on profiles`. It shows the posts and reels a profile has loaded oldest first, most liked first or most commented first, with pinned posts on top. Scrolling down loads more as before. Starts on Instagram's order. Asked for in #1096.
 
 ### Bug Fixes
 
@@ -201,6 +202,7 @@ Every HushGram release, newest first.
 * Linking Spotify from a note's music works on patched builds. Instagram now signs in on its own Spotify page instead of through the Spotify app, which turns a patched Instagram away. Reported in #1191.
 * `Chat background` shows in chats Instagram draws with its newer message list. The picture went on the hidden old list, so those chats looked plain. Reported in #1124.
 * With `Full screen Reels` on, a reel opened from a chat is no longer dimmed and takes taps again. Instagram took the hidden navigation bar for an open keyboard. Reported in #1155.
+* `Install next to Instagram` no longer clashes with Meta's Instagram over the phone's account list. The second copy has an account type of its own, so it keeps its own sign-in while Meta's Instagram stays signed in.
 
 ### Improvements
 
