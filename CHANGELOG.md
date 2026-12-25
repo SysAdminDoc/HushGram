@@ -241,6 +241,8 @@ Every HushGram release, newest first.
 * `If your account gets suspended` says to do a selfie or ID check in the official Instagram app or a browser, not in HushGram. piko's maintainers saw bans follow checks done in patched apps. Reported in discussions #1208 and #1252.
 * README's Help says why sign-in can fail on a patched Instagram while the official app works: most likely Instagram's Play Integrity and Keystore checks, which see the re-signed key. HushGram doesn't touch sign-in. Reported in #1237.
 * The `[TAB BAR]` diagnostics say whether the glass took your tab bar for Instagram's older bar or the newer pill, and what Instagram was last told for the navigation bar, keyboard included. Reported in #1024.
+* The diagnostic report lists your last five failed saves: when each ended, which Instagram file server it asked, how it failed and the error's kind. No address or path goes in, and nothing is kept past a restart. Reported in #1239.
+* The diagnostic report names your account's reels player, its pinch listener and Instagram's own zoom answer. When that player never passes HushGram a touch, `Pinch to zoom` and `Pinch for clear mode` under Reels say so. Reported in #1183, #1206 and #1234.
 
 ## 0.0.27 (2026-12-24)
 
