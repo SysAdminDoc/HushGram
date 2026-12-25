@@ -902,6 +902,12 @@ shared-call Lapp/hushgram/extension/instagram/misc/LinkCleaner;->sanitizeShared(
 # out, that menu hands out fbclid and the utm_ keys with the switch on.
 once-call Lapp/hushgram/extension/instagram/misc/LinkCleaner;->browserLink(Ljava/lang/String;)Ljava/lang/String; in instance (Landroid/os/Message;)V sites 2 holding failed\sto\sretrieve\sshareUrl,\sMessage\sobject\sis\snot\sa\sString.\sDefaulting\sto\sempty\surl failed\sto\sretrieve\scopyUrl,\sMessage\sobject\sis\snot\sa\sString.\sDefaulting\sto\sempty\surl
 #
+# Instagram's User-Agent for saves (AppUserAgent.fromApp's body, piko #2304) has no rule: it's written
+# into the extension's own stub, not into Instagram's code, and a build whose User-Agent getter has
+# moved keeps the stub's null with a warning, so saves go out with no User-Agent as before. On 460 the
+# body calls the getter keeping the string built from "%s %s Android %s" (03yv.A00 on 386614099), the
+# one IGTigonService hands TigonMNSServiceHolder. AppUserAgentHookTest proves it on every declared build.
+#
 # The extension gets its context first thing in the application's onCreate, and the settings patch
 # calls the extension before each return of that onCreate. 449's onCreate returns once, so each is
 # one call; a build whose onCreate returns in more places gets a call per return, and the second

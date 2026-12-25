@@ -62,6 +62,12 @@ final class DashManifest {
         /** Frames a second, rounded so 30000/1001 reads as 30, or 0 when the manifest doesn't say. */
         final int frameRate;
 
+        /**
+         * Where the track's index is, from its {@code SegmentBase}, so a save asks for the file in
+         * the segments Instagram's player asks for, or null to ask for it whole.
+         */
+        final Downloader.Segments segments;
+
         Track(String mime, String codecs, int width, int height, long bandwidth, String url) {
             this(mime, codecs, width, height, bandwidth, url, 0);
         }
@@ -76,6 +82,11 @@ final class DashManifest {
 
         Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr,
                 int frameRate) {
+            this(mime, codecs, width, height, bandwidth, url, label, hdr, frameRate, null);
+        }
+
+        Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr,
+                int frameRate, Downloader.Segments segments) {
             this.mime = mime;
             this.codecs = codecs;
             this.width = width;
@@ -85,6 +96,7 @@ final class DashManifest {
             this.label = label;
             this.hdr = hdr;
             this.frameRate = frameRate;
+            this.segments = segments;
         }
 
         boolean isVideo() {
@@ -169,6 +181,10 @@ final class DashManifest {
     private static final Pattern ATTRIBUTE = Pattern.compile("([\\w:]+)\\s*=\\s*\"([^\"]*)\"");
 
     private static final Pattern BASE_URL = Pattern.compile("<BaseURL[^>]*>(.*?)</BaseURL>", Pattern.DOTALL);
+
+    private static final Pattern SEGMENT_BASE = Pattern.compile("<SegmentBase\\b([^>]*)>(.*?)</SegmentBase>", Pattern.DOTALL);
+
+    private static final Pattern INITIALIZATION = Pattern.compile("<Initialization\\b([^>]*?)/?>");
 
     /**
      * The longest manifest that's kept or read, in characters. The captured one in the tests is
@@ -592,8 +608,22 @@ final class DashManifest {
             url,
             qualityLabel(attribute(attributes, "FBQualityLabel")),
             setHdr || hdrSignalled(body) || hdrCodecs(codecs),
-            frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate)
+            frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate),
+            segments(body)
         );
+    }
+
+    /**
+     * The index a track's {@code SegmentBase} names, with its {@code Initialization} range, as
+     * Meta writes them: {@code <SegmentBase indexRange="827-1014"><Initialization range="0-826"/>}.
+     * Null for a track without one, or with one laid out otherwise.
+     */
+    private static Downloader.Segments segments(String body) {
+        Matcher base = SEGMENT_BASE.matcher(body);
+        if (!base.find()) return null;
+        Matcher initialization = INITIALIZATION.matcher(base.group(2));
+        if (!initialization.find()) return null;
+        return Downloader.Segments.of(attribute(initialization.group(1), "range"), attribute(base.group(1), "indexRange"));
     }
 
     /** A DASH frame rate, {@code 30} or {@code 30000/1001}, rounded to whole frames, or 0 for anything else. */

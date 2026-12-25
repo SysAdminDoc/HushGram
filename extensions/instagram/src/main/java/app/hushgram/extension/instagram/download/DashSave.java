@@ -198,11 +198,13 @@ final class DashSave {
             videoFile = File.createTempFile("video", ".mp4", folder);
             Downloader.Result result;
             if (soundUrl == null) {
-                result = fetchWork(video.url, Downloader.Kind.VIDEO, videoFile, policy, maxBytes, progress);
+                result = fetchWork(video.url, Downloader.Kind.VIDEO, videoFile, policy, maxBytes, progress,
+                    video.segments);
             } else {
                 audioFile = File.createTempFile("audio", ".mp4", folder);
-                result = fetchTogether(video.url, videoFile, soundUrl,
-                    audio != null ? Downloader.Kind.AUDIO : Downloader.Kind.VIDEO, audioFile, policy, maxBytes, progress);
+                result = fetchTogether(video.url, video.segments, videoFile, soundUrl,
+                    audio != null ? audio.segments : null, audio != null ? Downloader.Kind.AUDIO : Downloader.Kind.VIDEO,
+                    audioFile, policy, maxBytes, progress);
             }
             if (!result.ok()) return result;
 
@@ -377,6 +379,12 @@ final class DashSave {
      */
     static Downloader.Result fetchWork(String url, Downloader.Kind kind, File into, MediaUrlPolicy policy, long cap,
             Downloader.Progress progress) {
+        return fetchWork(url, kind, into, policy, cap, progress, null);
+    }
+
+    /** As above, for a DASH track: in the [segments] Instagram's player asks for, when there are any. */
+    static Downloader.Result fetchWork(String url, Downloader.Kind kind, File into, MediaUrlPolicy policy, long cap,
+            Downloader.Progress progress, Downloader.Segments segments) {
         long room = reserve(into, cap);
         if (room <= 0 && cap > 0) {
             return Downloader.Result.noRoom("not enough free space for a work file");
@@ -401,7 +409,7 @@ final class DashSave {
             public boolean cancelled() {
                 return progress.cancelled();
             }
-        });
+        }, segments);
         // Fetched, it grows no more, whatever size was announced or not.
         holdTo(into, into.length());
         if (result.status == Downloader.Status.TOO_LARGE && room < cap) {
@@ -417,14 +425,15 @@ final class DashSave {
      * length is fetched first, with the sound after it. The first track to fail ends the other and is
      * the answer. Both fetches are over when this returns, so the caller can discard their files.
      */
-    private static Downloader.Result fetchTogether(String pictureUrl, File pictureFile, String soundUrl,
-            Downloader.Kind soundKind, File soundFile, MediaUrlPolicy policy, long maxBytes,
-            Downloader.Progress progress) {
+    private static Downloader.Result fetchTogether(String pictureUrl, Downloader.Segments pictureSegments,
+            File pictureFile, String soundUrl, Downloader.Segments soundSegments, Downloader.Kind soundKind,
+            File soundFile, MediaUrlPolicy policy, long maxBytes, Downloader.Progress progress) {
         TwoTracks tracks = new TwoTracks(progress, (pictureSize, sound) ->
-            fetchWork(soundUrl, soundKind, soundFile, policy, maxBytes - pictureSize, sound));
+            fetchWork(soundUrl, soundKind, soundFile, policy, maxBytes - pictureSize, sound, soundSegments));
         Downloader.Result picture;
         try {
-            picture = fetchWork(pictureUrl, Downloader.Kind.VIDEO, pictureFile, policy, maxBytes, tracks.picture);
+            picture = fetchWork(pictureUrl, Downloader.Kind.VIDEO, pictureFile, policy, maxBytes, tracks.picture,
+                pictureSegments);
         } catch (Throwable failure) {
             picture = TwoTracks.failed(failure);
         }

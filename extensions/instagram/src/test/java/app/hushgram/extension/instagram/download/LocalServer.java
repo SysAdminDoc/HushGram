@@ -95,6 +95,8 @@ final class LocalServer implements Closeable {
     private final Map<String, String> claimedRange = new ConcurrentHashMap<>();
     /** The Range header of each request for a route, in order, or "" for a request with none. */
     private final Map<String, List<String>> asked = new ConcurrentHashMap<>();
+    /** The User-Agent header of each request for a route, in order, or "" for a request with none. */
+    private final Map<String, List<String>> agents = new ConcurrentHashMap<>();
     /** Counted down when a route's client let go of its connection before the server did. */
     private final Map<String, CountDownLatch> gone = new ConcurrentHashMap<>();
     private final Thread thread;
@@ -183,6 +185,12 @@ final class LocalServer implements Closeable {
         return list == null ? new ArrayList<>() : new ArrayList<>(list);
     }
 
+    /** The User-Agent header of each request for [path] so far, "" for one that sent none. */
+    List<String> agentsSent(String path) {
+        List<String> list = agents.get(path);
+        return list == null ? new ArrayList<>() : new ArrayList<>(list);
+    }
+
     void redirect(String path, String location) {
         routes.put(path, new Route(302, null, new byte[0], 0, location));
     }
@@ -245,9 +253,11 @@ final class LocalServer implements Closeable {
         if (request == null) return;
         String line;
         String range = "";
+        String agent = "";
         while ((line = in.readLine()) != null && !line.isEmpty()) {
-            // Only a Range header matters here.
+            // Only the Range and User-Agent headers matter here.
             if (line.regionMatches(true, 0, "Range:", 0, 6)) range = line.substring(6).trim();
+            if (line.regionMatches(true, 0, "User-Agent:", 0, 11)) agent = line.substring(11).trim();
         }
         String[] parts = request.split(" ");
         String path = parts.length > 1 ? parts[1] : "/";
@@ -255,6 +265,7 @@ final class LocalServer implements Closeable {
         if (query >= 0) path = path.substring(0, query);
         hits.computeIfAbsent(path, k -> new AtomicInteger()).incrementAndGet();
         asked.computeIfAbsent(path, k -> new CopyOnWriteArrayList<>()).add(range);
+        agents.computeIfAbsent(path, k -> new CopyOnWriteArrayList<>()).add(agent);
         if (stalled.contains(path)) {
             stall(client, path);
             return;
@@ -295,28 +306,40 @@ final class LocalServer implements Closeable {
         }
     }
 
-    /** A ranged route's answer: all of it, or a 206 from the byte a Range asked for. */
+    /**
+     * A ranged route's answer: all of it, or a 206 of the bytes a Range asked for, from byte N to
+     * the end ({@code bytes=N-}) or to a byte M, held to the body's last ({@code bytes=N-M}).
+     */
     private void answerRanged(Socket client, String path, Route route, String range) throws IOException {
         byte[] body = route.body;
         int start = 0;
-        if (range.startsWith("bytes=") && range.endsWith("-")) {
-            start = Integer.parseInt(range.substring(6, range.length() - 1));
+        int last = body.length - 1;
+        boolean partial = false;
+        if (range.startsWith("bytes=")) {
+            int dash = range.indexOf('-');
+            start = Integer.parseInt(range.substring(6, dash));
+            if (dash < range.length() - 1) {
+                last = Math.min(last, Integer.parseInt(range.substring(dash + 1)));
+                partial = true;
+            }
+            partial |= start > 0;
         }
-        StringBuilder head = new StringBuilder("HTTP/1.1 ").append(start > 0 ? 206 : 200).append(" X\r\n");
+        StringBuilder head = new StringBuilder("HTTP/1.1 ").append(partial ? 206 : 200).append(" X\r\n");
         head.append("Connection: close\r\n");
         head.append("Content-Type: ").append(route.type).append("\r\n");
-        if (start > 0) {
+        if (partial) {
             String claimed = claimedRange.get(path);
             head.append("Content-Range: ")
-                .append(claimed != null ? claimed : "bytes " + start + "-" + (body.length - 1) + "/" + body.length)
+                .append(claimed != null ? claimed : "bytes " + start + "-" + last + "/" + body.length)
                 .append("\r\n");
         }
-        head.append("Content-Length: ").append(body.length - start).append("\r\n\r\n");
+        head.append("Content-Length: ").append(last + 1 - start).append("\r\n\r\n");
 
         Deque<Integer> cuts = cutsAt.get(path);
-        Integer cut = cuts == null ? null : cuts.poll();
+        // A cut past the end of what this answer sends is for a later one.
+        Integer cut = cuts == null || cuts.isEmpty() || cuts.peek() > last ? null : cuts.poll();
         Integer stallAt = stallOnce.remove(path);
-        int end = stallAt != null ? stallAt : cut != null ? cut : body.length;
+        int end = stallAt != null ? stallAt : cut != null ? cut : last + 1;
         OutputStream out = client.getOutputStream();
         out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
         out.write(body, start, Math.max(0, end - start));

@@ -50,13 +50,15 @@ private val instagramRuntimeFloorPatch = resourcePatch {
  * The context goes in at the start of the application's `onCreate()`, in whichever class of its
  * hierarchy declares one: every process Instagram starts builds this application, and the
  * settings, the pause switch and safe mode all read preferences through that context before any
- * hook asks for a switch.
+ * hook asks for a switch. The extension's reader of Instagram's User-Agent gets its body here too,
+ * so every save, whichever patch offers it, asks for its file under the app's own name.
  */
 val instagramExtensionPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch(extensionName = "instagram", isYouTubeOrYouTubeMusic = false), instagramRuntimeFloorPatch)
 
     execute {
         handTheExtensionItsContext()
+        handTheExtensionInstagramsUserAgent()
     }
 }
 

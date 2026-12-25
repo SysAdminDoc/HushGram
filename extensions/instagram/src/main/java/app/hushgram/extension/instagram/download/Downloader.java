@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
@@ -23,7 +24,9 @@ import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -487,11 +490,23 @@ final class Downloader {
     /**
      * Fetch [url] into [into], reporting to [progress] and stopping with CANCELLED when it says so.
      * [maxBytes] is the most the file may hold. Blocking. Never throws. On anything but OK, [into]
-     * is deleted.
+     * is deleted. The file is asked for whole, in one request with no Range, which is how
+     * Instagram's own video source asks for a file it reads from the start.
+     */
+    static Result fetch(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes, Progress progress) {
+        return fetch(url, kind, into, policy, maxBytes, progress, null);
+    }
+
+    /**
+     * As above, for a DASH track whose manifest says where its index is: with [segments], the file
+     * is asked for the way Instagram's player asks for it ({@link Segments}), and without, whole.
      *
-     * <p>No header is set on the request but the Range of a try that goes on from a cut-off. A
-     * captured address was fetched from an unrelated machine with none at all and answered 200, so
-     * a guessed {@code User-Agent} or {@code Referer} can only make a refusal more likely.
+     * <p>Each request carries Instagram's own User-Agent ({@link AppUserAgent}), the string its
+     * network stack sends, and no other header but a Range. Nothing is guessed: a captured address
+     * was fetched from an unrelated machine with no header at all and answered 200, so a made-up
+     * {@code User-Agent} or {@code Referer} could only make a refusal more likely, while the app's
+     * own is what the file server sees from the app's player all along. A build where it can't be
+     * read sends none, as saves did before (piko #2304).
      *
      * <p>A fetch the network cut off or stalled partway ({@link Result#cutOff}) is made again at
      * once. A phone whose TLS dropped a long read saved the 720p file in place of a 1080p 60 fps
@@ -506,14 +521,38 @@ final class Downloader {
      * (#792). {@link #MAX_ALL_TRIES} ends the fetch however far each try gets. A connection that
      * ended before the answer began gets one more try too: a kept one the server had closed does
      * that on its first use (#1239). A refusal, an error answer, a server that can't be found, an
-     * answer that never starts or a cancel is never tried again.
+     * answer that never starts or a cancel is never tried again. A fetch in segments gives each
+     * segment these tries of its own: a cut-off asks for the rest of that segment.
      */
-    static Result fetch(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes, Progress progress) {
+    static Result fetch(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes, Progress progress,
+            Segments segments) {
         Partial partial = new Partial();
+        Result result = segments == null
+            ? fetchRange(url, kind, into, policy, maxBytes, progress, partial, -1)
+            : fetchSegments(url, kind, into, policy, maxBytes, progress, partial, segments);
+        String agent = partial.agent;
+        int requests = partial.requests;
+        long largest = partial.largest;
+        Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> (requests == 1 ? "one request" : requests
+            + " requests") + (largest > 0 ? ", in ranges of up to " + largest + " bytes" : ", for the whole file")
+            + (agent != null ? ", as " + AppUserAgent.product(agent) : ", with no User-Agent"));
+        if (result.ok()) return result;
+        delete(into);
+        return result.status == Status.CANCELLED ? result : result.at(MediaUrlPolicy.host(url));
+    }
+
+    /**
+     * The bytes from [partial.kept] up to and including [end], or to the end of the file when [end]
+     * is -1, with the tries above. Leaves [into] as far as it got for the caller to delete.
+     */
+    private static Result fetchRange(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes,
+            Progress progress, Partial partial, long end) {
+        partial.end = end;
         partial.number = 1;
+        long began = partial.kept;
         Result first = fetchOnce(url, kind, into, policy, maxBytes, progress, partial);
         Result result = first;
-        int slow = partial.kept < PROGRESS_FLOOR ? 1 : 0;
+        int slow = partial.kept - began < PROGRESS_FLOOR ? 1 : 0;
         while (result.cutOff && slow < MAX_TRIES && partial.number < MAX_ALL_TRIES && !progress.cancelled()) {
             long reached = partial.kept;
             partial.number++;
@@ -524,9 +563,154 @@ final class Downloader {
             if (partial.kept <= reached) break;
             if (partial.kept - reached < PROGRESS_FLOOR) slow++;
         }
-        if (result.ok()) return result;
-        delete(into);
-        return result.status == Status.CANCELLED ? result : result.at(MediaUrlPolicy.host(url));
+        return result;
+    }
+
+    /**
+     * A DASH track in the ranges Instagram's player asks for: its initialization and its index in
+     * one request, then one request for each segment the index names. A file the index doesn't
+     * fully account for gets its remaining bytes in one more request, and a server that answers a
+     * range with the whole file ends it there, whole.
+     */
+    private static Result fetchSegments(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes,
+            Progress progress, Partial partial, Segments segments) {
+        Result result = fetchRange(url, kind, into, policy, maxBytes, progress, partial, segments.indexEnd);
+        if (!result.ok() || whole(into, partial)) return result;
+        List<long[]> parts = segments.parts(into, partial.expected);
+        if (parts != null) {
+            for (long[] part : parts) {
+                if (progress.cancelled()) return cancelled();
+                partial.kept = into.length();
+                result = fetchRange(url, kind, into, policy, maxBytes, progress, partial, part[1]);
+                if (!result.ok() || whole(into, partial)) return result;
+            }
+            // Of a file whose length no answer gave, the index's segments are all there is to ask for.
+            if (partial.expected < 0) return result;
+        }
+        if (progress.cancelled()) return cancelled();
+        partial.kept = into.length();
+        return fetchRange(url, kind, into, policy, maxBytes, progress, partial, -1);
+    }
+
+    /** Whether [into] holds the whole of a file of known length. */
+    private static boolean whole(File into, Partial partial) {
+        return partial.expected >= 0 && into.length() >= partial.expected;
+    }
+
+    /**
+     * Where a DASH track's index is, as its manifest's {@code SegmentBase} says: the
+     * {@code Initialization} range from the file's first byte to [initEnd], and the {@code sidx}
+     * box that lists the segments from [indexStart] to [indexEnd]. Instagram's player (ExoPlayer's
+     * DASH source under HeroPlayer) asks for the two in one request when one follows the other,
+     * and then for each segment the box names in a request of its own, so a save asks the same.
+     */
+    static final class Segments {
+        final long initEnd;
+        final long indexStart;
+        final long indexEnd;
+
+        /** The most segments a fetch asks for one by one; a longer list is fetched as the rest at once. */
+        static final int MAX_PARTS = 10_000;
+
+        private Segments(long initEnd, long indexStart, long indexEnd) {
+            this.initEnd = initEnd;
+            this.indexStart = indexStart;
+            this.indexEnd = indexEnd;
+        }
+
+        /**
+         * The segments of a track whose initialization is [initialization] and whose index is
+         * [index], each a manifest's {@code first-last} range, or null unless the initialization
+         * starts the file and the index follows it at once, the only layout Meta's manifests use.
+         */
+        static Segments of(String initialization, String index) {
+            long[] init = byteRange(initialization);
+            long[] sidx = byteRange(index);
+            if (init == null || sidx == null || init[0] != 0 || sidx[0] != init[1] + 1) return null;
+            if (sidx[1] - sidx[0] + 1 > MAX_INDEX) return null;
+            return new Segments(init[1], sidx[0], sidx[1]);
+        }
+
+        /** The largest index read: twelve bytes a segment, and past ten thousand segments it isn't used. */
+        private static final long MAX_INDEX = 32L + 12L * MAX_PARTS;
+
+        /** A manifest's {@code first-last} byte range, or null. */
+        private static long[] byteRange(String text) {
+            if (text == null) return null;
+            int dash = text.indexOf('-');
+            if (dash <= 0) return null;
+            try {
+                long first = Long.parseLong(text.substring(0, dash).trim());
+                long last = Long.parseLong(text.substring(dash + 1).trim());
+                return first >= 0 && last >= first ? new long[] { first, last } : null;
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        /**
+         * The first and last byte of each segment the index in [file] names, in order, or null when
+         * it names none this can follow: the box isn't a {@code sidx}, lists other indexes, leaves a
+         * gap after itself, or runs past the [whole] file.
+         */
+        List<long[]> parts(File file, long whole) {
+            byte[] box = new byte[(int) (indexEnd - indexStart + 1)];
+            if (file.length() < indexEnd + 1) return null;
+            try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+                in.seek(indexStart);
+                in.readFully(box);
+            } catch (IOException e) {
+                return null;
+            }
+            return sidx(box, indexStart, whole);
+        }
+
+        /** The segments the {@code sidx} box [box], found at byte [at] of a file of [whole] bytes, names. */
+        static List<long[]> sidx(byte[] box, long at, long whole) {
+            java.nio.ByteBuffer in = java.nio.ByteBuffer.wrap(box);
+            try {
+                long size = in.getInt() & 0xFFFFFFFFL;
+                if (size < 32 || size > box.length || !ascii(box, 4, 4).equals("sidx")) return null;
+                in.position(8);
+                int version = in.get() & 0xFF;
+                in.position(12);
+                in.getInt(); // the stream it indexes
+                in.getInt(); // its timescale
+                long firstOffset;
+                if (version == 0) {
+                    in.getInt(); // the earliest presentation time
+                    firstOffset = in.getInt() & 0xFFFFFFFFL;
+                } else if (version == 1) {
+                    in.getLong();
+                    firstOffset = in.getLong();
+                } else {
+                    return null;
+                }
+                in.getShort();
+                int count = in.getShort() & 0xFFFF;
+                if (count == 0 || count > MAX_PARTS || in.position() + 12L * count > size) return null;
+                long start = at + size + firstOffset;
+                // The segments have to start right after the box, where the fetch has got to.
+                if (firstOffset < 0 || start != at + box.length) return null;
+                List<long[]> parts = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    int reference = in.getInt();
+                    in.getInt(); // its duration
+                    in.getInt(); // where it may start playing
+                    // The top bit marks an index of indexes, which a single-file track doesn't have.
+                    if (reference < 0) return null;
+                    long length = reference & 0x7FFFFFFFL;
+                    if (length == 0) return null;
+                    long end = start + length - 1;
+                    if (whole >= 0 && end >= whole) return null;
+                    parts.add(new long[] { start, end });
+                    start = end + 1;
+                }
+                return parts;
+            } catch (java.nio.BufferUnderflowException e) {
+                return null;
+            }
+        }
     }
 
     /** The most tries of one fetch that each get less than {@link #PROGRESS_FLOOR} further (#792). */
@@ -557,8 +741,15 @@ final class Downloader {
         String sniffed;
         /** Where this try began writing into the cache file, once it has opened it. */
         long from = -1;
-        /** Which try of the fetch this is, from 1. */
+        /** Which try of the range being fetched this is, from 1. */
         int number;
+        /** The last byte the range being fetched asks for, or -1 for the rest of the file. */
+        long end = -1;
+        /** The User-Agent the last request carried, or null, for the report. */
+        String agent;
+        /** How many requests the fetch made, a redirect's hops counting as one, and the most bytes one asked for by range. */
+        int requests;
+        long largest;
     }
 
     private static Result fetchOnce(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes,
@@ -578,7 +769,7 @@ final class Downloader {
         boolean reading = false;
         Result result = null;
         try {
-            Object opened = connect(url, kind, policy, maxBytes, progress, partial.kept);
+            Object opened = connect(url, kind, policy, maxBytes, progress, partial);
             if (opened instanceof Result) return (Result) opened;
             reading = true;
             try (Prepared response = (Prepared) opened) {
@@ -625,7 +816,9 @@ final class Downloader {
             if (progress.cancelled()) return cancelled();
             return Result.answered(Status.EXPIRED, code);
         }
-        if (code == 206 && partial.kept > 0) return resume(response, kind, into, maxBytes, progress, partial);
+        if (code == 206 && (partial.kept > 0 || partial.end >= 0)) {
+            return ranged(response, kind, into, maxBytes, progress, partial);
+        }
         // Only 200 names a complete file, whatever length a partial answer gives. A server that
         // answers a Range with 200 sends the whole file again, and it's taken from the start.
         if (code != 200) {
@@ -642,7 +835,16 @@ final class Downloader {
         if (expected > maxBytes) {
             return Result.fail(Status.TOO_LARGE, "the server announced " + expected + " bytes, more than " + maxBytes);
         }
-        InputStream in = response.stream;
+        partial.expected = expected;
+        return start(response.stream, kind, into, maxBytes, progress, partial, declared, expected, expected);
+    }
+
+    /**
+     * The first bytes of the file, from [in], written to a new cache file once they look like a
+     * [kind]: the whole of it, or with a range its first [target] bytes, of [expected] in all.
+     */
+    private static Result start(InputStream in, Kind kind, File into, long maxBytes, Progress progress, Partial partial,
+            String declared, long expected, long target) throws IOException {
         byte[] head = new byte[HEAD];
         int headLength = readHead(in, head);
         if (headLength == 0) return Result.fail(Status.WRITE_ERROR, "the body was empty").because(Trouble.DROPPED);
@@ -650,7 +852,6 @@ final class Downloader {
         if (sniffed == null) {
             return Result.fail(Status.REFUSED, "the body does not start like a " + kind.name().toLowerCase(Locale.US) + " file");
         }
-        partial.expected = expected;
         partial.declared = declared;
         partial.sniffed = sniffed;
         long total;
@@ -660,24 +861,25 @@ final class Downloader {
             progress.transferred(headLength, expected);
             total = headLength + copy(in, out, maxBytes - headLength, headLength, expected, progress);
         }
-        return checked(total, expected, maxBytes, kind, partial);
+        return checked(total, target, maxBytes, kind, partial);
     }
 
     /**
-     * The rest of a file a cut-off try left [partial.kept] bytes of, appended to them. A 206 that
-     * doesn't go on from that byte, or gives the whole file another length, is part of something
-     * else, so it ends the fetch rather than joining bytes that don't belong together.
+     * A 206: the bytes from [partial.kept] a range asked for, appended to the ones before them, or
+     * the start of the file when none came before. A 206 that doesn't go on from that byte, stops
+     * short of or past the byte asked for, or gives the whole file another length, is part of
+     * something else, so it ends the fetch rather than joining bytes that don't belong together.
      */
-    private static Result resume(Prepared response, Kind kind, File into, long maxBytes, Progress progress,
+    private static Result ranged(Prepared response, Kind kind, File into, long maxBytes, Progress progress,
             Partial partial) throws IOException {
         long from = partial.kept;
         long[] range = contentRange(response.range);
         long whole = partial.expected;
-        if (range == null || range[0] != from || (range[2] >= 0 && range[1] != range[2] - 1)
+        if (range == null || range[0] != from || !endsAsAsked(range, partial.end)
                 || (range[2] >= 0 && whole >= 0 && range[2] != whole)) {
             return Result.fail(Status.HTTP_ERROR, "the server went on with "
                 + (response.range == null ? "no stated range" : response.range) + ", not from byte " + from
-                + (whole >= 0 ? " of " + whole : ""));
+                + (partial.end >= 0 ? " to " + partial.end : "") + (whole >= 0 ? " of " + whole : ""));
         }
         String declared = mimeOf(response.type);
         if (!declaresKind(declared, kind)) {
@@ -689,25 +891,39 @@ final class Downloader {
             return Result.fail(Status.TOO_LARGE, "the server announced " + expected + " bytes, more than " + maxBytes);
         }
         partial.expected = expected;
+        // A range's answer is done at its own last byte; the rest of the file at the file's end.
+        long target = partial.end >= 0 ? range[1] + 1 : expected;
+        if (from == 0) return start(response.stream, kind, into, maxBytes, progress, partial, declared, expected, target);
         // A resume that worked left no trace in the report before, so a save that went on from a
         // cut-off read the same as one that never had any (#792).
         int number = partial.number;
-        Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
-            () -> "resumed at byte " + from + (expected >= 0 ? " of " + expected : "") + ", try " + number);
+        if (number > 1) {
+            Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE,
+                () -> "resumed at byte " + from + (expected >= 0 ? " of " + expected : "") + ", try " + number);
+        }
         long total;
         try (OutputStream out = new CacheFile(into, true)) {
             partial.from = from;
             total = from + copy(response.stream, out, maxBytes - from, from, expected, progress);
         }
-        return checked(total, expected, maxBytes, kind, partial);
+        return checked(total, target, maxBytes, kind, partial);
     }
 
-    /** A body of [total] bytes, all in: whether it's the file, and as what type. */
-    private static Result checked(long total, long expected, long maxBytes, Kind kind, Partial partial) {
+    /**
+     * Whether [range] ends where a request for bytes up to [end] should: at [end], or the file's
+     * last byte when the file ends first, and at the file's last byte when [end] is -1.
+     */
+    private static boolean endsAsAsked(long[] range, long end) {
+        if (end < 0) return range[2] < 0 || range[1] == range[2] - 1;
+        return range[1] == (range[2] >= 0 ? Math.min(end, range[2] - 1) : end);
+    }
+
+    /** A body of [total] bytes, all in, which should be [target]: whether it's the file, and as what type. */
+    private static Result checked(long total, long target, long maxBytes, Kind kind, Partial partial) {
         if (total > maxBytes) return Result.fail(Status.TOO_LARGE, "the body ran past " + maxBytes + " bytes");
-        if (expected >= 0 && total != expected) {
-            String why = "the body was " + total + " of " + expected + " bytes";
-            return total < expected ? Result.cutOff(Status.WRITE_ERROR, why).because(Trouble.DROPPED)
+        if (target >= 0 && total != target) {
+            String why = "the body was " + total + " of " + target + " bytes";
+            return total < target ? Result.cutOff(Status.WRITE_ERROR, why).because(Trouble.DROPPED)
                     : Result.fail(Status.WRITE_ERROR, why).because(Trouble.DROPPED);
         }
         // Name the checked bytes. DASH audio keeps its specific declared container for the join.
@@ -795,15 +1011,26 @@ final class Downloader {
      * policy on the hop.
      */
     private static Object connect(String url, Kind kind, MediaUrlPolicy policy, long maxBytes, Progress progress,
-            long from) throws IOException {
+            Partial partial) throws IOException {
         // Includes policy discovery and URLConnection's own proxy/DNS/header/stream callbacks.
+        long from = partial.kept;
+        long end = partial.end;
+        String agent = AppUserAgent.header();
+        partial.agent = agent;
+        partial.requests++;
+        if (end >= 0) partial.largest = Math.max(partial.largest, end - from + 1);
         return DownloadPreparation.await(progress, (long) CONNECT_TIMEOUT_MS + readTimeoutMs,
-                owner -> connectNow(url, kind, policy, maxBytes, owner, from));
+                owner -> connectNow(url, kind, policy, maxBytes, owner, from, end, agent));
     }
 
-    /** [from] above 0 asks for the file from that byte on, the rest after a cut-off (#792). */
+    /**
+     * [from] above 0 asks for the file from that byte on, the rest after a cut-off (#792), and an
+     * [end] of 0 or more asks for the bytes up to that one, a segment of a DASH track. [agent], when
+     * there is one, goes on every request as its User-Agent, redirects' included.
+     */
     private static Object connectNow(String url, Kind kind, MediaUrlPolicy policy, long maxBytes,
-            DownloadPreparation progress, long from) throws IOException {
+            DownloadPreparation progress, long from, long end, String agent) throws IOException {
+        boolean ranged = from > 0 || end >= 0;
         URL current;
         try {
             current = new URL(url);
@@ -834,14 +1061,15 @@ final class Downloader {
                 connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 connection.setReadTimeout(readTimeoutMs);
                 connection.setUseCaches(false);
-                if (from > 0) connection.setRequestProperty("Range", "bytes=" + from + "-");
+                if (agent != null) connection.setRequestProperty("User-Agent", agent);
+                if (ranged) connection.setRequestProperty("Range", "bytes=" + from + "-" + (end >= 0 ? end : ""));
                 connection.connect();
                 if (progress.cancelled()) return cancelled();
                 int code = connection.getResponseCode();
                 if (progress.cancelled()) return cancelled();
                 response.code = code;
                 if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) {
-                    if (code == 200 || (code == 206 && from > 0)) {
+                    if (code == 200 || (code == 206 && ranged)) {
                         response.type = connection.getContentType();
                         response.length = connection.getContentLengthLong();
                         if (code == 206) response.range = connection.getHeaderField("Content-Range");
