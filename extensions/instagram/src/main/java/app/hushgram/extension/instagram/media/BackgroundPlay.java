@@ -39,8 +39,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * viewer's own player, which drives the same engine without it. With the switch on, this class
  * picks the video that was playing with sound as you left ({@link #leaving} and the screen-off
  * check in {@link #watch}) and answers yes to {@link #hold} for that player's pause and stop, so it
- * plays on. Once the screen it plays on has stopped, {@link BackgroundPlayService} runs in the
- * foreground with a media notification: Pause or Play, Stop, and a tap that brings Instagram back.
+ * plays on. As the screen it plays on pauses, while it still shows, {@link BackgroundPlayService}
+ * starts in the foreground with a media notification: Pause or Play, Stop, and a tap that brings
+ * Instagram back. Android 17 lets an app that targets it play on from the background only with a
+ * media service it started while it could be seen ({@link #screenPausing}).
  *
  * <p>The Reels viewer a feed video opens in lets its player go as its screen stops. That release is
  * held too ({@link #releasing}) and goes through when the session ends: when you come back, before
@@ -817,10 +819,20 @@ public final class BackgroundPlay {
         if (!playing) nextStory();
     }
 
-    /** True while the service has a session to show. */
+    /** True while a session plays in the background. */
     static boolean active() {
         synchronized (LOCK) {
             return phase == Phase.BACKGROUND;
+        }
+    }
+
+    /**
+     * True while the service has a session to show: one in the background, or one still leaving
+     * whose service started while its screen showed ({@link #screenPausing}).
+     */
+    static boolean shown() {
+        synchronized (LOCK) {
+            return phase == Phase.BACKGROUND || (phase == Phase.LEAVING && serviceEarly);
         }
     }
 
@@ -925,6 +937,7 @@ public final class BackgroundPlay {
             }
         });
         try {
+            // Started as the screen paused, unless no pause came first or Android refused it then.
             if (!early) startService(screen);
             HookStatus.counted(FamilyNames.BACKGROUND_PLAY, "background sessions");
             log(() -> "Instagram is in the background and the video plays on");
@@ -1039,6 +1052,33 @@ public final class BackgroundPlay {
         } catch (Throwable t) {
             Logger.printInfo(() -> "Android wouldn't show the background playback notification", t instanceof Exception ? (Exception) t : null);
             end(false, "Android refused the notification's service");
+        }
+    }
+
+    /**
+     * [screen] pausing as a session leaves it, before its fragments pause, while it still shows. The
+     * notification's service starts now: an app that targets Android 17, as Instagram 460 does,
+     * may only go on playing from the background with a media service it started while it could be
+     * seen, and Android counts the screen as gone once it stops. A screen pausing into picture in
+     * picture starts none, since the window plays on by itself and that session ends.
+     */
+    static void screenPausing(Activity screen) {
+        boolean ours;
+        synchronized (LOCK) {
+            ours = phase == Phase.LEAVING && !serviceEarly && leavingScreen != null && leavingScreen.get() == screen;
+        }
+        if (!ours || screen.isChangingConfigurations() || inPictureInPicture(screen)) return;
+        Object player = held();
+        if (player == null || !isPlaying(player)) return;
+        try {
+            startService(screen);
+            synchronized (LOCK) {
+                serviceEarly = true;
+            }
+        } catch (Throwable t) {
+            // The screen's stop tries again, as it did before.
+            Logger.printInfo(() -> "Android wouldn't start the background playback notification as the screen paused",
+                    t instanceof Exception ? (Exception) t : null);
         }
     }
 
@@ -1610,12 +1650,16 @@ public final class BackgroundPlay {
         @Override
         public void onActivityPrePaused(Activity activity) {
             screenOff(activity);
+            pausing(activity);
         }
 
         @Override
         public void onActivityPaused(Activity activity) {
             // Android 9 has no pre-pause; its paused callback runs before the fragments pause.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) screenOff(activity);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                screenOff(activity);
+                pausing(activity);
+            }
             try {
                 paused(activity);
                 StoriesPip.screenPaused(activity);
@@ -1630,6 +1674,14 @@ public final class BackgroundPlay {
                 if (!interactive(activity)) arm(activity, "the screen went off");
             } catch (Throwable t) {
                 HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "screen off", t);
+            }
+        }
+
+        private void pausing(Activity activity) {
+            try {
+                screenPausing(activity);
+            } catch (Throwable t) {
+                HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "screen pause", t);
             }
         }
 

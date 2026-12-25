@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 
@@ -155,6 +156,34 @@ public class BackgroundPlayNotificationTest {
         assertFalse(BackgroundPlay.active());
         assertTrue(shadowOf(service.get()).isForegroundStopped());
         assertTrue(shadowOf(service.get()).isStoppedBySelf());
+    }
+
+    /**
+     * Started as the screen pauses, before it stops, as Android 17 needs, the service stays up while
+     * Instagram is still leaving, and goes once Instagram comes back.
+     */
+    @Test
+    public void aServiceStartedAsTheScreenPausesStaysUpWhileLeaving() {
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        BackgroundPlay.started(player);
+        BackgroundPlay.volume(player, 1f);
+        playing.add(player);
+        BackgroundPlay.interactiveForTests = true;
+        BackgroundPlay.leaving(controller.get());
+        controller.pause();
+        assertEquals(1, BackgroundPlay.serviceStartsForTests);
+
+        start(BackgroundPlayService.ACTION_SHOW, 1);
+        assertFalse("up while Instagram still leaves", shadowOf(service.get()).isStoppedBySelf());
+        assertEquals("Playing in the background", text(shadowOf(service.get()).getLastForegroundNotification()));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(BackgroundPlayService.TICK_MS));
+        assertFalse("its check keeps it up", shadowOf(service.get()).isStoppedBySelf());
+
+        controller.resume();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(BackgroundPlayService.TICK_MS));
+        assertTrue("Instagram came back, so it goes", shadowOf(service.get()).isStoppedBySelf());
+        assertTrue("nothing was paused", calls.isEmpty());
     }
 
     /** Started with no session left, it stops at once. */

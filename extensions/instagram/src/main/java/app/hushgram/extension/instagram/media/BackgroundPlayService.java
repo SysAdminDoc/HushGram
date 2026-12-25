@@ -107,7 +107,7 @@ public final class BackgroundPlayService extends Service {
     };
     private int lastStartId;
 
-    /** Starts the service for a session that just went to the background. */
+    /** Starts the service for a session leaving Instagram's screen, or just gone to the background. */
     static void start(Context context) {
         Intent intent = new Intent(context, BackgroundPlayService.class).setAction(ACTION_SHOW);
         if (context.startForegroundService(intent) != null) return;
@@ -203,7 +203,7 @@ public final class BackgroundPlayService extends Service {
             } catch (Throwable t) {
                 HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "notification button", t);
             }
-            if (!BackgroundPlay.active()) {
+            if (!BackgroundPlay.shown()) {
                 end();
                 return;
             }
@@ -260,7 +260,7 @@ public final class BackgroundPlayService extends Service {
             try {
                 BackgroundWork.ran(BackgroundWork.BACKGROUND_PLAY);
                 BackgroundPlay.tick();
-                if (!BackgroundPlay.active()) {
+                if (!BackgroundPlay.shown()) {
                     end();
                     return;
                 }
@@ -275,7 +275,7 @@ public final class BackgroundPlayService extends Service {
         /** Posts the notification again when the video went from playing to paused or back. */
         final void show() {
             try {
-                if (!BackgroundPlay.active()) return;
+                if (!BackgroundPlay.shown()) return;
                 boolean playing = BackgroundPlay.heldPlaying();
                 if (shownPlaying != null && shownPlaying == playing) return;
                 NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -372,7 +372,7 @@ public final class BackgroundPlayService extends Service {
             } catch (Throwable t) {
                 HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "media button", t);
             }
-            if (!BackgroundPlay.active()) {
+            if (!BackgroundPlay.shown()) {
                 end();
                 return;
             }
