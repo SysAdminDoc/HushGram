@@ -44,6 +44,12 @@ final class TabBarGeometry {
      * answered 0. With the keyboard up both this and {@link #navTaken} hold the height.
      */
     private static int navGiven;
+    /**
+     * Whether the last answer for the navigation bar was made with the keyboard up ({@link GlassTabBar#navBarHeightOverTheKeyboard}),
+     * as FullScreenBars saw it: Instagram lifts a text box above the keyboard by the keyboard's height less the
+     * navigation bar's, so a 0 then put the box behind the keys (#209, #1081, #1086).
+     */
+    private static boolean keyboard;
 
     private final GlassHeight height;
     private final int lift;
@@ -72,6 +78,7 @@ final class TabBarGeometry {
 
     /** Instagram was given the navigation bar's [height] as it came: no floating pill in front took it. */
     static void navGivenThrough(int height) {
+        keyboard = false;
         navTaken = 0;
         sheetRoom = 0;
         navGiven = Math.max(0, height);
@@ -79,6 +86,7 @@ final class TabBarGeometry {
 
     /** Instagram was answered 0 for a navigation bar HushGram's full screen hides, [hidden] tall, under a floating pill. */
     static void navHidden(int hidden) {
+        keyboard = false;
         navTaken = hidden;
         sheetRoom = 0;
         navGiven = 0;
@@ -89,6 +97,7 @@ final class TabBarGeometry {
      * sheets the same over the bar, none over a bar HushGram's full screen hides ([hidden]).
      */
     static void navTakenByThePill(int height, boolean hidden) {
+        keyboard = false;
         navTaken = height;
         sheetRoom = hidden ? 0 : height;
         navGiven = 0;
@@ -99,8 +108,29 @@ final class TabBarGeometry {
      * pill keeps the room it had, so it doesn't move as the keyboard comes and goes.
      */
     static void navGivenOverTheKeyboard(int height) {
+        keyboard = true;
         sheetRoom = 0;
         navGiven = Math.max(0, height);
+    }
+
+    /**
+     * The keyboard is up and a sheet over a floating pill already stops the navigation bar's [height] above the edge,
+     * so Instagram keeps 0 and the sheet's text box lands on the keys the same way (#222).
+     */
+    static void navTakenOverTheKeyboard(int height) {
+        navTakenByThePill(height, false);
+        keyboard = true;
+    }
+
+    /** Whether the last answer for the navigation bar was made with the keyboard up. */
+    static boolean keyboardUp() {
+        return keyboard;
+    }
+
+    /** The [TAB BAR] report's line for what Instagram was last told for the navigation bar. */
+    static String insetsLine() {
+        return "navigation bar: answered 0 for " + navTaken + " px, given " + navGiven + " px, sheets keep " + sheetRoom
+                + " px, keyboard " + (keyboard ? "up" : "down");
     }
 
     /** The room a floating pill makes under itself for the navigation bar: the height Instagram was answered 0 for. */
@@ -125,6 +155,7 @@ final class TabBarGeometry {
 
     /** Tests start with nothing taken from the navigation bar. */
     static void resetInsetsForTests() {
+        keyboard = false;
         navTaken = 0;
         sheetRoom = 0;
         navGiven = 0;

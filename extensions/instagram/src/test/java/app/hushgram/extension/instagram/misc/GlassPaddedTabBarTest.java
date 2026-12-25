@@ -164,6 +164,25 @@ public class GlassPaddedTabBarTest {
         }
     }
 
+    /**
+     * #1024: the [TAB BAR] report says which of Instagram's bars the glass took the bar for, and what Instagram was last
+     * told for the navigation bar, so a report from a phone shows when a bar is laid out as the other one.
+     */
+    @Test
+    public void theReportNamesTheBarAndTheNavigationBarsAnswer() {
+        for (boolean padded : new boolean[]{true, false}) {
+            glass(true, false);
+            try (Bar host = new Bar(1080, padded ? NEW_BAR : OLD_BAR, padded, THREE_BUTTON, 0, 24, TABS)) {
+                host.apply();
+                String text = String.join("\n", GlassTabBar.tabBarReport(host.activity));
+                assertTrue(text, text.contains(", Instagram's " + (padded ? "newer" : "older") + " bar "));
+                assertTrue(text, text.contains("\nnavigation bar: answered 0 for " + THREE_BUTTON + " px, given 0 px, sheets keep "
+                        + THREE_BUTTON + " px, keyboard down"));
+            }
+            GlassTabBar.resetForTests();
+        }
+    }
+
     /** #997: Instagram's older bar, 48 dp under a floating pill, keeps its tabs where they were. */
     @Test
     public void theOldBarKeepsItsTabsWhereTheyWere() {

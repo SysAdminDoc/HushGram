@@ -1637,7 +1637,7 @@ public final class GlassTabBar {
             TabBarGeometry.navGivenOverTheKeyboard(height);
             return height;
         }
-        TabBarGeometry.navTakenByThePill(height, false);
+        TabBarGeometry.navTakenOverTheKeyboard(height);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_NAV_BEHIND);
         return 0;
     }
@@ -2904,6 +2904,7 @@ public final class GlassTabBar {
             lines.add("height: " + height + ", Instagram's " + (geometry.kind() == TabBarGeometry.Kind.NEWER ? "newer" : "older")
                     + " bar " + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
                     + " px, given " + geometry.givenHeight() + " px");
+            lines.add(TabBarGeometry.insetsLine());
             RectF bounds = new RectF();
             if (pill.pillBounds(bounds)) {
                 lines.add("pill: " + rectText(bounds) + (liquid ? ", tabs' pill " + rectText(holder) + ", Search's circle "

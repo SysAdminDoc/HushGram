@@ -5,6 +5,8 @@
 package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -167,6 +169,39 @@ public class TabBarGeometryTest {
 
             TabBarGeometry.navGivenThrough(-1);
             assertEquals(0, TabBarGeometry.navGiven());
+        } finally {
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
+
+    /**
+     * Whether the last answer was made with the keyboard up (#209, #1081, #1086), which the [TAB BAR] report shows: up
+     * once Instagram is given the height over the keyboard or a sheet keeps it, down again with the next answer
+     * without it.
+     */
+    @Test
+    public void theKeyboardGoesWithTheAnswer() {
+        TabBarGeometry.resetInsetsForTests();
+        try {
+            TabBarGeometry.navTakenByThePill(135, false);
+            assertFalse(TabBarGeometry.keyboardUp());
+            TabBarGeometry.navGivenOverTheKeyboard(135);
+            assertTrue(TabBarGeometry.keyboardUp());
+            assertEquals("navigation bar: answered 0 for 135 px, given 135 px, sheets keep 0 px, keyboard up",
+                    TabBarGeometry.insetsLine());
+            TabBarGeometry.navTakenByThePill(135, false);
+            assertFalse(TabBarGeometry.keyboardUp());
+            TabBarGeometry.navTakenOverTheKeyboard(135);
+            assertTrue("a sheet over the pill keeps the room with the keyboard up", TabBarGeometry.keyboardUp());
+            assertEquals(135, TabBarGeometry.sheetRoom(true));
+            assertEquals(0, TabBarGeometry.navGiven());
+            TabBarGeometry.navGivenThrough(135);
+            assertFalse(TabBarGeometry.keyboardUp());
+            TabBarGeometry.navGivenOverTheKeyboard(135);
+            TabBarGeometry.navHidden(68);
+            assertFalse(TabBarGeometry.keyboardUp());
+            assertEquals("navigation bar: answered 0 for 68 px, given 0 px, sheets keep 0 px, keyboard down",
+                    TabBarGeometry.insetsLine());
         } finally {
             TabBarGeometry.resetInsetsForTests();
         }
