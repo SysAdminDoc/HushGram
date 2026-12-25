@@ -52,7 +52,7 @@ class OpenReelLinksHookTest {
         val declared = ExtensionDex.classDef(REEL_LINKS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(REEL_LINKS_SKIP, REEL_LINKS_HOLD, REEL_LINKS_IN, REEL_LINKS_COMMENT, REEL_LINKS_SHARER)) {
+        for (hook in listOf(REEL_LINKS_SKIP, REEL_LINKS_HOLD, REEL_LINKS_IN, REEL_LINKS_COMMENT, REEL_LINKS_PLACE, REEL_LINKS_SHARER)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -259,6 +259,87 @@ class OpenReelLinksHookTest {
                 stock.assertPreserved(what, method, setOf(at))
             }
         }
+    }
+
+    /**
+     * A shared comment's viewer opens the comment only when it places the reel it loaded by scrolling
+     * to it (#1147). In each build of the version the handler logging [LOADED_REELS] asks one static
+     * check of the viewer's controller whether loaded reels go after the ones shown, and the hook goes
+     * in once there, right after the check casts the config it read: it asks with the config, and a
+     * yes returns false, while a no goes on to the check's own next instruction. Every other
+     * instruction keeps its place. The contract's rule picks that method alone. Read as the patcher
+     * reads an APK, and copied.
+     */
+    @Test
+    fun eachDeclaredBuildPlacesASharedCommentsReel() {
+        for (apk in bundles()) {
+            val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            val handlers = FixtureDex.classesLoading(apk, LOADED_REELS)
+            assertTrue("$name: classes loading \"$LOADED_REELS\"", handlers.isNotEmpty())
+            val controllers = handlers.flatMap { it.methods }.flatMap { it.code() }
+                .filter { it.opcode == Opcode.INVOKE_STATIC }
+                .mapNotNull { it.reference() as? com.android.tools.smali.dexlib2.iface.reference.MethodReference }
+                .filter { it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(it.definingClass) }
+                .map { it.definingClass }
+            val types = handlers.map { it.type }.toSet() + controllers
+            for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
+                val what = "$name ($read)"
+                val classes = classesOf(apk, types).values
+                val context = PatchContexts.of(classes)
+                val site = context.findLoadedReelsPlaceSite()
+                val stockCode = site.method.code()
+                val cast = stockCode[site.index - 1]
+                assertEquals("$what: the config's cast", Opcode.CHECK_CAST to VIEWER_CONFIG, cast.opcode to cast.referenceText())
+                assertEquals("$what: into the config's register", site.config, (cast as OneRegisterInstruction).registerA)
+                val next = stockCode[site.index]
+                val stock = NeutralNativePath(context.mutableOf(site.method))
+                context.apply { applyLoadedReelsPlace(site) }
+
+                val asking = context.methodsCalling(classes, REEL_LINKS_PLACE)
+                assertEquals("$what: methods asking", listOf(site.method.definingClass to site.method.name),
+                    asking.map { it.definingClass to it.name })
+                val method = asking.single()
+                val code = method.code()
+                val at = site.index
+                assertEquals("$what: the hook",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN),
+                    code.subList(at, at + 5).map { it.opcode })
+                val ask = code[at] as FiveRegisterInstruction
+                assertEquals("$what: asked with the config", listOf(1, site.config), listOf(ask.registerCount, ask.registerC))
+                val registers = code.subList(at + 1, at + 5).map { (it as OneRegisterInstruction).registerA }
+                assertEquals("$what: one borrowed local", listOf(site.scratch), registers.distinct())
+                assertTrue("$what: the borrowed local isn't the config", site.scratch != site.config)
+                assertEquals("$what: a yes answers false", 0L, (code[at + 3] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral.toLong())
+                assertEquals("$what: a no goes on to the check", at + 5, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$what: the check's next instruction", next.opcode, code[at + 5].opcode)
+                assertTrue("$what: a jump lands on the hook", at !in method.jumpTargets())
+                stock.assertPreserved(what, method, (at until at + 5).toSet())
+            }
+            contractPicks(apk, name, controllers.toSet())
+        }
+    }
+
+    /**
+     * What the opensSharedComment rule in scripts/injected-mutation-contracts.txt picks on [bundle]:
+     * static methods taking one Redex class and answering a boolean, calling a static check of the
+     * config and an instance gate on the session. Only the controller's check.
+     */
+    private fun contractPicks(bundle: File, label: String, controllers: Set<String>) {
+        val picked = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+                method.parameterTypes.map(Any::toString).let { it.size == 1 && it[0].startsWith("LX/") } &&
+                method.code().any { calls(it, "(Lcom/instagram/clips/intf/ClipsViewerConfig;)Z", static = true) } &&
+                method.code().any { calls(it, "(Lcom/instagram/common/session/UserSession;)Z", static = false) }
+        }
+        assertEquals("$label: the rule picks the controller's check alone", 1, picked.size)
+        assertTrue("$label: the rule's method is the controller's", picked.single().definingClass in controllers)
+    }
+
+    private fun calls(instruction: Instruction, shape: String, static: Boolean): Boolean {
+        val call = instruction.reference() as? com.android.tools.smali.dexlib2.iface.reference.MethodReference ?: return false
+        val isStatic = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
+        return call.definingClass.startsWith("LX/") && isStatic == static &&
+            "(${call.parameterTypes.joinToString("")})${call.returnType}" == shape
     }
 
     /**

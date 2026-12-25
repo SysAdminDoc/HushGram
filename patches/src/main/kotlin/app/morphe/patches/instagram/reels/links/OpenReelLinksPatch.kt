@@ -53,6 +53,15 @@ internal const val REEL_LINKS_HOLD =
 internal const val REEL_LINKS_IN = "$REEL_LINKS->linkedReelIn(Ljava/lang/Object;)V"
 internal const val REEL_LINKS_COMMENT = "$REEL_LINKS->sharedCommentOpened(Ljava/lang/String;)V"
 internal const val REEL_LINKS_SHARER = "$REEL_LINKS->hidesLinkSharer()Z"
+internal const val REEL_LINKS_PLACE = "$REEL_LINKS->opensSharedComment(Ljava/lang/Object;)I"
+
+/**
+ * The line Instagram logs in the Reels viewer's handler for the reels it loaded, the one that places
+ * them and then opens the first one's comments on the comment the viewer was opened on (0ODQ on
+ * 460's 386614099). The build keeps it.
+ */
+internal const val LOADED_REELS = "Should scroll to the item since it is present, modified in D46540694"
+private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
  * The path of the request Instagram sends as a reel or post opened from someone's link loads (#935).
@@ -128,6 +137,12 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * viewer can open as the Blend's, still holding the chat (#804), so the check also hands over the
  * config, which the extension reads through [viewerChatPatch]'s bridges.
  *
+ * The shared comment's viewer is meant to open the comment as well (#1147, #1123): its config names
+ * the comment, and the handler for the reels it loaded opens the first one's comments on it, but only
+ * when it places them by scrolling there. A chat's viewer already showing a reel puts them after it
+ * instead (an Instagram test), so the comment never opened. The patch asks the extension right after
+ * that check reads the config, and a yes for a shared comment's viewer makes it scroll.
+ *
  * A link someone shared carries their share id, and as the reel opens Instagram asks the server who
  * that is ([SHARER_LOOKUP]) to show their card with a Follow button over it (#935). The patch asks
  * the extension right before the request is sent, and a yes jumps past the send, so no answer comes
@@ -154,10 +169,12 @@ val openReelLinksPatch = bytecodePatch(
         val chunk = findReelChunkSite()
         val insert = findLinkInsertSite(chunk.adapter)
         val comment = findSharedCommentSite()
+        val place = findLoadedReelsPlaceSite()
         val sharer = findSharerLookupSite()
         applyReelLinks(links)
         applyReelChunk(chunk)
         applyLinkInsert(insert)
+        applyLoadedReelsPlace(place)
         applySharedComment(comment)
         applySharerLookup(sharer)
         enableStatus("reelLinks")
@@ -368,6 +385,84 @@ private fun comparesWithReel(code: List<Instruction>, from: Int, type: Int): Boo
 /** Right after the tap reads what the shared comment was on: tell [REEL_LINKS_COMMENT] with it. */
 internal fun BytecodePatchContext.applySharedComment(site: SharedCommentSite) {
     mutable(site.method).addInstructions(site.index, "invoke-static/range { v${site.type} .. v${site.type} }, $REEL_LINKS_COMMENT")
+}
+
+/**
+ * The viewer's check whether reels it loaded go after the ones it shows (0ALh.A05 on 460's
+ * 386614099), the index right after it reads the viewer's config, the config's register, and a
+ * local the hook borrows there.
+ */
+internal class LoadedReelsPlaceSite(val method: Method, val index: Int, val config: Int, val scratch: Int)
+
+/**
+ * The handler logging [LOADED_REELS] asks static methods taking just one object of their own class
+ * and answering a boolean. One of them, of the viewer's controller, is whether to put the reels it
+ * loaded after the ones shown: it reads the config first, through the controller, casts it to
+ * [VIEWER_CONFIG], and asks a static test of the config and a test of the session ([placesAfter]).
+ */
+internal fun BytecodePatchContext.findLoadedReelsPlaceSite(): LoadedReelsPlaceSite {
+    val handlers = classesLoadingString(LOADED_REELS).flatMap { it.methods }.filter { loadsString(it, LOADED_REELS) }
+    val asked = handlers.flatMap { method ->
+        method.code().filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+            .filter { it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(it.definingClass) }
+    }.distinctBy { it.toString() }
+    val checks = asked.mapNotNull { check ->
+        classDefByOrNull(check.definingClass)?.methods?.singleOrNull {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.name == check.name && it.returnType == "Z" &&
+                it.parameterTypes.map(Any::toString) == listOf(check.definingClass)
+        }
+    }.filter(::placesAfter)
+    val method = checks.singleOrNull()
+        ?: refuse("expected one static check of the controller in the handler logging \"$LOADED_REELS\" that reads " +
+            "the viewer's config and session, found ${checks.size} of ${asked.size} asked")
+    val where = "${method.definingClass}->${method.name}"
+    val code = method.code()
+    val cast = code.indexOfFirst { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == VIEWER_CONFIG }
+    if (cast < 0) refuse("$where doesn't read the viewer's $VIEWER_CONFIG")
+    val index = cast + 1
+    if (index in method.jumpTargets()) refuse("something in $where jumps past its read of the config")
+    val config = (code[cast] as OneRegisterInstruction).registerA
+    // invoke-static and const/4 name four-bit registers.
+    if (config > 15) refuse("$where reads the config into v$config, past v15")
+    val scratch = method.freeLocalsAt(PATCH, index, 1, except = listOf(config)).single()
+    return LoadedReelsPlaceSite(method, index, config, scratch)
+}
+
+/**
+ * Whether [method] reads like the controller's check: it casts something to [VIEWER_CONFIG], and
+ * asks a static test taking just the config and an instance test taking just the session.
+ */
+internal fun placesAfter(method: Method): Boolean {
+    val code = method.implementation?.instructions?.toList() ?: return false
+    val calls = code.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { instruction.opcode to it }
+    }
+    fun asks(opcodes: Set<Opcode>, takes: String) = calls.any { (opcode, called) ->
+        opcode in opcodes && called.returnType == "Z" && called.parameterTypes.map(Any::toString) == listOf(takes)
+    }
+    return code.any { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == VIEWER_CONFIG } &&
+        asks(setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE), VIEWER_CONFIG) &&
+        asks(setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE), USER_SESSION)
+}
+
+/**
+ * Right after the check reads the config: ask [REEL_LINKS_PLACE] with it, and on a yes answer no, so
+ * the reels it loaded are placed by scrolling to the first, which opens the comment it names.
+ */
+internal fun BytecodePatchContext.applyLoadedReelsPlace(site: LoadedReelsPlaceSite) {
+    val method = mutable(site.method)
+    val s = site.scratch
+    method.addInstructionsWithLabels(
+        site.index,
+        """
+            invoke-static { v${site.config} }, $REEL_LINKS_PLACE
+            move-result v$s
+            if-eqz v$s, :instagram
+            const/4 v$s, 0x0
+            return v$s
+        """,
+        ExternalLabel("instagram", method.getInstruction(site.index)),
+    )
 }
 
 /**

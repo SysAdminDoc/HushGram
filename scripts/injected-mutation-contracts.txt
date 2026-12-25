@@ -3245,6 +3245,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->linkedReelIn(Ljava
 # lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->sharedCommentOpened(Ljava/lang/String;)V in instance (*)V pooled holding comment_id media_type clips glimmer
 #
+# The shared comment's viewer opens the comment only when it places the reel it loaded by scrolling
+# to it (#1147): the same patch asks the extension right after the viewer's check whether loaded reels
+# go after the ones shown reads the config, in the one static method of the viewer's controller doing
+# that check, which asks a static config check and a gate on the session (0ALh.A05 on 386614099), and
+# answers no for a shared comment's viewer. Left out, a shared comment opens its reel without the
+# comment; twice or elsewhere, it isn't the hook the patch wrote. OpenReelLinksHookTest checks where it
+# lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->opensSharedComment(Ljava/lang/Object;)I in static (LX/*;)Z holding LX/*;->*(Lcom/instagram/clips/intf/ClipsViewerConfig;)Z LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+#
 # Hide who shared a link (#935): the same patch asks the extension right before Instagram sends its
 # lookup of who shared the link a reel was opened from, in the one method building that request with
 # the link's igshid and the media's id, and skips the send on a yes. 386314341 builds it in a static

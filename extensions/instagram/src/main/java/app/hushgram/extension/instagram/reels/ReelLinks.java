@@ -66,6 +66,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Reels viewer ({@link #FROM_ACTIVITY}) with only the reel's id too, so the first tap played a cached
  * or suggested reel and only a second tap, with the reel loaded by then, opened the right one (#1165).
  * That viewer skips the cached reels and holds its chunks like a link's.
+ *
+ * <p>A shared comment's viewer is meant to open the comment too: its config names the comment, and
+ * the viewer opens its reel's comments on it when it places the loaded reel by scrolling to it. A
+ * chat's viewer that already shows a reel puts what it loads after it instead (an Instagram test),
+ * which opens nothing, so the comment never showed (#1147, #1123). The patch asks
+ * {@link #opensSharedComment(Object)} as the viewer decides, and a shared comment's viewer scrolls.
  */
 public final class ReelLinks {
     /** What {@link HookStatus} counts: a viewer opened from a link that skipped the cached reels. */
@@ -90,6 +96,17 @@ public final class ReelLinks {
     static final String COMMENT = "shared comment opened";
     static final String CONFIG = "reels viewer config";
     static final String SHARER = "link sharer lookup";
+    static final String SHEET = "shared comment's reel placed";
+
+    /** What {@link HookStatus} counts: a shared comment's viewer that scrolled to its reel to open the comment. */
+    static final String COMMENT_SHOWN = "shared comment viewers opened on the comment";
+
+    /**
+     * The way into a reel's comments Instagram's config names for a viewer opened on a comment shared
+     * in a chat, as Instagram 460 names the constant. The viewer opens that comment once it places
+     * the reel by scrolling to it.
+     */
+    static final String ON_SHARED_COMMENT = "DIRECT_RESHARE_COMMENT";
 
     /** Instagram's Reels viewer config, whose class name its build keeps, as the adapter holds it. */
     static final String CONFIG_CLASS = "com.instagram.clips.intf.ClipsViewerConfig";
@@ -126,6 +143,9 @@ public final class ReelLinks {
     /** When a shared comment on a reel was last tapped, by {@link SystemClock#uptimeMillis()}, until a chat viewer takes it. */
     private static volatile long commentTapped = NO_COMMENT;
 
+    /** When a shared comment on a reel was last tapped, kept for {@link #opensSharedComment(Object)}. */
+    private static volatile long sheetTapped = NO_COMMENT;
+
     /** A link's viewer: the chunks it held, in the order they came, and whether its linked reel is in. */
     private static final class Viewer {
         final List<Object[]> held = new ArrayList<>();
@@ -148,6 +168,9 @@ public final class ReelLinks {
 
     /** Each adapter class's fields holding its viewer's config ({@link #CONFIG_CLASS}). */
     private static final Map<Class<?>, Field[]> CONFIG_FIELDS = new HashMap<>();
+
+    /** Each config class's enum fields, which {@link #onSharedComment(Object)} reads. */
+    private static final Map<Class<?>, Field[]> ENUM_FIELDS = new HashMap<>();
 
     /** How an adapter's viewer config is read: {@link #configOf(Object)}, or a test's. */
     private static volatile Function<Object, Object> configs = ReelLinks::configOf;
@@ -277,6 +300,7 @@ public final class ReelLinks {
             HookStatus.invoked(FamilyNames.REEL_LINKS);
             if (!ON_REEL.equals(mediaType) && !ON_GLIMMER.equals(mediaType)) return;
             commentTapped = SystemClock.uptimeMillis();
+            sheetTapped = commentTapped;
             ChatReels.commentTapped();
             Logger.printDebug(() -> "Shared comment on a " + mediaType + " tapped: its viewer waits for that reel");
         } catch (Throwable failure) {
@@ -301,6 +325,58 @@ public final class ReelLinks {
             HookStatus.threw(FamilyNames.REEL_LINKS, SHARER, failure);
             return false;
         }
+    }
+
+    /**
+     * Asked as a Reels viewer decides where the reels it loaded go, with its config: 1 places them by
+     * scrolling to the first. A chat's viewer that already shows reels puts what it loads after them
+     * (an Instagram test), and only a viewer that scrolls to the loaded reel opens its comments on the
+     * comment the config names, so a comment shared in a chat opened its reel and never the comment
+     * (#1147, #1123). Yes for a viewer opened on a shared comment ({@link #ON_SHARED_COMMENT}) within
+     * {@link #WAIT_MILLIS} of the tap, with the switch on and the settings ready. 0 keeps Instagram's
+     * answer, for every other viewer, a later load and anything that throws. Never throws.
+     */
+    public static int opensSharedComment(Object config) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_LINKS);
+            long tapped = sheetTapped;
+            if (config == null || tapped == NO_COMMENT) return 0;
+            long since = SystemClock.uptimeMillis() - tapped;
+            if (since < 0 || since > WAIT_MILLIS || !onSharedComment(config)) return 0;
+            if (!Utils.settingsReady() || !Settings.OPEN_REEL_LINKS_FIRST.get()) return 0;
+            HookStatus.counted(FamilyNames.REEL_LINKS, COMMENT_SHOWN);
+            Logger.printDebug(() -> "Shared comment's viewer: going to its reel to open the comment");
+            return 1;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_LINKS, SHEET, failure);
+            return 0;
+        }
+    }
+
+    /** Whether one of [config]'s enum fields holds {@link #ON_SHARED_COMMENT}. */
+    static boolean onSharedComment(Object config) throws IllegalAccessException {
+        Class<?> type = config.getClass();
+        Field[] fields;
+        synchronized (ENUM_FIELDS) {
+            fields = ENUM_FIELDS.get(type);
+        }
+        if (fields == null) {
+            List<Field> found = new ArrayList<>();
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !field.getType().isEnum()) continue;
+                field.setAccessible(true);
+                found.add(field);
+            }
+            fields = found.toArray(new Field[0]);
+            synchronized (ENUM_FIELDS) {
+                ENUM_FIELDS.put(type, fields);
+            }
+        }
+        for (Field field : fields) {
+            Object value = field.get(config);
+            if (value instanceof Enum && ON_SHARED_COMMENT.equals(((Enum<?>) value).name())) return true;
+        }
+        return false;
     }
 
     /** Whether a shared comment was tapped within {@link #COMMENT_MILLIS}, forgetting it so only one viewer counts as its. */
@@ -462,6 +538,7 @@ public final class ReelLinks {
         }
         configs = ReelLinks::configOf;
         commentTapped = NO_COMMENT;
+        sheetTapped = NO_COMMENT;
         ChatReels.forgetComment();
     }
 }

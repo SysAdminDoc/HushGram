@@ -370,6 +370,60 @@ public class ReelLinksTest {
         assertTrue(report, report.contains(ReelLinks.SKIPPED + " 1"));
     }
 
+    /** Stands in for Instagram's ways into a reel's comments, whose constant names its build keeps. */
+    enum CommentsEntry { COMMENT_BUTTON, NOTIFICATIONS, DIRECT_RESHARE_COMMENT }
+
+    /** Stands in for a viewer config naming where it was opened from and how its comments open. */
+    static final class CommentsConfig {
+        final ClipsViewerSource source = ClipsViewerSource.DIRECT;
+        final CommentsEntry entry;
+
+        CommentsConfig(CommentsEntry entry) {
+            this.entry = entry;
+        }
+    }
+
+    /**
+     * A shared comment's viewer places the reel it loaded by scrolling to it, which is what opens the
+     * comment (#1147, #1123): yes for its config, however often it's asked, until the wait after the
+     * tap is over, even once a chunk took the hold's tap. Another way into comments, no comment
+     * tapped, a comment on a post, too long after the tap, off, paused and not ready keep Instagram's own.
+     */
+    @Test
+    public void aSharedCommentsViewerGoesToItsReelToOpenTheComment() {
+        CommentsConfig shared = new CommentsConfig(CommentsEntry.DIRECT_RESHARE_COMMENT);
+        assertEquals("no comment tapped", 0, ReelLinks.opensSharedComment(shared));
+        ReelLinks.sharedCommentOpened("photo");
+        assertEquals("a comment on a post", 0, ReelLinks.opensSharedComment(shared));
+
+        ReelLinks.sharedCommentOpened(ReelLinks.ON_REEL);
+        assertEquals("the shared comment's viewer", 1, ReelLinks.opensSharedComment(shared));
+        assertEquals("asked again", 1, ReelLinks.opensSharedComment(shared));
+        assertEquals("opened on a comment button", 0, ReelLinks.opensSharedComment(new CommentsConfig(CommentsEntry.COMMENT_BUTTON)));
+        assertEquals("opened on a notification", 0, ReelLinks.opensSharedComment(new CommentsConfig(CommentsEntry.NOTIFICATIONS)));
+        assertEquals("no way into comments", 0, ReelLinks.opensSharedComment(new CommentsConfig(null)));
+        assertEquals("not a config", 0, ReelLinks.opensSharedComment("DIRECT_RESHARE_COMMENT"));
+        assertEquals("no config", 0, ReelLinks.opensSharedComment(null));
+        assertEquals("a chunk takes the hold's tap", 1, chunk(new Adapter(ClipsViewerSource.DIRECT), "a"));
+        assertEquals("the viewer still goes to its reel", 1, ReelLinks.opensSharedComment(shared));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(ReelLinks.WAIT_MILLIS + 1, TimeUnit.MILLISECONDS);
+        assertEquals("too long after the tap", 0, ReelLinks.opensSharedComment(shared));
+
+        ReelLinks.sharedCommentOpened(ReelLinks.ON_GLIMMER);
+        Settings.OPEN_REEL_LINKS_FIRST.save(false);
+        assertEquals("off", 0, ReelLinks.opensSharedComment(shared));
+        Settings.OPEN_REEL_LINKS_FIRST.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 0, ReelLinks.opensSharedComment(shared));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("not ready", 0, ReelLinks.opensSharedComment(shared)));
+        assertEquals("a tapped glimmer", 1, ReelLinks.opensSharedComment(shared));
+        String report = report();
+        assertTrue(report, report.contains(ReelLinks.COMMENT_SHOWN + " 4"));
+    }
+
     /**
      * Never held for a shared comment: a chat viewer with no comment tapped, a comment on something
      * that isn't a reel, another viewer, a viewer too long after the tap, one whose reel went in
