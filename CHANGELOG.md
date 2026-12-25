@@ -87,6 +87,9 @@ Every HushGram release, newest first.
 * `Open captions on the post` is new under Feed. Tapping "more" or a caption in your feed shows the whole caption right on the post, instead of opening the comments. Starts off. Asked for in discussion #1168.
 * `Zoom view once photos` is new under Messages. Pinch with two fingers to zoom into a view once or replayable photo you received, and drag to look around. A tap lets it go back. Nothing is saved or kept. Starts off. Asked for in #1132.
 * `Phone width in landscape` is new under `Phone layout on big screens`. On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle instead of stretching across the screen. Starts off. Asked for in #1219.
+* Saved comments can go into folders you name. Save comment asks which one once you have folders, and `Your saved comments` groups them, moves a comment to another folder and renames or removes a folder. Asked for in #1243.
+* Settings exports now carry your saved comments with their folders, and an import adds back the ones missing. Undo takes them off again. Asked for in #1243.
+* Tapping a comment in `Your saved comments` opens its post at that comment. Comments saved without their id open just the post. Asked for in #1243.
 
 ### Bug Fixes
 
