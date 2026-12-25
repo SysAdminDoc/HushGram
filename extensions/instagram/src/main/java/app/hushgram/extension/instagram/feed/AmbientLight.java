@@ -155,6 +155,7 @@ public final class AmbientLight {
     /**
      * How many parents above a photo reel's stage are asked whether the picture leaves room in them.
      * On 454 the reel's own view is one up. Past two, a full screen photo reaches the window's layout.
+     * Only parents from the reel's frame up count: the views inside it are the photo's own (#1129).
      */
     static final int PHOTO_STAGE_DEPTH = 2;
     /** The methods taking a Canvas that a view draws itself in. */
@@ -432,16 +433,24 @@ public final class AmbientLight {
 
     /**
      * A photo reel's stage: [stage], or when [photo]'s picture fills it, the nearest of its next
-     * {@link #PHOTO_STAGE_DEPTH} parents the picture leaves room in. A photo reel's frame, and the
-     * view round it, are the photo's own size, so a glow on them never showed (#689).
+     * {@link #PHOTO_STAGE_DEPTH} parents above [frame] the picture leaves room in. A photo reel's frame,
+     * and the view round it, are the photo's own size, so a glow on them never showed (#689). Views
+     * between the stage and [frame] are the photo's own too, such as the wrapper Pinch to zoom puts the
+     * picture in (#1129), so they don't count towards the depth.
      */
     @Nullable
-    static ViewGroup reelPhotoStageOf(ImageView photo, @Nullable ViewGroup stage) {
+    static ViewGroup reelPhotoStageOf(ImageView photo, @Nullable ViewGroup stage, @Nullable View frame) {
         if (stage == null || !pictureFills(photo, stage)) return stage;
         ViewParent parent = stage.getParent();
-        for (int i = 0; i < PHOTO_STAGE_DEPTH && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
+        boolean inFrame = frame != null && stage != frame && under(stage, frame);
+        for (int i = 0; i < PHOTO_STAGE_DEPTH && parent instanceof ViewGroup; parent = parent.getParent()) {
             ViewGroup group = (ViewGroup) parent;
             if (!pictureFills(photo, group)) return group;
+            if (!inFrame) {
+                i++;
+            } else if (group == frame) {
+                inFrame = false;
+            }
         }
         return stage;
     }
@@ -1141,7 +1150,7 @@ public final class AmbientLight {
                 continue;
             }
             if (light.kind == Kind.REEL && media instanceof ImageView) {
-                ViewGroup roomier = reelPhotoStageOf((ImageView) media, stage);
+                ViewGroup roomier = reelPhotoStageOf((ImageView) media, stage, light.anchor.get());
                 if (roomier != null && roomier != stage) {
                     // A photo reel's layout can settle after its light went on: the view the picture had
                     // room in comes down to the picture's own size with no layout pass for the walk to
@@ -2437,7 +2446,7 @@ public final class AmbientLight {
             if (media == null) return;
             ViewGroup stage = media == frame ? parentOf(media) : reelStageOf(media, frame);
             if (media instanceof ImageView) {
-                stage = reelPhotoStageOf((ImageView) media, stage);
+                stage = reelPhotoStageOf((ImageView) media, stage, frame);
             } else if (inCarousel(frame)) {
                 stage = reelVideoStageOf(media, stage);
             }

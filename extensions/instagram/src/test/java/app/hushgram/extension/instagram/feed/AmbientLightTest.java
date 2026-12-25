@@ -1012,6 +1012,41 @@ public class AmbientLightTest {
     }
 
     /**
+     * With Pinch to zoom on, Instagram puts a one photo reel's picture in its zoom wrapper (LX/022D on
+     * 460), so views the photo's own size can sit between the picture and its frame. Counted as the
+     * page's parents, they used up the look past the frame and the glow stayed on a view with no room
+     * (#1129). They're the photo's own and don't count.
+     */
+    @Test
+    public void aPhotoReelInsidePinchToZoomsWrapperGlowsOnThePageAroundIt() {
+        int photoFrame = View.generateViewId();
+        AmbientLight.reelIdForTests(activity, ReelCorners.PHOTO_FRAME, photoFrame);
+        FrameLayout reelRoot = new FrameLayout(activity);
+        FrameLayout page = new FrameLayout(activity);
+        reelRoot.addView(page, new FrameLayout.LayoutParams(WIDTH, REEL));
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(photoFrame);
+        FrameLayout zoom = new FrameLayout(activity);
+        FrameLayout inner = new FrameLayout(activity);
+        ImageView photo = new ImageView(activity);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setImageDrawable(new ColorDrawable(Color.GRAY));
+        inner.addView(photo, match());
+        zoom.addView(inner, match());
+        frame.addView(zoom, match());
+        page.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
+        activity.setContentView(reelRoot);
+        root = reelRoot;
+        shadowOf(Looper.getMainLooper()).idle();
+
+        on();
+
+        assertEquals(1, AmbientLight.litForTests());
+        assertNull("the wrapper the photo's size wears no glow", inner.getBackground());
+        assertGlowsAboveAndBelow(page, photo);
+    }
+
+    /**
      * A one photo reel as 457 lays it out on its first open: the photo's frame, then the reel's video
      * layout round the picture, which is taller than the photo for a moment and then comes down to its
      * size with no layout pass. The glow went on that layout, and once it was the photo's size there
