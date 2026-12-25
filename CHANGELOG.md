@@ -217,6 +217,8 @@ Every HushGram release, newest first.
 * Full screen reels opened from a profile's Reels tab on Most viewed now follow the grid's order instead of switching to Latest. Swiping stops at the last loaded reel. Scroll the grid to load more. Reported in #1263.
 * `Swipe through a chat's photos and posts`: tapping a post shared in a chat opens the walk at that post again, so you can swipe to the photos around it. Shared reels and albums still open as Instagram has them. For #350.
 * Stories and reels stay at the playback quality you picked on a good connection. Instagram 460 loads the next videos only partly while they wait, and `Drop quality to keep playing` took that wait for a slow connection and held every video below the pick. Reported in #761.
+* Chat header buttons, `Glass in chats` and chat locks find both of Instagram's chat headers, the old one and the centered one, and the diagnostic report says which header the open chat has. Reported in #1214 and #1205.
+* `Swipe through a chat's reels` keeps all of a chat's reels in line when Instagram splits them by who sent the reel you tapped, so `Only received reels` works the same in every chat. Reported in discussion #1253.
 
 ### Improvements
 
