@@ -21,6 +21,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
+import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -45,30 +47,33 @@ import org.w3c.dom.Element
 
 internal const val GMS_CORE_PATCH = "GmsCore support"
 
-/** microG-RE's package, which stands in for Google Play services. */
-internal const val GMS_CORE_PACKAGE = "app.revanced.android.gms"
+/**
+ * The vendor prefix microG-RE 8.0 and later answers to wherever Play services would answer to
+ * com.google: its build sets `basePackageName` to it, and its manifest spells every name as that
+ * prefix plus Play services' own tail (MicroG-RE pull 445, released as 8.0.0 on 2026-12-25).
+ */
+internal const val MICROG_8_VENDOR = "app.morphe"
 
-/** The vendor prefix microG-RE answers to wherever Play services would answer to com.google. */
-internal const val GMS_CORE_VENDOR = "app.revanced"
+/** The prefix microG-RE 7 and older answers to. 8.0 installs beside it as another app. */
+internal const val MICROG_7_VENDOR = "app.revanced"
+
+/** The microG-RE builds the patch can send Instagram to, by the name Manager shows for each. */
+internal val GMS_CORE_VENDORS: Map<String, String> = linkedMapOf(
+    "MicroG 8 and later" to MICROG_8_VENDOR,
+    "MicroG 7 and older" to MICROG_7_VENDOR,
+)
+
+/** 8.0 is microG-RE's stable release since 2026-12-25, and 7 gets no more updates. */
+internal const val GMS_CORE_DEFAULT_VENDOR = MICROG_8_VENDOR
+
 internal const val GOOGLE_VENDOR = "com.google"
 internal const val PLAY_SERVICES = "com.google.android.gms"
 
-/** Firebase Cloud Messaging's manifest names, and the ones microG-RE delivers to instead. */
+/** Firebase Cloud Messaging's manifest names, which go to microG-RE's [GmsCoreNames.c2dm]. */
 internal const val GOOGLE_C2DM = "com.google.android.c2dm."
-internal const val GMS_CORE_C2DM = "app.revanced.android.c2dm."
 
 /** Instagram's own package, which microG-RE shows Google whatever the build is renamed to. */
 internal const val INSTAGRAM_PACKAGE = "com.instagram.android"
-
-/**
- * The application meta-data microG-RE reads for the package to show Google. Without it microG-RE
- * shows the running package, so a renamed copy reaches Google as a package Google has never seen
- * with Instagram's certificate.
- */
-internal const val SPOOFED_PACKAGE_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_NAME"
-
-/** The application meta-data microG-RE reads: the SHA-1 of the certificate to show Google. */
-internal const val SPOOFED_SIGNATURE_METADATA = "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE"
 
 /**
  * SHA-1 of Instagram's original signing certificate, the one InstagramSignature answers as the
@@ -77,14 +82,84 @@ internal const val SPOOFED_SIGNATURE_METADATA = "app.revanced.android.gms.SPOOFE
  */
 internal const val INSTAGRAM_CERTIFICATE_SHA1 = "c56fb7d591ba6704df047fd98f535372fea00211"
 
+/** The extension class that names microG-RE's package in settings and the report. */
+internal const val MICROG_EXTENSION = "$EXTENSION_PACKAGE/misc/MicroG;"
+
+/** Its stub the patch writes the chosen vendor into. */
+private const val PATCHED_VENDOR_STUB = "patchedVendor"
+
+/** Every name microG-RE answers to under [vendor], each made from it. */
+internal class GmsCoreNames(val vendor: String) {
+    /** microG-RE's package, which stands in for Google Play services. */
+    val gmsPackage = "$vendor.android.gms"
+
+    /** Where Firebase Cloud Messaging's manifest names go: [GOOGLE_C2DM] under the vendor. */
+    val c2dm = "$vendor.android.c2dm."
+
+    /**
+     * The application meta-data microG-RE reads for the package to show Google. Without it microG-RE
+     * shows the running package, so a renamed copy reaches Google as a package Google has never seen
+     * with Instagram's certificate.
+     */
+    val spoofedPackageMetadata = "$gmsPackage.SPOOFED_PACKAGE_NAME"
+
+    /** The application meta-data microG-RE reads: the SHA-1 of the certificate to show Google. */
+    val spoofedSignatureMetadata = "$gmsPackage.SPOOFED_PACKAGE_SIGNATURE"
+
+    /**
+     * What microG-RE reads to stand in for Instagram, in the order it's written. HushPinterest also
+     * writes the certificate itself for XSpoofSignatures; microG-RE never reads it, so it's left out.
+     */
+    val signatureSpoofMetadata: Map<String, String> = linkedMapOf(
+        spoofedPackageMetadata to INSTAGRAM_PACKAGE,
+        spoofedSignatureMetadata to INSTAGRAM_CERTIFICATE_SHA1,
+    )
+
+    /** Each exact text the reroute rewrites, and what it becomes. Lazy: the lists sit further down the file. */
+    val texts: Map<String, String> by lazy {
+        buildMap {
+            put(GOOGLE_VENDOR, vendor)
+            put(PLAY_SERVICES, gmsPackage)
+            for (text in GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES) put(text, vendor + text.removePrefix(GOOGLE_VENDOR))
+        }
+    }
+
+    /**
+     * What [text] becomes under this microG-RE, or null when it stays. An exact name from the lists,
+     * or a content:// address whose authority is one of [GMS_AUTHORITIES], followed by nothing or a path.
+     */
+    fun text(text: String): String? {
+        texts[text]?.let { return it }
+        if (!text.startsWith("content://")) return null
+        val rest = text.removePrefix("content://")
+        val authority = GMS_AUTHORITIES.firstOrNull { rest == it || rest.startsWith("$it/") } ?: return null
+        return "content://" + vendor + authority.removePrefix(GOOGLE_VENDOR) + rest.removePrefix(authority)
+    }
+}
+
+/** The names of every microG-RE the option offers. */
+private val ALL_GMS_CORE_NAMES = GMS_CORE_VENDORS.values.map(::GmsCoreNames)
+
 /**
- * What microG-RE reads to stand in for Instagram, in the order it's written. HushPinterest also
- * writes the certificate itself for XSpoofSignatures; microG-RE never reads it, so it's left out.
+ * Which microG-RE Instagram asks, by its vendor prefix. Declared outside the patch so the manifest
+ * half, which runs first, reads the same choice the patch's options show.
  */
-internal val SIGNATURE_SPOOF_METADATA: Map<String, String> = linkedMapOf(
-    SPOOFED_PACKAGE_METADATA to INSTAGRAM_PACKAGE,
-    SPOOFED_SIGNATURE_METADATA to INSTAGRAM_CERTIFICATE_SHA1,
-)
+internal val gmsCoreVendorOption = stringOption(
+    key = "gmsCoreVendor",
+    default = GMS_CORE_DEFAULT_VENDOR,
+    values = GMS_CORE_VENDORS,
+    title = "microG-RE version",
+    description = "The microG-RE on your phone. MicroG 8 and later is app.morphe.android.gms. " +
+        "MicroG 7 and older is app.revanced.android.gms.",
+    required = true,
+) { it in GMS_CORE_VENDORS.values }
+
+/** The names of the microG-RE the option picks, refusing anything else. */
+internal fun chosenGmsCore(): GmsCoreNames {
+    val vendor = gmsCoreVendorOption.value
+    return ALL_GMS_CORE_NAMES.firstOrNull { it.vendor == vendor }
+        ?: refuse("microG-RE version $vendor is none of ${GMS_CORE_VENDORS.values}")
+}
 
 /** Play services permissions microG-RE defines under its own vendor. Morphe's list. */
 internal val GMS_PERMISSIONS = setOf(
@@ -350,13 +425,6 @@ internal val GMS_AUTHORITIES = setOf(
     "com.google.settings",
 )
 
-/** Each exact text the reroute rewrites, and what it becomes. */
-internal val GMS_CORE_TEXTS: Map<String, String> = buildMap {
-    put(GOOGLE_VENDOR, GMS_CORE_VENDOR)
-    put(PLAY_SERVICES, GMS_CORE_PACKAGE)
-    for (text in GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES) put(text, GMS_CORE_VENDOR + text.removePrefix(GOOGLE_VENDOR))
-}
-
 /**
  * Texts Instagram has to name for the reroute to mean anything: Play services itself, the Google
  * account type, and the two requests Firebase Instance ID sends for a push token. A build missing
@@ -365,18 +433,6 @@ internal val GMS_CORE_TEXTS: Map<String, String> = buildMap {
 internal val GMS_CORE_REQUIRED_TEXTS = listOf(
     PLAY_SERVICES, GOOGLE_VENDOR, "com.google.android.c2dm.intent.REGISTER", "com.google.iid.TOKEN_REQUEST",
 )
-
-/**
- * What [text] becomes under microG-RE, or null when it stays. An exact name from the lists, or a
- * content:// address whose authority is one of [GMS_AUTHORITIES], followed by nothing or a path.
- */
-internal fun gmsCoreText(text: String): String? {
-    GMS_CORE_TEXTS[text]?.let { return it }
-    if (!text.startsWith("content://")) return null
-    val rest = text.removePrefix("content://")
-    val authority = GMS_AUTHORITIES.firstOrNull { rest == it || rest.startsWith("$it/") } ?: return null
-    return "content://" + GMS_CORE_VENDOR + authority.removePrefix(GOOGLE_VENDOR) + rest.removePrefix(authority)
-}
 
 /** One const-string to rewrite: its method, its index, the text it loads, and the text it gets. */
 internal data class GmsCoreText(val method: Method, val index: Int, val from: String, val text: String)
@@ -387,7 +443,7 @@ internal data class GmsCorePlan(val availability: Method, val texts: List<GmsCor
 private val CONST_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 
 /**
- * The classes outside the extension whose code loads a string [gmsCoreText] could rewrite. Every
+ * The classes outside the extension whose code loads a string [GmsCoreNames.text] could rewrite. Every
  * such string starts with com.google or content://com.google, so the patcher's string index names
  * them, and a Redex pool that hands one out by number holds it as a const-string of its own, so the
  * pool's class is among them and rewriting it there rewrites it for every caller.
@@ -407,11 +463,11 @@ internal fun BytecodePatchContext.gmsCoreTextHolders(): List<ClassDef> =
  *   by Google. One of 457's four builds has it as a static method and the other three as an
  *   instance method, so the shape leaves the receiver open. None of the four dispatches on a switch
  *   or a type test in it, so it's the check alone and not methods Redex merged.
- * - Every const-string outside the extension that [gmsCoreText] rewrites. HushPinterest also
+ * - Every const-string outside the extension that [names] rewrites. HushPinterest also
  *   rewrote static String fields, which Pinterest keeps one of; no 457 build keeps one, and the
  *   fixture tests say so for every build.
  */
-internal fun BytecodePatchContext.resolveGmsCore(): GmsCorePlan {
+internal fun BytecodePatchContext.resolveGmsCore(names: GmsCoreNames): GmsCorePlan {
     val availability = classesLoadingString("MetadataValueReader").flatMap { owner ->
         owner.methods.filter { it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "I") }
             .map(Method::readOnly)
@@ -427,7 +483,7 @@ internal fun BytecodePatchContext.resolveGmsCore(): GmsCorePlan {
             method.readOnly().implementation?.instructions?.toList().orEmpty().withIndex().mapNotNull { (index, instruction) ->
                 if (instruction.opcode !in CONST_STRINGS) return@mapNotNull null
                 val from = (instruction as ReferenceInstruction).stringOf() ?: return@mapNotNull null
-                gmsCoreText(from)?.let { GmsCoreText(method, index, from, it) }
+                names.text(from)?.let { GmsCoreText(method, index, from, it) }
             }
         }
     }
@@ -472,9 +528,9 @@ internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
  * permissions and authorities, never a meta-data value.
  *
  * Everything is checked before the first edit: a manifest with no c2dm name, one already naming
- * microG-RE or one already carrying either meta-data refuses unchanged.
+ * either microG-RE or one already carrying either's meta-data refuses unchanged.
  */
-internal fun rerouteManifestToGmsCore(document: Document) {
+internal fun rerouteManifestToGmsCore(document: Document, names: GmsCoreNames) {
     val manifest = document.documentElement
     val elements = mutableListOf<Element>()
     fun walk(element: Element) {
@@ -490,18 +546,21 @@ internal fun rerouteManifestToGmsCore(document: Document) {
     }
     if (!requested) refuse("AndroidManifest.xml doesn't ask for Firebase Cloud Messaging's receive permission")
     elements.flatMap { it.attributeList() }
-        .firstOrNull { it.nodeValue.startsWith(GMS_CORE_C2DM) || (it.nodeName == "android:name" && it.nodeValue == GMS_CORE_PACKAGE) }
+        .firstOrNull { attribute ->
+            ALL_GMS_CORE_NAMES.any { attribute.nodeValue.startsWith(it.c2dm) || (attribute.nodeName == "android:name" && attribute.nodeValue == it.gmsPackage) }
+        }
         ?.let { refuse("AndroidManifest.xml already names ${it.nodeValue}") }
     val application = elements.singleOrNull { it.tagName == "application" && it.parentNode === manifest }
         ?: refuse("AndroidManifest.xml has no single application element")
     val declared = elements.filter { it.tagName == "meta-data" && it.parentNode === application }.map { it.getAttribute("android:name") }
-    SIGNATURE_SPOOF_METADATA.keys.firstOrNull { it in declared }?.let { refuse("AndroidManifest.xml already declares $it") }
+    ALL_GMS_CORE_NAMES.flatMap { it.signatureSpoofMetadata.keys }.firstOrNull { it in declared }
+        ?.let { refuse("AndroidManifest.xml already declares $it") }
 
-    renamed.forEach { it.nodeValue = GMS_CORE_C2DM + it.nodeValue.removePrefix(GOOGLE_C2DM) }
+    renamed.forEach { it.nodeValue = names.c2dm + it.nodeValue.removePrefix(GOOGLE_C2DM) }
     val queries = elements.firstOrNull { it.tagName == "queries" && it.parentNode === manifest }
         ?: document.createElement("queries").also { manifest.insertBefore(it, application) }
-    queries.appendChild(document.createElement("package").apply { setAttribute("android:name", GMS_CORE_PACKAGE) })
-    for ((name, value) in SIGNATURE_SPOOF_METADATA) {
+    queries.appendChild(document.createElement("package").apply { setAttribute("android:name", names.gmsPackage) })
+    for ((name, value) in names.signatureSpoofMetadata) {
         application.appendChild(document.createElement("meta-data").apply {
             setAttribute("android:name", name)
             setAttribute("android:value", value)
@@ -509,12 +568,25 @@ internal fun rerouteManifestToGmsCore(document: Document) {
     }
 }
 
-/** Checks the status flag and every bytecode edit first, so nothing refuses after the manifest changed. */
+/** The extension's stub that answers which microG-RE the build asks. Refuses when it's missing. */
+private fun BytecodePatchContext.patchedVendorStub() =
+    mutableClassDefBy(MICROG_EXTENSION).methods.singleOrNull {
+        it.name == PATCHED_VENDOR_STUB && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty()
+    } ?: refuse("$MICROG_EXTENSION has no $PATCHED_VENDOR_STUB()")
+
+/** Writes [names]'s vendor into the extension, so settings and the report name the package the build asks. */
+internal fun BytecodePatchContext.writeGmsCoreVendor(names: GmsCoreNames) {
+    patchedVendorStub().returnEarly(names.vendor)
+}
+
+/** Checks the option, the status flag and every bytecode edit first, so nothing refuses after the manifest changed. */
 internal val gmsCorePreflightPatch = bytecodePatch {
     dependsOn(settingsPatch, instagramExtensionPatch)
     execute {
+        val names = chosenGmsCore()
         requireStatusMethod("gmsCoreSupport")
-        resolveGmsCore()
+        patchedVendorStub()
+        resolveGmsCore(names)
     }
 }
 
@@ -524,12 +596,14 @@ internal val gmsCorePreflightPatch = bytecodePatch {
  */
 internal val gmsCoreManifestPatch = resourcePatch {
     dependsOn(gmsCorePreflightPatch)
-    execute { document("AndroidManifest.xml").use(::rerouteManifestToGmsCore) }
+    execute { document("AndroidManifest.xml").use { rerouteManifestToGmsCore(it, chosenGmsCore()) } }
 }
 
 /**
  * Sends Instagram's requests to Google Play services to microG-RE (ReVanced GmsCore) instead, for
- * a phone that has microG-RE and not Play services (#748).
+ * a phone that has microG-RE and not Play services (#748). Its option picks microG-RE 8, which
+ * answers to app.morphe names, or 7, which answers to app.revanced ones, and the extension is told
+ * which, so settings and the report name the package the build asks.
  *
  * Port of HushPinterest's patch, which forked Morphe's. Its Google sign-in half is left out: it
  * hooks androidx Credential Manager's provider choice, a static method taking its own class and the
@@ -550,10 +624,13 @@ val gmsCoreSupportPatch = bytecodePatch(
     category("Updates")
     dependsOn(settingsPatch, instagramExtensionPatch, gmsCoreManifestPatch)
     compatibleWith(*AppCompatibilities.instagram())
+    gmsCoreVendorOption()
 
     execute {
+        val names = chosenGmsCore()
         // Found again rather than carried over: patches that ran since may have edited these classes.
-        applyGmsCore(resolveGmsCore())
+        applyGmsCore(resolveGmsCore(names))
+        writeGmsCoreVendor(names)
         enableStatus("gmsCoreSupport")
     }
 }

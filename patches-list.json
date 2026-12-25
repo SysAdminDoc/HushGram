@@ -1999,7 +1999,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendor",
+          "title": "microG-RE version",
+          "description": "The microG-RE on your phone. MicroG 8 and later is app.morphe.android.gms. MicroG 7 and older is app.revanced.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "MicroG 8 and later": "app.morphe",
+            "MicroG 7 and older": "app.revanced"
+          }
+        }
+      ]
     },
     {
       "name": "Group Instagram's notifications",

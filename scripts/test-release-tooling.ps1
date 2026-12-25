@@ -239,7 +239,7 @@ $raisedVersionCode = '2147483647'
 $iconAliasEntries = @('hushgram', 'dark', 'light', 'plum', 'sketch', 'gradient', 'retro', 'pink', 'glass' | ForEach-Object {
     "exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_$_" })
 $googlePush = 'com.google.android.c2dm.permission.RECEIVE'
-$microGPush = 'app.revanced.android.c2dm.permission.RECEIVE'
+$microGPush = 'app.morphe.android.c2dm.permission.RECEIVE'
 $pushSwapEntries = @("permission-removed $googlePush", "permission-added $microGPush")
 $approvedEntries = @($removalEntries) + "version-code $raisedVersionCode" + $iconAliasEntries + 'min-sdk 28' +
     $pushSwapEntries

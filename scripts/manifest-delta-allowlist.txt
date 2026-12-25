@@ -52,6 +52,8 @@ exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hus
 #
 # GmsCore support swaps Firebase messaging's receive permission for microG-RE's, so a phone running
 # microG-RE in place of Google Play services delivers Instagram's push. It isn't in the default
-# selection, and without it the manifest keeps Google's permission.
+# selection, and without it the manifest keeps Google's permission. The line below is the default
+# choice, microG-RE 8 and later (app.morphe). Picking MicroG 7 and older in the patch's option asks for
+# app.revanced.android.c2dm.permission.RECEIVE instead.
 permission-removed com.google.android.c2dm.permission.RECEIVE
-permission-added app.revanced.android.c2dm.permission.RECEIVE
+permission-added app.morphe.android.c2dm.permission.RECEIVE
