@@ -9734,16 +9734,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setTitle(L10n.t("Start tab"));
         row.setDialogTitle(L10n.t("Start tab"));
         row.setNegativeButtonText(L10n.t("Cancel"));
-        StartTab[] tabs = StartTab.values();
-        CharSequence[] entries = new CharSequence[tabs.length];
-        CharSequence[] values = new CharSequence[tabs.length];
-        for (int i = 0; i < tabs.length; i++) {
-            entries[i] = startTabLabel(tabs[i]);
-            values[i] = tabs[i].name();
-        }
-        row.setEntries(entries);
-        row.setEntryValues(values);
         row.setValue(Settings.START_TAB.savedValue().name());
+        row.listChoices();
         return row;
     }
 
@@ -9758,6 +9750,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Messages");
             case REELS:
                 return L10n.t("Reels");
+            case ACTIVITY:
+                return L10n.t("Activity");
             case PROFILE:
                 return L10n.t("Profile");
             default:
@@ -14021,6 +14015,24 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             setSummary(startTabSummary(tab));
         }
 
+        /**
+         * Lists the tabs to choose from. Activity is on the bar only while Show the Activity tab puts
+         * it there, so it's listed then, or while it's the tab chosen, and the switch sits on the same
+         * page, so the list is made again each time it opens.
+         */
+        void listChoices() {
+            boolean activity = Settings.SHOW_ACTIVITY_TAB.savedValue() || StartTab.ACTIVITY.name().equals(getValue());
+            List<CharSequence> entries = new ArrayList<>();
+            List<CharSequence> values = new ArrayList<>();
+            for (StartTab tab : StartTab.values()) {
+                if (tab == StartTab.ACTIVITY && !activity) continue;
+                entries.add(startTabLabel(tab));
+                values.add(tab.name());
+            }
+            setEntries(entries.toArray(new CharSequence[0]));
+            setEntryValues(values.toArray(new CharSequence[0]));
+        }
+
         @Override
         protected void onBindView(View view) {
             super.onBindView(view);
@@ -14032,6 +14044,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         /** Its list takes the screen's colours, as the other rows' dialogs do. */
         @Override
         protected void showDialog(Bundle state) {
+            listChoices();
             super.showDialog(state);
             if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
         }

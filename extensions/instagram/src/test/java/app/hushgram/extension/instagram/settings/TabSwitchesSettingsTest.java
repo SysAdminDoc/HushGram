@@ -275,6 +275,49 @@ public class TabSwitchesSettingsTest {
         Settings.START_TAB.resetToDefault();
     }
 
+    @Test public void activityIsAStartTabChoiceWhileShowTheActivityTabPutsItOnTheBar() throws Exception {
+        List<String> without = Arrays.asList("Home", "Always Home", "Search", "Messages", "Reels", "Profile");
+        List<String> with = Arrays.asList("Home", "Always Home", "Search", "Messages", "Reels", "Activity", "Profile");
+        try {
+            open(PatchFamily.REELS_TAB);
+            HushgramPreferenceFragment.StartTabRow choice = (HushgramPreferenceFragment.StartTabRow) row(Settings.START_TAB.key);
+            assertEquals(without, entriesOf(choice));
+
+            // The switch is on the same page, so turning it on lists Activity the next time the list opens.
+            Settings.SHOW_ACTIVITY_TAB.save(true);
+            choice.showDialog(null);
+            android.app.AlertDialog dialog = (android.app.AlertDialog) choice.getDialog();
+            assertEquals(with, entriesOf(choice));
+            assertEquals(with.size(), dialog.getListView().getCount());
+            dialog.dismiss();
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+
+            choice.setValue("ACTIVITY");
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            assertEquals(app.hushgram.extension.instagram.reels.StartTab.ACTIVITY, Settings.START_TAB.savedValue());
+            assertTrue(String.valueOf(choice.getSummary()).replaceAll("[\u2068\u2069]", "")
+                    .startsWith("Instagram opens on Activity when you start it from its icon."));
+
+            // Off again, a chosen Activity stays listed so the list still shows what's chosen.
+            Settings.SHOW_ACTIVITY_TAB.save(false);
+            choice.listChoices();
+            assertEquals(with, entriesOf(choice));
+            choice.setValue("HOME");
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            choice.listChoices();
+            assertEquals(without, entriesOf(choice));
+        } finally {
+            Settings.SHOW_ACTIVITY_TAB.resetToDefault();
+            Settings.START_TAB.resetToDefault();
+        }
+    }
+
+    private static List<String> entriesOf(HushgramPreferenceFragment.StartTabRow choice) {
+        List<String> entries = new ArrayList<>();
+        for (CharSequence entry : choice.getEntries()) entries.add(String.valueOf(entry));
+        return entries;
+    }
+
     private static final class BooleanSettingKey {
         final String key;
         final boolean rebootApp;

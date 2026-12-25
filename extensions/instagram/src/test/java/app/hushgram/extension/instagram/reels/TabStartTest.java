@@ -45,7 +45,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @RunWith(RobolectricTestRunner.class)
 public class TabStartTest {
     /** Named like Instagram's tab enum, which is all the hooks go by. */
-    enum Tab { FEED, FEED_SWITCHER, SEARCH, CREATION, CLIPS, DIRECT, PROFILE }
+    enum Tab { FEED, FEED_SWITCHER, SEARCH, CREATION, CLIPS, DIRECT, PROFILE, NEWS }
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -66,6 +66,7 @@ public class TabStartTest {
         Settings.TAB_ORDER.resetToDefault();
         Settings.TAB_BAR_SEEN.resetToDefault();
         Settings.SHOW_MESSAGES_TAB.resetToDefault();
+        Settings.SHOW_ACTIVITY_TAB.resetToDefault();
         Settings.HIDE_REELS_TAB.resetToDefault();
         Settings.HIDE_SEARCH_TAB.resetToDefault();
         Settings.HIDE_PROFILE_TAB.resetToDefault();
@@ -600,6 +601,36 @@ public class TabStartTest {
         assertSame("the bar kept is the last one built", Tab.FEED, ReelsTab.tab(Tab.FEED));
         assertTrue(Settings.TAB_BAR_SEEN.get(), Settings.TAB_BAR_SEEN.get().contains("PROFILE"));
         assertFalse(Settings.TAB_BAR_SEEN.get(), Settings.TAB_BAR_SEEN.get().contains("DIRECT"));
+    }
+
+    /**
+     * Activity is on the bar only while Show the Activity tab puts it there. Then an Activity choice
+     * answers the ask before the list, and a start that builds the list first lands on it too. With
+     * the switch off the start waits for the list, which has no Activity, so it opens Home.
+     */
+    @Test
+    public void activityOpensWhileShowTheActivityTabPutsItOnTheBar() {
+        Settings.START_TAB.save(StartTab.ACTIVITY);
+        Settings.SHOW_ACTIVITY_TAB.save(true);
+        TabStart.noteStart(launcher(), null);
+        assertSame("Show the Activity tab", Tab.NEWS, ReelsTab.tab(Tab.FEED));
+
+        TabStart.forgetForTests();
+        HookStatus.clear();
+        assertSame("the list built with Activity", Tab.NEWS, coldStart(launcher(), BAR, Tab.FEED));
+        String applied = String.join(" | ", HookStatus.report());
+        assertTrue(applied, applied.contains("Start tab applied"));
+
+        Settings.SHOW_ACTIVITY_TAB.save(false);
+        Settings.TAB_BAR_SEEN.resetToDefault();
+        TabStart.forgetForTests();
+        HookStatus.clear();
+        TabStart.noteStart(launcher(), null);
+        assertSame("not sure of the bar, it waits for the list", Tab.FEED, ReelsTab.tab(Tab.FEED));
+        ReelsTab.tabs(BAR);
+        assertSame("this start's bar has no Activity", Tab.FEED, ReelsTab.tab(Tab.FEED));
+        String home = String.join(" | ", HookStatus.report());
+        assertTrue(home, home.contains("Start tab not on the bar, opened Home"));
     }
 
     @Test

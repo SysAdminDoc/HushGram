@@ -57,7 +57,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * that switch gets the same answer. A choice that isn't sure waits for the list.
  *
  * <p>The chosen tab has to be on the bar. A hidden tab, or one Instagram left off the account's
- * bar (Messages is on some), opens Home.
+ * bar (Messages is on some, Activity only with Show the Activity tab), opens Home.
  *
  * <p>Home leaves the start to Instagram, which reopens on Reels after a session that ended there.
  * Always Home swaps that Reels landing for Home and touches nothing else. For Always Home a start
@@ -519,7 +519,7 @@ public final class TabStart {
      * and the pager can open straight on that answer with no switch after: with Tab order saved
      * (#55), and on 454 without it too (#534). So a choice that needs no list answers then: Always
      * Home for a Reels ask, Search, Reels and Profile, which every bar has unless a hide switch took
-     * them off, and Messages when the bar is known to have it. That early answer leaves the first
+     * them off, and Messages or Activity when the bar is known to have it. That early answer leaves the first
      * landing asked once the list is built open, so a build that switches to Home after the list
      * lands on the choice too. Any other choice waits for the list. A restore's asks are never
      * answered, see {@link #restoredAsk}.
@@ -617,18 +617,20 @@ public final class TabStart {
     private static boolean answersBeforeTheList(StartTab choice, Enum<?> asked) {
         if (choice == StartTab.ALWAYS_HOME) return ReelsTab.isReels(asked);
         if (ALWAYS_ON_THE_BAR.contains(choice.tab)) return true;
-        return ReelsTab.MESSAGES.equals(choice.tab) && messagesOnTheBar();
+        if (ReelsTab.MESSAGES.equals(choice.tab)) return willBeOnTheBar(ReelsTab.MESSAGES, Settings.SHOW_MESSAGES_TAB.get());
+        return ReelsTab.ACTIVITY.equals(choice.tab) && willBeOnTheBar(ReelsTab.ACTIVITY, Settings.SHOW_ACTIVITY_TAB.get());
     }
 
     /**
-     * Whether Messages will be on this start's bar: put there by Show the Messages tab, or on the
-     * bar a list built last, in this process or, for a start in a new one, the one kept before it.
+     * Whether the tab called [name] will be on this start's bar: put there by its Show switch
+     * ([shown]), or on the bar a list built last, in this process or, for a start in a new one, the
+     * one kept before it.
      */
-    private static boolean messagesOnTheBar() {
-        if (Settings.SHOW_MESSAGES_TAB.get()) return true;
+    private static boolean willBeOnTheBar(String name, boolean shown) {
+        if (shown) return true;
         Set<String> bar = onTheBar;
-        if (bar != null) return bar.contains(ReelsTab.MESSAGES);
-        return Arrays.asList(Settings.TAB_BAR_SEEN.get().split(",")).contains(ReelsTab.MESSAGES);
+        if (bar != null) return bar.contains(name);
+        return Arrays.asList(Settings.TAB_BAR_SEEN.get().split(",")).contains(name);
     }
 
     /** Takes the process back to before its first start, for tests. */
