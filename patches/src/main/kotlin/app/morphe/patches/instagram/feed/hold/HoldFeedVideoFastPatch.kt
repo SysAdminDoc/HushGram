@@ -69,6 +69,9 @@ internal const val STRIP_FLAG = 0x840deb00070368L
  * Turns on Instagram's own hold for 2x on feed videos, which it keeps behind server flags in the
  * feed's press entry, and makes the whole video count for it. In the default selection with its
  * switch off.
+ *
+ * Speed button on feed videos (#976) rides on the same speed reset: see [addFeedSpeedButtonWhereItFits]. A build
+ * without the reads it needs goes in without the button, and its switch isn't offered.
  */
 @Suppress("unused")
 val holdFeedVideoFastPatch = bytecodePatch(
@@ -88,6 +91,7 @@ val holdFeedVideoFastPatch = bytecodePatch(
         val lock = findFeedLock(hold.press)
         holdFast(hold)
         lockFast(lock)
+        addFeedSpeedButtonWhereItFits(lock)
         enableStatus("feedHoldFast")
     }
 }

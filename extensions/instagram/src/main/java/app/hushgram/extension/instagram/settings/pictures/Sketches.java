@@ -119,6 +119,7 @@ public final class Sketches {
         toggle("hushgram_full_screen_messages", Sketches::fullScreenMessages);
         // Feed.
         toggle("hushgram_feed_seek_bar", Sketches::feedSeekBar);
+        toggle("hushgram_feed_speed_button", Sketches::feedSpeedButton);
         toggle("hushgram_rounded_post_corners", Sketches::roundedPostCorners);
         toggle("hushgram_rounded_reel_corners", ReelSketches::roundedReelCorners);
         toggle("hushgram_rounded_story_corners", Sketches::roundedStoryCorners);
@@ -715,6 +716,34 @@ public final class Sketches {
             p.rect(0, bottom - 2.4f, WIDTH, bottom, 0, p.soft);
             p.rect(0, bottom - 2.4f, 30, bottom, 0, p.accent);
             p.circle(30, bottom - 1.2f, 3, p.accent);
+        }
+        p.circle(6, bottom + 6, 1.8f, p.line);
+        p.circle(13, bottom + 6, 1.8f, p.line);
+        p.circle(20, bottom + 6, 1.8f, p.line);
+        p.text(4, bottom + 12, 56, p.line);
+        p.feed(bottom + 20, HEIGHT);
+    }
+
+    /**
+     * A feed video with Instagram's sound button in its bottom corner, then a round speed button beside it, the
+     * glyph's dial and hand in the accent (#976).
+     */
+    private static void feedSpeedButton(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        float post = STATUS + 12;
+        p.circle(7, post + 5, 3, p.block);
+        p.text(13, post + 5, 22, p.line);
+        float bottom = post + 74;
+        p.rect(0, post + 10, WIDTH, bottom, 0, p.block);
+        // The sound button, in both.
+        float middle = bottom - 7;
+        p.circle(WIDTH - 7, middle, 3.6f, p.line);
+        if (on) {
+            float x = WIDTH - 17;
+            p.circle(x, middle, 3.6f, p.accent);
+            p.circle(x, middle, 2.4f, p.block);
+            p.rect(x - 0.4f, middle - 2f, x + 0.4f, middle + 0.2f, 0.4f, p.accent);
         }
         p.circle(6, bottom + 6, 1.8f, p.line);
         p.circle(13, bottom + 6, 1.8f, p.line);

@@ -200,12 +200,14 @@ public final class FeedHoldSpeed {
     /**
      * Told with the feed's fast flag as a held press starts, before Instagram resets the speed for
      * it. A kept flag that's clear again was reset by Instagram on its own, so it's forgotten and
-     * this press's lift is a first one. The press's start is noted for Only after a long hold. Never
+     * this press's lift is a first one. The press's start is noted for Only after a long hold. The hold sets the
+     * speed from here, so a speed picked with the speed button on feed videos is forgotten (#976). Never
      * throws.
      */
     public static void pressed(@Nullable AtomicBoolean fast) {
         try {
             HookStatus.invoked(FamilyNames.FEED_HOLD_FAST);
+            FeedSpeedButton.held();
             if (fast == null) return;
             synchronized (KEPT_FLAGS) {
                 if (!fast.get()) KEPT_FLAGS.remove(fast);
@@ -343,6 +345,30 @@ public final class FeedHoldSpeed {
             label.takeOff();
             HookStatus.counted(FamilyNames.FEED_HOLD_FAST, LABEL_OFF);
             log("2x label taken off a feed video: its speed went back to normal");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_HOLD_FAST, LOCK_HOOK, failure);
+        }
+    }
+
+    /**
+     * A speed was picked with the speed button on feed videos (#976), so the video a kept hold left at 2x plays at
+     * that speed now: every 2x label up comes off. Returns at once when no label is up. Never throws.
+     */
+    static void picked() {
+        if (!labelsUp) return;
+        try {
+            Label[] off;
+            synchronized (KEPT_FLAGS) {
+                off = LABELS.values().toArray(new Label[0]);
+                LABELS.clear();
+                labelsUp = false;
+            }
+            for (Label label : off) {
+                if (label == null) continue;
+                label.takeOff();
+                HookStatus.counted(FamilyNames.FEED_HOLD_FAST, LABEL_OFF);
+                log("2x label taken off a feed video: a speed was picked with its speed button");
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_HOLD_FAST, LOCK_HOOK, failure);
         }

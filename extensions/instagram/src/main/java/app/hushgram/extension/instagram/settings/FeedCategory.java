@@ -309,6 +309,11 @@ final class FeedCategory {
                             + "Watch again stays.")));
         }
         if (feedHoldFast) {
+            if (PatchFamily.feedSpeedButtonInBuild()) {
+                feed.addPreference(toggle(context, Settings.FEED_SPEED_BUTTON, L10n.t("Speed button on feed videos"),
+                        L10n.t("Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from "
+                                + "0.5x to 3x. The next video plays at normal speed.")));
+            }
             feed.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_FAST, L10n.t("Hold for 2x on feed videos"),
                     L10n.t("Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.")));
             feed.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_KEEP, L10n.t("Keep 2x after you let go"),

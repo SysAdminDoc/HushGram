@@ -1124,6 +1124,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hold for 2x on feed videos when the feed player's speed setter and its video were found too. */
+    public static boolean feedSpeedButton() {
+        return false;
+    }
+
     /** Rewritten by the Seek bar on feed videos patch. */
     public static boolean feedSeekBar() {
         return false;

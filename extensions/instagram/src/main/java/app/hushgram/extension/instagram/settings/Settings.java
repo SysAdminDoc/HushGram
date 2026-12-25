@@ -839,6 +839,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_feed_tap_button_first", FALSE, parent(TAP_FEED_VIDEO_TO_PAUSE));
 
     /**
+     * A speed button beside the sound button on the video playing in a feed, whose tap picks a speed from 0.5x to 3x
+     * for that video alone (#976, {@link app.hushgram.extension.instagram.feed.FeedSpeedButton}). Rides on the Hold
+     * for 2x on feed videos patch, with its own switch. Read on every progress, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting FEED_SPEED_BUTTON = new BooleanSetting("hushgram_feed_speed_button", FALSE);
+
+    /**
      * A press held on a video in a feed plays it at 2x until the finger lifts, with Instagram's own
      * speed-up ({@link app.hushgram.extension.instagram.feed.FeedHoldSpeed}). Off to start.
      */

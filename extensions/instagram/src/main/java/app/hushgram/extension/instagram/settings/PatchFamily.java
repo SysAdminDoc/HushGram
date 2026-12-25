@@ -825,6 +825,22 @@ public enum PatchFamily {
         return STOP_LOOPING.inBuild() && SettingsStatus.replayButton();
     }
 
+    /** Whether a test says this build can put a speed button on feed videos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean feedSpeedButtonForTests;
+
+    /**
+     * Whether this build can put a speed button on feed videos (#976). Hold for 2x on feed videos goes in without it
+     * when the feed player's speed setter or its video has moved, so the switch isn't offered then.
+     */
+    public static boolean feedSpeedButtonInBuild() {
+        Boolean forced = feedSpeedButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(FEED_HOLD_FAST);
+        return FEED_HOLD_FAST.inBuild() && SettingsStatus.feedSpeedButton();
+    }
+
     /** Whether a test says this build can put Don't suggest in the reel menu, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelDontSuggestForTests;
@@ -1344,6 +1360,9 @@ public enum PatchFamily {
                 }
                 if (family == STOP_LOOPING && !replayButtonInBuild()) {
                     lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
+                }
+                if (family == FEED_HOLD_FAST && !feedSpeedButtonInBuild()) {
+                    lines.add("  Speed button on feed videos: not in this build (the feed player's speed setter or its video didn't match)");
                 }
                 if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
                     lines.add("  Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");

@@ -6364,6 +6364,19 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->showsKept()Z in
 once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->keptLabel(Landroid/view/View;Ljava/util/concurrent/atomic/AtomicBoolean;)V in instance (L*;L*;L*;Z)V class-holding FeedMediaTapHandlerV2-softError
 start-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->speedReset(Ljava/util/concurrent/atomic/AtomicBoolean;)V in static (L*;Z)Z pooled holding FeedVideo2xSpeed
 once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->speedReset(Ljava/util/concurrent/atomic/AtomicBoolean;)V in static (L*;Z)Z pooled holding FeedVideo2xSpeed
+# Speed button on feed videos (#976), part of Hold for 2x on feed videos: the feed video player's progress callback,
+# the one instance (int, int, boolean) void method holding its persistent cover report (03kF.G8V on 460's 386614099),
+# hands the player to FeedSpeedButton.progress right after Seek bar on feed videos hands it to FeedSeekBar.progress,
+# on the same register, whichever patch went in first. Left out, the switch shows no button; later, twice or
+# elsewhere, it isn't the call the patch wrote. The reader's view, setSpeed and adDetailsOf, filled with the holder's
+# view (0Ha2.CG5), the player core's speed setter the 2x reset puts the speed back with (05Xc.A0Z) and Media's ad
+# details getter, have to leave the extension before they return. Left unfilled, the switch shows no button.
+# HoldFeedVideoSpeedButtonHookTest finds them on every declared build.
+next-call Lapp/hushgram/extension/instagram/feed/FeedSpeedButton;->progress(Ljava/lang/Object;)V after Lapp/hushgram/extension/instagram/feed/FeedSeekBar;->progress(Ljava/lang/Object;II)V in instance (IIZ)V holding IgFeedVideoPlayer:\sPersistent\sVisible\sCover\sImage
+once-call Lapp/hushgram/extension/instagram/feed/FeedSpeedButton;->progress(Ljava/lang/Object;)V in instance (IIZ)V holding IgFeedVideoPlayer:\sPersistent\sVisible\sCover\sImage
+first-call Lapp/hushgram/extension/instagram/feed/FeedSpeedReader;->view(Ljava/lang/Object;)Landroid/view/View; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/feed/FeedSpeedReader;->setSpeed(Ljava/lang/Object;F)Z outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/feed/FeedSpeedReader;->adDetailsOf(Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 # Hide posts when you block someone (#861): Home's list tells BlockedPosts.feed about itself in its
 # constructor, the one method tracing MainFeedAdapter:init, right after its superclass's constructor.
 # The block request's callback tells BlockedPosts.blocked the account first thing in the method taking

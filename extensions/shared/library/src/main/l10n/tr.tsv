@@ -4347,3 +4347,5 @@ Chat photos go where they used to.	Sohbet fotoğrafları eski yerine gider.
 Chat videos go where they used to.	Sohbet videoları eski yerine gider.
 Voice messages go where they used to.	Sesli mesajlar eski yerine gider.
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram artık %1$s klasörüne erişemiyor, bu yüzden sohbetlerden kaydettiklerin diğer kayıtlarınla aynı yere gidiyor. Klasörü yeniden seç.
+Speed button on feed videos	Akış videolarında hız düğmesi
+Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	Bir akış videosunun ses düğmesinin yanına hız simgesi koyar. 0,5x ile 3x arasında bir hız seçmek için dokun. Sonraki video normal hızda oynar.

@@ -4347,3 +4347,5 @@ Chat photos go where they used to.	Las fotos del chat vuelven a su lugar de ante
 Chat videos go where they used to.	Los videos del chat vuelven a su lugar de antes.
 Voice messages go where they used to.	Los mensajes de voz vuelven a su lugar de antes.
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram ya no puede acceder a %1$s, así que lo que guardes de los chats va con lo demás. Vuelve a elegir la carpeta.
+Speed button on feed videos	Botón de velocidad en videos del feed
+Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	Pone un icono de velocidad junto al botón de sonido de un video del feed. Tócalo para elegir una velocidad de 0,5x a 3x. El siguiente video va a velocidad normal.
