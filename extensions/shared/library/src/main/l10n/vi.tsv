@@ -1075,6 +1075,24 @@ Text in the accent color	Văn bản theo màu nhấn
 Gray text in the accent color	Văn bản màu xám theo màu nhấn
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	Tên, chú thích và văn bản chính khác lấy cùng màu với biểu tượng. Văn bản màu xám vẫn giữ màu xám. Khởi động lại Instagram để thấy thay đổi.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Văn bản màu xám, như thời gian và nhãn, lấy sắc độ nhạt hơn của cùng màu. Khởi động lại Instagram để thấy thay đổi.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	Màu chữ
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	Một màu cho chữ gồm sáu chữ số thập lục phân, như #4A6B82. "Văn bản theo màu nhấn" dùng màu này thay cho màu của biểu tượng. Để trống để giữ màu đó. Khởi động lại Instagram để thấy.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	Không có. Chữ theo màu của biểu tượng.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	Màu liên kết
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	Một màu cho liên kết gồm sáu chữ số thập lục phân, như #4A6B82. Liên kết dùng màu này thay cho màu bạn đã chọn. Để trống để giữ màu đó. Khởi động lại Instagram để thấy.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	Không có. Liên kết theo màu bạn đã chọn.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	Màu đường phân cách
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	Một màu cho các đường mảnh giữa các hàng và các phần, gồm sáu chữ số thập lục phân, như #4A6B82. Để trống để giữ màu xám của Instagram. Khởi động lại Instagram để thấy.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	Không có. Đường phân cách giữ màu xám của Instagram.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	Bộ lọc theo màu nhấn
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	Các bộ lọc ở đầu mục Đã lưu và bên dưới tìm kiếm lấy màu bạn đã chọn, và bộ lọc đang dùng được tô bằng màu đó. Khởi động lại Instagram để thấy thay đổi.

@@ -3542,6 +3542,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_accent_subtext", FALSE, true, parent(ACCENT_TEXT));
 
     /**
+     * Under {@link #ACCENT_TEXT}: a color typed for text (#1223,
+     * {@link app.hushgram.extension.instagram.misc.AccentParts}), saved as #RRGGBB, or empty for none.
+     * Text in the accent color's text takes it in place of the icons' shade, and gray text takes it at
+     * 70% with Gray text on. Empty to start. A change shows after a restart.
+     */
+    public static final StringSetting ACCENT_TEXT_COLOR =
+            new StringSetting("hushgram_accent_text_color", "", true, parent(ACCENT_TEXT));
+
+    /**
+     * Under {@link #ACCENT_COLOR}: a color typed for links (#1223), saved as #RRGGBB, or empty for none.
+     * The links that take the picked color take it instead. Empty to start. A change shows after a restart.
+     */
+    public static final StringSetting ACCENT_LINK_COLOR =
+            new StringSetting("hushgram_accent_link_color", "", true, parent(ACCENT_COLOR));
+
+    /**
+     * Under {@link #ACCENT_COLOR}: a color typed for Instagram's divider lines (#1223), saved as #RRGGBB,
+     * or empty for none, on each screen the accent color goes onto. Empty to start. A change shows after
+     * a restart.
+     */
+    public static final StringSetting ACCENT_DIVIDER_COLOR =
+            new StringSetting("hushgram_accent_divider_color", "", true, parent(ACCENT_COLOR));
+
+    /**
      * Under {@link #ACCENT_COLOR}: the buttons beside a reel and their counts, white over the video,
      * take the picked color too (#187, {@link app.hushgram.extension.instagram.misc.AccentTheme#reelButtons(int)}).
      * A change shows after a restart. Off to start.

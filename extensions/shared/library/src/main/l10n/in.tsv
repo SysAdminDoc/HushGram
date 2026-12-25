@@ -1082,6 +1082,24 @@ Text in the accent color	Teks dengan warna aksen
 Gray text in the accent color	Teks abu-abu dengan warna aksen
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	Nama, keterangan, dan teks utama lainnya memakai warna yang sama dengan ikon. Teks abu-abu tetap abu-abu. Mulai ulang Instagram untuk melihat perubahannya.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Teks abu-abu, seperti waktu dan label, memakai warna yang sama dengan nuansa lebih lembut. Mulai ulang Instagram untuk melihat perubahannya.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	Warna teks
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	Warna untuk teks dalam enam digit heksadesimal, seperti #4A6B82. "Teks dengan warna aksen" memakainya alih-alih warna ikon. Biarkan kosong untuk tetap memakai itu. Mulai ulang Instagram untuk melihatnya.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	Tidak ada. Teks memakai warna ikon.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	Warna tautan
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	Warna untuk tautan dalam enam digit heksadesimal, seperti #4A6B82. Tautan memakainya alih-alih warna yang kamu pilih. Biarkan kosong untuk tetap memakai itu. Mulai ulang Instagram untuk melihatnya.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	Tidak ada. Tautan memakai warna yang kamu pilih.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	Warna garis pemisah
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	Warna untuk garis tipis di antara baris dan bagian, dalam enam digit heksadesimal, seperti #4A6B82. Biarkan kosong untuk tetap memakai abu-abu Instagram. Mulai ulang Instagram untuk melihatnya.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	Tidak ada. Garis pemisah tetap abu-abu Instagram.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	Filter dengan warna aksen
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	Filter di bagian atas Tersimpan dan di bawah pencarian memakai warna yang kamu pilih, dan filter yang sedang dipakai diisi dengan warna itu. Mulai ulang Instagram untuk melihat perubahannya.

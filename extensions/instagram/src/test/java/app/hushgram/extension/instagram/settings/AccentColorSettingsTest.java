@@ -31,6 +31,7 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.StringSetting;
 
 /** Accent color's switch and its color list: under Layout, off to start, off while paused, backed up. */
 @RunWith(RobolectricTestRunner.class)
@@ -46,6 +47,7 @@ public class AccentColorSettingsTest {
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
+        resetParts();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -58,9 +60,17 @@ public class AccentColorSettingsTest {
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
+        resetParts();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
+    }
+    private static void resetParts() {
+        Settings.ACCENT_ICONS.resetToDefault();
+        Settings.ACCENT_TEXT.resetToDefault();
+        Settings.ACCENT_TEXT_COLOR.resetToDefault();
+        Settings.ACCENT_LINK_COLOR.resetToDefault();
+        Settings.ACCENT_DIVIDER_COLOR.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -85,7 +95,8 @@ public class AccentColorSettingsTest {
         String[] keys = new String[layout.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = layout.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.ACCENT_COLOR.key, Settings.ACCENT_HUE.key, Settings.ACCENT_CUSTOM.key, Settings.ACCENT_BADGES.key, Settings.ACCENT_ICONS.key,
-                Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
+                Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key, Settings.ACCENT_TEXT_COLOR.key, Settings.ACCENT_LINK_COLOR.key, Settings.ACCENT_DIVIDER_COLOR.key,
+                Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
                 Settings.ACCENT_BACKGROUNDS.key, Settings.CLASSIC_COLORS.key, LayoutCategory.PURE_BLACK_HINT_ROW), Arrays.asList(keys));
         SwitchPreference reels = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ACCENT_REELS.key);
         assertEquals("Reel buttons in the accent color", reels.getTitle().toString());
@@ -140,6 +151,7 @@ public class AccentColorSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = layout.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.REMOVE_BOTTOM_SPACE.key, Settings.NOTO_EMOJI.key, Settings.EMOJI_FONT.key, Settings.ACCENT_COLOR.key,
                 Settings.ACCENT_HUE.key, Settings.ACCENT_CUSTOM.key, Settings.ACCENT_BADGES.key, Settings.ACCENT_ICONS.key, Settings.ACCENT_TEXT.key, Settings.ACCENT_SUBTEXT.key,
+                Settings.ACCENT_TEXT_COLOR.key, Settings.ACCENT_LINK_COLOR.key, Settings.ACCENT_DIVIDER_COLOR.key,
                 Settings.ACCENT_REELS.key, Settings.ACCENT_REEL_TEXT.key, Settings.ACCENT_PILLS.key, Settings.ACCENT_RINGS.key, Settings.ACCENT_RINGS_SOLID.key,
                 Settings.ACCENT_BACKGROUNDS.key, Settings.CLASSIC_COLORS.key, LayoutCategory.PURE_BLACK_HINT_ROW),
                 Arrays.asList(keys));
@@ -254,6 +266,63 @@ public class AccentColorSettingsTest {
         assertTrue(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "#4A6B82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "#4a6b82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "teal"));
+    }
+
+    /**
+     * Text color, Link color and Divider color (#1223): Text color under the text switch and the others
+     * under Accent color, each empty to start. Each saves a color as #RRGGBB and refuses a word, a blank
+     * field takes it back to none, the color list keeps its pick, and each is backed up that way.
+     */
+    @Test public void partColorRowsStartEmptyAndSaveAColor() throws Exception {
+        Settings.ACCENT_COLOR.save(true);
+        Settings.ACCENT_ICONS.save(true);
+        Settings.ACCENT_TEXT.save(true);
+        open(EnumSet.of(PatchFamily.ACCENT_COLOR));
+        assertEquals("under the text switch", Settings.ACCENT_TEXT, Settings.ACCENT_TEXT_COLOR.getParentSettings().get(0));
+        assertEquals(Settings.ACCENT_COLOR, Settings.ACCENT_LINK_COLOR.getParentSettings().get(0));
+        assertEquals(Settings.ACCENT_COLOR, Settings.ACCENT_DIVIDER_COLOR.getParentSettings().get(0));
+        StringSetting[] parts = {Settings.ACCENT_TEXT_COLOR, Settings.ACCENT_LINK_COLOR, Settings.ACCENT_DIVIDER_COLOR};
+        String[] titles = {"Text color", "Link color", "Divider color"};
+        String[] nones = {"None. Text takes the icons' color.", "None. Links take the color you picked.",
+                "None. Dividers keep Instagram's gray."};
+        for (int i = 0; i < parts.length; i++) {
+            Preference found = page.getPreferenceScreen().findPreference(parts[i].key);
+            assertTrue(parts[i].key, found instanceof HushgramPreferenceFragment.AccentPartRow);
+            HushgramPreferenceFragment.AccentPartRow row = (HushgramPreferenceFragment.AccentPartRow) found;
+            assertEquals(titles[i], String.valueOf(row.getTitle()));
+            assertEquals("empty to start", "", parts[i].savedValue());
+            assertEquals(nones[i], String.valueOf(row.getSummary()));
+
+            row.showDialog(null);
+            android.app.AlertDialog dialog = (android.app.AlertDialog) row.getDialog();
+            android.widget.EditText field = row.getEditText();
+            field.setText("teal");
+            field.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            assertTrue("a word isn't a color", dialog.isShowing());
+            assertEquals("That isn't a color. Try #4A6B82.", String.valueOf(field.getError()));
+            field.setText(" 7fb2ff ");
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.isShowing());
+            assertEquals("#7FB2FF", parts[i].savedValue());
+            assertEquals("#7FB2FF", String.valueOf(row.getSummary()));
+            assertEquals("the color list keeps its pick", AccentHue.PURPLE, Settings.ACCENT_HUE.savedValue());
+
+            row.showDialog(null);
+            dialog = (android.app.AlertDialog) row.getDialog();
+            field = row.getEditText();
+            field.setText("");
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("a blank field takes it back to none", "", parts[i].savedValue());
+            assertEquals(nones[i], String.valueOf(row.getSummary()));
+
+            assertTrue(ConfigurationBackup.eligible().containsKey(parts[i].key));
+            assertTrue(ConfigurationBackup.textAllowed(parts[i], ""));
+            assertTrue(ConfigurationBackup.textAllowed(parts[i], "#7FB2FF"));
+            assertFalse(ConfigurationBackup.textAllowed(parts[i], "#7fb2ff"));
+            assertFalse(ConfigurationBackup.textAllowed(parts[i], "teal"));
+        }
     }
 
     /**

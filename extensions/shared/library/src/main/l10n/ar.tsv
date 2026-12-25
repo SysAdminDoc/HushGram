@@ -1145,6 +1145,24 @@ Text in the accent color	النص بلون التمييز
 Gray text in the accent color	النص الرمادي بلون التمييز
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	تأخذ الأسماء والتعليقات والنصوص الرئيسية الأخرى لون الأيقونات نفسه. يبقى النص الرمادي رماديًا. أعد تشغيل Instagram لرؤية التغيير.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	يأخذ النص الرمادي، مثل الأوقات والتسميات، درجة أخف من اللون نفسه. أعد تشغيل Instagram لرؤية التغيير.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	لون النص
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	لون للنص من ستة أرقام سداسية عشرية، مثل #4A6B82. يستخدمه «النص بلون التمييز» بدل لون الأيقونات. اتركه فارغًا لإبقاء ذلك. أعد تشغيل Instagram لترى التغيير.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	لا شيء. يأخذ النص لون الأيقونات.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	لون الروابط
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	لون للروابط من ستة أرقام سداسية عشرية، مثل #4A6B82. تستخدمه الروابط بدل اللون الذي اخترته. اتركه فارغًا لإبقاء ذلك. أعد تشغيل Instagram لترى التغيير.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	لا شيء. تأخذ الروابط اللون الذي اخترته.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	لون الفواصل
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	لون للخطوط الرفيعة بين الصفوف والأقسام، من ستة أرقام سداسية عشرية، مثل #4A6B82. اتركه فارغًا لإبقاء رمادي Instagram. أعد تشغيل Instagram لترى التغيير.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	لا شيء. تبقى الفواصل برمادي Instagram.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	عوامل التصفية بلون التمييز
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	تأخذ عوامل التصفية أعلى المحفوظات وأسفل البحث اللون الذي اخترته، ويُملأ به العامل الذي تستخدمه. أعد تشغيل Instagram لرؤية التغيير.

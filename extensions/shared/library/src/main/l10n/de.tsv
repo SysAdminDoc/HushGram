@@ -1082,6 +1082,24 @@ Text in the accent color	Text in der Akzentfarbe
 Gray text in the accent color	Grauer Text in der Akzentfarbe
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	Namen, Bildunterschriften und anderer Haupttext nehmen dieselbe Farbe an wie die Symbole. Grauer Text bleibt grau. Starte Instagram neu, um die Änderung zu sehen.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Grauer Text wie Zeiten und Beschriftungen nimmt einen sanfteren Ton derselben Farbe an. Starte Instagram neu, um die Änderung zu sehen.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	Textfarbe
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	Eine Farbe für Text als sechs Hex-Ziffern, etwa #4A6B82. „Text in der Akzentfarbe“ nutzt sie statt der Farbe der Symbole. Lass das Feld leer, um das zu behalten. Starte Instagram neu, um sie zu sehen.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	Keine. Text nimmt die Farbe der Symbole.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	Linkfarbe
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	Eine Farbe für Links als sechs Hex-Ziffern, etwa #4A6B82. Links nutzen sie statt der gewählten Farbe. Lass das Feld leer, um das zu behalten. Starte Instagram neu, um sie zu sehen.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	Keine. Links nehmen die gewählte Farbe.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	Farbe der Trennlinien
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	Eine Farbe für die dünnen Linien zwischen Zeilen und Abschnitten, als sechs Hex-Ziffern, etwa #4A6B82. Lass das Feld leer, um das Grau von Instagram zu behalten. Starte Instagram neu, um sie zu sehen.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	Keine. Trennlinien behalten das Grau von Instagram.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	Filter in der Akzentfarbe
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	Die Filter oben in Gespeichert und unter einer Suche nehmen die Farbe an, die du ausgewählt hast, und der gewählte Filter wird damit gefüllt. Starte Instagram neu, um die Änderung zu sehen.

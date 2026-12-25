@@ -828,6 +828,7 @@
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/glass/InstagramToasts.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/misc/glass/InstagramToastsHookTest.kt",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/GlassPillSide.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/AccentParts.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelGapTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/SettingPictures.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/pictures/PicturePair.java",

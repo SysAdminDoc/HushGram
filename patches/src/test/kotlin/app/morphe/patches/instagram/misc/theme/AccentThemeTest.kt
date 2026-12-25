@@ -226,7 +226,8 @@ class AccentThemeTest {
         )
         assertEquals(setOf("color"), attrs.elements("attr").drop(1).map { it.getAttribute("format") }.toSet())
         val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
-        assertEquals(ACCENT_PALETTES.size * 3, values.size)
+        // Each color's three shades, and Link color's stand-in for each link shade (#1223).
+        assertEquals(ACCENT_PALETTES.size * 3 + 2, values.size)
         assertEquals("#4d7638fa", values["hushgram_accent_purple_fill_4d"])
         assertEquals("#ffa07cfd", values["hushgram_accent_purple_link_on_dark_ff"])
         assertEquals("#ff5806e0", values["hushgram_accent_purple_link_on_light_ff"])
@@ -250,7 +251,7 @@ class AccentThemeTest {
             listOf("igds_color_selected_text_background" to "?attr/hushgram_accent_fill_4d"),
             added["HushGramAccent_igds_color_selected_text_background_fill_4d"],
         )
-        assertEquals(ACCENT_PALETTES.size + uses.size, added.size)
+        assertEquals("a palette per color, a style per use and Link color's", ACCENT_PALETTES.size + uses.size + 1, added.size)
         assertEquals("igds_color_link igds_color_selected_text_background", listed)
 
         val again = assertThrows(PatchException::class.java) { addAccentResources(uses, attrs, parse("<resources />"), parse("<resources />")) }
@@ -271,7 +272,8 @@ class AccentThemeTest {
         val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
         assertEquals("#ff7638fa", values["hushgram_accent_purple_badge"])
         assertEquals("#ff00838f", values["hushgram_accent_teal_badge"])
-        assertEquals(ACCENT_PALETTES.size * 2, values.size)
+        // Each color's link shade and badge, and Link color's stand-in for the link shade (#1223).
+        assertEquals(ACCENT_PALETTES.size * 2 + 1, values.size)
         val badges = styles.elements("style").filter { it.getAttribute("name").startsWith("HushGramAccentBadge_") }
             .associate { style -> style.getAttribute("name") to style.elements("item").map { it.getAttribute("name") to it.textContent } }
         assertEquals(ACCENT_PALETTES.map { badgeStyle(it) }, badges.keys.toList())
@@ -809,6 +811,60 @@ class AccentThemeTest {
             addAccentResources(uses, parse("<resources>$declared</resources>"), taken, parse("<resources />"))
         }
         assertTrue(again.message, again.message!!.contains("already have a ${subtextColor("RED", IconTheme.DARK)}"))
+    }
+
+    /**
+     * Text color, Link color and Divider color (#1223) each get a stand-in color named after the typed
+     * color's, so their names are listed for the extension to fill in, and a style pointing their
+     * attributes at it: the text attributes, the gray text ones at [SUBTEXT_ALPHA], each link shade's
+     * attribute at a color with that shade's alpha, and each declared divider attribute. Without those
+     * attributes or a link shade there are none, and a name already there is refused.
+     */
+    @Test
+    fun thePartStylesPointAtStandInsTheExtensionFillsIn() {
+        val uses = setOf(
+            AccentUse("igds_color_link", AccentRole.LINK_ON_DARK, 0xff),
+            AccentUse("igds_color_link", AccentRole.LINK_ON_LIGHT, 0x80),
+            AccentUse("igds_color_primary_button_indigo", AccentRole.FILL, 0xff),
+        )
+        val attrs = declaring(listOf(ICON_ATTRIBUTE) + TEXT_ATTRIBUTES + SUBTEXT_ATTRIBUTES + DIVIDER_ATTRIBUTES)
+        val colors = parse("<resources />")
+        val styles = parse("<resources />")
+        addAccentResources(uses, attrs, colors, styles)
+
+        val parts = styleItems(styles, "HushGramPart")
+        assertEquals(setOf(PART_TEXT_STYLE, PART_SUBTEXT_STYLE, PART_LINK_STYLE, PART_DIVIDER_STYLE), parts.keys)
+        assertEquals(TEXT_ATTRIBUTES.map { it to "@color/$PART_TEXT_COLOR" }, parts[PART_TEXT_STYLE])
+        assertEquals(SUBTEXT_ATTRIBUTES.map { it to "@color/$PART_SUBTEXT_COLOR" }, parts[PART_SUBTEXT_STYLE])
+        assertEquals(
+            setOf(
+                "hushgram_accent_link_on_dark_ff" to "@color/hushgram_accent_custom_part_link_on_dark_ff",
+                "hushgram_accent_link_on_light_80" to "@color/hushgram_accent_custom_part_link_on_light_80",
+            ),
+            parts.getValue(PART_LINK_STYLE).toSet(),
+        )
+        assertEquals(DIVIDER_ATTRIBUTES.map { it to "@color/$PART_DIVIDER_COLOR" }, parts[PART_DIVIDER_STYLE])
+        val values = colors.elements("color").associate { it.getAttribute("name") to it.textContent }
+        assertEquals("#ff808080", values[PART_TEXT_COLOR])
+        assertEquals("gray text at 70%", "#b3808080", values[PART_SUBTEXT_COLOR])
+        assertEquals("the light link's alpha", "#80808080", values["hushgram_accent_custom_part_link_on_light_80"])
+        assertEquals("#ff808080", values["hushgram_accent_custom_part_link_on_dark_ff"])
+        assertEquals("#ff808080", values[PART_DIVIDER_COLOR])
+        val names = customColorNames(colors).split(" ")
+        assertTrue(
+            names.toString(),
+            names.containsAll(listOf(PART_TEXT_COLOR, PART_SUBTEXT_COLOR, PART_DIVIDER_COLOR, partLinkColor("link_on_dark_ff"))),
+        )
+
+        val bare = parse("<resources />")
+        addAccentResources(setOf(AccentUse("igds_color_primary_button_indigo", AccentRole.FILL, 0xff)), declaring(TEXT_ATTRIBUTES), parse("<resources />"), bare)
+        assertTrue("no icon attribute, link shade or divider, no part styles", styleItems(bare, "HushGramPart").isEmpty())
+
+        val taken = parse("<resources><style name=\"$PART_DIVIDER_STYLE\" /></resources>")
+        val again = assertThrows(PatchException::class.java) {
+            addAccentResources(uses, declaring(DIVIDER_ATTRIBUTES), parse("<resources />"), taken)
+        }
+        assertTrue(again.message, again.message!!.contains("already have a $PART_DIVIDER_STYLE"))
     }
 
     @Test
@@ -1540,6 +1596,14 @@ class AccentThemeTest {
                     items(backgroundStyle("PURPLE", IconTheme.DARK)),
                 )
                 assertEquals("$code: the wallpaper's background", "@android:color/system_neutral2_900", system[backgroundColor(WALLPAPER, IconTheme.DARK, BackgroundStep.BASE)])
+                // Text color, Link color and Divider color's styles (#1223).
+                assertEquals("$code: Text color's attributes", TEXT_ATTRIBUTES.map { it to "@color/$PART_TEXT_COLOR" }.toSet(), items(PART_TEXT_STYLE))
+                assertTrue("$code: Gray text's part style", "style/$PART_SUBTEXT_STYLE" in added)
+                assertTrue(
+                    "$code: Link color's dark link",
+                    ("hushgram_accent_link_on_dark_ff" to "@color/${partLinkColor("link_on_dark_ff")}") in items(PART_LINK_STYLE),
+                )
+                assertEquals("$code: Divider color's attributes", DIVIDER_ATTRIBUTES.map { it to "@color/$PART_DIVIDER_COLOR" }.toSet(), items(PART_DIVIDER_STYLE))
             }
         } finally {
             work.deleteRecursively()

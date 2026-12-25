@@ -1838,6 +1838,24 @@ Text in the accent color	文字使用強調色
 Gray text in the accent color	灰色文字使用強調色
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	名稱、說明文字和其他主要文字會改用與圖示相同的顏色。灰色文字維持灰色。請重新啟動 Instagram 以查看變更。
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	時間和標籤等灰色文字會改用同一顏色較柔和的色調。請重新啟動 Instagram 以查看變更。
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	文字顏色
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	以六位十六進位數字輸入文字顏色，例如 #4A6B82。「文字使用強調色」會用它取代圖示的顏色。留空則保留原樣。重新啟動 Instagram 即可看到。
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	無。文字使用圖示的顏色。
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	連結顏色
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	以六位十六進位數字輸入連結顏色，例如 #4A6B82。連結會用它取代你選的顏色。留空則保留原樣。重新啟動 Instagram 即可看到。
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	無。連結使用你選的顏色。
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	分隔線顏色
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	以六位十六進位數字輸入列與區段之間細線的顏色，例如 #4A6B82。留空則保留 Instagram 的灰色。重新啟動 Instagram 即可看到。
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	無。分隔線保留 Instagram 的灰色。
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	篩選器使用強調色
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	我的珍藏頂端和搜尋下方的篩選器會改用你選擇的顏色，目前所在的篩選器會以該顏色填滿。請重新啟動 Instagram 以查看變更。

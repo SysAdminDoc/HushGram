@@ -324,6 +324,40 @@ internal fun subtextStyle(palette: String, theme: IconTheme): String =
     "HushGramAccentSubtext_${palette}_${theme.name.lowercase(Locale.ROOT)}"
 
 /**
+ * The colors typed for parts of the theme (#1223): Text color, Link color and Divider color. They're
+ * named after [CUSTOM_COLOR_PREFIX], so their names go into the custom colors' stub with the typed
+ * color's, and the extension's CustomAccent gives them the typed colors (AccentParts.java reads the
+ * names the same way). Each holds [PART_STAND_IN] until then, and its style goes on only once it has.
+ */
+internal const val PART_COLOR_PREFIX = "${CUSTOM_COLOR_PREFIX}part_"
+
+/** What a part's color holds until the extension gives it the typed one. */
+internal const val PART_STAND_IN = 0x808080
+
+internal const val PART_TEXT_COLOR = "${PART_COLOR_PREFIX}text"
+internal const val PART_SUBTEXT_COLOR = "${PART_COLOR_PREFIX}subtext"
+internal const val PART_DIVIDER_COLOR = "${PART_COLOR_PREFIX}divider"
+internal const val PART_TEXT_STYLE = "HushGramPartText"
+internal const val PART_SUBTEXT_STYLE = "HushGramPartSubtext"
+internal const val PART_LINK_STYLE = "HushGramPartLink"
+internal const val PART_DIVIDER_STYLE = "HushGramPartDivider"
+
+/** The color Link color gives a link [shade], such as `link_on_dark_ff`, with that shade's alpha (#1223). */
+internal fun partLinkColor(shade: String): String = "$PART_COLOR_PREFIX$shade"
+
+/**
+ * The attributes Divider color sets (#1223): Instagram's separator lines, plain and on a raised panel,
+ * and its divider. Its borders and strokes keep their gray.
+ */
+internal val DIVIDER_ATTRIBUTES = listOf("igds_color_separator", "igds_color_divider", "igds_color_elevated_separator")
+
+/** Each of [DIVIDER_ATTRIBUTES] that [attrs] declares. */
+private fun dividerAttributes(attrs: Document): List<String> {
+    val declared = attrs.children("attr").mapTo(HashSet()) { it.getAttribute("name") }
+    return DIVIDER_ATTRIBUTES.filter { it in declared }
+}
+
+/**
  * The gradient attributes Instagram's story rings read through `GradientPatternStyle`, with the shade
  * each takes (#187). Light to deep, as the gradient runs. On 454 a story's default ring runs yellow,
  * orange, pink and then lavender, so lavender takes the deep end with purple; without it the ring
@@ -594,7 +628,12 @@ internal fun accentUses(styles: List<Document>, colors: Map<String, Set<Int>>): 
  *   dark theme and a style setting each declared one of [BACKGROUND_ATTRIBUTES] to them,
  *   `HushGramAccentBackgrounds_PURPLE_dark`, for Backgrounds in the accent color (#187), and the same
  *   for Instagram's older look, [classicBackground] in [classicColor] and `HushGramClassicBackgrounds_dark`,
- *   for Classic colors (#639).
+ *   for Classic colors (#639);
+ * - for Text color, Link color and Divider color (#1223), a stand-in color each and a style pointing
+ *   their attributes at it: [PART_TEXT_STYLE] for the text attributes the text styles set,
+ *   [PART_SUBTEXT_STYLE] for the gray text ones, at [SUBTEXT_ALPHA], [PART_LINK_STYLE] for the shade
+ *   attribute of each link shade the uses need, at that shade's alpha, and [PART_DIVIDER_STYLE] for
+ *   each of [DIVIDER_ATTRIBUTES] declared.
  *
  * The extension lays a color's style and the styles for whatever its theme's attributes hold onto the
  * theme. The shade attributes stand between them because a part and alpha is the same whatever color
@@ -615,6 +654,9 @@ internal fun addAccentResources(uses: Set<AccentUse>, attrs: Document, colors: D
     val ringRoles = ringRoles(rings)
     val backgrounds = backgroundAttributes(attrs)
     val backgroundSteps = backgrounds.values.distinct()
+    val dividers = dividerAttributes(attrs)
+    val linkRoles = IconTheme.entries.map { it.role }
+    val linkShades = shades.filter { shade -> uses.first { it.shade == shade }.role in linkRoles }
     val adding = shades.map(::shadeAttribute) +
         ACCENT_PALETTES.flatMap { palette -> shades.map { paletteColor(palette, it) } + paletteStyle(palette) } +
         uses.map { it.style } +
@@ -628,6 +670,10 @@ internal fun addAccentResources(uses: Set<AccentUse>, attrs: Document, colors: D
         (if (subtextAttributes.isNotEmpty()) ACCENT_PALETTES.flatMap { palette ->
             IconTheme.entries.flatMap { listOf(subtextColor(palette.name, it), subtextStyle(palette.name, it)) }
         } else emptyList()) +
+        (if (textAttributes.isNotEmpty()) listOf(PART_TEXT_COLOR, PART_TEXT_STYLE) else emptyList()) +
+        (if (subtextAttributes.isNotEmpty()) listOf(PART_SUBTEXT_COLOR, PART_SUBTEXT_STYLE) else emptyList()) +
+        (if (linkShades.isNotEmpty()) linkShades.map(::partLinkColor) + PART_LINK_STYLE else emptyList()) +
+        (if (dividers.isNotEmpty()) listOf(PART_DIVIDER_COLOR, PART_DIVIDER_STYLE) else emptyList()) +
         (if (rings.isNotEmpty()) ACCENT_PALETTES.flatMap { palette ->
             ringRoles.map { ringColor(palette.name, it) } + ringStyle(palette.name) + solidRingStyle(palette.name) +
                 (if (palette.set != null) rings.values.distinct().map { ringStopColor(palette.name, it) } else emptyList())
@@ -709,6 +755,29 @@ internal fun addAccentResources(uses: Set<AccentUse>, attrs: Document, colors: D
                 }
             }
         }
+    }
+    // Text color, Link color and Divider color (#1223): stand-ins the extension fills in, and styles pointing at them.
+    fun partColor(name: String, alpha: Int) {
+        colors.documentElement.appendChild(colors.createElement("color").apply {
+            setAttribute("name", name)
+            textContent = "#%02x%06x".format(alpha, PART_STAND_IN)
+        })
+    }
+    if (textAttributes.isNotEmpty()) {
+        partColor(PART_TEXT_COLOR, 0xff)
+        styles.documentElement.appendChild(styles.colorStyle(PART_TEXT_STYLE, textAttributes, PART_TEXT_COLOR))
+    }
+    if (subtextAttributes.isNotEmpty()) {
+        partColor(PART_SUBTEXT_COLOR, SUBTEXT_ALPHA)
+        styles.documentElement.appendChild(styles.colorStyle(PART_SUBTEXT_STYLE, subtextAttributes, PART_SUBTEXT_COLOR))
+    }
+    if (linkShades.isNotEmpty()) {
+        for (shade in linkShades) partColor(partLinkColor(shade), uses.first { it.shade == shade }.alpha)
+        styles.documentElement.appendChild(styles.colorsStyle(PART_LINK_STYLE, linkShades.associate { shadeAttribute(it) to partLinkColor(it) }))
+    }
+    if (dividers.isNotEmpty()) {
+        partColor(PART_DIVIDER_COLOR, 0xff)
+        styles.documentElement.appendChild(styles.colorStyle(PART_DIVIDER_STYLE, dividers, PART_DIVIDER_COLOR))
     }
     fun color(name: String, rgb: Int) {
         colors.documentElement.appendChild(colors.createElement("color").apply {

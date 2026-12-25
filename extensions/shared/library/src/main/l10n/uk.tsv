@@ -929,6 +929,24 @@ Got it	Зрозуміло
 Gray out stories you've watched	Робити сірими переглянуті Історії
 Gray text in the accent color	Сірий текст в акцентному кольорі
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Сірий текст, як-от час і підписи, набуває м'якшого відтінку того самого кольору. Перезапустіть Instagram, щоб побачити зміни.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	Колір тексту
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	Колір для тексту з шести шістнадцяткових цифр, наприклад #4A6B82. «Текст в акцентному кольорі» бере його замість кольору значків. Залиште поле порожнім, щоб лишити той. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	Немає. Текст бере колір значків.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	Колір посилань
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	Колір для посилань з шести шістнадцяткових цифр, наприклад #4A6B82. Посилання беруть його замість вибраного кольору. Залиште поле порожнім, щоб лишити той. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	Немає. Посилання беруть вибраний колір.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	Колір роздільників
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	Колір для тонких ліній між рядками й розділами, з шести шістнадцяткових цифр, наприклад #4A6B82. Залиште поле порожнім, щоб лишити сірий Instagram. Перезапустіть Instagram, щоб побачити.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	Немає. Роздільники лишаються сірими, як в Instagram.
 Green	Зелений
 Group by type	Групувати за типом
 Group name	Назва групи

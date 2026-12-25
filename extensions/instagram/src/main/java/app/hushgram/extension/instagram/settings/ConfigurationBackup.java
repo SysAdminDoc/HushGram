@@ -415,6 +415,9 @@ public final class ConfigurationBackup {
         if (PatchFamily.ACCENT_COLOR.inBuild()) {
             settings.put(Settings.ACCENT_HUE.key, Settings.ACCENT_HUE);
             settings.put(Settings.ACCENT_CUSTOM.key, Settings.ACCENT_CUSTOM);
+            settings.put(Settings.ACCENT_TEXT_COLOR.key, Settings.ACCENT_TEXT_COLOR);
+            settings.put(Settings.ACCENT_LINK_COLOR.key, Settings.ACCENT_LINK_COLOR);
+            settings.put(Settings.ACCENT_DIVIDER_COLOR.key, Settings.ACCENT_DIVIDER_COLOR);
         }
         if (PatchFamily.FONT.inBuild()) {
             settings.put(Settings.FONT.key, Settings.FONT);
@@ -881,6 +884,10 @@ public final class ConfigurationBackup {
         if (setting == Settings.APP_PROXY_SERVER) return text.equals(AppProxy.normalize(text));
         // The row saves the custom color as #RRGGBB, so a file holds it that way or blank.
         if (setting == Settings.ACCENT_CUSTOM) return text.isEmpty() || text.equals(CustomAccent.normalize(text));
+        // The Text, Link and Divider color rows save the same way (#1223).
+        if (setting == Settings.ACCENT_TEXT_COLOR || setting == Settings.ACCENT_LINK_COLOR || setting == Settings.ACCENT_DIVIDER_COLOR) {
+            return text.isEmpty() || text.equals(CustomAccent.normalize(text));
+        }
         // The Custom ring color rows save the same way (#696).
         if (setting == Settings.STORY_RING_CUSTOM || setting == Settings.STORY_RING_CUSTOM_END) {
             return text.isEmpty() || text.equals(CustomAccent.normalize(text));

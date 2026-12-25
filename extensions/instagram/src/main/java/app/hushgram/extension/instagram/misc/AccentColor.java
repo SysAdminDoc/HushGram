@@ -108,7 +108,7 @@ public final class AccentColor {
             AccentHue hue = picked();
             if (hue == null) return color;
             HookStatus.counted(FamilyNames.ACCENT_COLOR, COLOR);
-            return swap(color, hue);
+            return answer(color, hue);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.ACCENT_COLOR, "theme color", failure);
             return color;
@@ -145,7 +145,7 @@ public final class AccentColor {
             AccentHue hue = picked();
             if (hue == null) return value;
             HookStatus.counted(FamilyNames.ACCENT_COLOR, COMPOSE);
-            return (long) swap(argb, hue) << 32;
+            return (long) answer(argb, hue) << 32;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.ACCENT_COLOR, "Compose color", failure);
             return value;
@@ -384,6 +384,20 @@ public final class AccentColor {
     }
 
     /**
+     * [color] as {@link #swap(int, AccentHue)} answers it, except that a link blue takes Link color when
+     * one is typed (#1223, {@link AccentParts}). For the hooks answering Instagram's own colors.
+     * HushGram's own reads of the link shade, the icons' among them, keep {@link #swap}.
+     */
+    static int answer(int color, AccentHue hue) {
+        Role role = role(color);
+        if (role == Role.LINK_ON_LIGHT || role == Role.LINK_ON_DARK) {
+            Integer link = AccentParts.link();
+            if (link != null) return (color & 0xff000000) | link;
+        }
+        return swap(color, hue);
+    }
+
+    /**
      * A new list with [list]'s states and its colors swapped, or null when none of its colors is an
      * accent blue or it can't be read (see {@link #read(ColorStateList)}).
      */
@@ -400,7 +414,7 @@ public final class AccentColor {
         int[] colors = read.colors;
         boolean changed = false;
         for (int i = 0; i < colors.length; i++) {
-            int swapped = swap(colors[i], hue);
+            int swapped = answer(colors[i], hue);
             changed |= swapped != colors[i];
             colors[i] = swapped;
         }

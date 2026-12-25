@@ -231,14 +231,27 @@ public final class CustomAccent {
 
     /**
      * Gives the assets behind [context]'s resources the saved color's table for the patch's colors
-     * [names], space separated, once per set of assets. Answers whether they have it: false on Android
-     * 10 and older, with no color saved, no names, none found or anything thrown.
+     * [names], space separated, once per set of assets, with the colors typed for parts of the theme
+     * among them ({@link AccentParts}, #1223). Answers whether they have it: false on Android 10 and
+     * older, with no color saved, no names, none found or anything thrown.
      */
     static synchronized boolean load(Context context, @Nullable String names) {
+        return load(context, names, true);
+    }
+
+    /**
+     * {@link #load} for the colors typed for parts of the theme alone (#1223), when the picked color
+     * isn't Custom. Answers true at once for assets that have a table already.
+     */
+    static synchronized boolean loadParts(Context context, @Nullable String names) {
+        return load(context, names, false);
+    }
+
+    private static boolean load(Context context, @Nullable String names, boolean typed) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null || names == null || names.isEmpty()) return false;
         try {
-            int[] shades = shades();
-            if (shades == null) return false;
+            int[] shades = typed ? shades() : null;
+            if (typed && shades == null) return false;
             Resources resources = context.getResources();
             AssetManager assets = resources.getAssets();
             if (LOADED_ASSETS.containsKey(assets)) return true;
@@ -246,9 +259,11 @@ public final class CustomAccent {
             List<Integer> ids = new ArrayList<>();
             List<Integer> colors = new ArrayList<>();
             for (String name : names.split(" ")) {
-                Integer color = colorFor(name, shades);
+                boolean part = AccentParts.named(name);
+                // A part with no color typed, or the typed color's names when it isn't picked, keep their stand-ins.
+                Integer color = part ? AccentParts.colorFor(name) : shades == null ? null : colorFor(name, shades);
                 int id = color == null ? 0 : resources.getIdentifier(name, "color", app);
-                if (color == null) HookStatus.counted(FamilyNames.ACCENT_COLOR, UNKNOWN);
+                if (color == null && !part && shades != null) HookStatus.counted(FamilyNames.ACCENT_COLOR, UNKNOWN);
                 if (id == 0 || ids.contains(id)) continue;
                 ids.add(id);
                 colors.add(color);

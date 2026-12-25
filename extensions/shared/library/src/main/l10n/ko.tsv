@@ -1081,6 +1081,24 @@ Text in the accent color	텍스트를 강조 색상으로
 Gray text in the accent color	회색 텍스트를 강조 색상으로
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	이름, 캡션 및 기타 주요 텍스트가 아이콘과 같은 색상으로 바뀝니다. 회색 텍스트는 회색으로 유지됩니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	시간이나 라벨 같은 회색 텍스트가 같은 색상의 더 부드러운 톤으로 바뀝니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	텍스트 색상
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	텍스트에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. "텍스트를 강조 색상으로"가 아이콘 색상 대신 이 색을 씁니다. 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	없음. 텍스트가 아이콘 색상을 따릅니다.
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	링크 색상
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	링크에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. 링크가 고른 색상 대신 이 색을 씁니다. 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	없음. 링크가 고른 색상을 따릅니다.
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	구분선 색상
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	줄과 섹션 사이 얇은 선에 쓸 색상을 16진수 여섯 자리로 입력하세요. 예: #4A6B82. Instagram의 회색을 그대로 두려면 비워 두세요. 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	없음. 구분선은 Instagram의 회색 그대로입니다.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	필터를 강조 색상으로
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	저장됨 상단과 검색 아래의 필터가 선택한 색상으로 바뀌고, 현재 보고 있는 필터는 그 색상으로 채워집니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.

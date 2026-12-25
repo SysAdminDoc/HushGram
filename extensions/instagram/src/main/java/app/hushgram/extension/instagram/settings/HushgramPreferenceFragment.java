@@ -1165,7 +1165,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && (Settings.HIDE_SOUND_REELS.key.equals(key)
                             || HIDDEN_SOUNDS_ROW.equals(key) || Settings.HIDE_SOUND_HOME.key.equals(key));
                     belongs |= family == PatchFamily.ACCENT_COLOR && (Settings.ACCENT_HUE.key.equals(key)
-                            || Settings.ACCENT_CUSTOM.key.equals(key));
+                            || Settings.ACCENT_CUSTOM.key.equals(key) || Settings.ACCENT_TEXT_COLOR.key.equals(key)
+                            || Settings.ACCENT_LINK_COLOR.key.equals(key) || Settings.ACCENT_DIVIDER_COLOR.key.equals(key));
                     belongs |= family == PatchFamily.FONT && (Settings.FONT.key.equals(key)
                             || Settings.TEXT_SIZE.key.equals(key));
                     belongs |= family == PatchFamily.HEADER_TEXT && (Settings.HEADER_TEXT_CENTER.key.equals(key)
@@ -8624,6 +8625,19 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /**
+     * A color typed for a part of the theme (#1223): Text color, Link color or Divider color, saved as
+     * #RRGGBB or empty. What isn't a color is refused under the field, and a blank one takes the part
+     * back to none. Its summary is the color saved, or [none].
+     */
+    static AccentPartRow accentPartRow(Context context, StringSetting setting, String title, String message, String none) {
+        AccentPartRow row = new AccentPartRow(context, setting, none);
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(message);
+        return row;
+    }
+
     /** How tall the glass tab bar's pill is. Its summary is the step chosen. */
     static GlassHeightRow glassHeightRow(Context context) {
         GlassHeightRow row = new GlassHeightRow(context);
@@ -12138,6 +12152,56 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
 
         /** A blank field takes the color back to none typed. */
+        @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
+            return CustomAccent.normalize(typed);
+        }
+
+        @Override String validationError() {
+            return L10n.t("That isn't a color. Try #4A6B82.");
+        }
+    }
+
+    /** A color typed for a part of the theme (#1223). Its summary is the color saved, or what's used while none is. */
+    static final class AccentPartRow extends ValidatedEditRow {
+        @Nullable
+        private final StringSetting setting;
+        private final String none;
+
+        AccentPartRow(Context context, StringSetting setting, String none) {
+            super(context);
+            this.setting = setting;
+            this.none = none;
+            setKey(setting.key);
+            setPositiveButtonText(L10n.t("Save"));
+            setNegativeButtonText(L10n.t("Cancel"));
+            EditText field = getEditText();
+            field.setSingleLine(true);
+            field.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            field.setTextDirection(View.TEXT_DIRECTION_LTR);
+            field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+            field.setHint("#4A6B82");
+            setText(setting.savedValue());
+        }
+
+        @Override
+        public void setText(String text) {
+            super.setText(text);
+            // The constructor above Android's sets the text before this row's fields are.
+            if (setting == null) return;
+            String color = CustomAccent.normalize(text);
+            setSummary(color != null ? color : none);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** A blank field takes the part back to none. */
         @Override String validatedValue(String typed) {
             if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);

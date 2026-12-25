@@ -1075,6 +1075,24 @@ Text in the accent color	ข้อความเป็นสีเน้น
 Gray text in the accent color	ข้อความสีเทาเป็นสีเน้น
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	ชื่อ คำบรรยาย และข้อความหลักอื่นๆ จะเป็นสีเดียวกับไอคอน ข้อความสีเทายังคงเป็นสีเทา โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	ข้อความสีเทา เช่น เวลาและป้ายกำกับ จะเป็นสีเดียวกันในโทนที่อ่อนลง โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Layout settings, under Accent color: a field for a color typed for text, as hex digits (#1223)
+Text color	สีข้อความ
+# context: Layout settings: Text color's dialog message (#1223). Text in the accent color is the switch of that name. Keep #4A6B82 as is
+A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.	สีสำหรับข้อความเป็นเลขฐานสิบหกหกหลัก เช่น #4A6B82 "ข้อความเป็นสีเน้น" จะใช้สีนี้แทนสีของไอคอน เว้นว่างไว้เพื่อคงสีนั้น รีสตาร์ท Instagram เพื่อดูผล
+# context: Layout settings: Text color's summary while no color is typed (#1223)
+None. Text takes the icons' color.	ไม่มี ข้อความใช้สีของไอคอน
+# context: Layout settings, under Accent color: a field for a color typed for links, as hex digits (#1223)
+Link color	สีลิงก์
+# context: Layout settings: Link color's dialog message (#1223). Keep #4A6B82 as is
+A color for links as six hex digits, like #4A6B82. Links use it instead of the color you picked. Leave it empty to keep that. Restart Instagram to see it.	สีสำหรับลิงก์เป็นเลขฐานสิบหกหกหลัก เช่น #4A6B82 ลิงก์จะใช้สีนี้แทนสีที่คุณเลือก เว้นว่างไว้เพื่อคงสีนั้น รีสตาร์ท Instagram เพื่อดูผล
+# context: Layout settings: Link color's summary while no color is typed (#1223)
+None. Links take the color you picked.	ไม่มี ลิงก์ใช้สีที่คุณเลือก
+# context: Layout settings, under Accent color: a field for a color typed for the thin divider lines between rows and sections (#1223)
+Divider color	สีเส้นคั่น
+# context: Layout settings: Divider color's dialog message (#1223). Keep #4A6B82 as is
+A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.	สีสำหรับเส้นบางระหว่างแถวและส่วนต่างๆ เป็นเลขฐานสิบหกหกหลัก เช่น #4A6B82 เว้นว่างไว้เพื่อคงสีเทาของ Instagram รีสตาร์ท Instagram เพื่อดูผล
+# context: Layout settings: Divider color's summary while no color is typed (#1223)
+None. Dividers keep Instagram's gray.	ไม่มี เส้นคั่นคงสีเทาของ Instagram
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	ตัวกรองเป็นสีเน้น
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	ตัวกรองด้านบนของที่บันทึกไว้และใต้การค้นหาจะเป็นสีที่คุณเลือก และตัวกรองที่ใช้อยู่จะเติมด้วยสีนั้น โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง

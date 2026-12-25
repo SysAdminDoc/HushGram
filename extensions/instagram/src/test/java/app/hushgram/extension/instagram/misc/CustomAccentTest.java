@@ -59,6 +59,9 @@ public class CustomAccentTest {
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
         Settings.ACCENT_CUSTOM.resetToDefault();
+        Settings.ACCENT_TEXT_COLOR.resetToDefault();
+        Settings.ACCENT_LINK_COLOR.resetToDefault();
+        Settings.ACCENT_DIVIDER_COLOR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -277,6 +280,129 @@ public class CustomAccentTest {
         assertEquals(report, !loaders, report.contains(AccentTheme.CUSTOM_KEPT));
         assertEquals(report, loaders, report.contains(AccentTheme.NO_BLUE));
         assertEquals(loaders ? 1 : 0, installed.size());
+    }
+
+    /**
+     * Text color, Link color and Divider color (#1223) go into the same table whatever color is picked:
+     * the text opaque and at 70% for gray text, the link with each link shade's alpha, the divider
+     * opaque. A part with no color typed keeps its stand-in, nothing typed loads nothing, and with Custom
+     * typed too one table holds both.
+     */
+    @Test
+    public void typedPartsGoIntoTheTableWhateverColorIsPicked() {
+        List<byte[]> installed = new ArrayList<>();
+        CustomAccent.installer = (resources, table) -> installed.add(table);
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put("hushgram_accent_custom_part_text", 0x7f060201);
+        ids.put("hushgram_accent_custom_part_subtext", 0x7f060202);
+        ids.put("hushgram_accent_custom_part_link_on_dark_ff", 0x7f060203);
+        ids.put("hushgram_accent_custom_part_link_on_light_80", 0x7f060204);
+        ids.put("hushgram_accent_custom_part_divider", 0x7f060205);
+        ids.put("hushgram_accent_custom_fill_ff", 0x7f060101);
+        Context context = themed(ids);
+        String names = String.join(" ", ids.keySet());
+
+        assertFalse("nothing typed", CustomAccent.loadParts(context, names));
+        Settings.ACCENT_TEXT_COLOR.save("#E6E0D4");
+        Settings.ACCENT_LINK_COLOR.save("#7FB2FF");
+        boolean loaders = Build.VERSION.SDK_INT >= 30;
+        assertEquals(loaders, CustomAccent.loadParts(context, names));
+        if (!loaders) {
+            assertTrue(installed.isEmpty());
+            return;
+        }
+        assertEquals(1, installed.size());
+        Map<Integer, Integer> read = readTable(installed.get(0), PKG);
+        assertEquals("Custom isn't typed and Divider color has none, so those keep their stand-ins", 4, read.size());
+        assertEquals(Integer.valueOf(0xffe6e0d4), read.get(0x7f060201));
+        assertEquals(Integer.valueOf(0xb3e6e0d4), read.get(0x7f060202));
+        assertEquals(Integer.valueOf(0xff7fb2ff), read.get(0x7f060203));
+        assertEquals(Integer.valueOf(0x807fb2ff), read.get(0x7f060204));
+        String report = String.valueOf(HookStatus.report());
+        assertFalse(report, report.contains(CustomAccent.UNKNOWN));
+
+        CustomAccent.forget();
+        installed.clear();
+        Settings.ACCENT_CUSTOM.save("#4A6B82");
+        Settings.ACCENT_DIVIDER_COLOR.save("#3A3F44");
+        assertTrue(CustomAccent.load(context, names));
+        assertTrue("the assets have it already", CustomAccent.loadParts(context, names));
+        assertEquals("once per set of assets", 1, installed.size());
+        read = readTable(installed.get(0), PKG);
+        assertEquals(6, read.size());
+        assertEquals(Integer.valueOf(0xff000000 | CustomAccent.shades(0x4a6b82)[0]), read.get(0x7f060101));
+        assertEquals(Integer.valueOf(0xff3a3f44), read.get(0x7f060205));
+        assertEquals(Integer.valueOf(0xff7fb2ff), read.get(0x7f060203));
+    }
+
+    /**
+     * Link color answers Instagram's link blues in the color hooks with their alpha, whatever color is
+     * picked. Its other blues keep the picked color's shades, and so do HushGram's own reads of the link
+     * shade, the icons' among them (#1223).
+     */
+    @Test
+    public void linkColorAnswersInstagramsLinksOnly() {
+        int link = 0x8085a1ff;
+        int fill = 0xff4a5df9;
+        assertEquals("none typed", AccentColor.swap(link, AccentHue.TEAL), AccentColor.answer(link, AccentHue.TEAL));
+        Settings.ACCENT_LINK_COLOR.save("#7FB2FF");
+        assertEquals(0x807fb2ff, AccentColor.answer(link, AccentHue.TEAL));
+        assertEquals("a light screen's link too, and with Custom untyped", 0xff7fb2ff, AccentColor.answer(0xff3143e3, AccentHue.CUSTOM));
+        assertEquals("other blues keep the picked color", AccentColor.swap(fill, AccentHue.TEAL), AccentColor.answer(fill, AccentHue.TEAL));
+        assertTrue("HushGram's own reads keep the link shade", AccentColor.swap(link, AccentHue.TEAL) != 0x807fb2ff);
+        Settings.ACCENT_COLOR.save(true);
+        Settings.ACCENT_HUE.save(AccentHue.TEAL);
+        assertEquals("the theme color hook", 0x807fb2ff, AccentColor.color(link));
+        assertEquals("the Compose hook", (long) 0x807fb2ff << 32, AccentColor.composeColor((long) link << 32));
+    }
+
+    /**
+     * The typed parts' styles go onto a theme after the accent color's, only where it already reaches:
+     * Text color's only after Text in the accent color's style went on, its gray text one only after the
+     * gray text style. Nothing typed lays nothing, colors that can't load leave the theme, and a build
+     * without a part's style counts it missing (#1223).
+     */
+    @Test
+    public void partStylesGoOnOnlyWhereTheAccentReaches() {
+        CustomAccent.installer = (resources, table) -> {
+        };
+        Map<String, Integer> ids = new HashMap<>();
+        ids.put("hushgram_accent_custom_part_text", 0x7f060201);
+        ids.put("hushgram_accent_custom_part_divider", 0x7f060205);
+        ids.put(AccentParts.TEXT_STYLE, android.R.style.TextAppearance_Small);
+        ids.put(AccentParts.SUBTEXT_STYLE, android.R.style.TextAppearance_Medium);
+        ids.put(AccentParts.DIVIDER_STYLE, android.R.style.TextAppearance_Large);
+        Context context = themed(ids);
+        String names = "hushgram_accent_custom_part_text hushgram_accent_custom_part_divider";
+        AccentParts.apply(context, true, true, names);
+        String report = String.valueOf(HookStatus.report());
+        assertFalse(report, report.contains(AccentParts.TEXT) || report.contains(AccentParts.KEPT));
+
+        Settings.ACCENT_TEXT_COLOR.save("#E6E0D4");
+        Settings.ACCENT_LINK_COLOR.save("#7FB2FF");
+        Settings.ACCENT_DIVIDER_COLOR.save("#3A3F44");
+        AccentParts.apply(context, false, false, names);
+        report = String.valueOf(HookStatus.report());
+        if (Build.VERSION.SDK_INT < 30) {
+            assertTrue(report, report.contains(AccentParts.KEPT));
+            assertFalse(report, report.contains(AccentParts.DIVIDERS));
+            return;
+        }
+        assertFalse("no text style went on, so no Text color", report.contains(AccentParts.TEXT));
+        assertTrue(report, report.contains(AccentParts.DIVIDERS + " 1"));
+        assertTrue("this build has no link style", report.contains(AccentParts.MISSING + " 1"));
+
+        HookStatus.clear();
+        AccentParts.apply(context, true, false, names);
+        report = String.valueOf(HookStatus.report());
+        assertTrue(report, report.contains(AccentParts.TEXT + " 1"));
+        assertFalse(report, report.contains(AccentParts.SUBTEXT));
+
+        HookStatus.clear();
+        AccentParts.apply(context, true, true, names);
+        report = String.valueOf(HookStatus.report());
+        assertTrue(report, report.contains(AccentParts.TEXT + " 1"));
+        assertTrue(report, report.contains(AccentParts.SUBTEXT + " 1"));
     }
 
     /** The app's context under {@link #PKG}, whose resources answer only [ids], by name, for that package. */
