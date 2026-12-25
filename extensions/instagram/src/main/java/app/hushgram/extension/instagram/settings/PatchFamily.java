@@ -89,7 +89,7 @@ public enum PatchFamily {
     STORY_FONTS(FamilyNames.STORY_FONTS, "storyFonts", null, Settings.STORY_FONTS, Settings.STORY_EMOJI,
             Settings.STORY_FONT_STICKERS),
     SHARED_POST_LOOK(FamilyNames.SHARED_POST_LOOK, "sharedPostLook", null, Settings.IOS_SHARED_POST_LOOK,
-            Settings.IOS_SHARED_POST_FONT),
+            Settings.IOS_SHARED_POST_FONT, Settings.HIDE_SHARED_POST_AVATAR),
     STORY_UPLOAD_QUALITY(FamilyNames.STORY_UPLOAD_QUALITY, "storyUploadQuality", null, Settings.UPLOAD_STORIES_AT_FULL_QUALITY),
     FEED_SOUND(FamilyNames.FEED_SOUND, "feedSound", null, Settings.START_FEED_VIDEOS_WITH_SOUND,
             Settings.START_FEED_VIDEOS_ON_SILENT, Settings.START_FEED_VIDEOS_MUTED),
@@ -1066,6 +1066,23 @@ public enum PatchFamily {
         return STORY_TIME.inBuild() && SettingsStatus.storyTimeAboveName();
     }
 
+    /** Whether a test says this build can hide a shared post's picture, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean sharedPostAvatarForTests;
+
+    /**
+     * Whether this build can leave the picture off a post shared to your story (#1064). iOS look for
+     * shared posts goes in without it when the sticker's picture draws have moved, so its switch isn't
+     * offered then.
+     */
+    public static boolean sharedPostAvatarInBuild() {
+        Boolean forced = sharedPostAvatarForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SHARED_POST_LOOK);
+        return SHARED_POST_LOOK.inBuild() && SettingsStatus.sharedPostAvatar();
+    }
+
     /** Whether a test says this build reads a reel's muted flag, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean trayMutedForTests;
@@ -1255,6 +1272,9 @@ public enum PatchFamily {
                 }
                 if (family == STORY_TIME && !storyTimeAboveNameInBuild()) {
                     lines.add("  Time above the name: not in this build (the story header's name and time didn't match)");
+                }
+                if (family == SHARED_POST_LOOK && !sharedPostAvatarInBuild()) {
+                    lines.add("  Hide the picture on shared posts: not in this build (the sticker's picture didn't match)");
                 }
                 if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
                     lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");

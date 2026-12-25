@@ -723,6 +723,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_ios_shared_post_font", FALSE, parent(IOS_SHARED_POST_LOOK));
 
     /**
+     * A post shared to your story leaves out the profile picture and the ring around it beside the name
+     * on its card (#1064, {@link app.hushgram.extension.instagram.stories.SharedPostLook#avatar}). The
+     * name stays where it was. Read each time the story composer draws the sticker, with or without the
+     * iOS look. Off to start.
+     */
+    public static final BooleanSetting HIDE_SHARED_POST_AVATAR =
+            new BooleanSetting("hushgram_hide_shared_post_avatar", FALSE);
+
+    /**
      * A video story is prepared the way Instagram prepares it with its own "Upload at highest quality"
      * setting on, at 1080p and 9 Mbps ({@link app.hushgram.extension.instagram.stories.StoryUploadQuality}). The server still
      * keeps story videos at 720p.

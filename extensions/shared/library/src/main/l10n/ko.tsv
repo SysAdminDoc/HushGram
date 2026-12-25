@@ -4177,3 +4177,7 @@ Couldn't open the reel	릴스를 열 수 없습니다
 Time above the name	이름 위에 시간
 # context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
 Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	스토리의 시간을 이름 옆이 아니라 이름 위의 별도 줄에 표시합니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Stories settings: title of a switch that leaves the profile picture off the card Instagram draws for a feed post you share to your story (#1064)
+Hide the picture on shared posts	공유한 게시물의 사진 숨기기
+# context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
+A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	스토리에 공유한 게시물 카드에서 이름 옆의 프로필 사진을 빼고 보여줍니다. 이름은 원래 자리에 그대로 있습니다.

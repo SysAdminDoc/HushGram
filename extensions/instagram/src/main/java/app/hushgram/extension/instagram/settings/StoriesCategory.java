@@ -437,6 +437,12 @@ final class StoriesCategory {
             if (build.contains(PatchFamily.STORY_FONTS)) {
                 stories.add(page.sharedPostFontRow(context));
             }
+            // The sticker's picture draws the patch can go in without (#1064).
+            if (PatchFamily.sharedPostAvatarInBuild()) {
+                stories.add(toggle(context, Settings.HIDE_SHARED_POST_AVATAR, L10n.t("Hide the picture on shared posts"),
+                        L10n.t("A post you share to your story leaves out the profile picture beside the name on "
+                                + "its card. The name stays where it was.")));
+            }
         }
         if (!stories.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Stories"), SettingsIcons.STORIES,

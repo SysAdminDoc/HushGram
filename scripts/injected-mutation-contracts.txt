@@ -6410,6 +6410,13 @@ once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->nameBuilt(L
 # SharedPostLook.cardShadow the canvas, card and picture right before each of the four styles that
 # draw the card flat draws it. The style with Instagram's own shadow draws the card once more, unhooked.
 once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardShadow(Landroid/graphics/Canvas;Landroid/graphics/Path;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; sites 4 pooled holding profilePicBitmap
+# Hide the picture on shared posts (#1064). The sticker draws the post owner's profile picture twice in
+# its draw and twice in its private sibling (0CXh.draw and 0CXh.A04 on 386614099), and one style rings
+# it with a drawCircle in draw. Each of those calls is SharedPostLook.avatar or avatarRing in its place,
+# from Instagram's registers. Left out, the picture stays; the card's other drawBitmap stays Instagram's.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatar(Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; sites 2 pooled holding profilePicBitmap
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatar(Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V sites 2 pooled holding profilePicBitmap
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatarRing(Landroid/graphics/Canvas;FFFLandroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; pooled holding profilePicBitmap
 
 # Feed Subscribe has a native eligibility branch inside the header, without a Subscribe view id.
 once-call Lapp/hushgram/extension/instagram/feed/FeedFollowButton;->showSubscribe(I)Z holding null\scannot\sbe\scast\sto\snon-null\stype\sinstagram.features.feed.ui.rows.mediaheader.domain.uicontract.MediaHeaderUiState

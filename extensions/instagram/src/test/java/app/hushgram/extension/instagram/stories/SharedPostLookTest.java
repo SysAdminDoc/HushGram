@@ -81,6 +81,7 @@ public class SharedPostLookTest {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
+        Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         FontsForTests.reset();
@@ -405,6 +406,59 @@ public class SharedPostLookTest {
         SharedPostLook.cardShadow(broken, new Path(), new Paint());
         SharedPostLook.namePaint(null);
         assertFalse(line(), line().contains("card shadow drawn"));
+    }
+
+    /**
+     * Hide the picture on shared posts (#1064): the profile picture beside the name and the ring one
+     * style draws around it are left off the card, with or without the iOS look, and counted. Off,
+     * paused or before the settings are read, they're drawn as Instagram draws them.
+     */
+    @Test public void thePictureAndItsRingAreLeftOffWithTheSwitch() {
+        Settings.IOS_SHARED_POST_LOOK.save(false);
+        Settings.HIDE_SHARED_POST_AVATAR.save(true);
+        Bitmap shown = pictureDrawn();
+        assertEquals("no picture", 0, Color.alpha(shown.getPixel(10, 10)));
+        assertEquals("no ring", 0, Color.alpha(shown.getPixel(30, 20)));
+        assertTrue(line(), line().contains(SharedPostLook.AVATAR_HIDDEN + " 2"));
+        Settings.IOS_SHARED_POST_LOOK.save(true);
+        assertEquals("not with the look either", 0, Color.alpha(pictureDrawn().getPixel(10, 10)));
+
+        Settings.HIDE_SHARED_POST_AVATAR.save(false);
+        picture("off");
+        Settings.HIDE_SHARED_POST_AVATAR.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        picture("paused");
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> picture("before the settings are read"));
+    }
+
+    /** It starts off, so the picture is drawn until the switch is turned on. */
+    @Test public void thePictureSwitchStartsOff() {
+        Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
+        assertFalse(Settings.HIDE_SHARED_POST_AVATAR.get());
+        picture("as installed");
+    }
+
+    private void picture(String state) {
+        Bitmap shown = pictureDrawn();
+        assertEquals(state + ": the picture", Color.RED, shown.getPixel(10, 10));
+        assertEquals(state + ": the ring", Color.BLUE, shown.getPixel(30, 20));
+    }
+
+    /** A red picture in the top left of a 40 by 40 canvas and a blue ring at its middle right, through the hooks. */
+    private static Bitmap pictureDrawn() {
+        Bitmap story = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(story);
+        Bitmap face = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+        face.eraseColor(Color.RED);
+        SharedPostLook.avatar(canvas, face, null, new RectF(0, 0, 20, 20), new Paint());
+        Paint ring = new Paint();
+        ring.setColor(Color.BLUE);
+        ring.setStyle(Paint.Style.FILL);
+        SharedPostLook.avatarRing(canvas, 30, 20, 5, ring);
+        return story;
     }
 
     private void stock(String state) {

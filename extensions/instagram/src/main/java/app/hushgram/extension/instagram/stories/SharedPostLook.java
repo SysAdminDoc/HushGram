@@ -6,11 +6,14 @@ package app.hushgram.extension.instagram.stories;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 
 import androidx.annotation.Nullable;
@@ -50,6 +53,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   gives the name its size and its own shadow after {@link #namePaint}, so the iOS size goes in
  *   through the name's own setter there, which lays it out again, and the look's shadow goes back on.
  *   A build where the patch can't place these keeps Instagram's size and shadow.</li>
+ *   <li>{@link #avatar} and {@link #avatarRing}: in place of the sticker's draws of the post owner's
+ *   profile picture and the ring one style draws around it, so Hide the picture on shared posts can
+ *   leave them out (#1064). That switch works with or without the look.</li>
  * </ul>
  *
  * <p>The Shadow strength slider scales both shadows' darkness, from none to three times the look.
@@ -107,6 +113,8 @@ public final class SharedPostLook {
     static final String NAME_FINISHED = "name shadow set after Instagram's";
     static final String NAME_FONT = "name set in your story font";
     static final String NAME_OWN_FONT = "name set in your shared post font";
+    /** What's counted for each draw of the picture or its ring left out (#1064). */
+    static final String AVATAR_HIDDEN = "shared post picture left out";
 
     /** Where the hooks are counted when one throws. */
     static final String WIDTH_HOOK = "shared post width";
@@ -115,6 +123,7 @@ public final class SharedPostLook {
     static final String NAME_HOOK = "shared post name";
     static final String NAME_SIZE_HOOK = "shared post name size";
     static final String NAME_BUILT_HOOK = "shared post name shadow";
+    static final String AVATAR_HOOK = "shared post picture";
 
     /** The folder in Instagram's own files where the font picked for shared posts is kept, and its name there. */
     static final String DIRECTORY = "hushgram-shared-post-font";
@@ -275,6 +284,38 @@ public final class SharedPostLook {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_BUILT_HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected in place of each of the sticker's draws of the post owner's profile picture [picture]
+     * (#1064). Draws it as Instagram would, unless Hide the picture on shared posts is on. The name
+     * isn't moved, so it stays where it was. Never throws: a failed check draws the picture.
+     */
+    public static void avatar(Canvas canvas, Bitmap picture, @Nullable Rect from, RectF to, Paint paint) {
+        if (hidesAvatar()) return;
+        canvas.drawBitmap(picture, from, to, paint);
+    }
+
+    /**
+     * Injected in place of the ring the sticker draws around the profile picture in the style that
+     * rings it (#1064). Drawn as Instagram would, unless Hide the picture on shared posts is on.
+     */
+    public static void avatarRing(Canvas canvas, float x, float y, float radius, Paint paint) {
+        if (hidesAvatar()) return;
+        canvas.drawCircle(x, y, radius, paint);
+    }
+
+    /** Whether the picture and its ring are left off, counted each time. Off, paused, unread or failing: no. */
+    static boolean hidesAvatar() {
+        try {
+            HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
+            if (!Utils.settingsReady() || !Settings.HIDE_SHARED_POST_AVATAR.get()) return false;
+            HookStatus.counted(FamilyNames.SHARED_POST_LOOK, AVATAR_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARED_POST_LOOK, AVATAR_HOOK, failure);
+            return false;
         }
     }
 

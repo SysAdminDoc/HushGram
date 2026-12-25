@@ -3718,3 +3718,7 @@ Couldn't open the reel	تعذّر فتح الريلز
 Time above the name	الوقت فوق الاسم
 # context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
 Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	يضع وقت القصة في سطر خاص به فوق الاسم بدلًا من بجانبه. أعد تشغيل Instagram لرؤية التغيير.
+# context: Stories settings: title of a switch that leaves the profile picture off the card Instagram draws for a feed post you share to your story (#1064)
+Hide the picture on shared posts	إخفاء الصورة في المنشورات المشاركة
+# context: Stories settings: help text for Hide the picture on shared posts (#1064). The card is the sticker of a shared post in the story editor, with the post owner's name and picture above or below it
+A post you share to your story leaves out the profile picture beside the name on its card. The name stays where it was.	المنشور الذي تشاركه في قصتك لا يعرض صورة الملف الشخصي بجانب الاسم على بطاقته. يبقى الاسم في مكانه.

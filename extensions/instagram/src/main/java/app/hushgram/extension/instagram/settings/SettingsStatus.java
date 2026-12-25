@@ -134,6 +134,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Hide the picture on shared posts, the sticker's picture draws, which a build can lack (#1064). */
+    public static boolean sharedPostAvatar() {
+        return false;
+    }
+
     public static boolean storyUploadQuality() {
         return false;
     }

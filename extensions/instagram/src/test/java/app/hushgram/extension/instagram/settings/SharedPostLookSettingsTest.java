@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -63,6 +64,8 @@ public class SharedPostLookSettingsTest {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
+        Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
+        PatchFamily.sharedPostAvatarForTests = null;
         resetFontFiles();
         FontsForTests.reset();
         BaseSettings.PAUSED.save(false);
@@ -77,6 +80,8 @@ public class SharedPostLookSettingsTest {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
+        Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
+        PatchFamily.sharedPostAvatarForTests = null;
         resetFontFiles();
         FontsForTests.reset();
         BaseSettings.PAUSED.save(false);
@@ -113,9 +118,11 @@ public class SharedPostLookSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 4]);
         assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_SHADOW.key, keys[at + 1]);
         assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_FONT.key, keys[at + 2]);
-        assertEquals(Arrays.toString(keys), keys.length - 1, at + 2);
+        assertEquals(Arrays.toString(keys), Settings.HIDE_SHARED_POST_AVATAR.key, keys[at + 3]);
+        assertEquals(Arrays.toString(keys), keys.length - 1, at + 3);
         assertEquals("iOS look for shared posts", PatchFamily.SHARED_POST_LOOK.patchName);
-        assertEquals(Arrays.asList(Settings.IOS_SHARED_POST_LOOK, Settings.IOS_SHARED_POST_FONT),
+        assertEquals(Arrays.asList(Settings.IOS_SHARED_POST_LOOK, Settings.IOS_SHARED_POST_FONT,
+                        Settings.HIDE_SHARED_POST_AVATAR),
                 PatchFamily.SHARED_POST_LOOK.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_LOOK.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_SHADOW.key));
@@ -127,7 +134,8 @@ public class SharedPostLookSettingsTest {
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_LOOK.key);
         assertNotNull(row);
         assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
-        assertEquals(Arrays.toString(keys(row.getParent())), 2, row.getParent().getPreferenceCount());
+        assertEquals(Arrays.toString(keys(row.getParent())), 3, row.getParent().getPreferenceCount());
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_SHARED_POST_AVATAR.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_SHADOW.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_FONT.key));
     }
@@ -204,6 +212,43 @@ public class SharedPostLookSettingsTest {
         assertFalse(Settings.IOS_SHARED_POST_FONT.savedValue());
         assertFalse(sharedPostFont().exists());
         assertEquals("That file isn't a usable font. Yours didn't change.", ShadowToast.getTextOfLatestToast());
+    }
+    /**
+     * Hide the picture on shared posts (#1064) sits last, starts off, is kept in a backup and doesn't wait
+     * for the iOS look, since it changes Instagram's own card too.
+     */
+    @Test public void thePictureSwitchSitsLastStartsOffAndStandsAlone() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_FONTS, PatchFamily.SHARED_POST_LOOK));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_SHARED_POST_AVATAR.key);
+        assertNotNull(row);
+        assertEquals("Hide the picture on shared posts", String.valueOf(row.getTitle()));
+        assertEquals("A post you share to your story leaves out the profile picture beside the name on its card. "
+                + "The name stays where it was.", String.valueOf(row.getSummary()));
+        assertFalse(row.isChecked());
+        assertFalse(Settings.HIDE_SHARED_POST_AVATAR.get());
+        assertTrue("no need for the look", row.isEnabled());
+        assertTrue(Settings.HIDE_SHARED_POST_AVATAR.getParentSettings().isEmpty());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_SHARED_POST_AVATAR.key));
+        row.setChecked(true);
+        assertTrue(Settings.HIDE_SHARED_POST_AVATAR.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("off while paused", Settings.HIDE_SHARED_POST_AVATAR.get());
+    }
+    /** A build whose sticker draws its picture another way has no switch for it, and the report says why. */
+    @Test public void aBuildWithoutThePictureDrawsHasNoPictureSwitchAndSaysSo() throws Exception {
+        PatchFamily.sharedPostAvatarForTests = false;
+        open(EnumSet.of(PatchFamily.STORY_FONTS, PatchFamily.SHARED_POST_LOOK));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_LOOK.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_SHARED_POST_AVATAR.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.SHARED_POST_LOOK), false);
+        assertTrue(report.toString(), report.contains(
+                "  Hide the picture on shared posts: not in this build (the sticker's picture didn't match)"));
+
+        PatchFamily.sharedPostAvatarForTests = null;
+        for (String line : PatchFamily.reportLines(EnumSet.of(PatchFamily.SHARED_POST_LOOK), false)) {
+            assertFalse(line, line.contains("not in this build ("));
+        }
     }
     @Test public void flippingTheSwitchSavesIt() throws Exception {
         open(EnumSet.of(PatchFamily.SHARED_POST_LOOK));

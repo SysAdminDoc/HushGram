@@ -893,6 +893,7 @@
         "patches/src/test/kotlin/app/morphe/patches/instagram/stories/swipereply/FullReelMenuHookTest.kt",
         "patches/src/main/kotlin/app/morphe/patches/instagram/stories/time/StoryTimeAboveName.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/stories/time/StoryTimeAboveNameHookTest.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/stories/sharedpost/SharedPostAvatarHookTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",
