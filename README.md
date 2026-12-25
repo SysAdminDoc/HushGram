@@ -427,11 +427,9 @@ The diagnostic report stays on your phone until you copy or share it yourself.
 
 ## Building from source
 
-You need JDK 17 or newer and the Android SDK. The Morphe patcher comes from GitHub Packages, so you also need a GitHub token with `read:packages`. The build runs on Gradle 9.8.2, Android Gradle Plugin 9.1.0 and Kotlin 2.4.21, with Morphe patcher 2.8.2. Use Morphe Desktop 2.6.3 or newer for local patch checks.
+You need JDK 17 or newer and the Android SDK. Everything the build fetches comes from Maven Central, Google's Maven repository, the Gradle Plugin Portal and JitPack, so no GitHub token is needed. The build runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.1. Use Morphe Desktop 2.8.0 or newer for local patch checks.
 
 ```bash
-export GITHUB_ACTOR=<your GitHub user>
-export GITHUB_TOKEN=<a token with read:packages>
 ./gradlew :patches:generatePatchesList
 ./gradlew :patches:buildAndroid
 ./gradlew :patches:test :extensions:instagram:testDebugUnitTest
