@@ -9,8 +9,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Canvas;
-import android.graphics.Insets;
-import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -18,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
-import android.view.WindowInsets;
 
 import androidx.annotation.Nullable;
 
@@ -28,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.TabBarGeometry;
 import app.hushgram.extension.instagram.reels.ReelFill;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -1219,31 +1217,16 @@ public final class StoryButtonsRoom {
         return highest == Integer.MAX_VALUE ? 0 : highest;
     }
 
-    /** How far down from the window's top the system's bars and any cutout reach, in pixels. */
-    @SuppressWarnings("deprecation")
+    /** How far down from the window's top the system's bars and any cutout reach, in pixels ({@link TabBarGeometry#barsAbove}). */
     static int barsTop(View view) {
         if (barsTopForTests >= 0) return barsTopForTests;
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            return bars.top;
-        }
-        return insets.getSystemWindowInsetTop();
+        return TabBarGeometry.barsAbove(view);
     }
 
-    /** How far up from the window's bottom the system's bars and any keyboard reach, in pixels. */
-    @SuppressWarnings("deprecation")
+    /** How far up from the window's bottom the system's bars and any keyboard reach, in pixels ({@link TabBarGeometry#barsUnder}). */
     static int barsBottom(View view) {
         if (barsBottomForTests >= 0) return barsBottomForTests;
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.ime());
-            return bars.bottom;
-        }
-        return insets.getSystemWindowInsetBottom();
+        return TabBarGeometry.barsUnder(view, false);
     }
 
     /**

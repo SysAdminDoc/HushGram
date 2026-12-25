@@ -8,6 +8,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.graphics.Insets;
+import android.view.WindowInsets;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -205,5 +208,40 @@ public class TabBarGeometryTest {
         } finally {
             TabBarGeometry.resetInsetsForTests();
         }
+    }
+
+    /**
+     * The window's own bars, which a story's header, reply box, buttons and seek bar keep clear of (#1076): a cutout
+     * past the status bar, the button bar of three-button navigation, a gesture bar and the swipe area over it, the
+     * keyboard, and a bar full screen hides.
+     */
+    @Test
+    public void theWindowsOwnBars() {
+        WindowInsets buttons = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 63, 0, 0))
+                .setInsets(WindowInsets.Type.displayCutout(), Insets.of(0, 80, 0, 0))
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 126))
+                .build();
+        assertEquals("a cutout past the status bar", 80, TabBarGeometry.barsAbove(buttons));
+        assertEquals("the button bar", 126, TabBarGeometry.barsUnder(buttons, false));
+        assertEquals("no swipe area past it", 126, TabBarGeometry.barsUnder(buttons, true));
+        WindowInsets gestures = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42))
+                .setInsets(WindowInsets.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, 84))
+                .build();
+        assertEquals("the gesture bar", 42, TabBarGeometry.barsUnder(gestures, false));
+        assertEquals("a drag over its swipe area goes home", 84, TabBarGeometry.barsUnder(gestures, true));
+        WindowInsets keys = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 126))
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 900))
+                .build();
+        assertEquals("the keyboard", 900, TabBarGeometry.barsUnder(keys, false));
+        WindowInsets hidden = new WindowInsets.Builder()
+                .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 126))
+                .setVisible(WindowInsets.Type.navigationBars(), false)
+                .build();
+        assertEquals("a bar full screen hides", 0, TabBarGeometry.barsUnder(hidden, false));
+        assertEquals("no insets yet", 0, TabBarGeometry.barsUnder((WindowInsets) null, true));
+        assertEquals(0, TabBarGeometry.barsAbove((WindowInsets) null));
     }
 }

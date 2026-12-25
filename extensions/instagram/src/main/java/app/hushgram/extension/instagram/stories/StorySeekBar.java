@@ -4,13 +4,11 @@
  */
 package app.hushgram.extension.instagram.stories;
 
-import android.os.Build;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.SeekBar;
@@ -29,6 +27,7 @@ import app.hushgram.extension.instagram.feed.FeedSeekBar;
 import app.hushgram.extension.instagram.feed.GlassSeekBar;
 import app.hushgram.extension.instagram.feed.SeekPreview;
 import app.hushgram.extension.instagram.feed.SeekShapes;
+import app.hushgram.extension.instagram.misc.TabBarGeometry;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -1134,26 +1133,16 @@ public final class StorySeekBar {
     /**
      * How far up from the window's bottom the system's bars and any keyboard reach, in pixels, and
      * with [swipe] the swipe area along the bottom too, where a drag goes home instead of to the bar.
-     * On gesture navigation that area reaches well above the bar at the bottom (#636).
+     * On gesture navigation that area reaches well above the bar at the bottom (#636). Read where the
+     * story's reply box and buttons read it ({@link TabBarGeometry#barsUnder}), so the bar and the rows
+     * it sits under agree on the window's foot (#1076).
      */
-    @SuppressWarnings("deprecation")
     private static int systemBottom(View view, boolean swipe) {
         if (systemBottomForTests >= 0 || swipeBottomForTests >= 0) {
             int bars = Math.max(0, systemBottomForTests);
             return swipe ? Math.max(bars, swipeBottomForTests) : bars;
         }
-        WindowInsets insets = view.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            int types = WindowInsets.Type.systemBars() | WindowInsets.Type.ime();
-            if (swipe) types |= WindowInsets.Type.mandatorySystemGestures();
-            return insets.getInsets(types).bottom;
-        }
-        int bottom = insets.getSystemWindowInsetBottom();
-        if (swipe && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            bottom = Math.max(bottom, insets.getMandatorySystemGestureInsets().bottom);
-        }
-        return bottom;
+        return TabBarGeometry.barsUnder(view, swipe);
     }
 
     private static int dp(View view, int value) {

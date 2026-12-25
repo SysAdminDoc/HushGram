@@ -4,6 +4,12 @@
  */
 package app.hushgram.extension.instagram.misc;
 
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+
+import androidx.annotation.Nullable;
+
 /**
  * One glass bar's layout model (#1024): which of Instagram's two tab bars it is, how tall Instagram made it and how much
  * of that is the navigation bar, the room Instagram keeps above and under its tabs, and the room a floating pill keeps
@@ -16,8 +22,12 @@ package app.hushgram.extension.instagram.misc;
  *
  * <p>The navigation bar's answer is the app's, not one bar's: what Instagram's insets listener was last told for it
  * ({@link GlassTabBar#navBarHeight}), which every bar, sheet and Reels viewer reads here. Main thread only.
+ *
+ * <p>The window's own bars are read here too ({@link #barsAbove}, {@link #barsUnder}), for the story viewer's header,
+ * reply box, buttons, seek bar and whole story (#1076). A story never has the tab bar under it, as the glass steps aside
+ * over one, so the window's bars are all the room it keeps.
  */
-final class TabBarGeometry {
+public final class TabBarGeometry {
     /** Which of Instagram's tab bars a bar is, as its layout shows it. */
     enum Kind {
         /** The older bar: its tabs fill it and it keeps no room for the navigation bar of its own. */
@@ -151,6 +161,51 @@ final class TabBarGeometry {
     /** The navigation bar's height Instagram was answered 0 for and doesn't pad its screens by itself. */
     static int navUnpadded() {
         return Math.max(0, navTaken - navGiven);
+    }
+
+    /**
+     * How far down from the top of [view]'s window the system's bars and any cutout reach, in pixels, as the window's
+     * insets have them now: what a story's header stays under (#902, #1076). 0 before the window has insets.
+     */
+    public static int barsAbove(View view) {
+        return barsAbove(view.getRootWindowInsets());
+    }
+
+    /** {@link #barsAbove(View)} from the window's [insets]. */
+    @SuppressWarnings("deprecation")
+    static int barsAbove(@Nullable WindowInsets insets) {
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).top;
+        }
+        return insets.getSystemWindowInsetTop();
+    }
+
+    /**
+     * How far up from the foot of [view]'s window the navigation bar, any cutout and the keyboard reach, in pixels, as
+     * the window's insets have them now, and with [swipe] the system's swipe area along the foot too, where a drag goes
+     * home instead of to the app (#636). What a story's reply box, buttons, seek bar and whole story stay above (#1076):
+     * the button bar of three-button navigation whatever height Instagram was told for its screens ({@link #navGiven}),
+     * and nothing for a bar HushGram's full screen hides. 0 before the window has insets.
+     */
+    public static int barsUnder(View view, boolean swipe) {
+        return barsUnder(view.getRootWindowInsets(), swipe);
+    }
+
+    /** {@link #barsUnder(View, boolean)} from the window's [insets]. */
+    @SuppressWarnings("deprecation")
+    static int barsUnder(@Nullable WindowInsets insets, boolean swipe) {
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
+            if (swipe) types |= WindowInsets.Type.mandatorySystemGestures();
+            return insets.getInsets(types).bottom;
+        }
+        int bottom = insets.getSystemWindowInsetBottom();
+        if (swipe && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            bottom = Math.max(bottom, insets.getMandatorySystemGestureInsets().bottom);
+        }
+        return bottom;
     }
 
     /** Tests start with nothing taken from the navigation bar. */
