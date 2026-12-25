@@ -28,7 +28,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * is kept, on the clock {@link MotionEvent#getEventTime()} uses, and how long it stayed down, which
  * tells a press and hold from a tap ({@link TapToPlay#resumeHeldStory}), and where it came up, which
  * finds the play button of the video a tap started ({@link PlayButtonFinder}). A later non-tap gesture
- * invalidates that tap, so swiping to another reel can't borrow it.
+ * invalidates that tap, so swiping to another reel can't borrow it. Each tap is also handed on as
+ * it comes up ({@link TapToPlay#tapEnded}), so a tap on a waiting carousel page can start it.
  *
  * <p>It only reads the event. It never changes, consumes or recycles one, and the hook returns
  * nothing, so Instagram gets every event exactly as it was.
@@ -41,6 +42,8 @@ public final class TapClock {
 
     private static volatile long lastTapUp = NO_TAP;
     private static volatile long lastTapHeld = -1;
+    /** When the tap before the last one came up, or {@link #NO_TAP}. */
+    private static long previousTapUp = NO_TAP;
     /** Where the last tap came up, in its window's pixels. */
     private static float lastTapX;
     private static float lastTapY;
@@ -68,6 +71,7 @@ public final class TapClock {
                 if (lastActivity.get() != activity) lastActivity = new WeakReference<>(activity);
             }
             record(action, event.getX(), event.getY(), event.getEventTime(), slop(activity));
+            if (action == MotionEvent.ACTION_UP && lastTapUp == event.getEventTime()) TapToPlay.tapEnded(lastTapUp);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, "tap clock", failure);
         }
@@ -91,6 +95,7 @@ public final class TapClock {
                 break;
             case MotionEvent.ACTION_UP:
                 if (tracking && !moved && !beyond(x, y, touchSlop)) {
+                    previousTapUp = lastTapUp;
                     lastTapHeld = time - downTime;
                     lastTapX = x;
                     lastTapY = y;
@@ -170,6 +175,16 @@ public final class TapClock {
         return new float[] { lastTapX, lastTapY };
     }
 
+    /**
+     * Whether the tap that came up at [tapAt] is the last one and the second of a double tap: its
+     * finger went down within Android's double tap timeout of the tap before coming up.
+     */
+    static synchronized boolean secondTap(long tapAt) {
+        if (lastTapUp == NO_TAP || lastTapUp != tapAt || previousTapUp == NO_TAP) return false;
+        long down = tapAt - lastTapHeld;
+        return down >= previousTapUp && down - previousTapUp <= ViewConfiguration.getDoubleTapTimeout();
+    }
+
     /** The window the last tap landed on, its activity's decor view, or null when that's gone. */
     @Nullable
     static View window() {
@@ -180,6 +195,7 @@ public final class TapClock {
     static synchronized void forget() {
         lastTapUp = NO_TAP;
         lastTapHeld = -1;
+        previousTapUp = NO_TAP;
         lastActivity = new WeakReference<>(null);
         tracking = false;
         moved = false;

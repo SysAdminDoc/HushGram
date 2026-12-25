@@ -228,4 +228,91 @@ public class PlayButtonFinderTest {
         assertSame(buttons[1], PlayButtonFinder.find(activity.getWindow().getDecorView(), at[0] + 200, at[1] + 50, container.getId()));
         assertSame(buttons[0], PlayButtonFinder.find(activity.getWindow().getDecorView(), at[0] + 20, at[1] + 380, container.getId()));
     }
+
+    /** Counts the play button's clicks, and starts the video from each like Instagram's button does. */
+    private int[] clicksStarting(Object player, boolean[] started) {
+        int[] clicks = {0};
+        button.setOnClickListener(view -> {
+            clicks[0]++;
+            TapToPlay.playButtonTapped(new PlayButtonsTest.ClickEvent(button));
+            started[0] = TapToPlay.allowStart(player, "autoplay", 0);
+        });
+        return clicks;
+    }
+
+    /**
+     * A carousel page starts only from its play button, which sits off the page's middle, so a tap
+     * anywhere else on a waiting page started nothing. Now its button's click runs for the tap once
+     * Instagram has had it, so the video starts, its start counts as the tap's, and the button hides.
+     */
+    @Test
+    public void aTapAnywhereOnAWaitingPageStartsItThroughItsButton() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object player = new Object();
+        boolean[] started = {false};
+        int[] clicks = clicksStarting(player, started);
+
+        tapOn(container, 40, 120);
+        idle(PlayButtons.PAGE_TAP_WAIT_MS - 100);
+        assertEquals("not before Instagram has had the tap", 0, clicks[0]);
+        idle(200);
+        assertEquals(1, clicks[0]);
+        assertTrue("the click's start is the tap's", started[0]);
+        assertEquals(View.INVISIBLE, button.getVisibility());
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("a tap on a waiting video's page started it through its play button"));
+    }
+
+    /**
+     * Nothing is clicked when the tap did something itself: a feed video it started, a video it
+     * paused (#137), a tap on the page's sound button or on the play button, whose own click runs,
+     * the second tap of a double tap, or with the switch off.
+     */
+    @Test
+    public void aTapThatDidSomethingItselfClicksNothing() {
+        Object player = new Object();
+        boolean[] started = {false};
+        int[] clicks = clicksStarting(player, started);
+
+        // A feed video starts on the tap itself.
+        tapOn(container, 40, 120);
+        assertTrue(TapToPlay.allowStart(player, "autoplay", 0));
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("a tap that started its video", 0, clicks[0]);
+        TapToPlay.paused(player, "scroll");
+        assertEquals(View.VISIBLE, button.getVisibility());
+
+        // A tap that paused the video playing there.
+        SystemClock.sleep(1_000);
+        Object playing = new Object();
+        TapToPlay.tappedFromNotification(playing);
+        tapOn(container, 40, 120);
+        TapToPlay.paused(playing, "user_paused_video");
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("a tap that paused its video", 0, clicks[0]);
+
+        SystemClock.sleep(1_000);
+        tapOn(sound, 20, 20);
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("a tap on the sound button", 0, clicks[0]);
+        SystemClock.sleep(1_000);
+        tapOn(button, 48, 48);
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("a tap on the play button, whose own click runs", 0, clicks[0]);
+
+        // A double tap, to like the post.
+        SystemClock.sleep(1_000);
+        tapOn(container, 40, 120);
+        SystemClock.sleep(150);
+        tapOn(container, 40, 120);
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("a double tap", 0, clicks[0]);
+
+        Settings.TAP_TO_PLAY.save(false);
+        SystemClock.sleep(1_000);
+        tapOn(container, 40, 120);
+        idle(PlayButtons.PAGE_TAP_WAIT_MS + 100);
+        assertEquals("with the switch off", 0, clicks[0]);
+    }
 }

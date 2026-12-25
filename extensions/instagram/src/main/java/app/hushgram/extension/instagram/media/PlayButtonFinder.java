@@ -77,6 +77,33 @@ final class PlayButtonFinder {
         return best;
     }
 
+    /**
+     * Whether the tap at ([x], [y]) in [window] landed on a button of the video under it: a shown,
+     * clickable view with nothing in it, smaller than half the video's {@code video_container} each
+     * way, such as its play button or its sound button. A view as big as the video, such as the
+     * video itself, isn't one.
+     */
+    static boolean onAButton(View window, float x, float y) {
+        int id = containerId;
+        if (id == 0) return false;
+        View frame = outermost(window, id, x, y);
+        if (frame == null) return false;
+        ArrayDeque<View> todo = new ArrayDeque<>();
+        todo.push(frame);
+        while (!todo.isEmpty()) {
+            View view = todo.pop();
+            if (view.getVisibility() != View.VISIBLE || !contains(view, x, y)) continue;
+            if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) todo.push(group.getChildAt(i));
+                continue;
+            }
+            if (view != frame && view.isClickable() && view.getWidth() * 2 <= frame.getWidth()
+                    && view.getHeight() * 2 <= frame.getHeight()) return true;
+        }
+        return false;
+    }
+
     /** The first shown view with the id [container] under ([x], [y]), looking from [window] down. */
     @Nullable
     private static View outermost(View window, int container, float x, float y) {

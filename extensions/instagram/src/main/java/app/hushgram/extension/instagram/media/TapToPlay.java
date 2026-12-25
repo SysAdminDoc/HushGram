@@ -361,6 +361,29 @@ public final class TapToPlay {
     }
 
     /**
+     * A tap that came up at [tapAt], heard by {@link TapClock} before Instagram has it. While the
+     * switch holds starts outside Reels, a tap on a waiting video's page off its play button runs
+     * the button's click a moment later, unless the tap did something itself ({@link
+     * PlayButtons#pageTapped}): a carousel page otherwise started only from the button.
+     */
+    static void tapEnded(long tapAt) {
+        try {
+            if (!onForPageTaps()) return;
+            View window = TapClock.window();
+            if (window == null) return;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, "page tap");
+            PlayButtons.pageTapped(window, tapAt);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "page tap", failure);
+        }
+    }
+
+    /** Whether a tap on a waiting video's page runs its play button's click: on, outside Reels. */
+    static boolean onForPageTaps() {
+        return onOutsideReels();
+    }
+
+    /**
      * The entry the patch calls, handed the Reels tap's decision as an int, non-zero for resume,
      * so the hook doesn't depend on Instagram's code leaving that register typed as a boolean.
      */

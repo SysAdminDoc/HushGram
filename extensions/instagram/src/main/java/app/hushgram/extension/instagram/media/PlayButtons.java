@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.media;
 
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -29,7 +30,8 @@ import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
  * takes the view off the screen, since Litho hands a view it took off to the next thing it draws.
  * One button is hidden at a time, as Instagram plays one feed video at a time. A tap on the video
  * itself starts it without the button's click, so the button under that tap is found instead
- * ({@link PlayButtonFinder}) and hidden the same way (#229).
+ * ({@link PlayButtonFinder}) and hidden the same way (#229). A tap on a carousel page starts
+ * nothing, so there the button's click is run for the tap ({@link #pageTapped}).
  *
  * <p>Up to 458 the click hands the start to Instagram before the hook hears of it, and Instagram
  * usually starts the video inside that call, so a start that came after the tap and before the
@@ -161,10 +163,56 @@ final class PlayButtons {
         });
     }
 
+    /**
+     * A tap that came up at [tapAt] on a waiting video's page in [window], off its play button. A
+     * carousel page starts only from that button, which sits off the page's middle, so a tap
+     * anywhere else on the page started nothing. Once Instagram has had the tap, after
+     * {@link #PAGE_TAP_WAIT_MS}, the button's click is run for it, so the video starts as if the
+     * button had been tapped. Nothing is clicked when the tap started something itself (a feed
+     * video does), stopped the video that was playing there (a tap to pause), was the second of a
+     * double tap, or landed on a button of the page's (the play button itself, whose click runs
+     * anyway, or the sound button), when a newer tap came, or when the button is gone, hidden or no
+     * longer the one under the tap by then.
+     */
+    static void pageTapped(View window, long tapAt) {
+        float[] point = TapClock.pointOf(tapAt);
+        if (point == null || TapClock.secondTap(tapAt)) return;
+        View button = PlayButtonFinder.find(window, point[0], point[1]);
+        if (button == null || !button.isShown() || PlayButtonFinder.onAButton(window, point[0], point[1])) return;
+        WeakReference<View> waiting = new WeakReference<>(button);
+        window.postDelayed(() -> clickForTap(window, waiting, tapAt), PAGE_TAP_WAIT_MS);
+    }
+
+    /**
+     * How long after a tap on a page its button's click waits: past Android's 300 ms double tap
+     * timeout, so Instagram's own answer to the tap comes first, and well inside
+     * {@link TapToPlay#TAP_WINDOW_MS}, so the start the click asks for is still the tap's.
+     */
+    static final long PAGE_TAP_WAIT_MS = 450;
+
+    private static void clickForTap(View window, WeakReference<View> waiting, long tapAt) {
+        View button = waiting.get();
+        float[] point = TapClock.pointOf(tapAt);
+        if (button == null || point == null || !button.isShown() || !TapToPlay.onForPageTaps()) return;
+        synchronized (LOCK) {
+            Start start = latest;
+            if (start != null && start.at >= tapAt) return;
+            if (hidden != null && hidden.tapAt == tapAt) return;
+            if (lastEnd >= tapAt) return;
+        }
+        if (PlayButtonFinder.find(window, point[0], point[1]) != button) return;
+        log("a tap on a waiting video's page started it through its play button");
+        button.performClick();
+    }
+
+    /** When a start a tap let through last ended, on the clock taps use, or {@link TapClock#NO_TAP}. */
+    private static long lastEnd = TapClock.NO_TAP;
+
     /** What a tap started on [player] has ended: its button comes back. */
     static void ended(@Nullable Object player) {
         Hidden ended = null;
         synchronized (LOCK) {
+            lastEnd = SystemClock.uptimeMillis();
             Hidden current = hidden;
             if (player != null && current != null && current.player != null && current.player.get() == player) {
                 ended = current;
@@ -187,6 +235,7 @@ final class PlayButtons {
         synchronized (LOCK) {
             hidden = null;
             latest = null;
+            lastEnd = TapClock.NO_TAP;
         }
     }
 
