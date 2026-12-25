@@ -151,7 +151,7 @@ final class ReelLift {
      * (#450). Without the
      * window's insets, the height Instagram was answered 0 for ({@link GlassTabBar#navUnpadded}), and where the phone
      * reports no bar, as a Samsung with its gesture hint hidden does, the height it's taken to have
-     * ({@link FullScreenBars#unreportedNavHeight}, #633).
+     * ({@link FullScreenBars#unreportedNavHeight(View)}, #633), and none in a window ending above the screen's foot.
      */
     private int navUnder(View viewer) {
         WindowInsets insets = viewer.getRootWindowInsets();
@@ -163,7 +163,7 @@ final class ReelLift {
         int gestures = r ? insets.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom : 0;
         viewer.getLocationInWindow(viewerAt);
         return intoTheSeekBarsStrip(viewerAt[1] + viewer.getHeight(), root.getHeight(), nav, gestures,
-                FullScreenBars.unreportedNavHeight());
+                FullScreenBars.unreportedNavHeight(viewer));
     }
 
     /**

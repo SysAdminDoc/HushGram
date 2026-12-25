@@ -1618,6 +1618,37 @@ public class FullScreenBarsTest {
     }
 
     /**
+     * A window whose foot sits above the screen's foot, as the top half of a split screen or a pop-up window does,
+     * has no navigation bar under it, so a reel's seek bar keeps no room for one it doesn't report, with "Remove the
+     * empty space at the bottom" left out and with Instagram's guess kept under it. A window down to the screen's
+     * foot keeps the #633 room, and one that can't be read is taken to reach it.
+     */
+    @Test public void onlyAWindowDownToTheScreensFootKeepsRoomForABarItDoesntReport() {
+        try {
+            ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.BottomSpace.class, "forgetGuess");
+            Settings.FULL_SCREEN_REELS.save(true);
+            showViewer(W, H);
+            assertTrue(watch().isHidden());
+            assertEquals(0, FullScreenBars.navBarHeight(63));
+            FullScreenBars.navBarForTests(0);
+            assertEquals("the hidden bar's room", 63, FullScreenBars.unreportedNavHeight());
+            assertEquals("the top half of a split screen", 0, FullScreenBars.unreportedNavHeight(1150, 2340));
+            assertEquals("a window down to the screen's foot", 63, FullScreenBars.unreportedNavHeight(2340, 2340));
+            assertEquals("a foot that can't be read", 63, FullScreenBars.unreportedNavHeight(0, 2340));
+            assertEquals("a screen that can't be read", 63, FullScreenBars.unreportedNavHeight(1150, 0));
+            assertEquals("a view in no window", 63, FullScreenBars.unreportedNavHeight(new View(activity)));
+
+            // Instagram's own guess, which "Remove the empty space at the bottom" leaves out of its layout (#633).
+            app.hushgram.extension.instagram.misc.BottomSpace.navigationBarHeight(135);
+            assertEquals(135, FullScreenBars.unreportedNavHeight(2340, 2340));
+            assertEquals(0, FullScreenBars.unreportedNavHeight(1150, 2340));
+        } finally {
+            ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.BottomSpace.class, "forgetGuess");
+            FullScreenBars.resetHeightsForTests(null);
+        }
+    }
+
+    /**
      * A window just made isn't attached as it first resumes, and GlassTabBar names it in front before
      * this class hears the resume. The window it opened over answers for its bar: over one with no bar at
      * its foot, the height Instagram offered before doesn't stand in for a 0 with the keyboard up.

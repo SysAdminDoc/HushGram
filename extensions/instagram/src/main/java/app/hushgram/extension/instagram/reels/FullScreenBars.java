@@ -8,18 +8,21 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -562,10 +565,53 @@ public final class FullScreenBars {
      * or the one it last offered while HushGram hides the bar. 0 on a phone with no navigation bar. Only a
      * window that reports no bar asks, and the front window's insets can't tell that Samsung from the top
      * half of a split screen, so they don't decide here: the hidden bar's height is the lift when "Remove
-     * the empty space at the bottom" is left out and Instagram's guess is 0.
+     * the empty space at the bottom" is left out and Instagram's guess is 0. Where the window ends tells
+     * them apart ({@link #unreportedNavHeight(View)}).
      */
     public static int unreportedNavHeight() {
         return Math.max(BottomSpace.guessedHeight(), hiddenNavHeight(0));
+    }
+
+    /**
+     * {@link #unreportedNavHeight()} for [view]'s window, kept only where the window reaches the foot of the
+     * screen. The top half of a split screen or a pop-up window ends above it, with no navigation bar under it,
+     * and reports none just like the Samsung of #633, so it keeps no room for one. A window or a screen that
+     * can't be read counts as reaching it, as every window did before.
+     */
+    public static int unreportedNavHeight(@Nullable View view) {
+        return unreportedNavHeight(windowFoot(view), screenFoot(view));
+    }
+
+    /**
+     * {@link #unreportedNavHeight()} where the window's foot [windowFoot] reaches the screen's foot [screenFoot],
+     * both on the screen, and 0 where it sits above it. A foot below 1 is one that couldn't be read.
+     */
+    static int unreportedNavHeight(int windowFoot, int screenFoot) {
+        return windowFoot > 0 && screenFoot > 0 && windowFoot < screenFoot ? 0 : unreportedNavHeight();
+    }
+
+    /** Where [view]'s window ends on the screen, or 0 when it can't be told. */
+    private static int windowFoot(@Nullable View view) {
+        View root = view == null ? null : view.getRootView();
+        if (root == null || !root.isAttachedToWindow() || root.getHeight() <= 0) return 0;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        return at[1] + root.getHeight();
+    }
+
+    /** Where the screen [view] shows on ends, the most room a window there can have, or 0 when it can't be told. */
+    @SuppressWarnings("deprecation")
+    private static int screenFoot(@Nullable View view) {
+        if (view == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowManager manager = view.getContext().getSystemService(WindowManager.class);
+            return manager == null ? 0 : manager.getMaximumWindowMetrics().getBounds().bottom;
+        }
+        Display display = view.getDisplay();
+        if (display == null) return 0;
+        Point size = new Point();
+        display.getRealSize(size);
+        return size.y;
     }
 
     /**

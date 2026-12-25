@@ -356,7 +356,8 @@ public final class ReelSeekRoom {
 
     /**
      * How tall the strip at the window's foot is: the navigation bar at its full height whether it shows or
-     * not, or the area the system keeps for its gestures where that's taller ({@link #strip(int, int, int)}).
+     * not, or the area the system keeps for its gestures where that's taller ({@link #strip(int, int, int)}). A window
+     * ending above the screen's foot has no bar under it to take for one it doesn't report (#633).
      */
     static int strip(View view) {
         WindowInsets insets = view.getRootWindowInsets();
@@ -364,9 +365,9 @@ public final class ReelSeekRoom {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return strip(insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom,
                     insets.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom,
-                    FullScreenBars.unreportedNavHeight());
+                    FullScreenBars.unreportedNavHeight(view));
         }
-        return strip(insets.getStableInsetBottom(), 0, FullScreenBars.unreportedNavHeight());
+        return strip(insets.getStableInsetBottom(), 0, FullScreenBars.unreportedNavHeight(view));
     }
 
     /**
