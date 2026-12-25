@@ -107,6 +107,10 @@ private const val PATCH = "Clean up Reels"
  * a tap on Following has shown the account is offered that lane. See FollowingStart.kt. A build
  * where it doesn't fit gets the patch without it, with a warning.
  *
+ * Reel buttons on the left lays the caption and the buttons out in reverse, and on a wide window puts
+ * the buttons in the gutter on the other side of the reel. See ReelButtonSide.kt. A build where it
+ * doesn't fit gets the patch without it, with a warning.
+ *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
  */
@@ -119,6 +123,7 @@ val cleanUpReelsPatch = bytecodePatch(
         "touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. " +
         "Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. " +
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
+        "Reel buttons on the left moves them to the other side, on every screen or only on large ones. " +
         "Show view counts on reels adds how many times a reel was played under its comment count. " +
         "Start Reels on Following opens the Reels tab on Following. " +
         "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
@@ -146,6 +151,7 @@ val cleanUpReelsPatch = bytecodePatch(
         val parts = findReelParts()
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
         val followingStart = findFollowingStartWhereItFits()
+        val buttonSide = findReelButtonSideWhereItFits()
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
@@ -162,6 +168,7 @@ val cleanUpReelsPatch = bytecodePatch(
         pinchTouch?.let { pinchTouch(it) }
         // Last, so the comment count's adds are found again as everything above left the column's render.
         viewCount?.let { showReelViewCount(it) }
+        buttonSide?.let { moveReelButtons(it) }
         enableStatus("reelDeclutter")
     }
 }
@@ -682,7 +689,7 @@ private fun BytecodePatchContext.hideDirectReplyBar(bar: DirectReplyBar) {
 
 private const val VIEW = "Landroid/view/View;"
 
-private fun BytecodePatchContext.mutable(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
+internal fun BytecodePatchContext.mutable(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
     it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&
         it.returnType == found.returnType
 }

@@ -3375,6 +3375,12 @@ Previous story	สตอรี่ก่อนหน้า
 Next story	สตอรี่ถัดไป
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	ปุ่มรีลส์เรียงเป็นแถว
+Reel buttons on the left	ปุ่มรีลส์ทางซ้าย
+Large screens only	เฉพาะหน้าจอขนาดใหญ่
+Always	ทุกครั้ง
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	ปิด สามารถย้ายปุ่มของรีลส์ไปทางซ้าย บนทุกหน้าจอหรือเฉพาะหน้าจอขนาดใหญ่
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	ปุ่มถูกใจ แสดงความคิดเห็น แชร์ และบันทึกจะอยู่ทางซ้ายของรีลส์บนแท็บเล็ตและมือถือจอพับที่กางออก ปุ่มรีลส์เรียงเป็นแถวจะปิดตัวเลือกนี้
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	ปุ่มถูกใจ แสดงความคิดเห็น แชร์ และบันทึกจะอยู่ทางซ้ายของรีลส์ ปุ่มรีลส์เรียงเป็นแถวจะปิดตัวเลือกนี้
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	ย้ายคอลัมน์ปุ่มข้างรีลส์ไปเรียงเป็นแถวข้างชื่อเจ้าของ เพื่อไม่ให้บังวิดีโอ ปุ่มยังคงจางลงในโหมดล้างหน้าจอและเมื่อใช้ระบบป้องกันจอเบิร์น
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

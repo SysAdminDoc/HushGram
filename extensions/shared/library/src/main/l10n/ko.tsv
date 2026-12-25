@@ -3377,6 +3377,12 @@ Previous story	이전 스토리
 Next story	다음 스토리
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	릴스 버튼을 한 줄로
+Reel buttons on the left	릴스 버튼을 왼쪽에
+Large screens only	큰 화면에서만
+Always	항상
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	사용 안함. 모든 화면 또는 큰 화면에서만 릴스 버튼을 왼쪽으로 옮길 수 있습니다.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	태블릿과 펼친 폴더블에서 좋아요, 댓글, 공유, 저장 버튼이 릴스 왼쪽에 표시됩니다. 릴스 버튼을 한 줄로를 켜면 적용되지 않습니다.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	좋아요, 댓글, 공유, 저장 버튼이 릴스 왼쪽에 표시됩니다. 릴스 버튼을 한 줄로를 켜면 적용되지 않습니다.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	릴스 옆의 버튼 열을 작성자 이름 옆 한 줄로 옮겨 동영상을 가리지 않게 합니다. 클리어 모드와 번인 방지에서는 여전히 흐려집니다.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

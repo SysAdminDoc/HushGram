@@ -5131,6 +5131,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_buttons_in_a_row", FALSE);
 
     /**
+     * When the column of buttons beside a reel goes on the left
+     * ({@link app.hushgram.extension.instagram.reels.ReelButtonSide}). Read as a reel is laid out. Off to start.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.reels.ReelButtonSideChoice> REEL_BUTTON_SIDE =
+            new EnumSetting<>("hushgram_reel_button_side", app.hushgram.extension.instagram.reels.ReelButtonSideChoice.OFF);
+
+    /**
      * The number under each button in the right-hand column of a reel, one switch per button, with
      * the button itself kept. The Like, Comment and Save button switches take their count too. Off to
      * start (#719).

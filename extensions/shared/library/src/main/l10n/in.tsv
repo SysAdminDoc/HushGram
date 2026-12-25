@@ -3378,6 +3378,12 @@ Previous story	Cerita sebelumnya
 Next story	Cerita berikutnya
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Tombol reel dalam satu baris
+Reel buttons on the left	Tombol reel di kiri
+Large screens only	Hanya layar besar
+Always	Selalu
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	Nonaktif. Dapat memindahkan tombol reel ke kiri, di semua layar atau hanya di layar besar.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	Tombol Suka, Komentar, Bagikan, dan Simpan berada di kiri reel pada tablet dan ponsel lipat yang dibuka. Tombol reel dalam satu baris menonaktifkan ini.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	Tombol Suka, Komentar, Bagikan, dan Simpan berada di kiri reel. Tombol reel dalam satu baris menonaktifkan ini.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Memindahkan kolom tombol di samping reel menjadi satu baris di sebelah nama pembuatnya, agar tidak menutupi video. Tombol tetap memudar di mode bersih dan dengan Pelindung burn-in.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

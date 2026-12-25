@@ -84,10 +84,10 @@ public class BurnInGuardSettingsTest {
         int guard = -1;
         for (int i = 0; i < reels.getPreferenceCount(); i++) {
             String key = reels.getPreference(i).getKey();
-            if (Settings.REEL_BUTTONS_IN_A_ROW.key.equals(key)) save = i;
+            if (Settings.REEL_BUTTON_SIDE.key.equals(key)) save = i;
             if (Settings.BURN_IN_GUARD.key.equals(key)) guard = i;
         }
-        assertEquals("right after Reel buttons in a row (#904)", save + 1, guard);
+        assertEquals("right after Reel buttons on the left", save + 1, guard);
 
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());

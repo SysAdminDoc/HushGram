@@ -2917,6 +2917,12 @@ Previous story	القصة السابقة
 Next story	القصة التالية
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	أزرار Reels في صف
+Reel buttons on the left	أزرار Reels على اليسار
+Large screens only	الشاشات الكبيرة فقط
+Always	دائمًا
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	إيقاف. يمكنه نقل أزرار الـ reel إلى اليسار، على كل الشاشات أو على الكبيرة فقط.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	تظهر أزرار الإعجاب والتعليق والمشاركة والحفظ على يسار الـ reel في الأجهزة اللوحية والأجهزة القابلة للطي عند فتحها. يوقف خيار أزرار Reels في صف هذا الإعداد.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	تظهر أزرار الإعجاب والتعليق والمشاركة والحفظ على يسار الـ reel. يوقف خيار أزرار Reels في صف هذا الإعداد.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	ينقل عمود الأزرار بجانب الـ reel إلى صف بجوار اسم صاحبه، فلا تغطي الفيديو. وتظل تتلاشى في الوضع الصافي ومع الحماية من الاحتراق.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

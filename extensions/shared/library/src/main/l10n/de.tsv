@@ -3378,6 +3378,12 @@ Previous story	Vorherige Story
 Next story	Nächste Story
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Reel-Tasten in einer Reihe
+Reel buttons on the left	Reel-Tasten links
+Large screens only	Nur große Bildschirme
+Always	Immer
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	Aus. Kann die Tasten eines Reels nach links verschieben, auf jedem Bildschirm oder nur auf großen.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	Die Tasten für Gefällt mir, Kommentieren, Teilen und Speichern stehen auf Tablets und aufgeklappten Foldables links im Reel. Reel-Tasten in einer Reihe schaltet das aus.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	Die Tasten für Gefällt mir, Kommentieren, Teilen und Speichern stehen links im Reel. Reel-Tasten in einer Reihe schaltet das aus.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Verschiebt die Tastenspalte neben einem Reel in eine Reihe neben dem Namen des Erstellers, damit sie nicht über dem Video liegt. Im klaren Modus und mit Einbrennschutz werden sie weiterhin ausgeblendet.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

@@ -3381,6 +3381,12 @@ Previous story	上一个快拍
 Next story	下一个快拍
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Reels 按钮排成一行
+Reel buttons on the left	Reels 按钮置于左侧
+Large screens only	仅限大屏幕
+Always	始终
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	关闭。可将 Reels 的按钮移到左侧，适用于所有屏幕或仅限大屏幕。
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	在平板电脑和展开的折叠设备上，赞、评论、分享和保存按钮会显示在 Reels 左侧。开启“Reels 按钮排成一行”时不会生效。
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	赞、评论、分享和保存按钮会显示在 Reels 左侧。开启“Reels 按钮排成一行”时不会生效。
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	将 Reels 旁的按钮栏改为排在作者名称旁的一行，不再挡住视频。在清爽模式和防烙印保护下仍会淡出.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

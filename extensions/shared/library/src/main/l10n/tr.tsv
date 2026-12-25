@@ -3378,6 +3378,12 @@ Previous story	Önceki hikaye
 Next story	Sonraki hikaye
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Reels düğmeleri tek sırada
+Reel buttons on the left	Reels düğmeleri solda
+Large screens only	Yalnızca büyük ekranlar
+Always	Her zaman
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	Kapalı. Reels düğmelerini her ekranda veya yalnızca büyük ekranlarda sola taşıyabilir.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	Beğen, Yorum Yap, Paylaş ve Kaydet düğmeleri tabletlerde ve açık katlanabilir telefonlarda reelin solunda durur. Reels düğmeleri tek sırada bunu kapatır.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	Beğen, Yorum Yap, Paylaş ve Kaydet düğmeleri reelin solunda durur. Reels düğmeleri tek sırada bunu kapatır.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Bir reelin yanındaki düğme sütununu sahibinin adının yanında tek bir sıraya taşır, böylece videonun üstünde durmazlar. Temiz modda ve Ekran yanığı korumasıyla yine solarlar.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

@@ -182,6 +182,7 @@ import app.hushgram.extension.instagram.reels.CaptionWordStats;
 import app.hushgram.extension.instagram.reels.HiddenBars;
 import app.hushgram.extension.instagram.reels.HiddenSounds;
 import app.hushgram.extension.instagram.reels.HomeButtonsSide;
+import app.hushgram.extension.instagram.reels.ReelButtonSideChoice;
 import app.hushgram.extension.instagram.reels.ReelTapChoice;
 import app.hushgram.extension.instagram.reels.ScrollBreakTime;
 import app.hushgram.extension.instagram.feed.HomeSwipe;
@@ -1040,6 +1041,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.STORIES_TRAY && Settings.TRAY_BADGE.key.equals(key);
                     belongs |= family == PatchFamily.REEL_TAP_AND_VOLUME && Settings.REEL_TAP_CHOICE.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DECLUTTER && (Settings.BURN_IN_GUARD.key.equals(key)
+                            || Settings.REEL_BUTTON_SIDE.key.equals(key)
                             || Settings.BURN_IN_WAIT.key.equals(key) || Settings.BURN_IN_STAY_DIM.key.equals(key)
                             || Settings.BURN_IN_LIGHT_WHEN_PAUSED.key.equals(key)
                             || Settings.BURN_IN_STORIES.key.equals(key) || Settings.BURN_IN_DIM_HEART.key.equals(key)
@@ -7506,6 +7508,52 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
+    /** Which side a reel's buttons go on. Its summary says what the choice does. */
+    static ReelButtonSideRow reelButtonSideRow(Context context) {
+        ReelButtonSideRow row = new ReelButtonSideRow(context);
+        row.setKey(Settings.REEL_BUTTON_SIDE.key);
+        row.setTitle(L10n.t("Reel buttons on the left"));
+        row.setDialogTitle(L10n.t("Reel buttons on the left"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        ReelButtonSideChoice[] choices = ReelButtonSideChoice.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = reelButtonSideLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.REEL_BUTTON_SIDE.savedValue().name());
+        return row;
+    }
+
+    /** What the list calls {@code choice}. */
+    static String reelButtonSideLabel(ReelButtonSideChoice choice) {
+        switch (choice) {
+            case LARGE_SCREENS:
+                return L10n.t("Large screens only");
+            case ALWAYS:
+                return L10n.t("Always");
+            default:
+                return L10n.t("Off");
+        }
+    }
+
+    /** What {@code choice} does, for the row's summary. */
+    static String reelButtonSideSummary(ReelButtonSideChoice choice) {
+        switch (choice) {
+            case LARGE_SCREENS:
+                return L10n.t("The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded "
+                        + "foldables. Reel buttons in a row turns this off.");
+            case ALWAYS:
+                return L10n.t("The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row "
+                        + "turns this off.");
+            default:
+                return L10n.t("Off. It can move a reel's buttons to the left, on every screen or only on large ones.");
+        }
+    }
+
     /** Burn-in guard on the Reels screen. Its summary says what the choice does. */
     static BurnInGuardRow burnInGuardRow(Context context) {
         BurnInGuardRow row = new BurnInGuardRow(context);
@@ -9911,6 +9959,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             ((CallBlockModeRow) preference).showSummary();
         } else if (preference instanceof ReelTapChoiceRow) {
             ((ReelTapChoiceRow) preference).showSummary();
+        } else if (preference instanceof ReelButtonSideRow) {
+            ((ReelButtonSideRow) preference).showSummary();
         } else if (preference instanceof BurnInGuardRow) {
             ((BurnInGuardRow) preference).showSummary();
         } else if (preference instanceof BurnInWaitRow) {
@@ -12023,6 +12073,42 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             setSummary(Settings.TAP_TO_PLAY_SCOPE.isAvailable()
                     ? tapToPlayScopeSummary(scope)
                     : L10n.t("Turn on Tap to play to use this choice."));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** Its list takes the screen's colours, as the other rows' dialogs do. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
+    /** The Reel buttons on the left choice. Its summary says what the choice does. */
+    static final class ReelButtonSideRow extends ListPreference {
+        ReelButtonSideRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            ReelButtonSideChoice choice = ReelButtonSideChoice.OFF;
+            for (ReelButtonSideChoice candidate : ReelButtonSideChoice.values()) {
+                if (candidate.name().equals(getValue())) choice = candidate;
+            }
+            setSummary(reelButtonSideSummary(choice));
         }
 
         @Override

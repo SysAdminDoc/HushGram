@@ -3378,6 +3378,12 @@ Previous story	Storia precedente
 Next story	Storia successiva
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Pulsanti dei reel in fila
+Reel buttons on the left	Pulsanti dei reel a sinistra
+Large screens only	Solo schermi grandi
+Always	Sempre
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	Off. Può spostare i pulsanti di un reel a sinistra, su ogni schermo o solo su quelli grandi.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	I pulsanti Mi piace, Commenta, Condividi e Salva vanno a sinistra del reel su tablet e pieghevoli aperti. Pulsanti dei reel in fila disattiva questa opzione.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	I pulsanti Mi piace, Commenta, Condividi e Salva vanno a sinistra del reel. Pulsanti dei reel in fila disattiva questa opzione.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Sposta la colonna di pulsanti accanto a un reel in una fila vicino al nome dell'autore, così non coprono il video. Si attenuano comunque nella modalità pulita e con Protezione burn-in.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)

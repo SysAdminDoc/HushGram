@@ -26,6 +26,7 @@ Every HushGram release, newest first.
 * Items in the three-dot menus can now leave out AI info and the Meta AI rows on posts and reels. Asked for in #1017.
 * `Keep hidden accounts' reels` and `Keep hidden accounts' photos and carousels` are new under Hidden accounts. Each keeps that kind of post from your hidden accounts in Home. Asked for in #1056.
 * `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses or plays it. Watch full reel still works. Starts off. Asked for in #1067.
+* `Reel buttons on the left` is new under Reels, below `Reel buttons in a row`. It moves the column of buttons beside a reel to the left, on every screen or only on large ones, like a tablet or an unfolded foldable. Starts off.
 
 ### Bug Fixes
 

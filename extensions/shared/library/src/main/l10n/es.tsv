@@ -3378,6 +3378,12 @@ Previous story	Historia anterior
 Next story	Historia siguiente
 # context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
 Reel buttons in a row	Botones de los reels en fila
+Reel buttons on the left	Botones de los reels a la izquierda
+Large screens only	Solo pantallas grandes
+Always	Siempre
+Off. It can move a reel's buttons to the left, on every screen or only on large ones.	Desactivado. Puede mover los botones de un reel a la izquierda, en todas las pantallas o solo en las grandes.
+The Like, Comment, Share and Save buttons go on the left of a reel on tablets and unfolded foldables. Reel buttons in a row turns this off.	Los botones Me gusta, Comentar, Compartir y Guardar van a la izquierda del reel en tablets y plegables abiertos. Botones de los reels en fila desactiva esta opción.
+The Like, Comment, Share and Save buttons go on the left of a reel. Reel buttons in a row turns this off.	Los botones Me gusta, Comentar, Compartir y Guardar van a la izquierda del reel. Botones de los reels en fila desactiva esta opción.
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Pasa la columna de botones junto a un reel a una fila al lado del nombre del autor, para que no tape el video. Se siguen atenuando en el modo limpio y con Protección contra quemado.
 # context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
