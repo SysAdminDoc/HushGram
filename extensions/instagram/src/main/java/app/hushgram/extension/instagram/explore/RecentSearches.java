@@ -127,7 +127,7 @@ public final class RecentSearches {
     }
 
     /**
-     * Injected in front of the empty search screen's test for an empty Recent group (#1014), with
+     * Injected at the empty search screens' test for an empty Recent group (#1014), with
      * Instagram's flag for drawing the group as a row of story circles. Answers true while Hide Recent
      * stories in Search is on and the group is drawn that way, and the screen then skips the whole
      * group as if it were empty: its header, the circles and Show more, so no gap is left. A group

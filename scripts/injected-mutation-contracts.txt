@@ -1077,6 +1077,10 @@ once-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->lookUp(Ljav
 # on 457's 386314341), and a yes skips the group. Left out, the circles stay with the switch on;
 # twice or elsewhere, it isn't the check the patch wrote. RecentStoriesRowHookTest checks each build.
 once-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->hidesStoryRow(I)Z in static (L*;L*;Ljava/util/List;Z)L*; holding null_state_recent show_more_recents
+# The classic Search screen builds the group too, in MainSearchResultsProvider's
+# populateResultsForNullState (0SYC.Gqu on 460's 386614099), where a config switch answers the flag
+# after the isEmpty test: the check sits right after that answer. Left out, that screen keeps the circles.
+once-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->hidesStoryRow(I)Z in instance ()L*; holding null_state_recent MainSearchResultsProvider.populateResultsForNullState
 # Group Instagram's notifications sends every notification Instagram posts to NotificationGroups,
 # which posts it in HushGram's group while the switch is on and as Instagram built it while it's
 # off. One left in Instagram's code is a notification that never joins the group. Every cancel goes
