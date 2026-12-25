@@ -115,7 +115,7 @@ final class DescriptionInfo {
             title.setCompoundDrawablePadding(dp(title, 6));
             title.setTag(TAG);
         }
-        if (pictured && !title.isEnabled()) keepTappable(row, title);
+        if (pictured && !title.isEnabled()) keepTappable(title);
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -123,8 +123,11 @@ final class DescriptionInfo {
             }
             return true;
         });
-        // The title is one line of text high, so the row hands it a touch near the mark too.
-        if (row instanceof ViewGroup) row.setTouchDelegate(new Reach((ViewGroup) row, title));
+        // The title is one line of text high, so the row hands it a touch near the mark too. A greyed-out
+        // row stays disabled, so it's drawn and read as greyed, and never asks a delegate: its "?" takes
+        // the title's own touches only.
+        if (row instanceof ViewGroup && row.isEnabled()) row.setTouchDelegate(new Reach((ViewGroup) row, title));
+        else if (row.getTouchDelegate() instanceof Reach) row.setTouchDelegate(null);
     }
 
     /**
@@ -132,11 +135,9 @@ final class DescriptionInfo {
      * so its "?" would open nothing. The title alone takes touches again, keeping the greyed color it has;
      * a touch off the "?" still does nothing, as on the rest of the row. The row's next bind sets it back.
      */
-    private static void keepTappable(View row, TextView title) {
+    private static void keepTappable(TextView title) {
         title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
         title.setEnabled(true);
-        // A disabled row never asks its touch delegate either. The list still won't flip a greyed row.
-        row.setEnabled(true);
     }
 
     /**
