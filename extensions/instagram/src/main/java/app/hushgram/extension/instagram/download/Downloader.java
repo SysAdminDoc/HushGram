@@ -302,14 +302,16 @@ final class Downloader {
         final String host;
         /** The answer's HTTP status for one the server sent in place of the file, or 0. */
         final int code;
+        /** The simple class name of what was thrown, for the list of failed saves (#1239), or null. */
+        final String thrown;
 
         private Result(Status status, String reason, String mime, boolean lower, boolean noRoom, boolean lowStorage,
                 boolean cutOff, boolean soundFetchFailed) {
-            this(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, Trouble.UNKNOWN, null, 0);
+            this(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, Trouble.UNKNOWN, null, 0, null);
         }
 
         private Result(Status status, String reason, String mime, boolean lower, boolean noRoom, boolean lowStorage,
-                boolean cutOff, boolean soundFetchFailed, Trouble trouble, String host, int code) {
+                boolean cutOff, boolean soundFetchFailed, Trouble trouble, String host, int code, String thrown) {
             this.status = status;
             this.reason = reason;
             this.mime = mime;
@@ -321,6 +323,7 @@ final class Downloader {
             this.trouble = trouble;
             this.host = host;
             this.code = code;
+            this.thrown = thrown;
         }
 
         static Result ok(String mime) {
@@ -344,12 +347,18 @@ final class Downloader {
         /** An answer of [code] in place of the file. */
         static Result answered(Status status, int code) {
             return new Result(status, "the server answered " + code, null, false, false, false, false, false,
-                    Trouble.UNKNOWN, null, code);
+                    Trouble.UNKNOWN, null, code, null);
         }
 
         /** This failure, with what the network did to it. */
         Result because(Trouble trouble) {
-            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code, thrown);
+        }
+
+        /** This failure, thrown as [failure]: only its class is kept, as its text can hold the address. */
+        Result thrown(Throwable failure) {
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code,
+                    failure == null ? null : failure.getClass().getSimpleName());
         }
 
         /**
@@ -360,29 +369,29 @@ final class Downloader {
             String domain = MediaUrlPolicy.domain(host);
             boolean says = domain != null && status == Status.NETWORK_ERROR && reason != null;
             return new Result(status, says ? reason + ", at " + domain : reason, mime, lower, noRoom, lowStorage, cutOff,
-                    soundFetchFailed, trouble, host, code);
+                    soundFetchFailed, trouble, host, code, thrown);
         }
 
         /** Retain which fetch failed without putting either signed address in the result. */
         Result fromSoundFetch() {
-            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, true, trouble, host, code);
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, true, trouble, host, code, thrown);
         }
 
         /** This result, told that the saved picture is below the manifest's. */
         Result lower() {
-            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
+            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code, thrown);
         }
 
         /** This result, told that the saved picture is below the manifest's because storage was low. */
         Result lowerForStorage() {
-            return new Result(status, reason, mime, true, noRoom, true, cutOff, soundFetchFailed, trouble, host, code);
+            return new Result(status, reason, mime, true, noRoom, true, cutOff, soundFetchFailed, trouble, host, code, thrown);
         }
 
         /** This later try's failure, try [number] of the fetch, with the first try's reason for the log. */
         Result after(Result first, int number) {
             String which = number == 2 ? "a second" : number == 3 ? "a third" : number == 4 ? "a fourth" : "try " + number;
             return new Result(status, reason + ", on " + which + (number <= 4 ? " try" : "") + " after " + first.reason,
-                    mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code);
+                    mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed, trouble, host, code, thrown);
         }
 
         boolean ok() {
@@ -582,7 +591,7 @@ final class Downloader {
             if (result != null && !result.ok()) return result;
             if (e instanceof StorageFailure) {
                 return Result.fail(Status.WRITE_ERROR, "the cache could not hold the file: "
-                    + e.getCause().getClass().getSimpleName());
+                    + e.getCause().getClass().getSimpleName()).thrown(e.getCause());
             }
             String why = "the fetch failed: " + e.getClass().getSimpleName();
             // A timeout is a stall partway only once this try's bytes had begun to come (#792): an
@@ -593,11 +602,11 @@ final class Downloader {
                 && ((reading && (!(e instanceof SocketTimeoutException) || stalled)) || e instanceof SSLProtocolException
                     || (!reading && endedEarly(e)));
             return (cut ? Result.cutOff(Status.NETWORK_ERROR, why) : Result.fail(Status.NETWORK_ERROR, why))
-                    .because(Trouble.of(e));
+                    .because(Trouble.of(e)).thrown(e);
         } catch (Throwable t) {
             if (progress.cancelled()) return cancelled();
             if (result != null && !result.ok()) return result;
-            return Result.fail(Status.NETWORK_ERROR, "the fetch failed: " + t.getClass().getSimpleName());
+            return Result.fail(Status.NETWORK_ERROR, "the fetch failed: " + t.getClass().getSimpleName()).thrown(t);
         }
     }
 
@@ -758,7 +767,8 @@ final class Downloader {
             committed = true;
             return Result.ok(mime);
         } catch (Throwable t) {
-            return Result.fail(Status.WRITE_ERROR, "the gallery refused the file: " + t.getClass().getSimpleName());
+            return Result.fail(Status.WRITE_ERROR, "the gallery refused the file: " + t.getClass().getSimpleName())
+                    .thrown(t);
         } finally {
             // Anything not committed is abandoned, even when open() itself threw: the gallery's
             // open inserts its pending row before it asks for a stream, so a failure there has

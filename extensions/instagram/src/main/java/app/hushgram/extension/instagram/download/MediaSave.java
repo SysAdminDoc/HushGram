@@ -410,6 +410,7 @@ public final class MediaSave {
                     final int number = index + 1;
                     final Downloader.Result ended = result;
                     info(() -> "carousel page " + number + " finished: " + ended);
+                    FailedSaves.add(result);
                     if (result.status != Downloader.Status.CANCELLED) {
                         // Each page goes in the Download log (#1116), a failed one again on its own.
                         SaveLog.add(application, SaveLog.kindOf(page.details, null), !result.ok() ? SaveLog.Status.FAILED
@@ -1970,6 +1971,7 @@ public final class MediaSave {
                 boolean cancelled = result.status == Downloader.Status.CANCELLED;
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
+                FailedSaves.add(result);
                 if (result.ok()) {
                     DownloadHistory.record(application, key, writer, known);
                     // A photo or a video, after the file is published: take the hidden data out of
@@ -2167,6 +2169,7 @@ public final class MediaSave {
             // Nothing can leave this thread. The app installs its own handler for uncaught
             // exceptions and reports them as its own crashes.
             failure(() -> "the save failed", t);
+            FailedSaves.stopped(t);
             if (pages == 0) Feedback.show(application, L10n.t(application, "Download failed"), true);
         } finally {
             // A save ending with Instagram behind is counted for the diagnostic report. Never throws.

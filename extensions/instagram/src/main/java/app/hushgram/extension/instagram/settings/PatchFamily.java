@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.download.FailedSaves;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.EmojiChoice;
 import app.hushgram.extension.instagram.misc.EmojiFonts;
@@ -1682,8 +1683,9 @@ public enum PatchFamily {
     }
 
     /**
-     * Registers the [PATCHES], [SCREEN], [HOME TOP] and [TAB BAR] report sections, and tells Hook status which
-     * families no pause reaches, so a paused export marks only the ones a switch runs. Registering twice keeps one.
+     * Registers the [PATCHES], [SCREEN], [HOME TOP], [TAB BAR], [BACKGROUND WORK] and [FAILED SAVES] report sections,
+     * and tells Hook status which families no pause reaches, so a paused export marks only the ones a switch runs.
+     * Registering twice keeps one.
      */
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
@@ -1691,6 +1693,7 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(HomeTopReport.SECTION);
         LogBufferManager.registerReportSection(GlassTabBar.TAB_BAR_SECTION);
         LogBufferManager.registerReportSection(BackgroundWork.SECTION);
+        LogBufferManager.registerReportSection(FailedSaves.SECTION);
         for (PatchFamily family : values()) {
             if (family.switches.isEmpty() && family.staysWhilePaused != null) HookStatus.runsWhilePaused(family.patchName);
         }

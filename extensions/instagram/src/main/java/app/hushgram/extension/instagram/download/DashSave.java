@@ -453,7 +453,8 @@ final class DashSave {
 
         static Downloader.Result failed(Throwable failure) {
             return Downloader.Result.fail(Downloader.Status.NETWORK_ERROR,
-                "the fetch failed: " + failure.getClass().getSimpleName()).because(Downloader.Trouble.of(failure));
+                "the fetch failed: " + failure.getClass().getSimpleName()).because(Downloader.Trouble.of(failure))
+                .thrown(failure);
         }
 
         /** Waits for the sound, or fetches it now if it never started. Answers how the pair went. */
