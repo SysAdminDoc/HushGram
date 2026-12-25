@@ -716,7 +716,8 @@ public class SaveProgressTest {
 
     /**
      * The notification says whose save it is, or the file's name when the template gives one that
-     * doesn't wait for the clock, and the toast at the end names the account too (#1196, #1115).
+     * doesn't wait for the clock with the account in its header, and the toast at the end names the
+     * account too (#1196, #1115).
      */
     @Test
     public void aSaveNamesItsAccountOrFileWhileItRunsAndWhenItEnds() throws Exception {
@@ -732,6 +733,13 @@ public class SaveProgressTest {
 
         Settings.FILENAME_TEMPLATE.save("{owner}_{video_id}");
         assertEquals("natgeo_101", MediaSave.label(true, false, post));
+        // Under a file's name the header names the account it's from as well.
+        worker = MediaSave.start(context, true, post, job);
+        assertEquals("natgeo_101", String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_TITLE)));
+        assertEquals("Saving a video from @" + L10n.isolate("natgeo"),
+                String.valueOf(saveNotification().extras.getCharSequence(Notification.EXTRA_SUB_TEXT)));
+        assertTrue(SaveControl.cancel(SaveControl.running().get(0).id));
+        finish(worker);
         Settings.FILENAME_TEMPLATE.save("a name that's far too long for one line of it {video_id}");
         assertEquals("@natgeo", MediaSave.label(true, false, post));
         assertNull(MediaSave.label(true, false, PostDetails.NONE));

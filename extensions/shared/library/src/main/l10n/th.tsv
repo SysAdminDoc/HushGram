@@ -1018,6 +1018,10 @@ Following each other	กำลังติดตามซึ่งกันแ�
 Hide the comment bar on reposted reels	ซ่อนแถบความคิดเห็นในรีลส์ที่โพสต์ซ้ำ
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	แสดงคำตอบเป็นชิปใต้จำนวนโพสต์ ผู้ติดตาม และกำลังติดตามของโปรไฟล์แทน และจะแสดงว่า "กำลังติดตามซึ่งกันและกัน" เมื่อคุณติดตามพวกเขากลับด้วย แตะชิปเพื่อดูข้อมูลอื่นๆ ทั้งหมดที่ Instagram บอกเกี่ยวกับคุณทั้งสอง เช่น เพื่อนสนิท การปิดเสียง และการจำกัด
 Saving a voice message	กำลังบันทึกข้อความเสียง
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	กำลังบันทึกวิดีโอจาก @%1$s
+Saving a photo from @%1$s	กำลังบันทึกรูปภาพจาก @%1$s
+Saving a voice message from @%1$s	กำลังบันทึกข้อความเสียงจาก @%1$s
 Show it as a chip	แสดงเป็นชิป
 Follow label	ป้ายกำกับการติดตาม
 Under the counts	ใต้จำนวนตัวเลข

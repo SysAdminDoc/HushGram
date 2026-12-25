@@ -1025,6 +1025,10 @@ Following each other	Saling mengikuti
 Hide the comment bar on reposted reels	Sembunyikan bilah komentar di reel yang diposting ulang
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	Menampilkan jawabannya sebagai chip di bawah jumlah postingan, pengikut, dan diikuti di profil, dan menampilkan Saling mengikuti jika Anda juga mengikutinya. Ketuk chip untuk melihat semua hal lain yang dikatakan Instagram tentang kalian berdua, seperti Teman Dekat, bisukan, dan pembatasan.
 Saving a voice message	Menyimpan pesan suara
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	Menyimpan video dari @%1$s
+Saving a photo from @%1$s	Menyimpan foto dari @%1$s
+Saving a voice message from @%1$s	Menyimpan pesan suara dari @%1$s
 Show it as a chip	Tampilkan sebagai chip
 Follow label	Label mengikuti
 Under the counts	Di bawah jumlah

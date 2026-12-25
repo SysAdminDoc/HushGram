@@ -1025,6 +1025,10 @@ Following each other	Birbirinizi takip ediyorsunuz
 Hide the comment bar on reposted reels	Yeniden paylaşılan reels'te yorum çubuğunu gizle
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	Bunun yerine yanıtı profilin gönderi, takipçi ve takip sayılarının altında bir çip olarak gösterir ve sen de takip ediyorsan Birbirinizi takip ediyorsunuz yazar. İkiniz hakkında Instagram'ın söylediği diğer her şeyi, örneğin Yakın Arkadaşlar, sessize almaları ve kısıtlamaları görmek için çipe dokun.
 Saving a voice message	Sesli mesaj kaydediliyor
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	@%1$s hesabından video kaydediliyor
+Saving a photo from @%1$s	@%1$s hesabından fotoğraf kaydediliyor
+Saving a voice message from @%1$s	@%1$s hesabından sesli mesaj kaydediliyor
 Show it as a chip	Çip olarak göster
 Follow label	Takip etiketi
 Under the counts	Sayıların altında

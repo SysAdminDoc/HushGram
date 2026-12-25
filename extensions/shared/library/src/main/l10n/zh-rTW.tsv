@@ -1028,6 +1028,10 @@ Following each other	互相追蹤中
 Hide the comment bar on reposted reels	隱藏轉發 Reels 的留言列
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	改在個人檔案的貼文、追蹤者與追蹤中數量下方，以標籤顯示追蹤狀態。若你也追蹤對方，會顯示「互相追蹤中」。點一下標籤，即可查看 Instagram 提供的你們之間其他所有狀態，例如摯友、靜音和限制。
 Saving a voice message	正在儲存語音訊息
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	正在儲存 @%1$s 的影片
+Saving a photo from @%1$s	正在儲存 @%1$s 的照片
+Saving a voice message from @%1$s	正在儲存 @%1$s 的語音訊息
 Show it as a chip	以標籤顯示
 Follow label	追蹤狀態標籤
 Under the counts	各項數量下方

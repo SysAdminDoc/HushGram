@@ -1024,6 +1024,10 @@ Following each other	서로 팔로우 중
 Hide the comment bar on reposted reels	다시 게시한 릴스의 댓글 창 숨기기
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	대신 프로필의 게시물, 팔로워, 팔로잉 수 아래에 칩으로 표시하고, 나도 그 계정을 팔로우하면 서로 팔로우 중이라고 표시합니다. 칩을 탭하면 친한 친구, 음소거, 제한 등 Instagram이 두 사람에 대해 알려 준 나머지 정보를 모두 볼 수 있습니다.
 Saving a voice message	음성 메시지 저장 중
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	@%1$s의 동영상을 저장하는 중
+Saving a photo from @%1$s	@%1$s의 사진을 저장하는 중
+Saving a voice message from @%1$s	@%1$s의 음성 메시지 저장 중
 Show it as a chip	칩으로 표시
 Follow label	팔로우 표시
 Under the counts	숫자 아래

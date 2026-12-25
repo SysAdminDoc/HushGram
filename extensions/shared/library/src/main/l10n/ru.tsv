@@ -2193,6 +2193,10 @@ Saving a photo	Сохранение фото
 Saving a post or reel shows Instagram's Saved message instead of the tray that asks you to start a collection.	При сохранении публикации или Reels показывается сообщение Instagram «Сохранено» вместо панели с предложением создать подборку.
 Saving a video	Сохранение видео
 Saving a voice message	Сохранение голосового сообщения
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	Сохранение видео от @%1$s
+Saving a photo from @%1$s	Сохранение фото от @%1$s
+Saving a voice message from @%1$s	Сохранение голосового сообщения от @%1$s
 Saving diagnostic report...	Сохранение диагностического отчёта…
 Saving from @%1$s...	Сохранение от @%1$s…
 Saving...	Сохранение…

@@ -1985,6 +1985,10 @@ Saving a photo	جارٍ حفظ صورة
 Saving a post or reel shows Instagram's Saved message instead of the tray that asks you to start a collection.	حفظ منشور أو reel يعرض رسالة الحفظ في Instagram بدلاً من اللوحة التي تطلب منك بدء مجموعة.
 Saving a video	حفظ فيديو
 Saving a voice message	حفظ رسالة صوتية
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	حفظ فيديو من @%1$s
+Saving a photo from @%1$s	جارٍ حفظ صورة من @%1$s
+Saving a voice message from @%1$s	حفظ رسالة صوتية من @%1$s
 Saving diagnostic report...	جارٍ حفظ تقرير التشخيص...
 Saving from @%1$s...	جارٍ الحفظ من @%1$s...
 Saving...	جارٍ الحفظ...

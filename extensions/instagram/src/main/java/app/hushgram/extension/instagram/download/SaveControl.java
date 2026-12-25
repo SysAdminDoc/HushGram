@@ -383,6 +383,8 @@ public final class SaveControl {
         private volatile boolean waited;
         /** What the notification calls the save, set before it's shown: see {@link MediaSave#label}. */
         volatile String label;
+        /** The account the media is from, or null, set with [label]. */
+        volatile String owner;
 
         Save(Context application, int id, boolean video, NotificationManager manager) {
             this(application, id, video, 0, manager);
@@ -567,12 +569,19 @@ public final class SaveControl {
             shownAt = System.nanoTime();
             shownPercent = percent;
             try {
-                String kind = batchPages > 0 ? L10n.t(application, "Saving a carousel")
-                    : audio ? L10n.t(application, "Saving a voice message") : video
-                    ? L10n.t(application, "Saving a video")
-                    : L10n.t(application, "Saving a photo");
-                // With a name to show, what's being saved goes beside Instagram's name in the header.
+                // With a name to show, what's being saved goes beside Instagram's name in the header,
+                // and with a file's name, the account it's from goes there too (#1196).
                 String named = label;
+                String from = owner;
+                if (from != null && (from.isEmpty() || named == null || named.equals("@" + from))) from = null;
+                if (from != null) from = L10n.isolate(from);
+                String kind = batchPages > 0 ? L10n.t(application, "Saving a carousel")
+                    : audio ? from != null ? L10n.f(application, "Saving a voice message from @%1$s", from)
+                        : L10n.t(application, "Saving a voice message")
+                    : video ? from != null ? L10n.f(application, "Saving a video from @%1$s", from)
+                        : L10n.t(application, "Saving a video")
+                    : from != null ? L10n.f(application, "Saving a photo from @%1$s", from)
+                        : L10n.t(application, "Saving a photo");
                 Notification.Builder builder = new Notification.Builder(application, CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download)
                     .setContentTitle(named == null ? kind : named)

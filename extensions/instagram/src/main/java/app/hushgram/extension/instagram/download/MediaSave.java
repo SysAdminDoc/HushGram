@@ -2094,6 +2094,7 @@ public final class MediaSave {
         // Shown once it's known whether the save starts now or waits.
         SaveControl.Save save = SaveControl.begin(application, video && !audio, audio, pages, false);
         save.label = label;
+        save.owner = poster;
         boolean[] queued = new boolean[1];
         SaveLeftovers.Waiting[] line = { held };
         // A quality picked on the tap for this one save goes with it to its worker (#1135).

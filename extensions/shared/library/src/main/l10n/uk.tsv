@@ -2202,6 +2202,10 @@ Saving a photo	Збереження фото
 Saving a post or reel shows Instagram's Saved message instead of the tray that asks you to start a collection.	Збереження допису чи Reels показує повідомлення Instagram «Збережено» замість панелі з пропозицією створити добірку.
 Saving a video	Збереження відео
 Saving a voice message	Збереження голосового повідомлення
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	Збереження відео від @%1$s
+Saving a photo from @%1$s	Збереження фото від @%1$s
+Saving a voice message from @%1$s	Збереження голосового повідомлення від @%1$s
 Saving diagnostic report...	Збереження діагностичного звіту...
 Saving from @%1$s...	Збереження від @%1$s...
 Saving...	Збереження...

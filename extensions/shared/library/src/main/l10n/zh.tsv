@@ -1028,6 +1028,10 @@ Following each other	互相已关注
 Hide the comment bar on reposted reels	隐藏转发 Reels 的评论栏
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	改在主页的帖子、粉丝与已关注数量下方，以标签显示关注状态。若你也关注对方，会显示“互相已关注”。点一下标签，即可查看 Instagram 提供的你们之间其他所有状态，例如密友、静音和限制。
 Saving a voice message	正在保存语音消息
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	正在保存 @%1$s 的视频
+Saving a photo from @%1$s	正在保存 @%1$s 的照片
+Saving a voice message from @%1$s	正在保存 @%1$s 的语音消息
 Show it as a chip	以标签显示
 Follow label	关注状态标签
 Under the counts	各项数量下方

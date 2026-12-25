@@ -1025,6 +1025,10 @@ Following each other	Vocês se seguem
 Hide the comment bar on reposted reels	Ocultar a barra de comentários nos reels repostados
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	Mostra a resposta em um chip abaixo dos números de posts, seguidores e seguindo do perfil e diz Vocês se seguem quando você também segue a conta. Toque no chip para ver tudo o que mais o Instagram diz sobre vocês dois, como Melhores amigos, silenciamentos e restrições.
 Saving a voice message	Salvando uma mensagem de voz
+# context: Downloads: the small header line of a running save's notification, whose title is the file's name, naming the account the photo, video or voice message is from (%1$s is the account name)
+Saving a video from @%1$s	Salvando um vídeo de @%1$s
+Saving a photo from @%1$s	Salvando uma foto de @%1$s
+Saving a voice message from @%1$s	Salvando uma mensagem de voz de @%1$s
 Show it as a chip	Mostrar como chip
 Follow label	Etiqueta de seguidor
 Under the counts	Abaixo dos números
