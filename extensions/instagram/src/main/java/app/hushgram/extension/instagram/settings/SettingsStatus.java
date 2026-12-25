@@ -487,6 +487,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Order of loaded posts on profiles, the Sort reels on profiles patch's hooks in the two profile grids (#1096). */
+    public static boolean profileLoadedOrder() {
+        return false;
+    }
+
     public static boolean homeFeed() {
         return false;
     }

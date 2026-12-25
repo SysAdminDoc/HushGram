@@ -18,6 +18,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearUnfollowers;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.followerHistoryRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.followLabelPlaceRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.loadedOrderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onlineHistoryRow;
@@ -366,6 +367,8 @@ final class ProfilesCategory {
                 profiles.addPreference(toggle(context, Settings.PROFILE_REEL_SORT, L10n.t("Sort reels on profiles"),
                         L10n.t("Puts the arrow next to Reels on every profile, so you can sort them by Latest or "
                                 + "Most viewed where Instagram took the choice away.")));
+                // Its hooks can miss a build the rest of the patch fits (#1096).
+                if (PatchFamily.loadedOrderInBuild()) profiles.addPreference(loadedOrderRow(context));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 profiles.addPreference(toggle(context, Settings.FULL_SCREEN_PROFILE, L10n.t("Full screen profile"),

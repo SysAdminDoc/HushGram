@@ -1090,6 +1090,22 @@ public enum PatchFamily {
         return REEL_ZOOM.inBuild() && SettingsStatus.reelZoomStays();
     }
 
+    /** Whether a test says this build orders a profile's loaded posts, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean loadedOrderForTests;
+
+    /**
+     * Whether this build puts a profile's loaded posts and reels in another order (#1096). Sort reels on
+     * profiles goes in without it when either profile grid's list has moved, so its row isn't offered then.
+     */
+    public static boolean loadedOrderInBuild() {
+        Boolean forced = loadedOrderForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedOrder();
+    }
+
     /** Whether a test says this build zooms view once photos, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean viewOnceZoomForTests;
@@ -1348,6 +1364,9 @@ public enum PatchFamily {
                 }
                 if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
                     lines.add("  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
+                }
+                if (family == PROFILE_REEL_SORT && !loadedOrderInBuild()) {
+                    lines.add("  Order of loaded posts on profiles: not in this build (a profile grid's list didn't match)");
                 }
                 if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
                     lines.add("  Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");

@@ -5440,6 +5440,20 @@ once-call Lapp/hushgram/extension/instagram/profile/GridJump;->reelsResumed(Ljav
 # (GdC and Gd0 of 0HlZ on 456's 386214574). SortProfileReelsHookTest checks where they land.
 once-call Lapp/hushgram/extension/instagram/profile/ReelSort;->sortable(I)Z in instance ()V sites 2 pooled holding impression_reels_sort_dropdown
 once-call Lapp/hushgram/extension/instagram/profile/ReelSort;->sortable(I)Z in instance (Z)V sites 4 pooled holding tap_reels_sort_dropdown
+# Order of loaded posts on profiles (#1096), a part of Sort reels on profiles, hands the posts grid to
+# LoadedPosts.postsRebuilding first thing in its rebuild (0ART.A14 on 460, the one method logging
+# ProfileGridItemTabAdapter.updateItemsWithProfileFeedObjects) and the posts it has loaded to
+# LoadedPosts.posts right after reading them, building its rows from what comes back. The Reels grid's
+# build of its rows (09DC.A00 on 460, the one static (grid)List method of the class holding
+# clipsGridItemDefinition) hands the grid to reelsRebuilding first thing and its loaded reels to
+# LoadedPosts.reels right after reading them. Left out, the order picked never shows; twice or
+# elsewhere, it isn't the hook the patch wrote. LoadedPostsOrderHookTest checks where they land.
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->postsRebuilding(Ljava/lang/Object;)V in instance ()V pooled holding ProfileGridItemTabAdapter.updateItemsWithProfileFeedObjects
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->postsRebuilding(Ljava/lang/Object;)V in instance ()V pooled holding ProfileGridItemTabAdapter.updateItemsWithProfileFeedObjects
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->posts(Ljava/util/List;)Ljava/util/List; in instance ()V pooled holding ProfileGridItemTabAdapter.updateItemsWithProfileFeedObjects
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsRebuilding(Ljava/lang/Object;)V in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsRebuilding(Ljava/lang/Object;)V in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reels(Ljava/util/List;)Ljava/util/List; in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition
 # Sent follow requests (#690) hands SentRequests.seen the session, the account and the follow status
 # right before each return of the follow button helper's status read (04gP.A03 on 454, the one
 # instance (session, account) method of the helper FollowButtonBase.getHelper() answers that answers

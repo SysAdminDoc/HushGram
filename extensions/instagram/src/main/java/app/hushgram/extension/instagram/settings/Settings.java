@@ -4173,6 +4173,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_profile_reel_sort", FALSE);
 
     /**
+     * Order of loaded posts on profiles (#1096): the order a profile's posts grid and Reels tab show what
+     * they have loaded in, Instagram's own or oldest, most liked or most commented first
+     * ({@link app.hushgram.extension.instagram.profile.LoadedPosts}). Read each time a grid builds its rows,
+     * so no restart. Instagram's order to start.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.profile.LoadedOrder> PROFILE_LOADED_ORDER =
+            new EnumSetting<>("hushgram_profile_loaded_order", app.hushgram.extension.instagram.profile.LoadedOrder.INSTAGRAM, false);
+
+    /**
      * A sideways swipe on Home that would open the camera
      * ({@link app.hushgram.extension.instagram.feed.SwipeToCreate}). Read at each step of a swipe,
      * so a change shows on the next one. Off to start.

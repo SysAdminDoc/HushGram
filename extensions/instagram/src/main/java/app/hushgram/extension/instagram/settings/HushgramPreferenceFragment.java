@@ -165,6 +165,7 @@ import app.hushgram.extension.instagram.misc.GlassCorners;
 import app.hushgram.extension.instagram.misc.GlassHeight;
 import app.hushgram.extension.instagram.misc.GlassLift;
 import app.hushgram.extension.instagram.misc.GlassPillSide;
+import app.hushgram.extension.instagram.profile.LoadedOrder;
 import app.hushgram.extension.instagram.misc.GlassReelsHide;
 import app.hushgram.extension.instagram.misc.GlassTint;
 import app.hushgram.extension.instagram.misc.TabIconSize;
@@ -1122,6 +1123,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.REEL_POST_TIME && (Settings.REEL_POST_TIME_SECONDS.key.equals(key)
                             || Settings.REEL_POST_TIME_AGO.key.equals(key));
                     belongs |= family == PatchFamily.FRIENDSHIP_STATUS && Settings.FOLLOW_LABEL_PLACE.key.equals(key);
+                    belongs |= family == PatchFamily.PROFILE_REEL_SORT && Settings.PROFILE_LOADED_ORDER.key.equals(key);
                     belongs |= family == PatchFamily.FULL_SCREEN_BARS && (Settings.FULL_SCREEN_HIDES.key.equals(key)
                             || Settings.REEL_TAB_BAR_GAP.key.equals(key));
                     belongs |= family == PatchFamily.STORY_REPLY_BOX && Settings.STORY_COMMENT_LINE.key.equals(key);
@@ -8410,6 +8412,24 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SIDE_MARGIN, 10, L10n.t("%1$d%%"));
         row.setTitle(L10n.t("Side margin"));
         row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SIDE_MARGIN.savedValue()));
+        return row;
+    }
+
+    /** The order a profile's loaded posts and reels show in (#1096). Its values are the orders' own names. */
+    static ChoiceRow<LoadedOrder> loadedOrderRow(Context context) {
+        ChoiceRow<LoadedOrder> row = new ChoiceRow<>(context, Settings.PROFILE_LOADED_ORDER,
+                LoadedOrder.values(), new String[] {
+                        L10n.t("A profile's posts and reels show in Instagram's own order."),
+                        L10n.t("A profile's loaded posts and reels show oldest first. Scroll down to load more."),
+                        L10n.t("A profile's loaded posts and reels show the most liked first. Scroll down to load more."),
+                        L10n.t("A profile's loaded posts and reels show the most commented first. Scroll down to load more."),
+                }, null);
+        fill(row, Settings.PROFILE_LOADED_ORDER, LoadedOrder.values(), new String[] {
+                L10n.t("Instagram's order"),
+                L10n.t("Oldest first"),
+                L10n.t("Most liked"),
+                L10n.t("Most commented"),
+        }, L10n.t("Order of loaded posts on profiles"));
         return row;
     }
 

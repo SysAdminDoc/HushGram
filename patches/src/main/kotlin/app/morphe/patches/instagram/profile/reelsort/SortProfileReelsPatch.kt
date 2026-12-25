@@ -82,8 +82,11 @@ val sortProfileReelsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.instagram())
     execute {
         requireStatusMethod("profileReelSort")
+        requireStatusMethod(LOADED_ORDER_STATUS)
         applyReelSort(findReelSort())
         enableStatus("profileReelSort")
+        // Order of loaded posts on profiles (#1096) is a part of its own: a build where a grid moved goes without it.
+        if (addLoadedOrder()) enableStatus(LOADED_ORDER_STATUS)
     }
 }
 
