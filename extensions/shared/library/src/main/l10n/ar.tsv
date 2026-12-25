@@ -351,6 +351,10 @@ App icon	أيقونة التطبيق
 App-only proxy	بروكسي للتطبيق فقط
 Applies to the next reels loaded.	ينطبق على Reels التالية التي يتم تحميلها.
 Ask before a call	السؤال قبل الاتصال
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	السؤال قبل إرسال رسالة صوتية
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	تسألك الرسالة الصوتية التي أنهيت تسجيلها قبل أن تصل إلى الدردشة، حتى لا تُرسل بالخطأ. «إرسال» يرسلها، و«إلغاء» يتخلص منها.
+Send this voice message?	هل تريد إرسال هذه الرسالة الصوتية؟
 Ask before a follow	السؤال قبل المتابعة
 Ask before a like	السؤال قبل الإعجاب
 Ask before a refresh	السؤال قبل التحديث

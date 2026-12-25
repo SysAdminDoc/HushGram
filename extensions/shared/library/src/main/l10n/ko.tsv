@@ -950,6 +950,10 @@ Hide the Share button	공유 버튼 숨기기
 On comments	댓글에서
 Takes the Share button and its count off the posts in your feed and off reels.	피드 게시물과 릴스에서 공유 버튼과 공유 수를 없앱니다.
 Ask before a call	통화 전에 묻기
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	음성 메시지 보내기 전에 묻기
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	녹음을 마친 음성 메시지가 채팅으로 가기 전에 먼저 물어봐서 실수로 보내지지 않아요. 보내기를 누르면 보내고, 취소를 누르면 버려요.
+Send this voice message?	이 음성 메시지를 보낼까요?
 Call	통화
 Change the like animation	좋아요 애니메이션 바꾸기
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Instagram이 다시 보여주려고 보관하는 저장된 사진을 크기와 상관없이 지금 삭제하고, 저장된 동영상은 다음 실행 때 삭제합니다.

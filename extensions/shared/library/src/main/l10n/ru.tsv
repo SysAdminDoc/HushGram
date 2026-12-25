@@ -345,6 +345,10 @@ App icon	Значок приложения
 App-only proxy	Прокси только для приложения
 Applies to the next reels loaded.	Применяется к следующим загруженным Reels.
 Ask before a call	Спрашивать перед звонком
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Спрашивать перед отправкой голосового сообщения
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Записанное голосовое сообщение сначала спрашивает, прежде чем уйти в чат, чтобы не отправиться по ошибке. «Отправить» отправляет его, «Отмена» удаляет.
+Send this voice message?	Отправить это голосовое сообщение?
 Ask before a follow	Спрашивать перед подпиской
 Ask before a like	Спрашивать перед «Нравится»
 Ask before a refresh	Спрашивать перед обновлением

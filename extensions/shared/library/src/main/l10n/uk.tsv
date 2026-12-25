@@ -351,6 +351,10 @@ App icon	Значок програми
 App-only proxy	Проксі лише для програми
 Applies to the next reels loaded.	Застосовується до наступних завантажених Reels.
 Ask before a call	Питати перед викликом
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Питати перед надсиланням голосового повідомлення
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Записане голосове повідомлення спершу питає, перш ніж піти в чат, щоб не надіслатися помилково. «Надіслати» надсилає його, «Скасувати» видаляє.
+Send this voice message?	Надіслати це голосове повідомлення?
 Ask before a follow	Питати перед підпискою
 Ask before a like	Питати перед позначкою «Подобається»
 Ask before a refresh	Питати перед оновленням

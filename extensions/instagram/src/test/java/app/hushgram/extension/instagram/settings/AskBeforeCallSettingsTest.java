@@ -84,7 +84,7 @@ public class AskBeforeCallSettingsTest {
         assertEquals("Messages", section.getTitle().toString());
         assertFalse(row.isChecked());
         assertFalse(Settings.ASK_BEFORE_CALL.get());
-        assertEquals(java.util.Arrays.asList(Settings.ASK_BEFORE_CALL, Settings.HIDE_CALL_BUTTONS,
+        assertEquals(java.util.Arrays.asList(Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_VOICE, Settings.HIDE_CALL_BUTTONS,
                 Settings.HIDE_CHAT_BLEND, Settings.HIDE_CHAT_BACK_BUTTON), PatchFamily.ASK_BEFORE_CALL.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.ASK_BEFORE_CALL.key));
         row.setChecked(true);
@@ -93,6 +93,7 @@ public class AskBeforeCallSettingsTest {
     @Test public void theBlendAndBackSwitchesSitUnderMessagesAndStartOff() throws Exception {
         open(true);
         String[][] rows = {
+                {Settings.ASK_BEFORE_VOICE.key, "Ask before sending a voice message"},
                 {Settings.HIDE_CHAT_BLEND.key, "Hide Blend in chats"},
                 {Settings.HIDE_CHAT_BACK_BUTTON.key, "Hide the back button in chats"}};
         for (String[] expected : rows) {

@@ -946,6 +946,10 @@ Hide the Share button	Ẩn nút Chia sẻ
 On comments	Trên bình luận
 Takes the Share button and its count off the posts in your feed and off reels.	Gỡ nút Chia sẻ và số lượt chia sẻ khỏi bài viết trong bảng feed và khỏi reel.
 Ask before a call	Hỏi trước khi gọi
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Hỏi trước khi gửi tin nhắn thoại
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Tin nhắn thoại bạn đã ghi xong sẽ hỏi trước khi vào đoạn chat, để không bị gửi nhầm. Gửi sẽ gửi đi, Hủy sẽ bỏ nó.
+Send this voice message?	Gửi tin nhắn thoại này?
 Call	Gọi
 Change the like animation	Đổi hiệu ứng thích
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Xóa ảnh đã lưu mà Instagram giữ để hiện lại, bất kể kích thước, và video đã lưu vào lần khởi động tiếp theo.

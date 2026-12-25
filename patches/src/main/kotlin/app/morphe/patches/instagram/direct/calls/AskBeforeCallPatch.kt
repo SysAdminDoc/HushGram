@@ -82,7 +82,8 @@ private val HEADER_KINDS = listOf("VIDEO_CALL", "AUDIO_CALL")
 val askBeforeCallPatch = bytecodePatch(
     name = "Ask before a call",
     description = "Asks you to confirm before a call starts from a chat, so a stray tap on the call button " +
-        "doesn't ring anyone, and can take the call buttons, Blend and the back arrow off the top of a chat. " +
+        "doesn't ring anyone, and, with a switch of its own, before a voice message you've recorded goes to the chat. " +
+        "It can also take the call buttons, Blend and the back arrow off the top of a chat. " +
         "All start off. Turn them on in HushGram settings > Messages.",
     default = true,
 ) {
@@ -97,8 +98,10 @@ val askBeforeCallPatch = bytecodePatch(
         // Both finders refuse before either switch changes any code.
         val chatCall = findChatCall()
         val callButtons = findCallButtons()
+        val voiceSend = findVoiceSend()
         askBeforeCall(chatCall)
         hideCallButtons(callButtons)
+        askBeforeVoice(voiceSend)
         enableStatus("askBeforeCall")
     }
 }

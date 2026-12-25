@@ -951,6 +951,10 @@ Hide the Share button	Ocultar el botón Compartir
 On comments	En los comentarios
 Takes the Share button and its count off the posts in your feed and off reels.	Quita el botón Compartir y su número de las publicaciones de tu feed y de los reels.
 Ask before a call	Preguntar antes de una llamada
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Preguntar antes de enviar un mensaje de voz
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Un mensaje de voz que terminaste de grabar pregunta antes de ir al chat, para que no se envíe por error. Enviar lo envía, Cancelar lo descarta.
+Send this voice message?	¿Enviar este mensaje de voz?
 Call	Llamar
 Change the like animation	Cambiar la animación de me gusta
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Borra las fotos guardadas que Instagram conserva para volver a mostrarlas, sea cual sea su tamaño, y los videos guardados la próxima vez que se inicie.

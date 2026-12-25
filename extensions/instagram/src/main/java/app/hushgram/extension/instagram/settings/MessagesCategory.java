@@ -244,6 +244,9 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.ASK_BEFORE_CALL, L10n.t("Ask before a call"),
                         L10n.t("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. "
                                 + "Call starts it, Cancel doesn't.")));
+                messages.addPreference(toggle(context, Settings.ASK_BEFORE_VOICE, L10n.t("Ask before sending a voice message"),
+                        L10n.t("A voice message you've finished recording asks before it goes to the chat, so it doesn't "
+                                + "go out by mistake. Send sends it, Cancel throws it away.")));
                 messages.addPreference(toggle(context, Settings.HIDE_CALL_BUTTONS, L10n.t("Hide the call buttons in chats"),
                         L10n.t("Takes the voice and video call buttons off the top of a chat. The name keeps its room. "
                                 + "Turn it off and they're back the next time a chat opens.")));

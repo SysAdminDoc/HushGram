@@ -951,6 +951,10 @@ Hide the Share button	Sembunyikan tombol Bagikan
 On comments	Pada komentar
 Takes the Share button and its count off the posts in your feed and off reels.	Menghapus tombol Bagikan dan jumlahnya dari postingan di feed Anda dan dari reel.
 Ask before a call	Tanya sebelum menelepon
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Tanya sebelum mengirim pesan suara
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Pesan suara yang selesai kamu rekam bertanya dulu sebelum masuk ke chat, agar tidak terkirim tanpa sengaja. Kirim mengirimnya, Batal membuangnya.
+Send this voice message?	Kirim pesan suara ini?
 Call	Telepon
 Change the like animation	Ubah animasi suka
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Menghapus foto tersimpan yang disimpan Instagram untuk ditampilkan lagi, berapa pun ukurannya, dan video tersimpan saat Instagram dimulai berikutnya.

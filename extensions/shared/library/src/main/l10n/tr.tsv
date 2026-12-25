@@ -951,6 +951,10 @@ Hide the Share button	Paylaş düğmesini gizle
 On comments	Yorumlarda
 Takes the Share button and its count off the posts in your feed and off reels.	Paylaş düğmesini ve sayısını akışındaki gönderilerden ve reel'lerden kaldırır.
 Ask before a call	Aramadan önce sor
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	Sesli mesaj göndermeden önce sor
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	Kaydını bitirdiğin bir sesli mesaj sohbete gitmeden önce sorar, böylece yanlışlıkla gitmez. Gönder onu gönderir, İptal onu atar.
+Send this voice message?	Bu sesli mesaj gönderilsin mi?
 Call	Ara
 Change the like animation	Beğeni animasyonunu değiştir
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	Instagram'ın tekrar göstermek için sakladığı kayıtlı fotoğrafları boyutuna bakmadan, kayıtlı videoları ise bir sonraki açılışta siler.

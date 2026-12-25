@@ -1616,6 +1616,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting ASK_BEFORE_CALL = new BooleanSetting("hushgram_ask_before_call", FALSE);
 
     /**
+     * A finished voice message waits for a question before it goes to the chat
+     * ({@link app.hushgram.extension.instagram.direct.VoiceConfirm}). Off to start.
+     */
+    public static final BooleanSetting ASK_BEFORE_VOICE = new BooleanSetting("hushgram_ask_before_voice", FALSE);
+
+    /**
      * The plus menu of a chat's message bar leaves off its Saved, AI images and Draw rows
      * ({@link app.hushgram.extension.instagram.direct.PlusMenu}, #448). Each off to start.
      */

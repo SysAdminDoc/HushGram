@@ -5245,6 +5245,12 @@ once-call Lapp/hushgram/extension/instagram/direct/CallBlocker;->drop(Ljava/lang
 # 456 loads itas-android there instead (05Cs.A02 on 386214574).
 start-call Lapp/hushgram/extension/instagram/direct/CallConfirm;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)Z in instance (L*;L*;Lcom/instagram/model/rtc/cowatch/RtcStartCoWatchPlaybackArguments;Z)V holding itas-android
 once-call Lapp/hushgram/extension/instagram/direct/CallConfirm;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)Z in instance (L*;L*;Lcom/instagram/model/rtc/cowatch/RtcStartCoWatchPlaybackArguments;Z)V holding itas-android
+# Its voice message switch hands VoiceConfirm.send the chat's voice recorder delegate's host and send task in
+# place of the one interface call handing that Function0 to the host (0Jgx.Al3 in 03Xr.HFa on 460 arm64),
+# in the instance (recording, String) method loading DirectThreadFragment.sendVoiceMessage. Left out, a
+# voice message goes without the question; twice or elsewhere, it isn't the call the patch wrote.
+# AskBeforeVoiceHookTest checks the swap on each declared build.
+once-call Lapp/hushgram/extension/instagram/direct/VoiceConfirm;->send(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;Ljava/lang/String;)V holding DirectThreadFragment.sendVoiceMessage
 # Its second switch hands each call button's view and model to CallButtons.bound first thing in
 # the chat header's two binders (03My.A03 and A04 on 452): the pill one, the instance (View, model)
 # method setting a PulsingPillButton's text and icon, and the icon one, the instance (View, model,

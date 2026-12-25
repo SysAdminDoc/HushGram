@@ -954,6 +954,10 @@ Hide the Share button	隱藏分享按鈕
 On comments	留言
 Takes the Share button and its count off the posts in your feed and off reels.	移除動態首頁貼文與 Reels 的分享按鈕及次數。
 Ask before a call	撥打電話前詢問
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	傳送語音訊息前詢問
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	錄好的語音訊息在送進聊天室前會先詢問，以免不小心傳出。傳送會送出，取消會捨棄。
+Send this voice message?	要傳送這則語音訊息嗎？
 Call	撥打
 Change the like animation	更改「按讚」動畫
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	刪除 Instagram 保留供再次顯示的所有尺寸照片副本，並在下次啟動時刪除儲存的影片副本。

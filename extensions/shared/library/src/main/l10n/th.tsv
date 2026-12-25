@@ -944,6 +944,10 @@ Hide the Share button	ซ่อนปุ่มแชร์
 On comments	บนความคิดเห็น
 Takes the Share button and its count off the posts in your feed and off reels.	นำปุ่มแชร์และจำนวนการแชร์ออกจากโพสต์ในฟีดและออกจากรีลส์
 Ask before a call	ถามก่อนโทร
+# context: Messages > title and summary of Ask before sending a voice message, the switch beside Ask before a call that asks before a finished voice message goes to the chat, and the question it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before sending a voice message	ถามก่อนส่งข้อความเสียง
+A voice message you've finished recording asks before it goes to the chat, so it doesn't go out by mistake. Send sends it, Cancel throws it away.	ข้อความเสียงที่อัดเสร็จแล้วจะถามก่อนส่งเข้าแชท เพื่อไม่ให้ส่งออกไปโดยไม่ตั้งใจ ส่ง จะส่งข้อความนั้น ยกเลิก จะทิ้งข้อความนั้น
+Send this voice message?	ส่งข้อความเสียงนี้ไหม
 Call	โทร
 Change the like animation	เปลี่ยนภาพเคลื่อนไหวการกดถูกใจ
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	ลบรูปภาพที่บันทึกไว้ซึ่ง Instagram เก็บไว้แสดงซ้ำ ไม่ว่าจะมีขนาดเท่าใดก็ตาม และลบวิดีโอที่บันทึกไว้ในครั้งถัดไปที่แอปเริ่มทำงาน
