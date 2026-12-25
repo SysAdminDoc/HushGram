@@ -1175,6 +1175,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	Cam altında Reels'te HDR'yi koru
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels, Instagram'ın kendi video görünümünde oynar, böylece HDR Reels parlak kalır. Reels üzerinde hap bulanıklık olmadan buzlu bir renk alır. HDR parlaklık artışlarını kapat, Reels'te buzlu kenarlar, Reel çevresindeki çubukları bulanıklaştır ve Ortam ışığı yine önceliklidir. Değiştirdikten sonra Reels'i yeniden aç.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels, Instagram'ın kendi video görünümünde oynar, böylece HDR Reels parlak kalır. HDR parlaklık artışlarını kapat, Reels'te buzlu kenarlar, Reel çevresindeki çubukları bulanıklaştır ve Ortam ışığı yine önceliklidir. Değiştirdikten sonra Reels'i yeniden aç.
 Slide across the tabs	Sekmeler arasında kaydır
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Parmağını sekme çubuğuna koyup yana kaydır. Bir vurgu parmağını takip eder ve bıraktığında altındaki sekme açılır. Sekmeye dokunmak ve basılı tutmak eskisi gibi çalışır. Cam sekme çubuğu açık da kapalı da çalışır. Değiştirdikten sonra Instagram'ı yeniden başlatın.
 Liquid glass look	Sıvı cam görünümü
@@ -2017,6 +2018,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	Ka
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	Ortam ışığı
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Bir gönderinin fotoğrafının veya videosunun çevresine kendi renklerinde yumuşak bir parıltı ekler. Ekranı doldurmayan bir reels videosunun çevresindeki şeritlere de ekler. Parıltı, video oynarken onu takip eder.
+Videos play without HDR while it's on.	Açıkken videolar HDR olmadan oynar.
 Glow spread	Parıltı yayılımı
 Glow speed	Parıltı hızı
 Narrow	Dar

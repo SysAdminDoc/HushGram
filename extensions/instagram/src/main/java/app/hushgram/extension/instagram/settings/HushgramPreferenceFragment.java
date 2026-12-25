@@ -6838,6 +6838,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return note.isEmpty() ? summary : summary + " " + note;
     }
 
+    /**
+     * [summary] with the note a switch that keeps every video on a TextureView carries, which takes HDR away from them
+     * ({@link app.hushgram.extension.instagram.media.VideoSurface}, #1209).
+     */
+    static String turnsHdrOff(String summary) {
+        return summary + " " + L10n.t("Videos play without HDR while it's on.");
+    }
+
     /** [summary] with the note a switch that works the phone hard carries (#510). */
     static String slowsOlderPhones(String summary) {
         return summary + " " + L10n.t("Can slow down older phones.");

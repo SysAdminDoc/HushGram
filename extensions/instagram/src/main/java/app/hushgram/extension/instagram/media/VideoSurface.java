@@ -9,6 +9,7 @@ import android.os.Build;
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.direct.ViewerChat;
+import app.hushgram.extension.instagram.misc.SurfaceBlur;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -38,6 +39,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * is kept on a TextureView only for the switches that act in it: holding HDR back, the reel bars' blur
  * and the reel edges. For the rest the choice stays Instagram's, as it is while paused.
  *
+ * <p>The Reels viewers keep Instagram's choice for more of them (#1209). With Keep HDR on reels under glass on, only
+ * holding HDR back, the reel edges, the reel bars' blur and ambient light take a reel to a TextureView. From Android 17
+ * Glass tab bar doesn't either: the bar blurs the reel's SurfaceView itself ({@link SurfaceBlur}), so an HDR reel
+ * stays bright under the pill.
+ *
  * <p>Smoother video playback goes the other way ({@link #surfaceOnly}, #868): the patch asks it right
  * after {@link #textureOnly}, and for a reel or feed player it answers SurfaceView wherever Instagram
  * would choose. A TextureView shows the newest frame it has each time the window draws, so two frames
@@ -65,6 +71,12 @@ public final class VideoSurface {
 
     /** How the report counts a reel left on Instagram's view for its HDR, the glass giving way there (#1209). */
     static final String REEL_HDR_LEFT = "Reels left on Instagram's view for HDR";
+
+    /**
+     * How the report counts a reel left on Instagram's view from Android 17, for the glass tab bar to blur its
+     * SurfaceView itself (#1209).
+     */
+    static final String REEL_BLURRED_LEFT = "Reels left on Instagram's view for the bar to blur";
 
     /** How the report counts a reel or feed video Smoother video playback put on a SurfaceView (#868). */
     static final String SURFACE = "Videos put on a SurfaceView";
@@ -97,12 +109,14 @@ public final class VideoSurface {
             if (!Utils.settingsReady()) return false;
             String family = asking();
             if (family == null) return false;
-            if (!ViewerChat.fromChat(module) && reelHdrKept(module)) {
-                String onReel = askingOnReels();
+            if (!ViewerChat.fromChat(module) && reelGivenWay(module)) {
+                boolean keepHdr = Settings.GLASS_KEEP_REEL_HDR.get();
+                String onReel = askingOnAReel();
                 if (onReel == null) {
                     HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
-                    HookStatus.counted(FamilyNames.GLASS_TAB_BAR, REEL_HDR_LEFT);
-                    log(module, "a reel, left on Instagram's view for its HDR: " + family + " gives way");
+                    HookStatus.counted(FamilyNames.GLASS_TAB_BAR, keepHdr ? REEL_HDR_LEFT : REEL_BLURRED_LEFT);
+                    log(module, (keepHdr ? "a reel, left on Instagram's view for its HDR: "
+                            : "a reel, left on Instagram's view for the bar to blur: ") + family + " gives way");
                     return false;
                 }
                 family = onReel;
@@ -143,7 +157,7 @@ public final class VideoSurface {
     public static boolean surfaceOnly(@Nullable String module) {
         try {
             if (!smoothing(module)) return false;
-            String needing = ViewerChat.fromChat(module) ? askingInChat() : reelHdrKept(module) ? askingOnReels() : asking();
+            String needing = ViewerChat.fromChat(module) ? askingInChat() : reelGivenWay(module) ? askingOnAReel() : asking();
             if (needing != null) return false;
             String needs = needsTexture(module);
             if (needs != null) {
@@ -214,17 +228,45 @@ public final class VideoSurface {
     }
 
     /**
-     * Whether [module] is a Reels viewer while Keep HDR on reels under glass is on (#1209): the glass gives way
-     * there and only {@link #askingOnReels} can keep the reel on a TextureView.
+     * Whether [module] is a Reels viewer where some of the glass gives way to keep a reel's HDR (#1209): while Keep HDR
+     * on reels under glass is on, and from Android 17, where the glass tab bar blurs the reel's SurfaceView itself
+     * ({@link SurfaceBlur}). Only {@link #askingOnAReel} can keep the reel on a TextureView there.
      */
-    private static boolean reelHdrKept(@Nullable String module) {
-        return module != null && module.startsWith("clips_viewer") && Settings.GLASS_KEEP_REEL_HDR.get();
+    private static boolean reelGivenWay(@Nullable String module) {
+        return module != null && module.startsWith("clips_viewer")
+                && (Settings.GLASS_KEEP_REEL_HDR.get() || SurfaceBlur.available());
+    }
+
+    /**
+     * The switch that needs a reel on a TextureView where some of the glass gives way ({@link #reelGivenWay}), or null:
+     * {@link #askingOnReels} while Keep HDR on reels under glass is on, and otherwise, from Android 17,
+     * {@link #askingUnderBlurringBar}.
+     */
+    @Nullable
+    private static String askingOnAReel() {
+        return Settings.GLASS_KEEP_REEL_HDR.get() ? askingOnReels() : askingUnderBlurringBar();
+    }
+
+    /**
+     * The switch that needs a reel on a TextureView from Android 17 with Keep HDR on reels under glass off, or null
+     * (#1209): every one {@link #asking} answers for but Glass tab bar's own, since the bar blurs the reel's SurfaceView
+     * itself there ({@link SurfaceBlur}). The reel edges and the glass sheets still read the reel's pixels.
+     */
+    @Nullable
+    private static String askingUnderBlurringBar() {
+        if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
+        if (Settings.GLASS_REEL_EDGES.get() || Settings.GLASS_SHEETS.get()) return FamilyNames.GLASS_TAB_BAR;
+        if (Settings.GLASS_CHAT.get() || Settings.GLASS_STORY_REPLY_BOX.get()) return FamilyNames.GLASS_CHAT;
+        if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return FamilyNames.HOME_TOP_BAR;
+        if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
+        if (Settings.AMBIENT_LIGHT.get() || Settings.AMBIENT_LIGHT_STORIES.get()) return FamilyNames.AMBIENT_LIGHT;
+        return null;
     }
 
     /**
      * The switch that needs a reel on a TextureView while Keep HDR on reels under glass is on, or null (#1209):
      * the ones acting on the reel itself, holding HDR back, the reel edges' and bars' blur and ambient light. The
-     * glass bars, sheets, chats and Home's top bar give way, and the bar takes its frosted tint over Reels.
+     * glass bars, sheets, chats and Home's top bar give way, and below Android 17 the bar takes its frosted tint over Reels.
      */
     @Nullable
     private static String askingOnReels() {

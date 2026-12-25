@@ -112,7 +112,8 @@ import app.hushgram.extension.shared.settings.preference.LogBufferManager;
  * With the float switch on, the content container also runs to the bottom of the screen and the glass shows
  * what's behind it (#262), so nothing of Instagram's own colour is left round the pill. Reels are the one
  * screen left out: the Reels viewer stops at the top of the pill's slot, at one size whether the pill
- * shows, slides away or Instagram hides its bar (#221, #280), and the glass never draws it (#222).
+ * shows, slides away or Instagram hides its bar (#221, #280), and the glass never draws it (#222). From Android 17 a
+ * reel left on a SurfaceView for its HDR is blurred under the pill in that view itself ({@link SurfaceBlur}, #1209).
  *
  * <p>Instagram sets the bar's colour, padding and visibility from time to time, so a draw listener
  * puts the pieces back whenever one is changed. A failure there is reported and the bar carries on. A
@@ -1395,6 +1396,11 @@ public final class GlassTabBar {
     static final String COUNT_VIDEO_LEFT_OUT = "Video kept out of the blur";
     /** Counted the first time a frame of a video in a SurfaceView under the bar is copied into the blur, each time one comes under it (#144). */
     static final String COUNT_VIDEO_COPIED = "Video frame copied into the blur";
+    /**
+     * Counted each time a reel on a SurfaceView comes under the pill, with none there before, and is blurred in its own
+     * view, from Android 17 ({@link SurfaceBlur}, #1209).
+     */
+    static final String COUNT_REEL_SURFACE_BLURRED = "Reel blurred in its own view";
     /** Counted each time the blur fails {@link #BLUR_TRIES} recordings in a row and rests on the plain tint. */
     static final String COUNT_BLUR_RESTED = "Blur rested after failing";
     /** Counted each time a tab's own background, Instagram's selected tab capsule, is taken off under the pill. */
@@ -2722,6 +2728,12 @@ public final class GlassTabBar {
         private int reelsSlot;
         /** Every Reels viewer the last look met. */
         private final java.util.Set<View> viewers = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+        /** From Android 17, the blur the pill gives the reels playing on a SurfaceView under it, in their own view (#1209). */
+        private final SurfaceBlur reelBlur = new SurfaceBlur();
+        /** The reels' SurfaceViews the last recording left out, gathered each frame for {@link #reelBlur}. */
+        private final java.util.ArrayList<android.view.SurfaceView> reelSurfaces = new java.util.ArrayList<>();
+        /** Whether a reel on a SurfaceView has come under the pill and been blurred since none last was, for the report. */
+        private boolean reelBlurCounted;
         /**
          * The layout params of the reel videos and covers moved up for a reel behind the pill (#450), each
          * with the margin it had before. A video and its cover share one (#763).
@@ -3906,6 +3918,7 @@ public final class GlassTabBar {
                 Trace.endSection();
             }
             recordUnder();
+            keepReelBlur();
             if (!layOutAgain) return true;
             if (now - heldBackAt < HOLD_BACK_MS) return true;
             heldBackAt = now;
@@ -3932,6 +3945,46 @@ public final class GlassTabBar {
                 else pill.recordIfSurfaceAppeared();
             } catch (Throwable failure) {
                 blurFailed("blur", failure);
+            }
+        }
+
+        /**
+         * From Android 17, blurs each reel playing on a SurfaceView under the pill in that view itself, in the shapes the
+         * pill was last drawn in, and takes the blur off a reel the pill has left ({@link SurfaceBlur}, #1209). Only a
+         * floating pill lies over a reel: a docked bar's glass shows the strip above it. Where the screen won't blur now,
+         * the pill takes its frosted tint over the reel instead ({@link #frostedOverReel}).
+         */
+        private void keepReelBlur() {
+            if (!SurfaceBlur.available()) return;
+            try {
+                reelSurfaces.clear();
+                if (blurWanted && floating && !material && bar.isShown() && !HushgramPause.isPaused() && !besideTheWindow(bar)
+                        && (scrollHide == null || !scrollHide.isOffScreen())) {
+                    pill.reelSurfaces(reelSurfaces);
+                }
+                int under = 0;
+                boolean[] blurs = {true};
+                if (reelSurfaces.isEmpty()) {
+                    reelBlur.clear();
+                } else {
+                    float blur = GlassBlur.radiusPx(Settings.GLASS_TAB_BAR_BLUR_RADIUS.get(), density);
+                    under = reelBlur.keep(bar, reelSurfaces, pill.drawnShapes, pill.drawnCount, blur,
+                            () -> blurs[0] = SurfaceBlur.screenBlurs.test(bar));
+                }
+                boolean unblurred = under > 0 && !blurs[0];
+                if (unblurred != pill.reelUnblurred) {
+                    pill.reelUnblurred = unblurred;
+                    bar.invalidate();
+                }
+                boolean blurred = reelBlur.any();
+                if (blurred && !reelBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_SURFACE_BLURRED);
+                reelBlurCounted = blurred;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "reel blur", failure);
+                diagnose("reel blur failed", failure);
+            } finally {
+                // Only for this frame: held on to, a reel swiped past would stay in memory until the next (#1065).
+                reelSurfaces.clear();
             }
         }
 
@@ -3965,12 +4018,21 @@ public final class GlassTabBar {
 
 
         /**
-         * Whether the pill sits over Reels while Keep HDR on reels under glass is on (#1209): the Reels tab picked,
-         * or a Reels viewer shown over the bar's screen. The reel plays on Instagram's own view there, which the
-         * blur can't read, so the pill takes the firmer frosted tint it has with the blur off.
+         * Whether the pill takes the firmer frosted tint it has with the blur off, over a reel its blur can't show
+         * (#1209): below Android 17 over Reels while Keep HDR on reels under glass is on ({@link #overHdrReel}), and from
+         * 17 over a reel on a SurfaceView while the screen won't blur ({@link #keepReelBlur}).
+         */
+        boolean frostedOverReel() {
+            return pill.reelUnblurred || overHdrReel();
+        }
+
+        /**
+         * Whether the pill sits over Reels while Keep HDR on reels under glass is on, below Android 17 (#1209): the
+         * Reels tab picked, or a Reels viewer shown over the bar's screen. The reel plays on Instagram's own view
+         * there, which the blur can't read. From 17 the pill blurs that view itself ({@link SurfaceBlur}).
          */
         boolean overHdrReel() {
-            if (!Settings.GLASS_KEEP_REEL_HDR.get() || HushgramPause.isPaused()) return false;
+            if (SurfaceBlur.available() || !Settings.GLASS_KEEP_REEL_HDR.get() || HushgramPause.isPaused()) return false;
             View selected = selectedTab();
             if (selected != null && selected.getId() == id(bar.getContext(), REELS_TAB)) return true;
             for (View viewer : viewers) {
@@ -3992,6 +4054,9 @@ public final class GlassTabBar {
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
             pill.cancelCatchUp();
+            // Gone, the pill no longer lies over a reel, which would keep its blur.
+            reelBlur.clear();
+            pill.reelUnblurred = false;
             lookForALateBar();
         }
 
@@ -4014,6 +4079,7 @@ public final class GlassTabBar {
             putIconsBack();
             sheetFoot.hide();
             pillRoom.release();
+            reelBlur.clear();
             pill.discard();
         }
 
@@ -4030,6 +4096,14 @@ public final class GlassTabBar {
             private final Path shapes = new Path();
             /** The pill's bounds as of the last recording, kept apart from what the drawing is using. */
             private final RectF area = new RectF();
+            /**
+             * The shapes the glass was last drawn in, in the bar's coordinates, {@link SurfaceBlur#SHAPE} numbers each:
+             * the pill, and Search's circle beside the liquid one. None for the Material look, which has no glass.
+             */
+            final float[] drawnShapes = new float[2 * SurfaceBlur.SHAPE];
+            int drawnCount;
+            /** Whether a reel on a SurfaceView lies under the pill while the screen won't blur it (#1209). */
+            boolean reelUnblurred;
             /** Where the last recording took the glass's backdrop from ({@link #backdropSource}). */
             private final Matrix source = new Matrix();
             @Nullable private RenderNode node;
@@ -4130,7 +4204,27 @@ public final class GlassTabBar {
                 return true;
             }
 
+            /** Adds [shape], its corners [radius] round, to the shapes the glass is drawn in this frame. */
+            private void drawnIn(RectF shape, float radius) {
+                if (drawnCount * SurfaceBlur.SHAPE >= drawnShapes.length) return;
+                int at = drawnCount++ * SurfaceBlur.SHAPE;
+                drawnShapes[at] = shape.left;
+                drawnShapes[at + 1] = shape.top;
+                drawnShapes[at + 2] = shape.right;
+                drawnShapes[at + 3] = shape.bottom;
+                drawnShapes[at + 4] = radius;
+            }
+
+            /** Puts in [into] each SurfaceView in a Reels viewer the last recording left out (#222), the reels' videos. */
+            void reelSurfaces(java.util.List<android.view.SurfaceView> into) {
+                if (!recorded) return;
+                for (View view : leftOut) {
+                    if (view instanceof android.view.SurfaceView && insideSkipped(view)) into.add((android.view.SurfaceView) view);
+                }
+            }
+
             private void drawPill(@NonNull Canvas canvas) {
+                drawnCount = 0;
                 if (!pillBounds(rect)) return;
                 glassDrawn = glassNow();
                 amoledDrawn = glassTint == GlassTint.AMOLED;
@@ -4143,11 +4237,12 @@ public final class GlassTabBar {
                     return;
                 }
                 float radius = cornerPx(corners, false, rect.height(), density);
+                drawnIn(rect, radius);
                 boolean dark = isDark(glassDrawn);
                 underlay(canvas);
                 // Light glass has nothing under it to stand out against, so it gets a soft shadow.
                 if (!dark) shadow(canvas, rect, radius);
-                boolean blurred = blurWanted && !overHdrReel() && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
+                boolean blurred = blurWanted && !frostedOverReel() && !tries.resting(SystemClock.uptimeMillis()) && drawBackdrop(canvas);
                 // The standard pill's rim bends too, round its own corners (#391). Paused, it's the plain pill.
                 if (blurred && refract && !HushgramPause.isPaused()) paintRim(canvas, rect, radius);
                 fill.setColor(glassFill(glassDrawn, amoledDrawn, blurred, opacityScale()));
@@ -4188,8 +4283,10 @@ public final class GlassTabBar {
                 shapes.rewind();
                 shapes.addRoundRect(shrunk, round, round, Path.Direction.CW);
                 if (apart) shapes.addOval(circle, Path.Direction.CW);
+                drawnIn(shrunk, round);
+                if (apart) drawnIn(circle, circle.height() / 2f);
                 boolean blurred = false;
-                if (blurWanted && !overHdrReel() && !tries.resting(SystemClock.uptimeMillis())) {
+                if (blurWanted && !frostedOverReel() && !tries.resting(SystemClock.uptimeMillis())) {
                     int saved = canvas.save();
                     canvas.clipPath(shapes);
                     blurred = drawBackdrop(canvas);

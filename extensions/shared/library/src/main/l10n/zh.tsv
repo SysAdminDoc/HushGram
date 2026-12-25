@@ -1137,6 +1137,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	在玻璃下保留 Reels 的 HDR
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels 会在 Instagram 自己的视频画面上播放，让 HDR Reels 保持明亮。在 Reels 上方，胶囊会变成没有模糊的磨砂色调。关闭 HDR 亮度增强、Reels 磨砂边缘、模糊 Reels 周围的黑边和环境光仍然优先。变更后请重新打开 Reels。
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reels 会在 Instagram 自己的视频画面上播放，让 HDR Reels 保持明亮。关闭 HDR 亮度增强、Reels 磨砂边缘、模糊 Reels 周围的黑边和环境光仍然优先。变更后请重新打开 Reels。
 Slide across the tabs	滑动选择标签页
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	将手指放在标签栏上左右滑动，标示会跟随手指，放开后打开下方的标签页。点击与长按标签页的操作不变，无论是否启用“玻璃标签栏”都可使用。变更后请重新启动 Instagram。
 Liquid glass look	液态玻璃外观
@@ -2020,6 +2021,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	�
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	环境光
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	在帖子的照片或视频周围加上帖子本身色彩的柔和光晕，没有填满屏幕的 Reels 周围空白处也会亮起。视频播放时光晕会跟着变化。
+Videos play without HDR while it's on.	开启时视频不会以 HDR 播放。
 Glow spread	光晕范围
 Glow speed	光晕速度
 Narrow	窄

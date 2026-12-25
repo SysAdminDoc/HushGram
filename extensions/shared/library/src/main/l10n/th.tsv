@@ -1168,6 +1168,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	คง HDR บนรีลไว้ใต้กระจก
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	รีลจะเล่นในมุมมองวิดีโอของ Instagram เอง รีล HDR จึงยังสว่างอยู่ เหนือ Reels แถบแคปซูลจะเป็นสีฝ้าโดยไม่เบลอ ปิดการเพิ่มความสว่าง HDR, ขอบฝ้าบนรีล, เบลอแถบรอบรีล และแสงโดยรอบ ยังมีผลก่อน เปิด Reels ใหม่หลังจากเปลี่ยนแปลงการตั้งค่า
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	รีลจะเล่นในมุมมองวิดีโอของ Instagram เอง รีล HDR จึงยังสว่างอยู่ ปิดการเพิ่มความสว่าง HDR, ขอบฝ้าบนรีล, เบลอแถบรอบรีล และแสงโดยรอบ ยังมีผลก่อน เปิด Reels ใหม่หลังจากเปลี่ยนแปลงการตั้งค่า
 Slide across the tabs	เลื่อนผ่านแท็บต่างๆ
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	วางนิ้วลงบนแถบแท็บแล้วเลื่อนไปด้านข้าง ไฮไลต์จะเลื่อนตามนิ้วของคุณ และเมื่อปล่อยนิ้วจะเป็นการเปิดแท็บที่อยู่ใต้นิ้ว การแตะและการกดค้างบนแท็บจะยังคงทำงานตามเดิม ใช้ได้ทั้งแบบมีหรือไม่มีแถบแท็บกระจก โปรดรีสตาร์ท Instagram หลังจากเปลี่ยนการตั้งค่านี้
 Liquid glass look	รูปลักษณ์กระจกเหลว (Liquid glass)
@@ -2000,6 +2001,7 @@ Moves a carousel post's page dots onto a round pill at the bottom of its photo o
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	แสงรอบข้าง
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	แสดงแสงเรืองนุ่มนวลตามโทนสีของโพสต์รอบๆ รูปภาพหรือวิดีโอ และบริเวณขอบรอบรีลส์ที่ไม่เต็มหน้าจอ โดยแสงเรืองจะเปลี่ยนตามวิดีโอขณะเล่น
+Videos play without HDR while it's on.	วิดีโอจะเล่นโดยไม่มี HDR ขณะที่เปิดอยู่
 Glow spread	การกระจายของแสงเรือง
 Glow speed	ความเร็วของแสงเรือง
 Narrow	แคบ

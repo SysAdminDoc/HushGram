@@ -1175,6 +1175,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	Manter HDR nos reels sob o vidro
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Os reels tocam na própria visualização de vídeo do Instagram, então os reels HDR continuam brilhantes. Sobre o Reels a pílula ganha um tom fosco sem desfoque. Desligar os reforços de brilho HDR, Bordas foscas nos reels, Desfocar as barras ao redor de um reel e Luz ambiente continuam valendo. Abra o Reels de novo depois de alterar.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Os reels tocam na própria visualização de vídeo do Instagram, então os reels HDR continuam brilhantes. Desligar os reforços de brilho HDR, Bordas foscas nos reels, Desfocar as barras ao redor de um reel e Luz ambiente continuam valendo. Abra o Reels de novo depois de alterar.
 Slide across the tabs	Deslizar pelas abas
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Coloque um dedo na barra de abas e deslize para o lado. Um destaque acompanha seu dedo, e ao soltar abre a aba que está embaixo. Tocar e manter pressionada uma aba funcionam como antes. Funciona com ou sem a Barra de abas de vidro. Reinicie o Instagram depois de alterar.
 Liquid glass look	Visual de vidro líquido
@@ -2017,6 +2018,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	Ti
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	Luz ambiente
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Coloca um brilho suave nas cores do post em volta da foto ou do vídeo, e nas faixas em volta de um reel que não ocupa a tela toda. O brilho acompanha o vídeo enquanto ele toca.
+Videos play without HDR while it's on.	Os vídeos tocam sem HDR enquanto estiver ligado.
 Glow spread	Alcance do brilho
 Glow speed	Velocidade do brilho
 Narrow	Estreito

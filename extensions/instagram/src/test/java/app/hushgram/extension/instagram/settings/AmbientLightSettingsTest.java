@@ -80,8 +80,10 @@ public class AmbientLightSettingsTest {
         Preference row = page.getPreferenceScreen().findPreference(Settings.AMBIENT_LIGHT.key);
         assertNotNull(row);
         assertEquals("Ambient light", row.getTitle().toString());
+        // It keeps every video on a TextureView, so its row says HDR goes (#1209).
         assertEquals("Puts a soft glow in a post's own colors around its photo or video, and in the bands around a "
-                + "reel that doesn't fill the screen. The glow follows a video as it plays. Can slow down older phones.", row.getSummary().toString());
+                + "reel that doesn't fill the screen. The glow follows a video as it plays. Videos play without HDR "
+                + "while it's on. Can slow down older phones.", row.getSummary().toString());
         assertEquals("Feed", ((PreferenceGroup) row.getParent()).getTitle().toString());
         assertFalse(((SwitchPreference) row).isChecked());
         assertFalse(Settings.AMBIENT_LIGHT.get());

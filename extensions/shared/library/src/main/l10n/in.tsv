@@ -1175,6 +1175,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	Pertahankan HDR di reel di bawah kaca
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reel diputar di tampilan video Instagram sendiri, jadi reel HDR tetap terang. Di atas Reels, pil memakai warna buram tanpa blur. Matikan peningkatan kecerahan HDR, Tepi buram di reel, Buramkan bilah di sekitar reel, dan Cahaya ambien tetap diutamakan. Buka Reels lagi setelah mengubahnya.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reel diputar di tampilan video Instagram sendiri, jadi reel HDR tetap terang. Matikan peningkatan kecerahan HDR, Tepi buram di reel, Buramkan bilah di sekitar reel, dan Cahaya ambien tetap diutamakan. Buka Reels lagi setelah mengubahnya.
 Slide across the tabs	Geser di antara tab
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Letakkan jari di bilah tab lalu geser ke samping. Sorotan mengikuti jarimu, dan saat dilepas tab di bawahnya terbuka. Ketuk dan tekan lama pada tab tetap seperti biasa. Bisa dipakai dengan atau tanpa Bilah tab kaca. Mulai ulang Instagram setelah mengubahnya.
 Liquid glass look	Tampilan kaca cair
@@ -2017,6 +2018,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	Me
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	Cahaya ambien
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Menambahkan cahaya lembut dengan warna postingan di sekitar foto atau videonya, dan di pita sekitar reel yang tidak memenuhi layar. Cahayanya mengikuti video saat diputar.
+Videos play without HDR while it's on.	Video diputar tanpa HDR selama ini aktif.
 Glow spread	Sebaran cahaya
 Glow speed	Kecepatan cahaya
 Narrow	Sempit

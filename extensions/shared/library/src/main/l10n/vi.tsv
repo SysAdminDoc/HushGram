@@ -1160,6 +1160,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	Giữ HDR trên reel dưới lớp kính
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reel phát trên khung xem video riêng của Instagram nên reel HDR vẫn sáng. Trên Reels, viên thanh có màu mờ đục không làm mờ nền. Tắt tăng độ sáng HDR, Viền mờ trên reel, Làm mờ các thanh quanh reel và Ánh sáng xung quanh vẫn được ưu tiên. Hãy mở lại Reels sau khi thay đổi.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Reel phát trên khung xem video riêng của Instagram nên reel HDR vẫn sáng. Tắt tăng độ sáng HDR, Viền mờ trên reel, Làm mờ các thanh quanh reel và Ánh sáng xung quanh vẫn được ưu tiên. Hãy mở lại Reels sau khi thay đổi.
 Slide across the tabs	Trượt qua các tab
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Đặt ngón tay lên thanh tab và trượt sang ngang. Vùng sáng đi theo ngón tay, thả ra sẽ mở tab bên dưới. Nhấn và nhấn giữ trên tab vẫn như trước. Dùng được dù có hay không có Thanh tab kính. Hãy khởi động lại Instagram sau khi thay đổi.
 Liquid glass look	Kiểu kính lỏng
@@ -1957,6 +1958,7 @@ Hide page number	Ẩn số trang
 Takes the number like 3/5 off the corner of a carousel post's photo or video.	Bỏ số như 3/5 ở góc ảnh hoặc video của bài viết dạng băng chuyền.
 Ambient light	Ánh sáng môi trường
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Đặt quầng sáng dịu theo màu của bài viết quanh ảnh hoặc video, và trong các dải quanh reel không lấp đầy màn hình. Quầng sáng đổi theo video khi phát.
+Videos play without HDR while it's on.	Video phát không có HDR khi bật.
 Glow spread	Độ lan của quầng sáng
 Glow speed	Tốc độ quầng sáng
 Narrow	Hẹp

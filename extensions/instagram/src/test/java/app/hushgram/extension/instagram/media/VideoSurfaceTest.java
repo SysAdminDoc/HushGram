@@ -109,6 +109,7 @@ public class VideoSurfaceTest {
 
     /** #430, #136, #144: the glass can't read a SurfaceView, so the video showed sharp through it. */
     @Test
+    @Config(sdk = 36)
     public void theGlassBarsKeepVideoOnATexture() {
         assertKeptFor(Settings.GLASS_TAB_BAR, FamilyNames.GLASS_TAB_BAR);
         assertKeptFor(Settings.SEE_THROUGH_HOME_TOP_BAR, FamilyNames.HOME_TOP_BAR);
@@ -122,6 +123,7 @@ public class VideoSurfaceTest {
      * still keeps it there.
      */
     @Test
+    @Config(sdk = {36, 37})
     public void keepHdrOnReelsLeavesReelsOnInstagramsViewUnderGlass() {
         Settings.GLASS_TAB_BAR.save(true);
         Settings.GLASS_SHEETS.save(true);
@@ -136,6 +138,107 @@ public class VideoSurfaceTest {
         Settings.GLASS_REEL_EDGES.save(false);
         Settings.GLASS_KEEP_REEL_HDR.save(false);
         assertTrue("off, the glass keeps it", VideoSurface.textureOnly(tab));
+    }
+
+    /** The report's line for [family], or an empty one when it has none. */
+    private static String lineOf(String family) {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(family + ":")) return line;
+        }
+        return "";
+    }
+
+    /**
+     * #1209: from Android 17 the glass tab bar blurs a reel's SurfaceView itself, so on the Reels viewers it no longer
+     * takes a reel to a TextureView, and an HDR reel stays bright under the pill. Each reel left there is counted. Home's
+     * feed and a story still need the TextureView for the bar, and a chat's reel viewer is left as it was (#1029).
+     */
+    @Test
+    @Config(sdk = 37)
+    public void onAndroid17TheGlassTabBarLeavesReelsOnInstagramsViewToBlurThemThere() {
+        Settings.GLASS_TAB_BAR.save(true);
+        assertFalse("the Reels tab", VideoSurface.textureOnly(tab));
+        assertFalse("a reel opened from Explore", VideoSurface.textureOnly(new String("clips_viewer_explore")));
+        String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(bar, bar.contains(VideoSurface.REEL_BLURRED_LEFT + " 2"));
+        assertFalse(bar, bar.contains(VideoSurface.REEL_HDR_LEFT));
+        assertFalse(bar, bar.contains(VideoSurface.KEPT));
+        assertTrue("Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
+        assertTrue("a story", VideoSurface.textureOnly(new String("reel_feed_timeline")));
+        assertTrue(lineOf(FamilyNames.GLASS_TAB_BAR), lineOf(FamilyNames.GLASS_TAB_BAR).contains(VideoSurface.KEPT + " 2"));
+        assertFalse("a chat's reel viewer", VideoSurface.textureOnly(chatViewer(ViewerConfigs.CHAT)));
+        assertTrue(lineOf(FamilyNames.GLASS_TAB_BAR), lineOf(FamilyNames.GLASS_TAB_BAR).contains(VideoSurface.CHAT_LEFT + " 1"));
+    }
+
+    /**
+     * #1209: on Android 16 Glass tab bar still takes a reel to a TextureView, since the bar can't blur its SurfaceView
+     * there. Keep HDR on reels under glass is how a reel keeps its HDR there.
+     */
+    @Test
+    @Config(sdk = 36)
+    public void onAndroid16TheGlassTabBarStillKeepsReelsOnATexture() {
+        Settings.GLASS_TAB_BAR.save(true);
+        assertTrue("the Reels tab", VideoSurface.textureOnly(tab));
+        assertTrue("a reel opened from Explore", VideoSurface.textureOnly(new String("clips_viewer_explore")));
+        String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(bar, bar.contains(VideoSurface.KEPT + " 2"));
+        assertFalse(bar, bar.contains(VideoSurface.REEL_BLURRED_LEFT));
+    }
+
+    /**
+     * #1209: from Android 17 every other switch {@code asking()} answers for still takes a reel to a TextureView, alone
+     * or with Glass tab bar on, and the report names it, not the bar: holding HDR back, the reel edges and the glass
+     * sheets, which read the reel's pixels, the chat glass, the story reply box, Home's top bar, the reel bars' blur and
+     * both ambient lights.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void onAndroid17EveryOtherSwitchStillKeepsAReelOnATexture() {
+        BooleanSetting[] others = {
+                Settings.TURN_OFF_HDR_BOOSTS, Settings.GLASS_REEL_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_CHAT,
+                Settings.GLASS_STORY_REPLY_BOX, Settings.SEE_THROUGH_HOME_TOP_BAR, Settings.BLUR_REEL_BARS,
+                Settings.AMBIENT_LIGHT, Settings.AMBIENT_LIGHT_STORIES,
+        };
+        String[] families = {
+                FamilyNames.HDR_BOOST, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_CHAT,
+                FamilyNames.GLASS_CHAT, FamilyNames.HOME_TOP_BAR, FamilyNames.REEL_BLUR_BARS, FamilyNames.AMBIENT_LIGHT,
+                FamilyNames.AMBIENT_LIGHT,
+        };
+        for (int at = 0; at < others.length; at++) {
+            for (boolean withBar : new boolean[] {false, true}) {
+                Settings.GLASS_TAB_BAR.save(withBar);
+                others[at].save(true);
+                String what = others[at].key + (withBar ? " with Glass tab bar" : "");
+                assertTrue(what, VideoSurface.textureOnly(tab));
+                String line = lineOf(families[at]);
+                assertTrue(what + ": " + line, line.contains(VideoSurface.KEPT + " 1"));
+                assertFalse(what + ": " + line, line.contains(VideoSurface.REEL_BLURRED_LEFT));
+                if (!families[at].equals(FamilyNames.GLASS_TAB_BAR)) {
+                    assertEquals(what, "", lineOf(FamilyNames.GLASS_TAB_BAR));
+                }
+                others[at].save(false);
+                Settings.GLASS_TAB_BAR.save(false);
+                HookStatus.clear();
+            }
+        }
+    }
+
+    /**
+     * #868 with #1209: from Android 17 Glass tab bar leaves a reel to Smoother video playback, which puts it on a
+     * SurfaceView, while Home's feed stays on a TextureView for the bar.
+     */
+    @Test
+    @Config(sdk = 37, shadows = Built.class)
+    public void onAndroid17SmootherPlaybackPutsReelsUnderTheGlassBarOnASurface() {
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        Settings.GLASS_TAB_BAR.save(true);
+        assertEquals("the Reels tab", "surface", hook(tab));
+        assertEquals("Home's feed", "texture", hook(new String("feed_timeline")));
+        String report = report();
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 1"));
+        assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + FamilyNames.GLASS_TAB_BAR + " 1"));
+        Settings.GLASS_SHEETS.save(true);
+        assertEquals("the glass sheets read the reel", "texture", hook(tab));
     }
 
     /** The reel bars' blur and ambient light copy pixels from a TextureView and find none on a SurfaceView. */
@@ -168,6 +271,7 @@ public class VideoSurfaceTest {
      * TextureView. The report counts each choice left alone under the switch that would have taken it.
      */
     @Test
+    @Config(sdk = 36)
     public void aChatsReelViewerKeepsInstagramsViewForSwitchesThatDontDrawThere() {
         String chat = chatViewer(ViewerConfigs.CHAT);
         String chatsBlend = chatViewer(ViewerConfigs.CHATS_BLEND);
@@ -285,7 +389,7 @@ public class VideoSurfaceTest {
      * Smoother video playback is in.
      */
     @Test
-    @Config(shadows = Built.class)
+    @Config(sdk = 36, shadows = Built.class)
     public void aSwitchThatNeedsATextureWinsOverSmootherPlayback() {
         Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
         BooleanSetting[] readers = readers();
@@ -349,7 +453,7 @@ public class VideoSurfaceTest {
      * the glass bars leave it to Smoother video playback there while the Reels tab stays on a TextureView for them.
      */
     @Test
-    @Config(shadows = Built.class)
+    @Config(sdk = 36, shadows = Built.class)
     public void inAChatsReelViewerOnlyTheSwitchesThatActThereWin() {
         Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
         String chat = chatViewer(ViewerConfigs.CHAT);
@@ -371,7 +475,7 @@ public class VideoSurfaceTest {
 
     /** Off, paused or left out of the build, Smoother video playback leaves every choice to Instagram and counts none. */
     @Test
-    @Config(shadows = Built.class)
+    @Config(sdk = 36, shadows = Built.class)
     public void offPausedOrOutOfTheBuildInstagramChooses() {
         assertEquals("off", "instagram", hook(tab));
         Settings.SMOOTH_VIDEO_PLAYBACK.save(true);

@@ -23,6 +23,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.seekShapeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.turnsHdrOff;
 
 import android.content.Context;
 import android.preference.PreferenceCategory;
@@ -422,8 +423,9 @@ final class FeedCategory {
         }
         if (ambientLight) {
             feed.addPreference(onFlip(toggle(context, Settings.AMBIENT_LIGHT, L10n.t("Ambient light"),
-                    slowsOlderPhones(L10n.t("Puts a soft glow in a post's own colors around its photo or video, and in the bands "
-                            + "around a reel that doesn't fill the screen. The glow follows a video as it plays."))),
+                    slowsOlderPhones(turnsHdrOff(L10n.t("Puts a soft glow in a post's own colors around its photo or video, "
+                            + "and in the bands around a reel that doesn't fill the screen. The glow follows a video as it "
+                            + "plays.")))),
                     AmbientLight::switchChanged));
             feed.addPreference(ambientSpreadRow(context));
             feed.addPreference(ambientSpeedRow(context));

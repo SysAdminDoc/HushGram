@@ -1175,6 +1175,7 @@ Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted
 # context: Liquid glass: a switch that leaves Reels on Instagram's own video view so HDR reels stay bright while the glass is on; over Reels the glass tab bar then shows a frosted tint without blur (#1209)
 Keep HDR on reels under glass	Mantener HDR en los reels bajo el cristal
 Reels play on Instagram's own video view, so HDR reels stay bright. Over Reels the pill takes a frosted tint without the blur. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Los reels se reproducen en la vista de video propia de Instagram, así los reels HDR siguen brillantes. Sobre Reels la píldora toma un tinte esmerilado sin desenfoque. Desactivar los aumentos de brillo HDR, Bordes esmerilados en los reels, Desenfocar las barras alrededor de un reel y Luz ambiental siguen mandando. Vuelve a abrir Reels tras cambiarlo.
+Reels play on Instagram's own video view, so HDR reels stay bright. Turn off HDR brightness boosts, Frosted edges on reels, Blur the bars around a reel and Ambient light still win. Open Reels again after changing it.	Los reels se reproducen en la vista de video propia de Instagram, así los reels HDR siguen brillantes. Desactivar los aumentos de brillo HDR, Bordes esmerilados en los reels, Desenfocar las barras alrededor de un reel y Luz ambiental siguen mandando. Vuelve a abrir Reels tras cambiarlo.
 Slide across the tabs	Deslizar entre las pestañas
 Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and letting go opens the tab under it. Taps and long presses on a tab work as before. It works with or without Glass tab bar. Restart Instagram after changing it.	Pon un dedo en la barra de pestañas y deslízalo hacia un lado. Un resaltado sigue a tu dedo y, al soltar, se abre la pestaña que queda debajo. Tocar o mantener pulsada una pestaña funciona como antes. Funciona con o sin Barra de pestañas de cristal. Reinicia Instagram después de cambiarlo.
 Liquid glass look	Aspecto de cristal líquido
@@ -2017,6 +2018,7 @@ Takes the number like 3/5 off the corner of a carousel post's photo or video.	Qu
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	Luz ambiental
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	Pone un brillo suave con los colores de la publicación alrededor de su foto o video, y en las franjas alrededor de un reel que no llena la pantalla. El brillo sigue al video mientras se reproduce.
+Videos play without HDR while it's on.	Los videos se reproducen sin HDR mientras está activado.
 Glow spread	Alcance del brillo
 Glow speed	Velocidad del brillo
 Narrow	Estrecho
