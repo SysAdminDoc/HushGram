@@ -2200,6 +2200,10 @@ shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in (
 # Its second switch hands the picker's list of feeds to limitPicker just before the same list build
 # freezes it, once. Left out, For you stays in the picker; twice or elsewhere, it isn't that list.
 once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->limitPicker(Ljava/util/List;)V in (*)Ljava/lang/Object; holding FeedPickerStateManager feedPickerStateManager
+# Start Home on Favorites hands the feed Home's page for the Following feed stored to followingPage
+# right after its onCreate stores it, once. That onCreate is the one method loading both of the
+# page's feed keys (its onSaveInstanceState loads only the selected one).
+once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->followingPage(Ljava/lang/Object;Ljava/lang/Object;Landroid/os/Bundle;)Ljava/lang/Object; in instance (Landroid/os/Bundle;)V holding main_feed_feed_switcher_following_feed_type main_feed_feed_switcher_page_selected_feed_type
 # It hands the feed type to picked() first thing in both methods that switch Home to a feed: the
 # one that logs instagram_feed_picker_selection with its feed_type (02tL.A00 on 452), and the
 # picker's, which loads no string, reads the remembered feed flag, calls the first for each
