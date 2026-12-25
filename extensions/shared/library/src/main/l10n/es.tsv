@@ -4163,7 +4163,7 @@ Open your Following list first.	Abre antes tu lista de Seguidos.
 # context: Toast when the usernames file of Export usernames couldn't be written (#1254)
 Couldn't save the usernames.	No se pudieron guardar los nombres de usuario.
 # context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
-Usernames saved in the app's Download folder.	Nombres de usuario guardados en la carpeta Download de la app.
+Usernames saved in the app's Download folder.	Nombres guardados en la carpeta Download de la app.
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
 Usernames saved in Downloads/HushGram.	Nombres de usuario guardados en Descargas/HushGram.
 # context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language

@@ -12937,9 +12937,9 @@ public final class L10nTranslations {
             table.put("Username copied",
                     "Benutzername kopiert");
             table.put("Usernames saved in Downloads/HushGram.",
-                    "Benutzernamen in Downloads/HushGram gespeichert.");
+                    "Nutzernamen gespeichert in Downloads/HushGram.");
             table.put("Usernames saved in the app's Download folder.",
-                    "Benutzernamen im Download-Ordner der App gespeichert.");
+                    "Namen im Download-Ordner der App gespeichert.");
             table.put("Usernames, one on each line. A leading @ and capital letters don't matter.",
                     "Nutzernamen, einer pro Zeile. Ein @ am Anfang und Gro\u00dfbuchstaben spielen keine Rolle.");
             table.put("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.",
@@ -19575,7 +19575,7 @@ public final class L10nTranslations {
             table.put("Usernames saved in Downloads/HushGram.",
                     "Nombres de usuario guardados en Descargas/HushGram.");
             table.put("Usernames saved in the app's Download folder.",
-                    "Nombres de usuario guardados en la carpeta Download de la app.");
+                    "Nombres guardados en la carpeta Download de la app.");
             table.put("Usernames, one on each line. A leading @ and capital letters don't matter.",
                     "Nombres de usuario, uno por l\u00ednea. Da igual una @ inicial o las may\u00fasculas.");
             table.put("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.",
@@ -52757,9 +52757,9 @@ public final class L10nTranslations {
             table.put("Username copied",
                     "\u0418\u043c\u044f \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e");
             table.put("Usernames saved in Downloads/HushGram.",
-                    "\u0418\u043c\u0435\u043d\u0430 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 Downloads/HushGram.");
+                    "\u0418\u043c\u0435\u043d\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 Downloads/HushGram.");
             table.put("Usernames saved in the app's Download folder.",
-                    "\u0418\u043c\u0435\u043d\u0430 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 \u043f\u0430\u043f\u043a\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u043e\u043a \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.");
+                    "\u0418\u043c\u0435\u043d\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 \u043f\u0430\u043f\u043a\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u043e\u043a \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.");
             table.put("Usernames, one on each line. A leading @ and capital letters don't matter.",
                     "\u0418\u043c\u0435\u043d\u0430 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439, \u043f\u043e \u043e\u0434\u043d\u043e\u043c\u0443 \u0432 \u0441\u0442\u0440\u043e\u043a\u0435. \u0421\u0438\u043c\u0432\u043e\u043b @ \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0438 \u0440\u0435\u0433\u0438\u0441\u0442\u0440 \u0431\u0443\u043a\u0432 \u043d\u0435 \u0438\u043c\u0435\u044e\u0442 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f.");
             table.put("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.",
@@ -66029,9 +66029,9 @@ public final class L10nTranslations {
             table.put("Username copied",
                     "Kullan\u0131c\u0131 ad\u0131 kopyaland\u0131");
             table.put("Usernames saved in Downloads/HushGram.",
-                    "Kullan\u0131c\u0131 adlar\u0131 \u0130ndirilenler/HushGram klas\u00f6r\u00fcne kaydedildi.");
+                    "Kullan\u0131c\u0131 adlar\u0131 kaydedildi: \u0130ndirilenler/HushGram.");
             table.put("Usernames saved in the app's Download folder.",
-                    "Kullan\u0131c\u0131 adlar\u0131 uygulaman\u0131n \u0130ndirme klas\u00f6r\u00fcne kaydedildi.");
+                    "Adlar uygulaman\u0131n \u0130ndirme klas\u00f6r\u00fcne kaydedildi.");
             table.put("Usernames, one on each line. A leading @ and capital letters don't matter.",
                     "Kullan\u0131c\u0131 adlar\u0131, her sat\u0131ra bir tane. Ba\u015ftaki @ ve b\u00fcy\u00fck harfler fark etmez.");
             table.put("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.",

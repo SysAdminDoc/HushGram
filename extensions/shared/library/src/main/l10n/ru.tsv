@@ -3312,9 +3312,9 @@ Open your Following list first.	Сначала откройте список п�
 # context: Toast when the usernames file of Export usernames couldn't be written (#1254)
 Couldn't save the usernames.	Не удалось сохранить имена пользователей.
 # context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
-Usernames saved in the app's Download folder.	Имена пользователей сохранены в папке загрузок приложения.
+Usernames saved in the app's Download folder.	Имена сохранены в папке загрузок приложения.
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
-Usernames saved in Downloads/HushGram.	Имена пользователей сохранены в Downloads/HushGram.
+Usernames saved in Downloads/HushGram.	Имена сохранены в Downloads/HushGram.
 # context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
 Watch full reel in the menu	«Смотреть Reels полностью» в меню
 # context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
