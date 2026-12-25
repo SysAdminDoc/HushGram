@@ -1384,9 +1384,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         pageCategory = group.getKey();
         lastCategory = pageCategory;
         focusPage();
+        holdFocusForPage();
         filterSettings();
         if (list != null) list.post(() -> {
-            if (list == listView()) list.setSelection(0);
+            if (list == listView()) toPageTop(list);
         });
     }
 
@@ -1401,10 +1402,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         pageCategory = section.getKey();
         lastCategory = pageCategory;
         focusPage();
+        holdFocusForPage();
         filterSettings();
         ListView list = listView();
         if (list != null) list.post(() -> {
-            if (list == listView()) list.setSelection(0);
+            if (list == listView()) toPageTop(list);
         });
     }
 
@@ -1617,6 +1619,67 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (getParentFragment() instanceof SettingsDialog) ((SettingsDialog) getParentFragment()).repaint();
         filterSettings();
         rebindRows();
+    }
+
+    /**
+     * Outside touch mode the list hands the focus to the row it selects, and on a page that's Search
+     * first: a keyboard or TalkBack landed in the field and it was spoken first (API 28 under a
+     * keyboard, 2026-11-14). The page holds the focus itself while it comes in, and
+     * {@link #toPageTop} gives it to a row once the page's rows are there.
+     */
+    private void holdFocusForPage() {
+        View view = getView();
+        if (view == null || view.isInTouchMode()) return;
+        view.setFocusable(true);
+        view.requestFocus();
+    }
+
+    /**
+     * A page shows from its top. Outside touch mode the first row past Search takes the selection
+     * and the focus the page held, set at the list's foot: the list fills the rows above it and
+     * slides them back to the top, so the page shows from Search as in touch mode.
+     */
+    private void toPageTop(ListView list) {
+        if (list.isInTouchMode()) {
+            list.setSelection(0);
+            return;
+        }
+        int first = search == null ? -1 : firstRowPast(list, search);
+        list.requestFocus();
+        View body = getView();
+        if (body != null) FocusRest.on(body);
+        if (first < 0) {
+            list.setSelection(0);
+            return;
+        }
+        int room = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        list.setSelectionFromTop(first, Math.max(0, room - 1));
+        // Rows above it taller than the screen leave it at the foot: it moves up into view.
+        list.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                list.getViewTreeObserver().removeOnPreDrawListener(this);
+                View row = list.getSelectedView();
+                if (row == null || list.getSelectedItemPosition() != first
+                        || row.getBottom() <= list.getHeight() - list.getPaddingBottom()) return true;
+                list.setSelectionFromTop(first, Math.max(0, room - row.getHeight()));
+                return false;
+            }
+        });
+    }
+
+    /** The first row past [field] the list can select, when [field] is the first it could. */
+    private static int firstRowPast(ListView list, Preference field) {
+        android.widget.ListAdapter adapter = list.getAdapter();
+        if (adapter == null) return -1;
+        boolean past = false;
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (adapter.getItem(i) == field) {
+                past = true;
+            } else if (adapter.isEnabled(i)) {
+                return past ? i : -1;
+            }
+        }
+        return -1;
     }
 
     /** Page entry shouldn't focus the search field or move a restored viewport to show it. */
@@ -5806,9 +5869,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         overviewTop = first == null ? 0 : first.getTop() - list.getPaddingTop();
         metaShown = true;
         focusPage();
+        holdFocusForPage();
         filterSettings();
         if (list != null) list.post(() -> {
-            if (list == listView()) list.setSelection(0);
+            if (list == listView()) toPageTop(list);
         });
     }
 

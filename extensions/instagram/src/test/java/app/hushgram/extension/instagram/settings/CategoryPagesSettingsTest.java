@@ -598,6 +598,58 @@ public class CategoryPagesSettingsTest {
     }
 
     /**
+     * Under a keyboard the list's selection takes the focus, and a category's own page starts with
+     * Search, so opening one put the cursor in the field and TalkBack spoke Search first (API 28
+     * emulator, 2026-11-14). A row of the page takes it, the page still shows from its top, and a
+     * tap on Search still focuses it.
+     */
+    @Test public void aCategorysOwnPageKeepsTheFocusOffSearchUnderAKeyboard() throws Exception {
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        openDialog();
+        View root = dialog.getView();
+        View body = page.getView();
+        ListView list = body.findViewById(android.R.id.list);
+        touchMode(body, false);
+        List<View> focused = new ArrayList<>();
+        StringBuilder how = new StringBuilder();
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+            focused.add(now);
+            if (searchField(now) && how.length() == 0) {
+                for (StackTraceElement at : new Throwable().getStackTrace()) {
+                    if (at.getClassName().startsWith("org.junit")) break;
+                    if (!at.getClassName().startsWith("java.") && !at.getClassName().startsWith("jdk.")
+                            && !at.getClassName().startsWith("org.robolectric")) how.append("\n  ").append(at);
+                }
+            }
+        });
+        tap(categoryRow("Feed"));
+        layoutPage();
+        assertEquals(List.of("Feed"), shown(PreferenceCategory.class));
+        Preference field = page.getPreferenceScreen().findPreference("hushgram_settings_search");
+        assertEquals("Search leads the page", 0, positionOf(field));
+        for (View view : focused) assertFalse("Search took the focus on the way in: " + focused + how, searchField(view));
+        View focus = root.findFocus();
+        assertTrue("the focus stays in the rows: " + focus, list.hasFocus());
+        assertFalse("Search holds no focus: " + focus, searchField(focus));
+        assertTrue("a row of the page holds the selection: " + list.getSelectedItemPosition(),
+                list.getSelectedItemPosition() > 0);
+        assertNotSame(field, list.getSelectedItem());
+        assertEquals("the page shows from its top", 0, list.getFirstVisiblePosition());
+        assertEquals(list.getPaddingTop(), list.getChildAt(0).getTop());
+
+        touchMode(body, true);
+        EditText input = body.findViewWithTag("hushgram-settings-search");
+        assertNotNull(input);
+        assertTrue("a tap on Search still focuses it", input.requestFocus());
+        layoutPage();
+        assertTrue("and it keeps it: " + root.findFocus(), searchField(root.findFocus()));
+    }
+
+    private static boolean searchField(View view) {
+        return view != null && "hushgram-settings-search".equals(view.getTag());
+    }
+
+    /**
      * A search that starts brings its field to the top of the list. Under the status card and the
      * sign-in notice it sat two thirds down a phone's screen, so the matches came up behind the
      * keyboard (S25, 2026-10-13).
