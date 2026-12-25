@@ -182,6 +182,9 @@ final class TabBarCategory {
                         L10n.t("HushGram's own short messages, like Saved, show just above the tab bar and look like it. "
                                 + "They're glass with Glass tab bar on and take the bar's colors with it off. Screens "
                                 + "with no tab bar and Instagram's own messages keep the usual spot.")));
+                glass.addPreference(toggle(context, Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, L10n.t("Instagram's messages too"),
+                        L10n.t("Instagram's own short messages show above the tab bar too, in the same look. Screens "
+                                + "with no tab bar keep the usual spot.")));
             }
             // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
             // for a tab of HushGram's own, so a tab's long press is the way in.

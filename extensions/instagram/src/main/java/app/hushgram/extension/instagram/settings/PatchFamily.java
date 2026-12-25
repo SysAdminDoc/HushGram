@@ -224,7 +224,7 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
             Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES,
             Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS, Settings.TOASTS_ABOVE_TAB_BAR,
-            Settings.GLASS_KEEP_REEL_HDR, Settings.GLASS_TAB_BAR_DARK_BUBBLE),
+            Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR, Settings.GLASS_TAB_BAR_DARK_BUBBLE),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,
             Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
             Settings.FULL_SCREEN_MESSAGES,

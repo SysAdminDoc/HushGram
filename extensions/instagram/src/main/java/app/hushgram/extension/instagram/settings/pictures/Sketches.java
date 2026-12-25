@@ -105,6 +105,7 @@ public final class Sketches {
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
         toggle("hushgram_toasts_above_tab_bar", Sketches::toastsAboveTabBar);
+        toggle("hushgram_instagram_toasts_above_tab_bar", Sketches::instagramToastsAboveTabBar);
         choice("hushgram_tab_icon_size", Sketches::tabIconSize,
                 () -> L10n.t("Instagram's size"), () -> percent(150));
         toggle("hushgram_tab_names", Sketches::tabNames);
@@ -339,6 +340,20 @@ public final class Sketches {
         if (on) p.glass(left, top, left + wide, top + 9, 4.5f);
         else p.rect(left, top, left + wide, top + 9, 4.5f, p.line);
         p.text(left + 7, top + 4.5f, wide - 14, on ? p.accent : p.block);
+        p.navigationBar(false);
+    }
+
+    /** Instagram's own message on its dark box in the middle of the screen, then just above the tab bar in its look (#1084). */
+    private static void instagramToastsAboveTabBar(Phone p, boolean on) {
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.home(tabs);
+        p.tabBar(tabs, false);
+        float wide = on ? 44 : 52;
+        float left = (WIDTH - wide) / 2f;
+        float top = on ? tabs - 12 : (HEIGHT - 12) / 2f;
+        if (on) p.glass(left, top, left + wide, top + 9, 4.5f);
+        else p.rect(left, top, left + wide, top + 12, 2, p.line);
+        p.text(left + 7, top + (on ? 4.5f : 6), wide - 14, on ? p.accent : p.block);
         p.navigationBar(false);
     }
 

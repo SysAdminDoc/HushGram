@@ -145,7 +145,8 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_CORNERS.key, Settings.GLASS_TAB_BAR_LIFT.key, Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, Settings.GLASS_TAB_BAR_REELS_HIDE.key,
                 Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.SAVED_ON_PROFILE.key, Settings.SAVED_FAST_SCROLL.key, Settings.FAST_SCROLL_HOME.key, Settings.FAST_SCROLL_CHATS.key, Settings.HIDE_SAVED_NEW_COLLECTION.key, Settings.HIDE_SAVED_REELS_TAB.key, Settings.HIDE_EXPLORE_SAVED.key, Settings.STOP_HEARTBEAT.key,
                 Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.STOP_GALLERY_SCAN.key, Settings.STOP_LEAVE_PREFETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.STOP_BACKGROUND_HELPERS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
-                Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key, Settings.TOASTS_ABOVE_TAB_BAR.key)) {
+                Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key, Settings.TOASTS_ABOVE_TAB_BAR.key,
+                Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.key)) {
             assertNull(key, row(key));
         }
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key));
@@ -166,7 +167,8 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
                 Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS,
-                Settings.TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR, Settings.GLASS_TAB_BAR_DARK_BUBBLE),
+                Settings.TOASTS_ABOVE_TAB_BAR, Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR,
+                Settings.GLASS_TAB_BAR_DARK_BUBBLE),
                 PatchFamily.GLASS_TAB_BAR.switches);
         // Keep HDR on reels under glass (#1209) starts off.
         assertNotNull(row(Settings.GLASS_KEEP_REEL_HDR.key));
@@ -180,6 +182,17 @@ public class TabBarAndBatterySettingsTest {
         // Toasts above the tab bar (#1084) works on any bar, so it's with the tab bar's rows, and starts off.
         assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row(Settings.TOASTS_ABOVE_TAB_BAR.key)).getTitle()));
         assertFalse(((SwitchPreference) row(Settings.TOASTS_ABOVE_TAB_BAR.key)).isChecked());
+        // Instagram's messages too (#1084) sits right under it, off.
+        SwitchPreference instagrams = (SwitchPreference) row(Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.key);
+        assertNotNull(instagrams);
+        assertEquals("Instagram's messages too", String.valueOf(instagrams.getTitle()));
+        assertFalse(instagrams.isChecked());
+        PreferenceGroup tabBar = sectionOf(page.getPreferenceScreen(), instagrams);
+        int under = -1;
+        for (int i = 0; i < tabBar.getPreferenceCount(); i++) {
+            if (Settings.TOASTS_ABOVE_TAB_BAR.key.equals(tabBar.getPreference(i).getKey())) under = i + 1;
+        }
+        assertEquals(Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.key, tabBar.getPreference(under).getKey());
 
         Preference found = row(Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key);
         assertTrue(found instanceof HushgramPreferenceFragment.HapticStyleRow);

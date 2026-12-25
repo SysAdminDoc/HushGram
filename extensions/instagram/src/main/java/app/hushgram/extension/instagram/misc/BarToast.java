@@ -28,6 +28,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -44,10 +47,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>
  * Every toast HushGram shows comes here first ({@link Utils#showToast} and the downloads' messages). With the switch
  * off, HushGram paused, or no tab bar shown in front (a chat, a story, a bar slid away), Android shows it as before.
- * Instagram's own messages never come here. Main thread.
+ * Instagram's own messages come here too: the patch hands every Toast.makeText, show() and cancel() in Instagram to
+ * {@link #makeText}, {@link #offer} and {@link #cancel}, which show its words above the bar while Instagram's messages
+ * too is on as well, and make Android's call otherwise. Main thread.
  */
 public final class BarToast {
     static final String COUNT_SHOWN = "toasts shown above the tab bar";
+    static final String COUNT_INSTAGRAMS = "Instagram's toasts shown above the tab bar";
     static final String WHERE = "toast above the tab bar";
     /** How long Android shows a short and a long toast, and the pause before the next one, in ms. */
     static final long SHORT_MS = 2_000L;
@@ -70,18 +76,26 @@ public final class BarToast {
 
     /** A toast waiting its turn or showing, and what shows it: a window above the bar, or Android's toast. */
     static final class Line {
-        final Context context;
+        @Nullable final Context context;
         final String text;
         final long length;
+        /** Instagram's own toast this stands in for, shown as it is when the bar has gone by its turn. */
+        @Nullable final Toast instagrams;
         @Nullable Dialog dialog;
         @Nullable Toast toast;
 
-        Line(Context context, String text, long length) {
+        Line(@Nullable Context context, String text, long length, @Nullable Toast instagrams) {
             this.context = context;
             this.text = text;
             this.length = length;
+            this.instagrams = instagrams;
         }
     }
+
+    /** The words each of Instagram's toasts was made with, kept while the toast is. Any thread. */
+    private static final Map<Toast, CharSequence> MADE = Collections.synchronizedMap(new WeakHashMap<>());
+    /** What cuts each of Instagram's toasts shown above the bar short, by its toast. Main thread. */
+    private static final Map<Toast, Runnable> CUTS = new WeakHashMap<>();
 
     private static final ArrayDeque<Line> WAITING = new ArrayDeque<>();
     @Nullable private static Line showing;
@@ -96,6 +110,80 @@ public final class BarToast {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.TOASTS_ABOVE_TAB_BAR.get();
     }
 
+    /** Whether Instagram's messages too is on as well, under Toasts above the tab bar. */
+    public static boolean instagramsWanted() {
+        return wanted() && Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.get();
+    }
+
+    /** Stands in for Instagram's Toast.makeText(context, text, duration): Android's toast, with its words kept. */
+    public static Toast makeText(Context context, CharSequence text, int duration) {
+        Toast toast = Toast.makeText(context, text, duration);
+        if (text != null) MADE.put(toast, text);
+        return toast;
+    }
+
+    /** Stands in for Instagram's Toast.makeText(context, string id, duration): Android's toast, with its words kept. */
+    public static Toast makeText(Context context, int text, int duration) {
+        Toast toast = Toast.makeText(context, text, duration);
+        MADE.put(toast, context.getText(text));
+        return toast;
+    }
+
+    /**
+     * Stands in for Instagram's toast.show(). While Instagram's messages too is on, on the main thread, the toast's
+     * words show above the tab bar in place of it. Android shows it as before with the switch off, no tab bar shown,
+     * or no words to show: a toast drawn some other way with no text in it.
+     */
+    public static void offer(Toast toast) {
+        Runnable cut = null;
+        if (toast != null && instagramsWanted() && Looper.myLooper() == Looper.getMainLooper()) {
+            CharSequence text = words(toast);
+            if (text != null) cut = show(null, text.toString(), toast.getDuration() == Toast.LENGTH_LONG, toast);
+        }
+        if (cut == null) {
+            toast.show();
+            return;
+        }
+        CUTS.put(toast, cut);
+        HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_INSTAGRAMS);
+    }
+
+    /** Stands in for Instagram's toast.cancel(): what shows it above the tab bar goes as well. */
+    public static void cancel(Toast toast) {
+        if (toast != null && Looper.myLooper() == Looper.getMainLooper()) {
+            Runnable cut = CUTS.remove(toast);
+            if (cut != null) cut.run();
+        }
+        toast.cancel();
+    }
+
+    /**
+     * The words [toast] shows: the ones it was made with, else the first words in the view Instagram drew it with
+     * (its own toast, a dark box in the middle of the screen), or null.
+     */
+    @Nullable
+    @SuppressWarnings("deprecation")
+    static CharSequence words(Toast toast) {
+        CharSequence made = MADE.get(toast);
+        if (!TextUtils.isEmpty(made)) return made;
+        return wordsIn(toast.getView());
+    }
+
+    @Nullable
+    private static CharSequence wordsIn(@Nullable View view) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            return TextUtils.isEmpty(text) ? null : text;
+        }
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            CharSequence text = wordsIn(group.getChildAt(i));
+            if (text != null) return text;
+        }
+        return null;
+    }
+
     /** Has every toast HushGram shows offered here first. Called as the app starts, with the glass tab bar's watcher. */
     static void install() {
         Utils.setToastSpot(BarToast::show);
@@ -107,8 +195,14 @@ public final class BarToast {
      */
     @Nullable
     static Runnable show(Context context, String text, boolean longToast) {
+        return show(context, text, longToast, null);
+    }
+
+    /** As {@link #show(Context, String, boolean)}, standing in for Instagram's own toast [instagrams] when given. */
+    @Nullable
+    private static Runnable show(@Nullable Context context, String text, boolean longToast, @Nullable Toast instagrams) {
         if (!wanted() || shownBar(GlassTabBar.activityInFront()) == null) return null;
-        Line line = new Line(context, text, longToast ? LONG_MS : SHORT_MS);
+        Line line = new Line(context, text, longToast ? LONG_MS : SHORT_MS, instagrams);
         WAITING.add(line);
         if (showing == null) next();
         return () -> cut(line);
@@ -128,6 +222,10 @@ public final class BarToast {
         }
         if (line.dialog != null) {
             HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHOWN);
+        } else if (line.instagrams != null) {
+            // The bar went while it waited: Instagram's toast shows as it would have.
+            line.toast = line.instagrams;
+            line.toast.show();
         } else {
             // The bar went while it waited: Android shows it where it always did.
             line.toast = Toast.makeText(line.context, line.text, line.length == LONG_MS ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT);
@@ -315,6 +413,8 @@ public final class BarToast {
         if (line != null) close(line);
         for (Line waiting : WAITING) close(waiting);
         WAITING.clear();
+        MADE.clear();
+        CUTS.clear();
         showing = null;
         turn++;
     }

@@ -3214,6 +3214,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TOASTS_ABOVE_TAB_BAR =
             new BooleanSetting("hushgram_toasts_above_tab_bar", FALSE);
 
+    /**
+     * Under {@link #TOASTS_ABOVE_TAB_BAR}: Instagram's own toasts show there too, the words of each in the same look,
+     * as the patch hands every toast Instagram makes and shows to
+     * {@link app.hushgram.extension.instagram.misc.BarToast#offer} (#1084). Read as each toast shows. Off to start.
+     */
+    public static final BooleanSetting INSTAGRAM_TOASTS_ABOVE_TAB_BAR =
+            new BooleanSetting("hushgram_instagram_toasts_above_tab_bar", FALSE, parent(TOASTS_ABOVE_TAB_BAR));
+
     /** Where the steps the blur and opacity had before their sliders were saved (#391). */
     static final String OLD_GLASS_BLUR_KEY = "hushgram_glass_tab_bar_blur_strength";
     static final String OLD_GLASS_OPACITY_KEY = "hushgram_glass_tab_bar_opacity";

@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -38,6 +39,7 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
 import java.time.Duration;
+import java.util.Collections;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -94,6 +96,7 @@ public class BarToastTest {
         GlassTabBar.idForTests(GlassTabBar.TAB_BAR, null);
         controller.pause().stop().destroy();
         Settings.TOASTS_ABOVE_TAB_BAR.resetToDefault();
+        Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_OPACITY.resetToDefault();
@@ -240,6 +243,100 @@ public class BarToastTest {
         assertFalse("gone with its screen", next.isShowing());
         idleFor(BarToast.SHORT_MS + BarToast.BETWEEN_MS);
         assertNull(BarToast.shownForTests());
+    }
+
+    /** Instagram's messages too (#1084) starts off, under Toasts above the tab bar. */
+    @Test
+    public void instagramsMessagesTooStartsOffUnderToastsAboveTheTabBar() {
+        assertEquals(Boolean.FALSE, Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.defaultValue);
+        assertEquals(Collections.singletonList(Settings.TOASTS_ABOVE_TAB_BAR), Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.getParentSettings());
+        Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.save(true);
+        assertFalse("not without Toasts above the tab bar", BarToast.instagramsWanted());
+        Settings.TOASTS_ABOVE_TAB_BAR.save(true);
+        assertTrue(BarToast.instagramsWanted());
+    }
+
+    /** With the choice off, Instagram's toast is made and shown by Android as before, its words and all. */
+    @Test
+    public void choiceOffInstagramsToastIsAndroidsAsBefore() {
+        Settings.TOASTS_ABOVE_TAB_BAR.save(true);
+        Toast toast = BarToast.makeText(activity, "Link copied", Toast.LENGTH_SHORT);
+        assertEquals("Link copied", BarToast.words(toast).toString());
+        BarToast.offer(toast);
+        ShadowLooper.idleMainLooper();
+        assertNull(BarToast.shownForTests());
+        assertEquals(1, ShadowToast.shownToastCount());
+        assertEquals("Link copied", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * With the choice on, the words of Instagram's toast show above the bar in place of it, made from text or a string
+     * id, one after the other, and cancelling the toast takes its words away.
+     */
+    @Test
+    public void choiceOnTheBarToastTakesInstagramsWords() {
+        Settings.TOASTS_ABOVE_TAB_BAR.save(true);
+        Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.save(true);
+        Toast copied = BarToast.makeText(activity, "Link copied", Toast.LENGTH_SHORT);
+        Toast cancelled = BarToast.makeText(activity, android.R.string.cancel, Toast.LENGTH_LONG);
+        BarToast.offer(copied);
+        BarToast.offer(cancelled);
+        ShadowLooper.idleMainLooper();
+        assertEquals("no toast of Android's", 0, ShadowToast.shownToastCount());
+        Dialog first = BarToast.shownForTests();
+        assertNotNull(first);
+        assertEquals("Link copied", words(first).getText().toString());
+        BarToast.cancel(copied);
+        assertFalse("cancelled with Instagram's toast", first.isShowing());
+        Dialog second = BarToast.shownForTests();
+        assertNotNull("the next one at once", second);
+        assertEquals(activity.getText(android.R.string.cancel).toString(), words(second).getText().toString());
+        idleFor(BarToast.LONG_MS + BarToast.BETWEEN_MS);
+        assertNull(BarToast.shownForTests());
+        assertEquals(0, ShadowToast.shownToastCount());
+        String line = reportLine(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(line, line.contains(BarToast.COUNT_INSTAGRAMS + " 2"));
+    }
+
+    /**
+     * Instagram's own toast is a box of its own drawn in the middle of the screen: its words show above the bar. A toast
+     * with no words in it, or shown with no tab bar, is Android's as before.
+     */
+    @Test
+    @SuppressWarnings("deprecation")
+    public void instagramsOwnBoxGivesItsWordsAndOneWithoutWordsStays() {
+        Settings.TOASTS_ABOVE_TAB_BAR.save(true);
+        Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR.save(true);
+        Toast box = new Toast(activity);
+        LinearLayout drawn = new LinearLayout(activity);
+        drawn.addView(new ImageView(activity));
+        TextView text = new TextView(activity);
+        text.setText("Added to your story");
+        drawn.addView(text);
+        box.setView(drawn);
+        BarToast.offer(box);
+        ShadowLooper.idleMainLooper();
+        Dialog shown = BarToast.shownForTests();
+        assertNotNull(shown);
+        assertEquals("Added to your story", words(shown).getText().toString());
+        assertEquals(0, ShadowToast.shownToastCount());
+        BarToast.cancel(box);
+        assertNull(BarToast.shownForTests());
+
+        Toast picture = new Toast(activity);
+        picture.setView(new ImageView(activity));
+        BarToast.offer(picture);
+        ShadowLooper.idleMainLooper();
+        assertNull("no words to show", BarToast.shownForTests());
+        assertEquals(1, ShadowToast.shownToastCount());
+
+        bar.setVisibility(View.GONE);
+        ShadowLooper.idleMainLooper();
+        BarToast.offer(BarToast.makeText(activity, "No bar", Toast.LENGTH_SHORT));
+        ShadowLooper.idleMainLooper();
+        assertNull(BarToast.shownForTests());
+        assertEquals(2, ShadowToast.shownToastCount());
+        assertEquals("No bar", ShadowToast.getTextOfLatestToast());
     }
 
     private static TextView words(Dialog dialog) {

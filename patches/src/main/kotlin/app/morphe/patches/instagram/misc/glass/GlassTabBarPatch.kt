@@ -61,7 +61,9 @@ internal const val CAMERA_LAYOUT =
  * first, which answers 0 while a floating pill shows, so the screens run down behind the gesture
  * handle and the pill keeps itself above it (#144). The camera's layout asks again for the height it
  * read ([giveTheCameraTheNavBar], #646), and Reels asks before it makes Instagram's own bar solid
- * ([askBeforeTheSolidBar], #1187). In the default selection with its switch off.
+ * ([askBeforeTheSolidBar], #1187). Instagram's own toasts go through the extension for
+ * `Instagram's messages too` under Toasts above the tab bar ([routeInstagramToasts], #1084). In the
+ * default selection with its switch off.
  */
 @Suppress("unused")
 val glassTabBarPatch = bytecodePatch(
@@ -83,6 +85,11 @@ val glassTabBarPatch = bytecodePatch(
         giveTheCameraTheNavBar(findBarHeights().barHeightStores()[1].field)
         askBeforeTheSolidBar()
         enableStatus("glassTabBar")
+    }
+
+    // Once every patch has made its changes: Instagram's own toasts (#1084).
+    finalize {
+        routeInstagramToasts()
     }
 }
 
