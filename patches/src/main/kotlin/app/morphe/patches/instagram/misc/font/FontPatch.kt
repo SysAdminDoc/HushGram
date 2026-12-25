@@ -803,7 +803,7 @@ private fun BytecodePatchContext.faceHelperDrawable(call: Instruction, drawables
     val parameters = helper.parameterTypes.map(Any::toString)
     if (helper.returnType != "V" || parameters.none { it == TYPEFACE || it == TYPEFACE_REPOSITORY }) return null
     val drawable = parameters.indices.filter { at ->
-        parameters[at].startsWith("LX/") && drawables.getOrPut(parameters[at]) { isTextDrawable(parameters[at]) }
+        drawables.getOrPut(parameters[at]) { isTextDrawable(parameters[at]) }
     }.singleOrNull() ?: return null
     val slot = parameters.take(drawable).sumOf { if (it == "J" || it == "D") 2 else 1 }
     return (call as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG)[slot] }
