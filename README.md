@@ -466,6 +466,18 @@ Translations live in UTF-8 TSV files under `extensions/shared/library/src/main/l
 
 The tables cover Arabic, German, Spanish, Indonesian, Italian, Korean, Brazilian Portuguese, Russian, Thai, Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese (Taiwan). JhouHank contributed the Traditional Chinese table in [#313](https://github.com/SysAdminDoc/HushGram/pull/313), MangaThatsFine the Thai one in [#593](https://github.com/SysAdminDoc/HushGram/pull/593), hamedhani1998 the Arabic one in [#817](https://github.com/SysAdminDoc/HushGram/pull/817), and MANCrimSon the Russian and Ukrainian ones in [#978](https://github.com/SysAdminDoc/HushGram/pull/978). Traditional Chinese script preferences and Hong Kong or Macao locales use its Taiwan wording. The Simplified table is converted from it with OpenCC, using the names Instagram's mainland Chinese screens show (快拍, 帖子, 主页). Phones set to Simplified Chinese, or to Chinese for China or Singapore, read that one.
 
+### For add-on authors
+
+Other patch bundles can patch the same Instagram and call HushGram's code. They may rely on the names below; `AddOnNamesTest` fails when one goes or changes, and a change to one is named in the CHANGELOG. Everything else (any other class, method, field, setting key, layout, resource name or patch, and the order patches run in) can change in any release.
+
+- `SettingsStatus`: every public static status method, each answering whether a patch is in this build (`glassTabBar()`, `hideAds()` and the rest); `sanitizeSharingLinksCoverage()` and `translatedStartCoverage()` answer with text.
+- `SettingsEntry.open(Activity)`: opens HushGram settings over the activity and answers whether they show.
+- `Settings` and its `GLASS_TAB_BAR` setting; `Setting.getSettingFromPath(String)` (the setting saved under a key, or null) and `resetToDefault()`.
+- `GlassTabBar`'s public static methods, with their parameters and results.
+- Settings live in the `morphe_prefs` preferences file under their keys, and a setting at its default isn't saved, so read a missing key as off. `hushgram_paused` is Pause HushGram, `hushgram_safe_mode` is safe mode and `hushgram_glass_tab_bar` is Glass tab bar. A file named `hushgram-safe-mode` in Instagram's folder under `Android/data` pauses HushGram from outside the app.
+
+Read a setting through `getSettingFromPath` rather than its field when you can, and check the matching `SettingsStatus` method before touching something a HushGram patch owns. The diagnostic report's `other_bundles` line names other bundles' code it finds in the app; if a bug shows only with another bundle, try HushGram alone before reporting it here.
+
 ## Where the patches come from
 
 | Source | What came from it |

@@ -254,6 +254,8 @@ Every HushGram release, newest first.
 * The diagnostic report names your account's reels player, its pinch listener and Instagram's own zoom answer. When that player never passes HushGram a touch, `Pinch to zoom` and `Pinch for clear mode` under Reels say so. Reported in #1183, #1206 and #1234.
 * Saves ask Meta's servers for files the way Instagram does: with Instagram's own User-Agent, and DASH videos in the same segment-sized pieces its player requests.
 * While a video plays on in the background, HushGram lets go of the pictures it keeps for its own pages and seek previews, leaving Android 18 more room before it stops the sound.
+* The diagnostic report says when Android 17 closed Instagram for going over its memory limit, instead of "ended by Android" or "reason 17", so a memory kill can be told from other exits. Reported in #1065.
+* The diagnostic report names any other patch bundle's code it finds in Instagram, or says there's none, so a bug from another bundle isn't taken for HushGram's. README's `For add-on authors` lists what other bundles may rely on.
 
 ## 0.0.27 (2026-12-24)
 
