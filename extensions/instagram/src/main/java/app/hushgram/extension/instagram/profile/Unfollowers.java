@@ -30,6 +30,7 @@ import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.feed.HiddenAccounts;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -501,6 +502,38 @@ public final class Unfollowers {
                 HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, "unfollowers clear", failure);
                 return false;
             }
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping every account's files in memory so Undo can put them back. Null when
+     * they couldn't be read or weren't cleared, and then nothing changed or the clear is final.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo(Context context) {
+        if (context == null) return null;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            ClearedFiles held;
+            try {
+                held = ClearedFiles.of().folder(new File(application.getFilesDir(), DIRECTORY));
+            } catch (IOException | RuntimeException failure) {
+                HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, "unfollowers clear", failure);
+                return null;
+            }
+            return clear(application) ? held : null;
+        }
+    }
+
+    /** Undo after {@link #clearForUndo}: the lists as they were at the clear. Answers whether they're all back. */
+    public static boolean putBack(Context context, ClearedFiles held) {
+        if (context == null) return false;
+        synchronized (LOCK) {
+            boolean back = held.putBack();
+            // The next full list is compared with what's back, and follow dates read again.
+            forgetTaken();
+            FollowDates.forget();
+            return back;
         }
     }
 

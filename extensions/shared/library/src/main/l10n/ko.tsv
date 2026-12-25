@@ -4411,3 +4411,5 @@ Attached	적용됨
 Missing	빠짐
 Part missing	일부 빠짐
 Not in this build	이 빌드에 없음
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	목록이 복원되었습니다

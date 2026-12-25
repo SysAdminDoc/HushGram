@@ -4415,3 +4415,5 @@ Attached	已生效
 Missing	缺失
 Part missing	部分缺失
 Not in this build	不在此版本中
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	已还原列表。

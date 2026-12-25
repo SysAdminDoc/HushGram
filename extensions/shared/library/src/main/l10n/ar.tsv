@@ -3949,3 +3949,5 @@ Attached	مثبّت
 Missing	مفقود
 Part missing	جزء مفقود
 Not in this build	ليس في هذه النسخة
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	تمت استعادة القائمة.

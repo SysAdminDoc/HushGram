@@ -4412,3 +4412,5 @@ Attached	Aplicado
 Missing	Faltando
 Part missing	Falta uma parte
 Not in this build	Não está nesta versão
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	Lista restaurada.

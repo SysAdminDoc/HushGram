@@ -4412,3 +4412,5 @@ Attached	Terpasang
 Missing	Hilang
 Part missing	Sebagian hilang
 Not in this build	Tidak ada di versi ini
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	Daftar dipulihkan.

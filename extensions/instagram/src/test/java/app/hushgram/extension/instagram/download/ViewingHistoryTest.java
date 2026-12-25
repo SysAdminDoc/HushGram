@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -20,9 +21,11 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.List;
 
 import app.hushgram.extension.instagram.download.ViewingHistory.Kind;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
@@ -85,6 +88,52 @@ public class ViewingHistoryTest {
         assertEquals(2, rows.size());
         assertEquals("5_1", rows.get(0).id);
         assertEquals("dee", rows.get(1).id);
+    }
+
+    /**
+     * Undo on Clear viewing history puts every row and its kept picture back; once it's dropped by a
+     * leave, or Instagram stopped before either, the clear is final.
+     */
+    @Test public void aClearKeptForUndoComesBackWholeOrGoesForGood() throws Exception {
+        ViewingHistory.add(context, Kind.POST, "1_9", "ann", 1_000L);
+        ViewingHistory.add(context, Kind.REEL, "2_9", "bob", 2_000L);
+        File picture = ViewingHistory.pictureFile(context, ViewingHistory.entries(context).get(0));
+        assertTrue(picture.getParentFile().mkdirs() || picture.getParentFile().isDirectory());
+        Files.write(picture.toPath(), new byte[]{1, 2, 3});
+        File aside = new File(ViewingHistory.pictures(context).getParentFile(), ViewingHistory.pictures(context).getName() + ".cleared");
+
+        ClearedFiles held = ViewingHistory.clearForUndo(context);
+        assertNotNull(held);
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(0, ViewingHistory.count(context));
+        assertFalse(picture.exists());
+        assertTrue(ViewingHistory.putBack(context, held));
+        List<ViewingHistory.Row> rows = ViewingHistory.entries(context);
+        assertEquals(2, rows.size());
+        assertEquals("2_9", rows.get(0).id);
+        assertEquals("1_9", rows.get(1).id);
+        assertTrue("its picture came back", picture.isFile());
+        assertFalse(aside.exists());
+        assertFalse("an Undo is used once", ViewingHistory.putBack(context, held));
+        ViewingHistory.forgetForTests();
+        assertEquals("back on disk too", 2, ViewingHistory.count(context));
+
+        // Clear, then leave the page.
+        held = ViewingHistory.clearForUndo(context);
+        assertNotNull(held);
+        assertTrue(aside.isDirectory());
+        held.drop();
+        assertFalse(ViewingHistory.putBack(context, held));
+        assertEquals(0, ViewingHistory.count(context));
+        assertFalse(picture.exists());
+        assertFalse(aside.exists());
+
+        // What a run that stopped before Undo or a leave set aside goes at the next start.
+        assertTrue(aside.mkdirs());
+        Files.write(new File(aside, picture.getName()).toPath(), new byte[]{1});
+        ViewingHistory.forgetForTests();
+        assertEquals(0, ViewingHistory.count(context));
+        assertFalse(aside.exists());
     }
 
     @Test public void thePostAndTheReelWithTheSameIdAreDifferentRows() {

@@ -4409,3 +4409,5 @@ Attached	ใช้งานได้
 Missing	ขาดไป
 Part missing	ขาดบางส่วน
 Not in this build	ไม่มีในบิลด์นี้
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	กู้คืนรายการแล้ว

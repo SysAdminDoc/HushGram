@@ -284,11 +284,36 @@ public class OnlineHistorySettingsTest {
                 Utils.awaitBackgroundTasksForTests();
                 ShadowLooper.idleMainLooper();
             }
-            assertEquals("Online history cleared.", ShadowToast.getTextOfLatestToast());
+            // No question first: Undo under the list, as under the settings.
+            assertTrue("Undo under the list", again.undo.shown());
+            assertEquals("Online history cleared.",
+                    ((android.widget.TextView) again.undo.view.getChildAt(0)).getText().toString());
             assertEquals("a cleared list goes back to everyone", "", Settings.ONLINE_HISTORY_ACCOUNT.savedValue());
             assertEquals(android.view.View.GONE, ((android.view.View) again.accounts.getParent()).getVisibility());
             assertEquals(android.view.View.GONE, ((android.view.View) again.orders.getParent()).getVisibility());
             assertEquals("the order stays", "USERNAME", Settings.ONLINE_HISTORY_ORDER.savedValue());
+
+            assertTrue(again.undo.view.findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+            for (int pass = 0; pass < 2; pass++) {
+                Utils.awaitBackgroundTasksForTests();
+                ShadowLooper.idleMainLooper();
+            }
+            assertFalse(again.undo.shown());
+            assertEquals("List restored.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Undo puts everyone back", 4, again.list.getAdapter().getCount());
+
+            // Clear again and close the page: the clear is final.
+            describedAs(again.dialog.getWindow().getDecorView(), "Clear online history").performClick();
+            for (int pass = 0; pass < 2; pass++) {
+                Utils.awaitBackgroundTasksForTests();
+                ShadowLooper.idleMainLooper();
+            }
+            assertTrue(again.undo.shown());
+            again.dialog.dismiss();
+            ShadowLooper.idleMainLooper();
+            assertFalse(again.undo.shown());
+            OnlineHistoryRows.forget();
+            assertEquals(Collections.emptyList(), OnlineHistory.events(RuntimeEnvironment.getApplication()));
         }
     }
 

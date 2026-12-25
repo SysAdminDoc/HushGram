@@ -3568,3 +3568,5 @@ Attached	Працює
 Missing	Бракує
 Part missing	Частини бракує
 Not in this build	Немає в цій збірці
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	Список відновлено.

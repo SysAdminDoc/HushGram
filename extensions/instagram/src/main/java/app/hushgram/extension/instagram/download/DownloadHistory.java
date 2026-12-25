@@ -11,6 +11,8 @@ import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 
+import androidx.annotation.Nullable;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -38,6 +40,7 @@ import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.direct.ChatAccounts;
 import app.hushgram.extension.instagram.feed.HiddenAccounts;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -376,6 +379,46 @@ public final class DownloadHistory {
                     HookStatus.threw(FAMILY, "download history clear", failure);
                     return false;
                 }
+            }
+        } finally {
+            told(application);
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping the file in memory so Undo can put the list back. Null when it
+     * couldn't be read or wasn't cleared, and then nothing changed or the clear is final.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo(Context context) {
+        if (context == null) return null;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            ClearedFiles held;
+            try {
+                held = ClearedFiles.of(file(application));
+            } catch (IOException | RuntimeException failure) {
+                HookStatus.threw(FAMILY, "download history clear", failure);
+                return null;
+            }
+            return clear(application) ? held : null;
+        }
+    }
+
+    /** Undo after {@link #clearForUndo}: the list as it was at the clear. Answers whether it's all back. */
+    public static boolean putBack(Context context, ClearedFiles held) {
+        if (context == null) return false;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        try {
+            synchronized (LOCK) {
+                boolean back = held.putBack();
+                // Read again from what's on disk now.
+                ENTRIES.clear();
+                AGAIN.clear();
+                lines = 0;
+                loadedFrom = null;
+                readFrom = null;
+                return back;
             }
         } finally {
             told(application);

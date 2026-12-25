@@ -47,6 +47,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import app.hushgram.extension.instagram.download.ViewingHistoryRows;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -619,6 +620,51 @@ public class SettingsRedesignTest {
         leavePage();
         assertFalse("another page lets the Undo go", dialog.undoShown());
         assertEquals(Settings.START_ON_FOLLOWING.defaultValue, Settings.START_ON_FOLLOWING.savedValue());
+    }
+
+    /**
+     * Clear viewing history acts at once with Undo under the page, as Reset to defaults has, and
+     * Undo puts the whole list back. Leaving the page makes the next clear final.
+     */
+    @Test public void aHistoryClearHasUndoUnderThePageAndLeavingMakesItFinal() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        app.hushgram.extension.instagram.download.ViewingHistory.forgetForTests();
+        app.hushgram.extension.instagram.download.ViewingHistory.clear(context);
+        try {
+            ViewingHistoryRows.add(context, app.hushgram.extension.instagram.download.ViewingHistory.Kind.POST, "1_9", "ann", 1_000L);
+            ViewingHistoryRows.add(context, app.hushgram.extension.instagram.download.ViewingHistory.Kind.REEL, "2_9", "bob", 2_000L);
+            Utils.awaitBackgroundTasksForTests();
+            openDialog();
+            openPage("Viewing history");
+            Preference clear = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.CLEAR_VIEWING_HISTORY);
+            tap(clear);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertEquals(0, app.hushgram.extension.instagram.download.ViewingHistory.entries(context).size());
+            assertNull("no question first", ShadowAlertDialog.getLatestAlertDialog());
+            assertTrue("Undo under the page", dialog.undoShown());
+            LinearLayout undoBar = dialog.getView().findViewById(SettingsDialog.UNDO_ID);
+            assertEquals("Viewing history cleared.", ((TextView) undoBar.getChildAt(0)).getText().toString());
+
+            assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.undoShown());
+            assertEquals("List restored.", ShadowToast.getTextOfLatestToast());
+            assertEquals(2, app.hushgram.extension.instagram.download.ViewingHistory.entries(context).size());
+
+            tap(clear);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertTrue(dialog.undoShown());
+            leavePage();
+            assertFalse("another page lets the Undo go", dialog.undoShown());
+            app.hushgram.extension.instagram.download.ViewingHistory.forgetForTests();
+            assertEquals("the clear is final", 0, app.hushgram.extension.instagram.download.ViewingHistory.entries(context).size());
+        } finally {
+            app.hushgram.extension.instagram.download.ViewingHistory.clear(context);
+            app.hushgram.extension.instagram.download.ViewingHistory.forgetForTests();
+        }
     }
 
     @Test public void aRestartSwitchOffersTheRestartAtOnceAndComesBackToItsPage() throws Exception {

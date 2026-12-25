@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.profile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -32,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
@@ -403,6 +405,44 @@ public class UnfollowersTest {
         assertEquals(200, record.checked);
         assertEquals(3, record.followers.size());
         assertTrue(record.left.isEmpty());
+    }
+
+    /** Undo on Clear unfollower list puts every kept list back; once it's dropped by a leave the clear is final. */
+    @Test
+    public void aClearKeptForUndoComesBackWholeOrGoesForGood() throws Exception {
+        Settings.TRACK_UNFOLLOWERS.save(true);
+        FakeList list = new FakeList();
+        list.count = 3;
+        assertTrue(Unfollowers.seen(users("ana", "bo", "cy"), list, list, ON, Unfollowers.STORED, 100));
+        Utils.awaitBackgroundTasksForTests();
+        list.count = 2;
+        assertTrue(Unfollowers.seen(users("ana", "bo"), list, list, ON, Unfollowers.STORED, 200));
+        Utils.awaitBackgroundTasksForTests();
+        Unfollowers.Record before = Unfollowers.shown(context);
+        assertEquals(1, before.left.size());
+        int logged = Unfollowers.history(context).size();
+        assertTrue(logged > 0);
+
+        ClearedFiles held = Unfollowers.clearForUndo(context);
+        assertNotNull(held);
+        assertEquals(0, Unfollowers.shown(context).checked);
+        assertFalse(Unfollowers.file(context, Unfollowers.hash(ME)).exists());
+        assertTrue(Unfollowers.putBack(context, held));
+        Unfollowers.Record back = Unfollowers.shown(context);
+        assertEquals(before.checked, back.checked);
+        assertEquals(before.followers, back.followers);
+        assertEquals(before.left.get(0).id, back.left.get(0).id);
+        assertEquals(logged, Unfollowers.history(context).size());
+        assertFalse("an Undo is used once", Unfollowers.putBack(context, held));
+
+        // Clear, then leave the page.
+        held = Unfollowers.clearForUndo(context);
+        assertNotNull(held);
+        held.drop();
+        assertFalse(Unfollowers.putBack(context, held));
+        assertEquals(0, Unfollowers.shown(context).checked);
+        assertTrue(Unfollowers.history(context).isEmpty());
+        assertFalse(Unfollowers.file(context, Unfollowers.hash(ME)).exists());
     }
 
     @Test

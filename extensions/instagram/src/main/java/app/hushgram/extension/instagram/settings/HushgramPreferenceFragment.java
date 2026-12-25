@@ -7267,6 +7267,66 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
+     * After a history list's clear: [message] with Undo, on [bar] or under the settings page [row]
+     * is on, for as long as Reset to defaults' Undo stays. Undo puts the whole list back from [held]
+     * through [putBack] and then runs [shown]. Leaving the page, a search, another Undo or the time
+     * running out drops [held], and the clear is final. With nowhere to show Undo, [message] is a
+     * toast and the clear is final at once.
+     */
+    static void offerUndo(Preference row, @Nullable UndoBar bar, String message, ClearedFiles held,
+                          java.util.function.BiPredicate<Context, ClearedFiles> putBack, Runnable shown) {
+        Runnable undo = () -> undoClear(row, held, putBack, shown);
+        if (bar != null && bar.view.isAttachedToWindow()) {
+            bar.show(message, undo, held::drop);
+            return;
+        }
+        HushgramPreferenceFragment owner = mutationOwner(row);
+        SettingsDialog screen = owner != null && owner.isAdded() && owner.getParentFragment() instanceof SettingsDialog
+                ? (SettingsDialog) owner.getParentFragment() : null;
+        if (screen == null || screen.getView() == null) {
+            held.drop();
+            Utils.showToastShort(message);
+            return;
+        }
+        owner.undoPage = owner.shownPage();
+        screen.showUndo(message, undo, held::drop);
+    }
+
+    /** Undo on a history list's clear: the whole list back off the main thread, then [shown]. */
+    private static void undoClear(Preference row, ClearedFiles held,
+                                  java.util.function.BiPredicate<Context, ClearedFiles> putBack, Runnable shown) {
+        if (!allowMutation(row, false)) {
+            held.drop();
+            return;
+        }
+        Context context = row.getContext();
+        if (!Utils.runOnBackgroundThread(() -> {
+            // The lock can close while the Undo waits for its thread.
+            boolean allowed = asyncChangesAllowed();
+            boolean back = allowed && putBack.test(context, held);
+            held.drop();
+            Utils.runOnMainThread(() -> {
+                if (back) Utils.showToastShort(L10n.t("List restored."));
+                else Utils.showToastLong(allowed ? L10n.t("Couldn't finish that change. Showing what's saved.") : heldMessage());
+                shown.run();
+            });
+        })) {
+            held.drop();
+            Utils.showToastLong(L10n.t("Couldn't start that. Try again."));
+        }
+    }
+
+    /** Puts what [summary] reads off the main thread on [row]. */
+    private static void readSummary(Preference row, java.util.function.Supplier<String> summary) {
+        if (!Utils.runOnBackgroundThread(() -> {
+            String text = summary.get();
+            Utils.runOnMainThread(() -> row.setSummary(text));
+        })) {
+            row.setSummary(summary.get());
+        }
+    }
+
+    /**
      * Forgets every account's saved Followers list and unfollowers, off the main thread, says so, and
      * empties [list]. It's handed over rather than looked up, since a search that hides the list row
      * takes it off the screen, and it came back still naming everyone (S22, 2026-10-15).
@@ -7279,12 +7339,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = Unfollowers.clear(context);
+            ClearedFiles cleared = Unfollowers.clearForUndo(context);
             Utils.runOnMainThread(() -> {
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Unfollower list cleared."));
+                if (cleared != null) {
                     list.setSummary(unfollowersSummary(Unfollowers.Record.NONE));
                     history.setSummary(followerHistorySummary(java.util.Collections.emptyList()));
+                    offerUndo(row, null, L10n.t("Unfollower list cleared."), cleared, Unfollowers::putBack, () -> {
+                        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                        readSummary(list, () -> unfollowersSummary(Unfollowers.shown(application)));
+                        readSummary(history, () -> followerHistorySummary(Unfollowers.history(application)));
+                    });
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the unfollower list. Try again."));
                 }
@@ -7303,10 +7367,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = DownloadHistory.clear(context);
+            ClearedFiles cleared = DownloadHistory.clearForUndo(context);
             Utils.runOnMainThread(() -> {
-                if (cleared) Utils.showToastShort(L10n.t("Download history cleared."));
-                else Utils.showToastLong(L10n.t("Couldn't clear the download history. Try again."));
+                if (cleared != null) {
+                    offerUndo(row, null, L10n.t("Download history cleared."), cleared, DownloadHistory::putBack, () -> { });
+                } else {
+                    Utils.showToastLong(L10n.t("Couldn't clear the download history. Try again."));
+                }
             });
         })) {
             Utils.showToastLong(L10n.t("Couldn't clear the download history. Try again."));
@@ -7443,11 +7510,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Forgets the viewing history off the main thread, says so, and empties [list]. */
     static void clearViewingHistory(Preference row, Preference list) {
-        clearViewingHistory(row, list, null);
+        clearViewingHistory(row, list, null, null);
     }
 
-    /** {@link #clearViewingHistory(Preference, Preference)}, running [after] once it's gone. */
-    static void clearViewingHistory(Preference row, Preference list, @Nullable Runnable after) {
+    /**
+     * {@link #clearViewingHistory(Preference, Preference)}, running [after] once it's gone and again
+     * after Undo, which shows on [bar] when the list's own page has one, else under the settings.
+     */
+    static void clearViewingHistory(Preference row, Preference list, @Nullable Runnable after, @Nullable UndoBar bar) {
         if (!allowMutation(row, true)) return;
         Context context = row.getContext();
         if (!Utils.runOnBackgroundThread(() -> {
@@ -7455,13 +7525,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = ViewingHistory.clear(context);
+            ClearedFiles cleared = ViewingHistory.clearForUndo(context);
             Utils.runOnMainThread(() -> {
                 ViewingHistoryPage.forgetPictures();
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Viewing history cleared."));
+                if (cleared != null) {
                     list.setSummary(viewingHistorySummary(java.util.Collections.emptyList(), System.currentTimeMillis()));
                     if (after != null) after.run();
+                    offerUndo(row, bar, L10n.t("Viewing history cleared."), cleared, ViewingHistory::putBack, () -> {
+                        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                        readSummary(list, () -> viewingHistorySummary(ViewingHistory.entries(application), System.currentTimeMillis()));
+                        if (after != null) after.run();
+                    });
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the viewing history. Try again."));
                 }
@@ -7584,11 +7658,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Forgets the online history off the main thread, says so, and empties [list]. */
     static void clearOnlineHistory(Preference row, Preference list) {
-        clearOnlineHistory(row, list, null);
+        clearOnlineHistory(row, list, null, null);
     }
 
-    /** {@link #clearOnlineHistory(Preference, Preference)}, running [after] once it's gone. */
-    static void clearOnlineHistory(Preference row, Preference list, @Nullable Runnable after) {
+    /**
+     * {@link #clearOnlineHistory(Preference, Preference)}, running [after] once it's gone and again
+     * after Undo, which shows on [bar] when the list's own page has one, else under the settings.
+     */
+    static void clearOnlineHistory(Preference row, Preference list, @Nullable Runnable after, @Nullable UndoBar bar) {
         if (!allowMutation(row, true)) return;
         Context context = row.getContext();
         if (!Utils.runOnBackgroundThread(() -> {
@@ -7596,12 +7673,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = OnlineHistory.clear(context);
+            ClearedFiles cleared = OnlineHistory.clearForUndo(context);
             Utils.runOnMainThread(() -> {
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Online history cleared."));
+                if (cleared != null) {
                     list.setSummary(onlineHistorySummary(java.util.Collections.emptyList(), System.currentTimeMillis()));
                     if (after != null) after.run();
+                    offerUndo(row, bar, L10n.t("Online history cleared."), cleared, OnlineHistory::putBack, () -> {
+                        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                        readSummary(list, () -> onlineHistorySummary(OnlineHistory.events(application), System.currentTimeMillis()));
+                        if (after != null) after.run();
+                    });
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the online history. Try again."));
                 }

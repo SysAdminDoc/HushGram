@@ -102,9 +102,13 @@ final class OnlineHistoryPage {
     private List<OnlineHistory.Event> all = Collections.emptyList();
     /** Whether the changes were read, so an account missing from them is really gone. */
     private boolean readYet;
+    /** Undo after Clear. Closing the page makes the clear final. */
+    final UndoBar undo;
 
     private OnlineHistoryPage(Context context, Preference row) {
         dialog = new Dialog(context, palette.theme());
+        undo = new UndoBar(context, palette);
+        dialog.setOnDismissListener(gone -> undo.hide());
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -123,7 +127,7 @@ final class OnlineHistoryPage {
         title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear online history"), v ->
-                HushgramPreferenceFragment.clearOnlineHistory(row, row, this::read)),
+                HushgramPreferenceFragment.clearOnlineHistory(row, row, this::read, undo)),
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         root.addView(bar);
 
@@ -170,6 +174,11 @@ final class OnlineHistoryPage {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         list.setEmptyView(empty);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Undo after Clear, under the list as it is under the settings.
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {

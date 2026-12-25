@@ -4328,3 +4328,5 @@ Attached	Đã gắn
 Missing	Thiếu
 Part missing	Thiếu một phần
 Not in this build	Không có trong bản này
+# context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
+List restored.	Đã khôi phục danh sách.

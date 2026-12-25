@@ -55,6 +55,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -385,6 +386,33 @@ public class DownloadHistoryTest {
         saveClip();
         waitForSaves();
         assertEquals("a cleared history still skipped", 2, server.hits("/clip.mp4"));
+    }
+
+    /** Undo on Clear download history puts the whole list back; once it's dropped by a leave the clear is final. */
+    @Test public void aClearKeptForUndoComesBackWholeOrGoesForGood() throws Exception {
+        write("+\tk/1/0/v\t1000\tcontent://media/external/video/media/1\tMovies/Instagram\t\t0\n"
+                + "+\tk/2/0/v\t2000\tcontent://media/external/video/media/2\tMovies/Instagram\t\t0\n");
+        assertEquals(2, DownloadHistory.count(context));
+
+        ClearedFiles held = DownloadHistory.clearForUndo(context);
+        assertNotNull(held);
+        assertEquals(0, DownloadHistory.count(context));
+        assertFalse(DownloadHistory.file(context).exists());
+        assertTrue(DownloadHistory.putBack(context, held));
+        assertEquals(2, DownloadHistory.count(context));
+        assertTrue(DownloadHistory.remembers(context, "k/1/0/v"));
+        assertTrue(DownloadHistory.remembers(context, "k/2/0/v"));
+        assertFalse("an Undo is used once", DownloadHistory.putBack(context, held));
+        DownloadHistory.forgetForTests();
+        assertEquals("back on disk too", 2, DownloadHistory.count(context));
+
+        // Clear, then leave the page.
+        held = DownloadHistory.clearForUndo(context);
+        assertNotNull(held);
+        held.drop();
+        assertFalse(DownloadHistory.putBack(context, held));
+        assertEquals(0, DownloadHistory.count(context));
+        assertFalse(DownloadHistory.file(context).exists());
     }
 
     @Test public void theListHoldsFifteenThousandSaves() {
