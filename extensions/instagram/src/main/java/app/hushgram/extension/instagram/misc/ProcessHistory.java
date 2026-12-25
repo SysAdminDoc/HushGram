@@ -86,15 +86,38 @@ public final class ProcessHistory {
         final int importance;
         /** "main" for the main process, else the part of its name after the colon, as ":mqtt". */
         final String process;
+        /**
+         * Android's own words on the exit, read only for {@link ProcessHistory#MEMORY_LIMITER_MARK} and never put
+         * in the report, or null.
+         */
+        @Nullable final String description;
 
         End(long time, int pid, int reason, int importance, String process) {
+            this(time, pid, reason, importance, process, null);
+        }
+
+        End(long time, int pid, int reason, int importance, String process, @Nullable String description) {
             this.time = time;
             this.pid = pid;
             this.reason = reason;
             this.importance = importance;
             this.process = process;
+            this.description = description;
         }
     }
+
+    /**
+     * {@code ApplicationExitInfo.REASON_MEMORY_LIMITER}, added in SDK 37.2 for Android 17 QPR2; the
+     * extension builds against an older SDK.
+     */
+    static final int REASON_MEMORY_LIMITER = 17;
+    /**
+     * What Android 17.0 and QPR1 put in the description of a memory-limiter kill, which they record
+     * as {@code REASON_OTHER}, as in "MemoryLimiter:AnonSwap".
+     */
+    static final String MEMORY_LIMITER_MARK = "MemoryLimiter:";
+    /** How the report names a memory-limiter kill, whichever way Android recorded it. */
+    static final String OVER_MEMORY_LIMIT = "over Android's memory limit";
 
     /** What the report reads from Android. Tests hand in their own. */
     interface Platform {
@@ -445,7 +468,7 @@ public final class ProcessHistory {
             for (int i = 0; i < listed; i++) {
                 End end = ends.get(i);
                 StringBuilder line = new StringBuilder("  ").append(format.format(new Date(end.time))).append(", ")
-                        .append(end.process).append(", ").append(exitReason(end.reason));
+                        .append(end.process).append(", ").append(exitReason(end.reason, end.description));
                 String state = importance(end.importance);
                 if (state != null) line.append(", ").append(state);
                 long start = startOf(end, starts, notes);
@@ -625,9 +648,22 @@ public final class ProcessHistory {
         }
     }
 
+    /**
+     * An exit's reason in words, with a memory-limiter kill named as one: from Android 17 QPR2 by its
+     * own reason, before that by the mark in the description of a {@code REASON_OTHER} (#1065).
+     */
+    static String exitReason(int reason, @Nullable String description) {
+        if (reason == ApplicationExitInfo.REASON_OTHER && description != null
+                && description.contains(MEMORY_LIMITER_MARK)) {
+            return OVER_MEMORY_LIMIT;
+        }
+        return exitReason(reason);
+    }
+
     /** Android 11's exit reasons in words, read from the SDK's own constants. */
     static String exitReason(int reason) {
         switch (reason) {
+            case REASON_MEMORY_LIMITER: return OVER_MEMORY_LIMIT;
             case ApplicationExitInfo.REASON_EXIT_SELF: return "exited itself";
             case ApplicationExitInfo.REASON_SIGNALED: return "signaled";
             case ApplicationExitInfo.REASON_LOW_MEMORY: return "low memory";
@@ -750,7 +786,8 @@ public final class ProcessHistory {
                 String name = info.getProcessName();
                 String process = name == null || name.equals(packageName) ? "main"
                         : name.startsWith(packageName + ":") ? name.substring(packageName.length()) : "other";
-                ends.add(new End(info.getTimestamp(), info.getPid(), info.getReason(), info.getImportance(), process));
+                ends.add(new End(info.getTimestamp(), info.getPid(), info.getReason(), info.getImportance(), process,
+                        info.getDescription()));
             }
             return ends;
         }

@@ -269,6 +269,43 @@ public class ProcessHistoryTest {
     }
 
     /**
+     * Android 17 ends a process over its memory limit (#1065): from QPR2 with reason 17, before that
+     * as REASON_OTHER with "MemoryLimiter:AnonSwap" in its description. Both read as over the limit,
+     * the description itself stays out, and every other reason, 18 and a plain REASON_OTHER among
+     * them, reads as before.
+     */
+    @Test @Config(sdk = {30, 37})
+    public void memoryLimiterExitsReadAsOverAndroidsMemoryLimit() {
+        ActivityManager manager = context.getSystemService(ActivityManager.class);
+        int[] reasons = {17, ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.REASON_OTHER, 18,
+                ApplicationExitInfo.REASON_LOW_MEMORY};
+        String[] descriptions = {null, "MemoryLimiter:AnonSwap", "killed for some other cause",
+                "MemoryLimiter:AnonSwap", "MemoryLimiter:AnonSwap"};
+        for (int i = 0; i < reasons.length; i++) {
+            shadowOf(manager).addApplicationExitInfo(ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                    .setProcessName(context.getPackageName())
+                    .setPid(6100 + i)
+                    .setReason(reasons[i])
+                    .setDescription(descriptions[i])
+                    .setTimestamp(now - (i + 1) * HOUR)
+                    .build());
+        }
+
+        List<String> lines = ProcessHistory.lines();
+        int first = indexOfStart(lines, "How Instagram's runs ended, newest first (5 of 5):");
+        assertTrue(lines.toString(), first >= 0);
+        assertEquals("  " + at(now - HOUR) + ", main, over Android's memory limit", lines.get(first + 1));
+        assertEquals("  " + at(now - 2 * HOUR) + ", main, over Android's memory limit", lines.get(first + 2));
+        assertEquals("  " + at(now - 3 * HOUR) + ", main, ended by Android", lines.get(first + 3));
+        assertEquals("  " + at(now - 4 * HOUR) + ", main, reason 18", lines.get(first + 4));
+        assertEquals("  " + at(now - 5 * HOUR) + ", main, low memory", lines.get(first + 5));
+        for (String line : lines) {
+            assertFalse(line, line.contains("AnonSwap"));
+            assertFalse(line, line.contains("other cause"));
+        }
+    }
+
+    /**
      * Each queued job with its timing, network and charging needs, and the Battery switch that stops
      * it: on or off, or not in this build.
      */
