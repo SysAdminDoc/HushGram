@@ -1144,6 +1144,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Zoom view once photos, the Mark one-time photos and videos patch's hook in the activity's touch dispatch (#1132). */
+    public static boolean viewOnceZoom() {
+        return false;
+    }
+
     /** Rewritten by the Swipe through a chat's reels patch. */
     public static boolean chatReels() {
         return false;

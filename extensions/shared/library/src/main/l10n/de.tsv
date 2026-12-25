@@ -4269,3 +4269,7 @@ Saved %s	Gespeichert am %s
 Open captions on the post	Beschreibungen im Beitrag öffnen
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Ein Tipp auf „mehr“ oder auf die Beschreibung eines Beitrags in deinem Feed zeigt die ganze Beschreibung direkt dort, statt die Kommentare zu öffnen. Der Kommentar-Button öffnet sie weiterhin.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Einmalige Fotos zoomen
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Mit zwei Fingern zoomst du in ein einmaliges oder wiederholbares Foto, das du geöffnet hast. Zieh mit einem Finger, um dich umzusehen. Ein Tippen lässt es zurückspringen. Nichts wird gespeichert oder behalten.

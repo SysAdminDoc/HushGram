@@ -132,7 +132,7 @@ public enum PatchFamily {
     GHOST_ACTIONS(FamilyNames.GHOST_ACTIONS, "ghostActions", null, Settings.BLOCK_GHOST_ACTIONS),
     SCREENSHOT_BLOCK(FamilyNames.SCREENSHOT_BLOCK, "screenshotBlock", null, Settings.ALLOW_SCREENSHOTS),
     KEEP_IN_CHAT(FamilyNames.KEEP_IN_CHAT, "keepInChat", null, Settings.KEEP_IN_CHAT),
-    VIEW_ONCE_MARK(FamilyNames.VIEW_ONCE_MARK, "viewOnceMark", null, Settings.MARK_VIEW_ONCE),
+    VIEW_ONCE_MARK(FamilyNames.VIEW_ONCE_MARK, "viewOnceMark", null, Settings.MARK_VIEW_ONCE, Settings.ZOOM_VIEW_ONCE),
     CHAT_REELS(FamilyNames.CHAT_REELS, "chatReels", null, Settings.SWIPE_CHAT_REELS, Settings.STOP_AFTER_CHAT_REELS,
             Settings.ONLY_RECEIVED_CHAT_REELS, Settings.MESSAGES_AFTER_CHAT_REELS, Settings.BLOCK_CHAT_REELS),
     CHAT_MEDIA_WALK(FamilyNames.CHAT_MEDIA_WALK, "chatMediaWalk", null, Settings.SWIPE_CHAT_MEDIA),
@@ -1090,6 +1090,22 @@ public enum PatchFamily {
         return REEL_ZOOM.inBuild() && SettingsStatus.reelZoomStays();
     }
 
+    /** Whether a test says this build zooms view once photos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean viewOnceZoomForTests;
+
+    /**
+     * Whether this build zooms a view once photo with two fingers (#1132). Mark one-time photos and videos
+     * goes in without it when the activity's touch dispatch has moved, so its switch isn't offered then.
+     */
+    public static boolean viewOnceZoomInBuild() {
+        Boolean forced = viewOnceZoomForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(VIEW_ONCE_MARK);
+        return VIEW_ONCE_MARK.inBuild() && SettingsStatus.viewOnceZoom();
+    }
+
     /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean storyHoldSpeedForTests;
@@ -1332,6 +1348,9 @@ public enum PatchFamily {
                 }
                 if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
                     lines.add("  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
+                }
+                if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
+                    lines.add("  Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");
                 }
                 if (family == REEL_ZOOM && !reelZoomStaysInBuild()) {
                     lines.add("  Keep the zoom: not in this build (the zoom's touch handler didn't match)");

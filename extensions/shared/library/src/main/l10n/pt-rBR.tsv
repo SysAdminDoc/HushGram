@@ -4269,3 +4269,7 @@ Saved %s	Salvo em %s
 Open captions on the post	Abrir legendas na publicação
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Tocar em "mais" ou na legenda de uma publicação no seu feed mostra a legenda inteira ali mesmo, em vez de abrir os comentários. O botão de comentários continua abrindo-os.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Ampliar fotos de visualização única
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Dois dedos ampliam uma foto de visualização única ou que pode ser reproduzida de novo que você abriu. Arraste com um dedo para olhar em volta. Um toque faz ela voltar ao normal. Nada é salvo ou mantido.

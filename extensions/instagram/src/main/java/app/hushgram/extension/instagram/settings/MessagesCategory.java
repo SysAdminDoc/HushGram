@@ -194,6 +194,12 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.MARK_VIEW_ONCE, L10n.t("Mark one-time photos and videos"),
                         L10n.t("Puts a border and Instagram's view once icon on a one-time photo or video in a chat, "
                                 + "so you can tell it from the rest before you open it. Only how the chat looks changes.")));
+                // Its hook can miss a build the rest of the patch fits (#1132).
+                if (PatchFamily.viewOnceZoomInBuild()) {
+                    messages.addPreference(toggle(context, Settings.ZOOM_VIEW_ONCE, L10n.t("Zoom view once photos"),
+                            L10n.t("Two fingers zoom into a view once or replayable photo you opened. Drag with one "
+                                    + "finger to look around. A tap lets it go back. Nothing is saved or kept.")));
+                }
             }
             if (build.contains(PatchFamily.CHAT_REELS)) {
                 messages.addPreference(toggle(context, Settings.SWIPE_CHAT_REELS, L10n.t("Swipe through a chat's reels"),

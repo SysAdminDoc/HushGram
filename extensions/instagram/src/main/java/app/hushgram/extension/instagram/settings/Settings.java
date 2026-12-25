@@ -1521,6 +1521,13 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting MARK_VIEW_ONCE = new BooleanSetting("hushgram_mark_view_once", FALSE);
 
     /**
+     * Zoom view once photos (#1132): two fingers zoom into a view once or replayable photo you opened,
+     * one drags it and a tap lets it go back ({@link app.hushgram.extension.instagram.direct.ViewOnceZoom}).
+     * Only the viewer's drawing changes. Read at each pinch, so no restart. Off to start.
+     */
+    public static final BooleanSetting ZOOM_VIEW_ONCE = new BooleanSetting("hushgram_zoom_view_once", FALSE);
+
+    /**
      * Swiping up on a reel opened from a chat goes to the next reel shared in that chat, by
      * Instagram's own chat reels test ({@link app.hushgram.extension.instagram.direct.ChatReels}, #350).
      * Off to start.

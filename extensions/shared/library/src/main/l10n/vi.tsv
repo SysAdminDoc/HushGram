@@ -4185,3 +4185,7 @@ Saved %s	Đã lưu %s
 Open captions on the post	Mở chú thích ngay trên bài viết
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Chạm vào "xem thêm" hoặc chú thích của bài viết trong bảng feed sẽ hiện toàn bộ chú thích ngay tại đó thay vì mở phần bình luận. Nút bình luận vẫn mở bình luận.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Phóng to ảnh xem một lần
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Hai ngón tay phóng to ảnh xem một lần hoặc cho phép phát lại mà bạn đã mở. Kéo bằng một ngón để xem xung quanh. Chạm một lần để trở lại. Không có gì được lưu hay giữ lại.

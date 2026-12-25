@@ -3809,3 +3809,7 @@ Saved %s	حُفظ في %s
 Open captions on the post	فتح الوصف على المنشور
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	النقر على "المزيد" أو على الوصف في منشور بخلاصتك يعرض الوصف كاملًا في مكانه بدلًا من فتح التعليقات. يظل زر التعليق يفتحها.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	تكبير صور العرض لمرة واحدة
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	يكبّر إصبعان صورة العرض لمرة واحدة أو القابلة لإعادة التشغيل التي فتحتها. اسحب بإصبع واحد لتتجول فيها. نقرة تعيدها كما كانت. لا يُحفظ أو يُبقى أي شيء.

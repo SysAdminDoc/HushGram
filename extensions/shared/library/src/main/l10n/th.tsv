@@ -4266,3 +4266,7 @@ Saved %s	บันทึกเมื่อ %s
 Open captions on the post	เปิดคำบรรยายบนโพสต์
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	การแตะ "เพิ่มเติม" หรือคำบรรยายบนโพสต์ในฟีดจะแสดงคำบรรยายทั้งหมดตรงนั้นแทนการเปิดความคิดเห็น ปุ่มความคิดเห็นยังคงเปิดความคิดเห็นได้
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	ซูมรูปภาพที่ดูได้ครั้งเดียว
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	ใช้สองนิ้วซูมรูปภาพที่ดูได้ครั้งเดียวหรือเล่นซ้ำได้ที่คุณเปิดอยู่ ลากด้วยนิ้วเดียวเพื่อดูรอบๆ แตะหนึ่งครั้งเพื่อให้กลับเป็นปกติ ไม่มีการบันทึกหรือเก็บสิ่งใดไว้

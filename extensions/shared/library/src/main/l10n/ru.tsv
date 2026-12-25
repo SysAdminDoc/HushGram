@@ -3418,3 +3418,7 @@ Saved %s	Сохранено %s
 Open captions on the post	Открывать подписи в публикации
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Нажатие на «ещё» или на подпись публикации в ленте показывает всю подпись прямо там, а не открывает комментарии. Кнопка комментариев по-прежнему их открывает.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Масштабировать одноразовые фото
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Двумя пальцами можно увеличить открытое одноразовое фото или фото с повторным просмотром. Ведите одним пальцем, чтобы осмотреться. Касание возвращает масштаб. Ничего не сохраняется.

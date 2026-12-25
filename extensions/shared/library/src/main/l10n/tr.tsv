@@ -4269,3 +4269,7 @@ Saved %s	%s tarihinde kaydedildi
 Open captions on the post	Açıklamaları gönderide aç
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Akıştaki bir gönderide "devamı" yazısına ya da açıklamaya dokunmak, yorumları açmak yerine açıklamanın tamamını orada gösterir. Yorum düğmesi yorumları yine açar.
+# context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
+Zoom view once photos	Tek seferlik fotoğrafları yakınlaştır
+# context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
+Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	Açtığın tek seferlik veya tekrar oynatılabilir bir fotoğrafı iki parmakla yakınlaştır. Etrafa bakmak için tek parmakla sürükle. Bir dokunuş eski haline döndürür. Hiçbir şey kaydedilmez veya saklanmaz.

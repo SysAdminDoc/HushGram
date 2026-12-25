@@ -54,7 +54,9 @@ val markViewOncePatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.instagram())
     execute {
         requireStatusMethod("viewOnceMark")
+        requireStatusMethod(VIEW_ONCE_ZOOM_STATUS)
         findViewOnceBind().markBubble()
+        if (addViewOnceZoom()) enableStatus(VIEW_ONCE_ZOOM_STATUS)
         enableStatus("viewOnceMark")
     }
 }
