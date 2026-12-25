@@ -185,6 +185,7 @@ Every HushGram release, newest first.
 * `Hide Recent stories in Search` also clears the Recent row of story circles from the classic Search screen. Reported in #1014.
 * Reels icons added by HushGram no longer stay small and out of line after one tall column or a reel shrunk above a sheet. Reported in #1254 and #1074.
 * `Keep the reel above other sheets` keeps the reel playing under the three-dot menu too. Reported in #1060.
+* A Reel comment shared in a chat opens its reel with the comments on that comment, even when the chat's reel viewer already had reels loaded. It used to open only the reel. Reported in #1147 and #1123.
 
 ### Improvements
 
