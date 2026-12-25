@@ -1,0 +1,206 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.misc;
+
+/**
+ * One glass bar's layout model (#1024): which of Instagram's two tab bars it is, how tall Instagram made it and how much
+ * of that is the navigation bar, the room Instagram keeps above and under its tabs, and the room a floating pill keeps
+ * under itself. Worked out once per layout pass ({@link #measure}) from what Instagram last gave the bar, and read by
+ * everything that sizes or places the pill, the bar's own height and padding, and the Reels viewer's slot.
+ *
+ * <p>Instagram serves two bars since 2026-12-03. Its older one is 48 dp with the tabs filling it. Its newer one is
+ * 64 dp (79 dp on 459) round 48 dp tabs set at its bottom: it pads itself for the navigation bar straight from the
+ * window's insets, and grows by the navigation bar's height once it knows it. Main thread only.
+ */
+final class TabBarGeometry {
+    /** Which of Instagram's tab bars a bar is, as its layout shows it. */
+    enum Kind {
+        /** The older bar: its tabs fill it and it keeps no room for the navigation bar of its own. */
+        OLDER,
+        /** The newer bar: room above its tabs, padding of its own for the navigation bar, or a height that counts it. */
+        NEWER
+    }
+
+    private final GlassHeight height;
+    private final int lift;
+    private final int gap;
+    private final float density;
+
+    /** The height Instagram gave the bar, before the glass changed it: what it sizes the screens above it by, or -1. */
+    private int instagramHeight = -1;
+    /** The height the glass last gave the bar, to tell Instagram's changes from ours, or -1 before the first. */
+    private int givenHeight = -1;
+    /** The navigation bar Instagram's bar counted in {@link #instagramHeight} as it took it (#1062). */
+    private int barNav;
+    /** The navigation bar's room the pill keeps under itself, as of the last pass. */
+    private int nav;
+    /** The part of {@link #nav} Instagram's own bottom padding already holds, as on its newer bar. */
+    private int ownNav;
+    /** The part of {@link #barNav} the pill keeps room for under itself as well, as of the last pass (#1062). */
+    private int navTwice;
+    /**
+     * The room under the pill, as of the last pass: the lift, plus the navigation bar's height while Instagram is
+     * answered 0 for it, so the pill stays above the gesture handle (#144).
+     */
+    private int room;
+    /** Instagram's room above and under its tabs, which the pill leaves out, as of the last pass. */
+    private int emptyAbove, emptyUnder;
+
+    /** A bar of the [height] picked, its pill [lift] higher, with [gap] clear above and under the pill. */
+    TabBarGeometry(GlassHeight height, int lift, int gap, float density) {
+        this.height = height;
+        this.lift = lift;
+        this.gap = gap;
+        this.density = density;
+        this.room = lift;
+    }
+
+    /**
+     * Works the bar out for this pass. [navRoom] is the navigation bar's room the pill keeps under itself
+     * ({@link GlassTabBar#navRoom}), [navGiven] the height Instagram was last given through and pads its screens by
+     * itself, [laidOut] the height the bar's layout params hold now (0 or less for none), [paddingTop] and
+     * [paddingBottom] Instagram's own padding on the bar, and [tallestTab] the tallest tab of a set height, margins
+     * included, or 0 when a tab fills the bar ({@link #roomAboveTabs}).
+     */
+    void measure(int navRoom, int navGiven, int laidOut, int paddingTop, int paddingBottom, int tallestTab) {
+        nav = navRoom;
+        // Instagram's newer bar pads itself for the navigation bar straight from the window's insets, while its height
+        // follows the 0 it was answered for a floating pill. Padding that already covers the navigation bar holds the
+        // room the pill keeps for it, so that room counts once: added on top, the tabs got a sliver at the top of the
+        // bar and their icons sat above the pill, cut off.
+        ownNav = nav > 0 && paddingBottom >= nav ? nav : 0;
+        room = lift + nav;
+        // Height: a change nobody here made is Instagram's. Its newer bar grows by the navigation bar once it knows its
+        // height, and the first height seen, from before, left the tabs no room over it without a floating pill.
+        if (laidOut > 0 && laidOut != givenHeight) {
+            // What the bar counts of the navigation bar is the answer it had when it took this height, kept while it
+            // takes the same height again under a 0 answer (#1062). The 0 goes back in as the activity resumes, before
+            // the bar's next pass shows the height it took behind another screen, so a bar that grew by just the
+            // navigation bar over its height without it took the answer it had back there.
+            if (navGiven > 0) {
+                barNav = paddingBottom >= navGiven && laidOut > navGiven ? navGiven : 0;
+            } else if (laidOut != instagramHeight) {
+                int grown = laidOut - (instagramHeight - barNav);
+                barNav = instagramHeight > 0 && nav > 0 && grown == nav && paddingBottom >= nav ? nav : 0;
+            }
+            instagramHeight = laidOut;
+        }
+        // A bar that counts the navigation bar in its height while the pill keeps that room too has it once.
+        navTwice = Math.min(barNav, ownNav);
+        // Instagram's newer bar is taller than its tabs and keeps them at its bottom, with a little padding under them,
+        // all room for its own pill. Left in ours, that room made the pill taller than the tabs and put their icons
+        // below its middle, so the pill wraps the tabs instead, as it did on the bar before. The gaps above and under
+        // the pill come out of that room, so the tabs still fill the pill.
+        emptyUnder = Math.max(0, paddingBottom - ownNav);
+        emptyAbove = Math.max(0, paddingTop)
+                + roomAboveTabs(tallestTab, instagramHeight - navTwice - paddingTop - emptyUnder - 2 * gap);
+    }
+
+    /**
+     * How much of [space], the height Instagram lays its tabs out in, no tab takes: what's left over [tallest], the
+     * tallest tab of a set height. 0 when a tab fills the bar ([tallest] 0), as they did before Instagram's newer bar.
+     */
+    static int roomAboveTabs(int tallest, int space) {
+        return tallest > 0 && tallest < space ? space - tallest : 0;
+    }
+
+    /** Notes [wanted] as the height the glass gave the bar, so the next pass tells Instagram's own change from it. */
+    void gave(int wanted) {
+        givenHeight = wanted;
+    }
+
+    /** Which bar this is, as the last pass showed it. */
+    Kind kind() {
+        return emptyAbove > 0 || ownNav > 0 || barNav > 0 ? Kind.NEWER : Kind.OLDER;
+    }
+
+    /** The height Instagram gave the bar, or -1 before it had one. */
+    int instagramHeight() {
+        return instagramHeight;
+    }
+
+    /** The height the glass last gave the bar, or -1 before the first. */
+    int givenHeight() {
+        return givenHeight;
+    }
+
+    /**
+     * How much of Instagram's bar's own height is the navigation bar: its newer bar counts the height it was given in
+     * its own (#997). That's the answer it had when it took its height ({@link #barNav}), not the last one: given the
+     * real height on Reels, it keeps that height on Home after a floating pill has it answered 0, and a Tall pill read
+     * that 0 as nothing counted and the cap took its extra (#1062). The older bar, with no padding that tall, counts
+     * none.
+     */
+    int navCounted() {
+        return barNav;
+    }
+
+    /** The room under the pill: the lift and the navigation bar's room. */
+    int room() {
+        return room;
+    }
+
+    /** Instagram's room above its tabs, left out of the pill. */
+    int emptyAbove() {
+        return emptyAbove;
+    }
+
+    /** Instagram's room under its tabs, left out of the pill. */
+    int emptyUnder() {
+        return emptyUnder;
+    }
+
+    /**
+     * The bar's height for the Tall and Extra tall picks: Instagram's own, with the extra on the part that isn't the
+     * navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062). The part the pill keeps
+     * room for under itself ({@link #navTwice}) is in that room, not here. Nor is the room Instagram's newer bar keeps
+     * above its tabs ({@link #emptyAbove}): 459's bar is 79 dp round 48 dp tabs, past the cap by itself, so Tall and
+     * Extra tall came out Standard (#1256). The cap holds the tabs' part.
+     */
+    int tallBarPx() {
+        int counted = navCounted();
+        int spare = Math.max(0, Math.min(emptyAbove, instagramHeight - counted));
+        return GlassTabBar.barHeightPx(height, instagramHeight - counted - spare, density) + spare + counted - navTwice;
+    }
+
+    /** The height the bar is given: its own, which Instagram keeps every screen's controls above, and the room under the pill. */
+    int wantedHeight() {
+        return tallBarPx() + room;
+    }
+
+    /**
+     * The pill's slot over the window's foot, for the Reels viewer to stop at: the bar's height and the lift, less the
+     * room Instagram's newer bar keeps above its tabs, which stays out of the pill, so the reel stops at the pill's top
+     * there too, not at the bar's: that room was a band of black over the pill (#1019).
+     */
+    int reelsSlot() {
+        return tallBarPx() + lift - emptyAbove;
+    }
+
+    /** The height between Instagram's room above and under the tabs of a bar [barHeight] tall, the pill's room under it left out. */
+    int tabsSpace(int barHeight) {
+        return barHeight - room - emptyAbove - emptyUnder;
+    }
+
+    /** The pill's top in a bar, [inset] in from the gap. */
+    int pillTop(int inset) {
+        return emptyAbove + gap + inset;
+    }
+
+    /** The pill's bottom in a bar [barHeight] tall, [inset] in from the gap. */
+    int pillBottom(int barHeight, int inset) {
+        return barHeight - room - emptyUnder - gap - inset;
+    }
+
+    /** The padding the bar's tabs get above them. */
+    int paddingAbove() {
+        return emptyAbove + gap;
+    }
+
+    /** The padding the bar's tabs get under them: Instagram's room under them, the gap and the room under the pill. */
+    int paddingUnder() {
+        return emptyUnder + gap + room;
+    }
+}
