@@ -3569,11 +3569,16 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in (LX
 # Keep the counts on comments (#1082), under Hide comments: the reply icon on that composable line,
 # which shows how many replies a comment has, asks CommentReply.iconHidden instead, so it can stay.
 # Its tap is the Compose row's delegate starting a reply with the REPLY_BUTTON reason (0CkZ.GDl on
-# 386614099, the instance ()V handing the reason and the comment's two IDs on, in a class holding
-# itas-android), which asks CommentReply.tapLeftOut in front of reading the reason and returns on a
-# yes. The component row's merged lambda does the same in one of its cases (0TH7.invoke there).
+# 386614099, the instance ()V reading the reason, A04 of its enum, and the comment's two IDs, A0R
+# and A0U, and handing them on), which asks CommentReply.tapLeftOut in front of reading the reason
+# and goes past the call on a yes. 386614100 merges the delegate into a function reference's
+# invoke() (0CQE.invoke), told from its look-alikes by the row's A0f flag it reads too. The component
+# row's merged lambda does the same in one of its cases (0TH7.invoke on 386614099), the one such
+# lambda reading an A0N as well. HideCommentReplyTapTest checks what each rule picks.
 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->iconHidden()Z in static (*)V pooled holding row_comment_textview_reply_button
-once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()V calling LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V class-holding itas-android
+except 386614100 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()V calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*;
+on 386614100 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0f:Z
+once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0N:LX/*;
 # Hide likes on comments (#762), under Hide comments: every method that makes a heart-and-count
 # component asks CommentLikes.hidden once, in front of adding it to its column, and skips the add on
 # a yes. On 456 those are the comment row's text column (04EO.A00, the one taking an Integer, in the

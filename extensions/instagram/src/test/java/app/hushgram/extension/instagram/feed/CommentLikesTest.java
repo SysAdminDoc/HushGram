@@ -21,6 +21,7 @@ import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.PatchFamily;
+import app.hushgram.extension.instagram.settings.PatchFamilyForTests;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -52,7 +53,7 @@ public class CommentLikesTest {
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
         Settings.HIDE_COMMENTS.resetToDefault();
         Settings.COMMENT_KEEP_COUNTS.resetToDefault();
-        PatchFamily.commentLikesForTests = null;
+        PatchFamilyForTests.reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -77,10 +78,10 @@ public class CommentLikesTest {
         Settings.COMMENT_KEEP_COUNTS.save(true);
         assertFalse("the heart and the count are drawn", CommentLikes.hidden());
         assertTrue(CommentLikes.viewOnly());
-        PatchFamily.commentLikesForTests = true;
+        PatchFamilyForTests.carry(PatchFamily.HIDE_COMMENTS);
         assertTrue("the heart's tap", LikeConfirm.holdComment(new Object(), new Object(), Boolean.TRUE, "a", "b"));
         assertTrue("a double tap", LikeConfirm.holdComment(new Object(), new Object(), Boolean.FALSE, "a", "b"));
-        PatchFamily.commentLikesForTests = false;
+        PatchFamilyForTests.carry(PatchFamily.VIDEO_DOWNLOAD);
         assertFalse("a build without the likes part lets a double tap through",
                 LikeConfirm.holdComment(new Object(), new Object(), Boolean.FALSE, "a", "b"));
 

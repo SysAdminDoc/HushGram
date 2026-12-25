@@ -9,6 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -18,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -71,8 +73,11 @@ class HideCommentReplyTapTest {
     private fun dropsTheTap(bundle: File, label: String) {
         val context = PatchContexts.of(tapClasses(bundle))
         val sites = context.findReplyTaps()
-        assertTrue("$label: the Compose row's delegate starts a reply from the Reply button: ${sites.map { it.type }}",
-            sites.any { it.returnType == "V" && it.parameters.isEmpty() })
+        // The delegate takes nothing (merged into a function reference's invoke() on 386614100), and the
+        // component row's merged lambda takes its one argument.
+        assertEquals("$label: the Compose row's delegate and the component row's lambda start a reply from the Reply button: ${sites.map { it.type }}",
+            listOf(0, 1), sites.map { it.parameters.size }.sorted())
+        contractPicks(bundle, label, sites)
         val methods = sites.associateWith { site ->
             context.mutableClassDefBy(site.type).methods.single {
                 it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -99,11 +104,65 @@ class HideCommentReplyTapTest {
             assertEquals("$where: the branch reads it", Opcode.IF_NEZ to answer, code[at + 2].opcode to (code[at + 2] as OneRegisterInstruction).registerA)
             assertEquals("$where: a yes goes past the call", at + 5, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
             assertEquals("$where: the reason and the call follow", Opcode.SGET_OBJECT, code[at + 3].opcode)
-            assertTrue("$where: the call doesn't read v$answer", answer !in code[at + 4].arguments())
-            assertTrue("$where: a return or a goto after it", code[at + 5].opcode in setOf(Opcode.RETURN_VOID, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+            // The check may borrow the reason's own register, which the read writes again before the call.
+            val reason = (code[at + 3] as OneRegisterInstruction).registerA
+            assertTrue("$where: the call reads v$answer only as the reason read after the check",
+                answer !in code[at + 4].arguments() || answer == reason)
+            val after = code[at + 5]
+            val unit = after.opcode == Opcode.SGET_OBJECT && after.referenceText() == "Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;" &&
+                code[at + 6].opcode == Opcode.RETURN_OBJECT
+            assertTrue("$where: a return, a goto or a return of Unit after it",
+                unit || after.opcode in setOf(Opcode.RETURN_VOID, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
             val kept = code.filterIndexed { index, _ -> index !in at..at + 2 }
             assertEquals("$where: its own code is kept", stock.getValue(site).shape(), kept.shape())
         }
+    }
+
+    /**
+     * What the tapLeftOut rules in scripts/injected-mutation-contracts.txt pick on [bundle]'s build:
+     * the hooked delegate and the hooked lambda, each alone.
+     */
+    private fun contractPicks(bundle: File, label: String, sites: List<ReplyTapSite>) {
+        val merged = label.contains("-$MERGED_DELEGATE_BUILD")
+        val held = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size <= 1 && method.implementation != null &&
+                method.tokens().containsAll(listOf("A0R:$STRING", "A0U:$STRING", "A04:LX", HANDS_ON))
+        }
+        val delegates = held.filter {
+            it.parameterTypes.isEmpty() && if (merged) it.returnType == OBJECT && "A0f:Z" in it.tokens() else it.returnType == "V"
+        }
+        val lambdas = held.filter { it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT && "A0N:LX" in it.tokens() }
+        assertEquals("$label: the delegate's rule picks it alone",
+            sites.filter { it.parameters.isEmpty() }.map { it.type + "->" + it.name }, delegates.map { it.definingClass + "->" + it.name })
+        assertEquals("$label: the lambda's rule picks it alone",
+            sites.filter { it.parameters.size == 1 }.map { it.type + "->" + it.name }, lambdas.map { it.definingClass + "->" + it.name })
+    }
+
+    /**
+     * What a rule's tokens can say about [this]: each field of a Redex class it reads or writes, as
+     * its name and type (an LX class type written LX), and [HANDS_ON] for a call that isn't static
+     * to a Redex class's method taking an LX class and two Strings and answering nothing.
+     */
+    private fun Method.tokens(): Set<String> = code().mapNotNullTo(HashSet<String>()) { instruction ->
+        when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+            is FieldReference -> if (reference.definingClass.startsWith("LX/")) {
+                reference.name + ":" + if (reference.type.startsWith("LX/")) "LX" else reference.type
+            } else null
+            is MethodReference -> HANDS_ON.takeIf {
+                instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE &&
+                    reference.definingClass.startsWith("LX/") && reference.returnType == "V" &&
+                    reference.parameterTypes.map(Any::toString).let { it.size == 3 && it[0].startsWith("LX/") && it[1] == STRING && it[2] == STRING }
+            }
+            else -> null
+        }
+    }
+
+    private companion object {
+        /** The build that merges the delegate into a function reference's invoke(), as the rules' on and except say. */
+        const val MERGED_DELEGATE_BUILD = "386614100"
+        const val STRING = "Ljava/lang/String;"
+        const val OBJECT = "Ljava/lang/Object;"
+        const val HANDS_ON = "hands on"
     }
 
     /** The reasons' enum and every class reading one of its constants, the pools they ask included. */
