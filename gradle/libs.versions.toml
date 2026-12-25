@@ -85,7 +85,10 @@ httpclient-tooling = "4.5.14"
 bouncycastle = "1.87"
 
 [libraries]
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+# From Maven Central (io.github.morpheapp since 2026-12-09), so the build needs no GitHub token.
+# Its 2.9.1 jar is the app.morphe one GitHub Packages served, byte for byte. The Morphe settings
+# plugin takes this alias as the patcher it provides to :patches.
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }

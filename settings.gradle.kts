@@ -12,14 +12,8 @@ pluginManagement {
         if (allowLocalPlugins) mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").getOrElse(System.getenv("GITHUB_ACTOR"))
-                password = providers.gradleProperty("gpr.key").getOrElse(System.getenv("GITHUB_TOKEN"))
-            }
-        }
+        // No GitHub Packages here: the Morphe patcher has been on Maven Central since 2026-12-09, and
+        // nothing else this build fetches lives there, so the build needs no GitHub token.
         // baksmali and smali come from a source build, resolved as com.github.MorpheApp.smali
         // rather than from Maven Central. The comment used to name iBotPeaches/smali, which the
         // build stopped using when the patches plugin switched forks at 1.3.2.
@@ -116,6 +110,17 @@ if (!allowMavenLocal) {
     localRepositories.forEach { repository ->
         dependencyResolutionManagement.repositories.remove(repository)
     }
+}
+
+// The Morphe settings plugin (2.3.1) adds the GitHub Packages registry here whenever GITHUB_ACTOR and
+// GITHUB_TOKEN (or gpr.user and gpr.key) are set, with the token as its password. Nothing resolves
+// from it since the patcher moved to Maven Central, so it is taken out again: a token in the
+// environment is never sent anywhere, and a build resolves the same with or without one.
+val gitHubPackages = dependencyResolutionManagement.repositories.filter { repository ->
+    repository is MavenArtifactRepository && repository.url.host == "maven.pkg.github.com"
+}
+gitHubPackages.forEach { repository ->
+    dependencyResolutionManagement.repositories.remove(repository)
 }
 
 include(":patches:stub")

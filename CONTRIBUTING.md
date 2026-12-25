@@ -22,7 +22,7 @@ When the behavior is unclear, compare the original Meta-signed Instagram build w
 
 ## Building and checking
 
-Read the README's build section first. Gradle needs `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) to fetch the Morphe patcher. Run `:patches:generatePatchesList` before `:patches:buildAndroid`.
+Read the README's build section first. The build needs no GitHub token: the Morphe patcher comes from Maven Central, and the build leaves out the GitHub Packages registry even when `GITHUB_TOKEN` is set. Run `:patches:generatePatchesList` before `:patches:buildAndroid`.
 
 Before a change goes in:
 
