@@ -1079,6 +1079,45 @@ public class ChatReelsTest {
         assertFalse("the other message again", ChatReels.open(message("m2"), null));
     }
 
+    /**
+     * #1125: Instagram shows nothing while it fetches a reel shared in a chat, so the first tap looked lost. A
+     * repeat tap that waits for the first tap's viewer says it's opening, once for a quick run of taps and again
+     * once that note has gone. The first tap and a paused HushGram say nothing.
+     */
+    @Test
+    public void aRepeatTapSaysTheViewerIsOnItsWay() {
+        ShadowToast.reset();
+        assertTrue("the first tap", ChatReels.open(message("m1"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNull("the first tap opens without a note", ShadowToast.getTextOfLatestToast());
+
+        assertFalse("the second tap", ChatReels.open(message("m1"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Opening...", ShadowToast.getTextOfLatestToast());
+        assertFalse("a third tap right after", ChatReels.open(message("m1"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("one note for a quick run of taps", 1, ShadowToast.shownToastCount());
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ChatReels.COUNT_STILL_OPENING + " 1"));
+
+        ShadowSystemClock.advanceBy(ChatReels.OPENING_NOTE_MS, TimeUnit.MILLISECONDS);
+        assertFalse("still loading", ChatReels.open(message("m1"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("another note once the first has gone", 2, ShadowToast.shownToastCount());
+
+        assertTrue("another message opens", ChatReels.open(message("m2"), null));
+        assertFalse("and its own repeat tap", ChatReels.open(message("m2"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("says so at once", 3, ShadowToast.shownToastCount());
+
+        ChatReels.covered();
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue(ChatReels.open(message("m3"), null));
+        assertTrue("paused, every tap opens", ChatReels.open(message("m3"), null));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("and says nothing", 3, ShadowToast.shownToastCount());
+        PauseForTests.resume();
+    }
+
     /** A viewer that never shows doesn't hold the message forever. */
     @Test
     public void aRepeatTapOpensOnceTheWaitIsOver() {

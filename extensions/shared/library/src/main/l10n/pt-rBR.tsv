@@ -67,6 +67,8 @@ No messages found to save.	Nenhuma mensagem para salvar.
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Escolha uma espera de 1 a 72 horas, o bloqueio do celular ou um PIN do HushGram. Com o bloqueio, nada muda aqui até você desbloquear estas configurações.
 Ask to unlock	Pedir para desbloquear
 Reels from chats are off	Reels das conversas desativados
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	Abrindo...
 Reels on Home below the name	Reels no Início abaixo do nome
 Saved to %1$s in lower quality because storage is low	Salvo em %1$s em qualidade menor porque o armazenamento está quase cheio
 Saved to the gallery in lower quality because storage is low	Salvo na galeria em qualidade menor porque o armazenamento está quase cheio

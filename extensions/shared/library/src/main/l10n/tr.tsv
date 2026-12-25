@@ -67,6 +67,8 @@ No messages found to save.	Kaydedilecek mesaj yok.
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1 ile 72 saat arasında bir bekleme, telefon kilidi ya da HushGram PIN'i seç. Kilitliyken, bu ayarların kilidini açana kadar burada hiçbir şey değişmez.
 Ask to unlock	Kilidi açmayı iste
 Reels from chats are off	Sohbetlerdeki reels kapalı
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	Açılıyor...
 Reels on Home below the name	Ana sayfadaki reels videoları ismin altında
 Saved to %1$s in lower quality because storage is low	Depolama alanı azaldığı için %1$s konumuna daha düşük kaliteyle kaydedildi
 Saved to the gallery in lower quality because storage is low	Depolama alanı azaldığı için galeriye daha düşük kaliteyle kaydedildi

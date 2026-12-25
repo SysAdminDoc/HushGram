@@ -2007,6 +2007,8 @@ Reels and Explore	Reels и «Интересное»
 Reels and videos in Explore wait for your tap. Feed videos and stories play as Instagram plays them.	Reels и видео в «Интересном» ждут вашего нажатия. Видео в ленте и истории воспроизводятся как обычно.
 Reels before swiping stops	Число Reels до блокировки листания
 Reels from chats are off	Reels из чатов отключены
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	Открывается…
 Reels longer than this many seconds are left out. Type a whole number, or 0 for no longest.	Reels длиннее указанного числа секунд пропускаются. Введите целое число или 0 без ограничения.
 Reels on Home below the name	Reels на Главной под именем
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Reels открываются в чистом режиме с первого ролика без нажатия. Если выйти из него вручную, в следующих роликах кнопки снова появятся. В чистом режиме Instagram блокирует скриншоты, если не включено «Разрешить скриншоты».

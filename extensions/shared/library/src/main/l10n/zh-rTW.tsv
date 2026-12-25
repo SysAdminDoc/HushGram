@@ -72,6 +72,8 @@ No messages found to save.	沒有可儲存的訊息。
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	選擇 1 至 72 小時的等待時間、手機鎖定或 HushGram PIN 碼。鎖定後，必須先解鎖這些設定，才能變更此處的設定。
 Ask to unlock	請求解鎖
 Reels from chats are off	聊天室的 Reels 已關閉
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	開啟中…
 Reels on Home below the name	首頁的 Reels 顯示在名稱下方
 Saved to %1$s in lower quality because storage is low	儲存空間不足，已以較低畫質儲存到 %1$s
 Saved to the gallery in lower quality because storage is low	儲存空間不足，已以較低畫質儲存到相簿

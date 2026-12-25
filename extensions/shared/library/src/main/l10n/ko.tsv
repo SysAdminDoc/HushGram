@@ -68,6 +68,8 @@ No messages found to save.	저장할 메시지가 없어요.
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1~72시간 대기, 휴대폰 잠금, HushGram PIN 중에서 고르세요. 잠기면 이 설정의 잠금을 해제할 때까지 여기서 아무것도 바뀌지 않습니다.
 Ask to unlock	잠금 해제 요청
 Reels from chats are off	채팅의 릴스가 꺼져 있습니다
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	여는 중…
 Reels on Home below the name	홈의 릴스를 이름 아래에 표시
 Saved to %1$s in lower quality because storage is low	저장 공간이 부족해 %1$s에 낮은 화질로 저장했습니다
 Saved to the gallery in lower quality because storage is low	저장 공간이 부족해 낮은 화질로 갤러리에 저장했습니다

@@ -86,9 +86,16 @@ public final class ChatReels {
     /** How many reels the viewer sent in chats are remembered at most. */
     static final int SENT_KEPT = 500;
 
+    /** How long a repeat tap's note that the viewer is on its way stays the only one, in ms: a short toast's time. */
+    static final long OPENING_NOTE_MS = 2_000;
+    /** What a repeat tap's note that the viewer is on its way is counted as in the diagnostic report. */
+    static final String COUNT_STILL_OPENING = "said a chat's media is still opening";
+
     /** The message whose viewer is on its way, or null, and when it was tapped. */
     @Nullable private static volatile Object opening;
     private static volatile long openedAt;
+    /** When a repeat tap last said the viewer is on its way, for the message opening now. */
+    private static volatile long notedAt = -OPENING_NOTE_MS;
     /**
      * The message the chat's opener was last handed, as {@link #opened(Object, Function)} read it, or
      * null. It stays until the next tap, since the viewer takes in the chat's reels long after the tap.
@@ -1216,8 +1223,8 @@ public final class ChatReels {
      * Whether a tap on [message]'s media in a chat goes on to Instagram's open. No for a repeat tap
      * on the same message until the first tap's viewer covers the chat: an activity pauses, the
      * chat's window loses focus or [view], the tapped bubble, leaves it, or {@link #OPENING_MS} pass.
-     * Yes for any other message, while HushGram is paused, before the settings are ready and on any
-     * failure. Never throws.
+     * Such a tap says the viewer is on its way ({@link #stillOpening}). Yes for any other message,
+     * while HushGram is paused, before the settings are ready and on any failure. Never throws.
      */
     public static boolean open(@Nullable Object message, @Nullable View view) {
         try {
@@ -1226,10 +1233,12 @@ public final class ChatReels {
             long now = SystemClock.uptimeMillis();
             if (message.equals(opening) && now - openedAt < OPENING_MS) {
                 HookStatus.counted(FamilyNames.CHAT_REELS, "repeat tap on a chat's media");
+                stillOpening(now);
                 return false;
             }
             opening = message;
             openedAt = now;
+            notedAt = -OPENING_NOTE_MS;
             tapped();
             ChatReelsNotice.opened(view);
             watch(message, view);
@@ -1238,6 +1247,19 @@ public final class ChatReels {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat media tap", failure);
             return true;
         }
+    }
+
+    /**
+     * Says the first tap's viewer is on its way, on a repeat tap that waits for it (#1125). Instagram can take
+     * seconds to fetch media shared in a chat and shows nothing meanwhile, so the first tap looked lost and the
+     * next one seemed to be what opened it. At most once every {@link #OPENING_NOTE_MS}, so a quick run of taps
+     * shows one note.
+     */
+    private static void stillOpening(long now) {
+        if (now - notedAt < OPENING_NOTE_MS) return;
+        notedAt = now;
+        HookStatus.counted(FamilyNames.CHAT_REELS, COUNT_STILL_OPENING);
+        Utils.showToastShort(L10n.t("Opening..."));
     }
 
     /**

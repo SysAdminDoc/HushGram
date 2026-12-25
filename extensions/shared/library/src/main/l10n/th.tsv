@@ -68,6 +68,8 @@ No messages found to save.	ไม่พบข้อความที่จะ�
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง การล็อกโทรศัพท์ หรือ PIN ของ HushGram เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะปลดล็อกการตั้งค่าเหล่านี้
 Ask to unlock	ขอปลดล็อก
 Reels from chats are off	ปิดรีลส์จากแชทอยู่
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	กำลังเปิด...
 Reels on Home below the name	รีลส์ในหน้าหลักอยู่ใต้ชื่อ
 Saved to %1$s in lower quality because storage is low	บันทึกไปยัง %1$s ในคุณภาพที่ต่ำลงเนื่องจากพื้นที่เก็บข้อมูลเหลือน้อย
 Saved to the gallery in lower quality because storage is low	บันทึกไปยังแกลเลอรีในคุณภาพที่ต่ำลงเนื่องจากพื้นที่เก็บข้อมูลเหลือน้อย

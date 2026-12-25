@@ -67,6 +67,8 @@ No messages found to save.	Keine Nachrichten zum Speichern.
 Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Wähle eine Wartezeit von 1 bis 72 Stunden, deine Handy-Sperre oder eine HushGram-PIN. Gesperrt ändert sich hier nichts, bis du diese Einstellungen entsperrst.
 Ask to unlock	Entsperren anfordern
 Reels from chats are off	Reels aus Chats sind aus
+# context: Short note on a second tap on a chat's reel or post while it's still opening (#1125)
+Opening...	Wird geöffnet …
 Reels on Home below the name	Reels auf der Startseite unter dem Namen
 Saved to %1$s in lower quality because storage is low	Gespeichert unter %1$s, in geringerer Qualität, weil der Speicher knapp ist
 Saved to the gallery in lower quality because storage is low	In der Galerie gespeichert, in geringerer Qualität, weil der Speicher knapp ist
