@@ -46,6 +46,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * {@link #reelsSorted} each time the tab switches its sort. A reel that hasn't loaded can't be ranked.
  * The order picked under Sort reels on profiles, when it isn't Instagram's, still comes first.
  *
+ * <p>A reel tapped on that tab opens Instagram's full screen viewer, which starts from the reels the
+ * grid has loaded and then asks for more without the sort, so the reels after the loaded ones came in
+ * Latest order and went into the grid too (#1263). So while the grid shows its reels by views, the
+ * viewer starts from the same order ({@link #viewerReels}) and asks for no more
+ * ({@link #mayViewerPage}): the swipes end at the last reel loaded, and scrolling the grid loads more.
+ * The patch hands {@link #reelsSorted} the tab too, which tells the viewer by the grid it shows.
+ *
  * <p>With the choice on Instagram's order, HushGram paused, the settings not read yet or anything
  * thrown, the list is Instagram's own.
  */
@@ -54,12 +61,19 @@ public final class LoadedPosts {
     static final String ORDER = "order loaded posts";
     static final String REELS_GRID = "read the Reels grid";
     static final String SORT = "read the Reels tab's sort";
+    static final String VIEWER = "keep the full screen reels in order";
 
     /** Counted for each grid put in another order. */
     static final String ORDERED = "put loaded posts in another order";
 
     /** Counted for each Reels grid sorted by Most viewed whose loaded reels were put in order of views. */
     static final String BY_VIEWS = "put loaded reels in order of views";
+
+    /** Counted when the full screen viewer from a Most viewed tab starts from its reels in order of views. */
+    static final String VIEWER_BY_VIEWS = "put full screen reels in order of views";
+
+    /** Counted when that viewer is kept from asking for more reels. */
+    static final String VIEWER_HELD = "kept full screen reels to the loaded ones";
 
     /** The name of the Reels tab's sort that asks for the most viewed reels, kept in Instagram's builds. */
     static final String MOST_VIEWS = "SORT_BY_MOST_VIEWS";
@@ -107,6 +121,22 @@ public final class LoadedPosts {
 
     static volatile Views views = NATIVE_VIEWS;
 
+    /**
+     * The key of the grid a Reels tab shows and the post of a reel the full screen viewer starts from,
+     * each one native call the patch writes. A test swaps them.
+     */
+    interface Tabs {
+        String gridKey(Object tab);
+        Object clipMedia(Object clip);
+    }
+
+    static final Tabs NATIVE_TABS = new Tabs() {
+        public String gridKey(Object tab) { return LoadedPosts.tabGridKey(tab); }
+        public Object clipMedia(Object clip) { return LoadedPosts.clipMedia(clip); }
+    };
+
+    static volatile Tabs tabs = NATIVE_TABS;
+
     /** The order picked now. A test swaps it. */
     static volatile Supplier<LoadedOrder> choice = LoadedPosts::chosen;
 
@@ -117,8 +147,12 @@ public final class LoadedPosts {
     private static volatile WeakReference<Object> postsBuilding = new WeakReference<>(null);
     private static volatile WeakReference<Object> reelsBuilding = new WeakReference<>(null);
 
-    /** The Reels grids whose tab is sorted by Most viewed now, held weakly. Main thread only. */
-    private static final Set<Object> MOST_VIEWED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The Reels grids whose tab is sorted by Most viewed now, and those tabs, held weakly. */
+    private static final Set<Object> MOST_VIEWED = weakSet();
+    private static final Set<Object> MOST_VIEWED_TABS = weakSet();
+
+    /** The full screen viewers started from a Most viewed tab's reels, kept to those, held weakly. */
+    private static final Set<Object> HELD_VIEWERS = weakSet();
 
     /** Each Reels grid class's own text fields, read for {@link #REELS_TAB}. */
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new ConcurrentHashMap<>();
@@ -148,25 +182,87 @@ public final class LoadedPosts {
 
     /**
      * Injected first thing where a profile's Reels tab switches its sort, as it comes up and when a sort
-     * is picked from its arrow, with the tab's grid and the sort: an enum named {@link #MOST_VIEWS} for
-     * Most viewed. Never throws.
+     * is picked from its arrow, with the tab's grid, the tab and the sort: an enum named
+     * {@link #MOST_VIEWS} for Most viewed. Never throws.
      */
-    public static void reelsSorted(Object grid, Object sort) {
+    public static void reelsSorted(Object grid, Object tab, Object sort) {
         try {
-            if (grid == null) return;
-            if (sort instanceof Enum && MOST_VIEWS.equals(((Enum<?>) sort).name())) {
-                MOST_VIEWED.add(grid);
-            } else {
-                MOST_VIEWED.remove(grid);
-            }
+            boolean most = sort instanceof Enum && MOST_VIEWS.equals(((Enum<?>) sort).name());
+            keep(MOST_VIEWED, grid, most);
+            keep(MOST_VIEWED_TABS, tab, most);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, SORT, failure);
         }
     }
 
+    /** A set holding its items weakly, safe from any thread. */
+    private static Set<Object> weakSet() {
+        return Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    }
+
+    /** Puts [item] in [set], or takes it out, unless it's null. */
+    private static void keep(Set<Object> set, Object item, boolean in) {
+        if (item == null) return;
+        if (in) set.add(item);
+        else set.remove(item);
+    }
+
     /** Whether [grid]'s tab was last sorted by Most viewed. */
     static boolean mostViewed(Object grid) {
         return grid != null && MOST_VIEWED.contains(grid);
+    }
+
+    /** Whether [key] is the key of the grid a tab sorted by Most viewed shows now. */
+    static boolean mostViewedKey(String key) {
+        Tabs with = tabs;
+        synchronized (MOST_VIEWED_TABS) {
+            for (Object tab : MOST_VIEWED_TABS) {
+                if (tab != null && key.equals(with.gridKey(tab))) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Injected where Instagram's full screen viewer takes the reels a grid has loaded to start from,
+     * with the viewer, the grid's key and those reels. When the grid is a profile Reels tab's sorted by
+     * Most viewed, while Sort reels on profiles is on and Instagram's order is picked, answers them in
+     * order of views, as the grid shows them, and keeps the viewer from asking for more. Else answers
+     * [items] as they are, and the viewer asks as Instagram has it. Never throws.
+     */
+    public static List<?> viewerReels(Object viewer, String key, List<?> items) {
+        try {
+            LoadedOrder order = choice.get();
+            boolean viewed = (order == null || order == LoadedOrder.INSTAGRAM) && key != null
+                    && sortOn.getAsBoolean() && mostViewedKey(key);
+            if (viewer != null) {
+                if (viewed) HELD_VIEWERS.add(viewer);
+                else HELD_VIEWERS.remove(viewer);
+            }
+            if (!viewed || items == null) return items;
+            List<?> ordered = byViews(items, tabs::clipMedia, views);
+            if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_BY_VIEWS);
+            return ordered;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return items;
+        }
+    }
+
+    /**
+     * Injected first thing in the full screen viewer's fetch of its next page, with the viewer. Answers 0
+     * to skip it for a viewer {@link #viewerReels} kept to a Most viewed tab's reels while Sort reels on
+     * profiles is still on, else 1. Never throws.
+     */
+    public static int mayViewerPage(Object viewer) {
+        try {
+            if (viewer == null || !HELD_VIEWERS.contains(viewer) || !sortOn.getAsBoolean()) return 1;
+            HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_HELD);
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return 1;
+        }
     }
 
     /**
@@ -394,6 +490,19 @@ public final class LoadedPosts {
 
     /** A reel's view count, its view_count, which the patch fills in. Null as built, and for a reel without it. */
     public static Integer viewCount(Object media) {
+        return null;
+    }
+
+    /** The key of the grid a profile's Reels tab shows now, which the patch fills in. Null as built. */
+    public static String tabGridKey(Object tab) {
+        return null;
+    }
+
+    /**
+     * The post a reel the full screen viewer starts from holds, or null for anything else. The patch
+     * writes the body, which reads the reel's one post field. Null as built.
+     */
+    public static Object clipMedia(Object clip) {
         return null;
     }
 }

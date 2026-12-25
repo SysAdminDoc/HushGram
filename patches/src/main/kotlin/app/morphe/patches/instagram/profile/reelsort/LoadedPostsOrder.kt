@@ -43,7 +43,7 @@ internal const val POSTS_REBUILDING = "$LOADED_POSTS->postsRebuilding(Ljava/lang
 internal const val POSTS_LOADED = "$LOADED_POSTS->posts(Ljava/util/List;)Ljava/util/List;"
 internal const val REELS_REBUILDING = "$LOADED_POSTS->reelsRebuilding(Ljava/lang/Object;)V"
 internal const val REELS_LOADED = "$LOADED_POSTS->reels(Ljava/util/List;)Ljava/util/List;"
-internal const val REELS_SORTED = "$LOADED_POSTS->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val REELS_SORTED = "$LOADED_POSTS->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 
 /** The name of the Reels tab's sort asking for the most viewed reels, kept as its enum's name in Instagram's builds. */
 internal const val MOST_VIEWS_SORT = "SORT_BY_MOST_VIEWS"
@@ -77,9 +77,9 @@ internal class LoadedGrid(val owner: String, val method: Method, val read: Int, 
 
 /**
  * Where a profile's Reels tab switches its sort: [method], the tab's one static (tab, sort)V method,
- * with the tab's field holding its grid, [grid].
+ * with the tab's field holding its grid, [grid], and the one holding the key of the grid it shows, [key].
  */
-internal class ReelsSortSwitch(val method: Method, val grid: Field)
+internal class ReelsSortSwitch(val method: Method, val grid: Field, val key: Field)
 
 /**
  * What the order hooks: the posts grid and its item's post field, the Reels grid, its item's reel field
@@ -99,10 +99,14 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_P
 
 /**
  * Puts the order in when everything is found, and answers whether it went in. A build where either
- * grid moved logs why, and Sort reels on profiles goes in without it (#1096).
+ * grid moved logs why, and Sort reels on profiles goes in without it (#1096). A build where the full
+ * screen viewer moved logs why, and the order goes in without the viewer keeping it (#1263).
  */
 internal fun BytecodePatchContext.addLoadedOrder(): Boolean = try {
-    applyLoadedPosts(findLoadedPosts())
+    val sites = findLoadedPosts()
+    val viewer = reelsViewerOrNull()
+    applyLoadedPosts(sites)
+    viewer?.let { applyReelsViewer(it) }
     true
 } catch (unknown: PatchException) {
     patchLog.warning("${unknown.message}. $REEL_SORT_PATCH goes in without Order of loaded posts on profiles.")
@@ -165,6 +169,7 @@ private val STUBS = listOf(
     "postMedia" to OBJECT, "reelMedia" to OBJECT, "takenAt" to LONG, "likeCount" to INTEGER,
     "commentCount" to INTEGER, "gridPins" to LIST, "reelPins" to LIST,
     "playCount" to INTEGER, "igPlayCount" to INTEGER, "viewCount" to INTEGER,
+    "tabGridKey" to STRING, "clipMedia" to OBJECT,
 )
 
 /** The posts grid's rebuild: the one instance method logging [POSTS_UPDATE], with nothing to take. */
@@ -203,9 +208,11 @@ internal fun BytecodePatchContext.reelsGridType(tab: String = reelsTabType()): S
  * Where the Reels tab [tab] switches its sort (#1263): its one static (tab, sort)V method, the sort
  * being the enum naming [MOST_VIEWS_SORT] (0CVY, with SORT_BY_LATEST and FILTER_BY_TRIALS, on 460),
  * which the tab calls as it comes up and when a sort is picked from the arrow (091H.A0C on 460). The
- * tab keeps its grid of type [grid] in one field. The hook goes in first thing, reading the field into
- * the method's first local, so the method needs one, its two parameters in reach of a 4-bit register,
- * and nothing jumping to its first instruction.
+ * tab keeps its grid of type [grid] in one field, and the key of the grid it shows in the one String
+ * field of its own the switch writes (091H.A0C, a random key per sort), which the full screen viewer
+ * is told by. The hook goes in first thing, reading the grid field into the method's first local, so
+ * the method needs one, its two parameters in reach of a 4-bit register, and nothing jumping to its
+ * first instruction.
  */
 internal fun BytecodePatchContext.reelsSortSwitch(tab: String, grid: String): ReelsSortSwitch {
     val sorts = classesLoadingString(MOST_VIEWS_SORT).filter { it.superclass == "Ljava/lang/Enum;" }.map { it.type }.distinct()
@@ -220,7 +227,18 @@ internal fun BytecodePatchContext.reelsSortSwitch(tab: String, grid: String): Re
     val registers = switch.implementation?.registerCount ?: refuse("the Reels tab's sort switch has no code")
     if (registers < 3 || registers - 1 > 15) refuse("the Reels tab's sort switch has no first local free or its parameters out of reach")
     if (0 in switch.jumpTargets()) refuse("a jump or exception handler enters the Reels tab's sort switch at its first instruction")
-    return ReelsSortSwitch(switch, field)
+    val tabRegister = registers - 2
+    val keys = switch.code().filter {
+        it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerB == tabRegister &&
+            it.field()?.let { key -> key.definingClass == tab && key.type == STRING } == true
+    }.mapNotNull { it.field()?.name }.distinct()
+    val keyName = keys.singleOrNull() ?: refuse("expected the Reels tab's sort switch to write one String field of the tab, found ${keys.size}")
+    val key = tabClass.fields.singleOrNull { it.name == keyName && it.type == STRING && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        ?: refuse("the Reels tab has no String field $keyName")
+    if (!AccessFlags.PUBLIC.isSet(tabClass.accessFlags) || !AccessFlags.PUBLIC.isSet(key.accessFlags)) {
+        refuse("$tab->$keyName isn't a public field of a public class, so the extension can't read it")
+    }
+    return ReelsSortSwitch(switch, field, key)
 }
 
 /** [grid]'s build of its rows: its one static (grid)List method reading one List of its own and walking it at once. */
@@ -332,7 +350,21 @@ internal fun BytecodePatchContext.applyLoadedPosts(sites: LoadedPostsSites) {
         0,
         """
             iget-object v0, p0, ${grid.definingClass}->${grid.name}:${grid.type}
-            invoke-static { v0, p1 }, $REELS_SORTED
+            invoke-static { v0, p0, p1 }, $REELS_SORTED
+        """,
+    )
+    val key = switch.key
+    fillStub(
+        LOADED_POSTS, "tabGridKey", STRING, 2,
+        """
+            instance-of v0, p0, ${key.definingClass}
+            if-eqz v0, :none
+            check-cast p0, ${key.definingClass}
+            iget-object p0, p0, ${key.definingClass}->${key.name}:$STRING
+            return-object p0
+            :none
+            const/4 p0, 0x0
+            return-object p0
         """,
     )
 
@@ -352,6 +384,19 @@ internal fun BytecodePatchContext.applyLoadedPosts(sites: LoadedPostsSites) {
     )
     val clip = sites.reelClip
     val media = sites.clipMedia
+    fillStub(
+        LOADED_POSTS, "clipMedia", OBJECT, 2,
+        """
+            instance-of v0, p0, ${media.definingClass}
+            if-eqz v0, :none
+            check-cast p0, ${media.definingClass}
+            iget-object p0, p0, ${media.definingClass}->${media.name}:${media.type}
+            return-object p0
+            :none
+            const/4 p0, 0x0
+            return-object p0
+        """,
+    )
     fillStub(
         LOADED_POSTS, "reelMedia", OBJECT, 2,
         """

@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.profile;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -91,6 +92,18 @@ public class LoadedPostsTest {
         public Integer views(Object media) { Integer[] counts = COUNTS.get(media); return counts == null ? null : counts[2]; }
     };
 
+    /** A Reels tab as the fake reads see it: the key of the grid it shows now. */
+    static final class Tab {
+        String key;
+        Tab(String key) { this.key = key; }
+    }
+
+    /** The full screen viewer starts from the items a grid's rows hold, so its reel's post is the item's. */
+    static final LoadedPosts.Tabs FAKE_TABS = new LoadedPosts.Tabs() {
+        public String gridKey(Object tab) { return tab instanceof Tab ? ((Tab) tab).key : null; }
+        public Object clipMedia(Object clip) { return FAKE.reelMedia(clip); }
+    };
+
     /** The Reels tab's sorts as Instagram names them. */
     enum Sort { SORT_BY_LATEST, SORT_BY_MOST_VIEWS, FILTER_BY_TRIALS }
 
@@ -123,6 +136,7 @@ public class LoadedPostsTest {
         Settings.PROFILE_REEL_SORT.resetToDefault();
         LoadedPosts.reads = FAKE;
         LoadedPosts.views = FAKE_VIEWS;
+        LoadedPosts.tabs = FAKE_TABS;
         HookStatus.clear();
     }
 
@@ -130,6 +144,7 @@ public class LoadedPostsTest {
     public void restore() {
         LoadedPosts.reads = LoadedPosts.NATIVE;
         LoadedPosts.views = LoadedPosts.NATIVE_VIEWS;
+        LoadedPosts.tabs = LoadedPosts.NATIVE_TABS;
         COUNTS.clear();
         LoadedPosts.choice = LoadedPosts::chosen;
         LoadedPosts.sortOn = LoadedPosts::sortSwitchedOn;
@@ -243,7 +258,7 @@ public class LoadedPostsTest {
     public void mostViewedOnTheTabPutsTheLoadedReelsInOrderOfViews() {
         Settings.PROFILE_REEL_SORT.save(true);
         Grid tab = new Grid(LoadedPosts.REELS_TAB);
-        LoadedPosts.reelsSorted(tab, Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.reelsSorted(tab, null, Sort.SORT_BY_MOST_VIEWS);
         LoadedPosts.reelsRebuilding(tab);
         List<?> rows = LoadedPosts.reels(mostViewed);
         assertEquals("the most viewed first, a tie in the server's order", "december old mid other", names(rows));
@@ -251,7 +266,7 @@ public class LoadedPostsTest {
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(LoadedPosts.BY_VIEWS + " 1"));
 
-        LoadedPosts.reelsSorted(tab, Sort.SORT_BY_LATEST);
+        LoadedPosts.reelsSorted(tab, null, Sort.SORT_BY_LATEST);
         LoadedPosts.reelsRebuilding(tab);
         assertSame("Latest keeps Instagram's order", mostViewed, LoadedPosts.reels(mostViewed));
     }
@@ -259,7 +274,7 @@ public class LoadedPostsTest {
     @Test
     public void mostViewedKeepsTheServersRankingWithTheSwitchOffOrPaused() {
         Grid tab = new Grid(LoadedPosts.REELS_TAB);
-        LoadedPosts.reelsSorted(tab, Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.reelsSorted(tab, null, Sort.SORT_BY_MOST_VIEWS);
         LoadedPosts.reelsRebuilding(tab);
         assertSame("off to start", mostViewed, LoadedPosts.reels(mostViewed));
 
@@ -275,12 +290,12 @@ public class LoadedPostsTest {
         LoadedPosts.sortOn = () -> true;
         Grid sorted = new Grid(LoadedPosts.REELS_TAB);
         Grid other = new Grid(LoadedPosts.REELS_TAB);
-        LoadedPosts.reelsSorted(sorted, Sort.SORT_BY_MOST_VIEWS);
-        LoadedPosts.reelsSorted(other, Sort.FILTER_BY_TRIALS);
+        LoadedPosts.reelsSorted(sorted, null, Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.reelsSorted(other, null, Sort.FILTER_BY_TRIALS);
         LoadedPosts.reelsRebuilding(other);
         assertSame("another profile's tab keeps its order", mostViewed, LoadedPosts.reels(mostViewed));
-        LoadedPosts.reelsSorted(null, Sort.SORT_BY_MOST_VIEWS);
-        LoadedPosts.reelsSorted(other, "SORT_BY_MOST_VIEWS");
+        LoadedPosts.reelsSorted(null, null, Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.reelsSorted(other, null, "SORT_BY_MOST_VIEWS");
         LoadedPosts.reelsRebuilding(other);
         assertSame("only the tab's own sort counts", mostViewed, LoadedPosts.reels(mostViewed));
         LoadedPosts.reelsRebuilding(sorted);
@@ -292,9 +307,87 @@ public class LoadedPostsTest {
         LoadedPosts.sortOn = () -> true;
         LoadedPosts.choice = () -> LoadedOrder.OLDEST;
         Grid tab = new Grid(LoadedPosts.REELS_TAB);
-        LoadedPosts.reelsSorted(tab, Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.reelsSorted(tab, null, Sort.SORT_BY_MOST_VIEWS);
         LoadedPosts.reelsRebuilding(tab);
         assertEquals("old mid other december", names(LoadedPosts.reels(mostViewed)));
+    }
+
+    /*
+     * The viewer tests each use their own grid keys: the tabs sorted by Most viewed are held weakly
+     * across tests, as they are across screens.
+     */
+
+    @Test
+    public void theViewerFromAMostViewedTabStartsInTheGridsOrderAndAsksForNoMore() {
+        LoadedPosts.sortOn = () -> true;
+        Grid grid = new Grid(LoadedPosts.REELS_TAB);
+        Tab tab = new Tab("views 1");
+        LoadedPosts.reelsSorted(grid, tab, Sort.SORT_BY_MOST_VIEWS);
+        Object viewer = new Object();
+        List<?> start = LoadedPosts.viewerReels(viewer, "views 1", mostViewed);
+        assertEquals("the order the grid shows", "december old mid other", names(start));
+        assertEquals("Instagram's list itself isn't changed", "old mid december other", names(mostViewed));
+        LoadedPosts.reelsRebuilding(grid);
+        assertEquals("the grid's own", names(LoadedPosts.reels(mostViewed)), names(start));
+        assertEquals("the viewer asks for no more", 0, LoadedPosts.mayViewerPage(viewer));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(LoadedPosts.VIEWER_BY_VIEWS + " 1"));
+        assertTrue(report, report.contains(LoadedPosts.VIEWER_HELD + " 1"));
+    }
+
+    @Test
+    public void aViewerFromAnotherGridKeepsInstagramsOrderAndPaging() {
+        LoadedPosts.sortOn = () -> true;
+        Tab tab = new Tab("views 2");
+        LoadedPosts.reelsSorted(new Grid(LoadedPosts.REELS_TAB), tab, Sort.SORT_BY_MOST_VIEWS);
+        Object viewer = new Object();
+        assertSame("another grid's reels", mostViewed, LoadedPosts.viewerReels(viewer, "latest 2", mostViewed));
+        assertEquals("page on", 1, LoadedPosts.mayViewerPage(viewer));
+        assertSame("no key", mostViewed, LoadedPosts.viewerReels(viewer, null, mostViewed));
+        assertNull("no reels", LoadedPosts.viewerReels(viewer, "views 2", null));
+        assertEquals("a viewer is told by its last start", 0, LoadedPosts.mayViewerPage(viewer));
+
+        tab.key = "latest 2";
+        LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_LATEST);
+        assertSame("the tab back on Latest", mostViewed, LoadedPosts.viewerReels(viewer, "views 2", mostViewed));
+        assertSame(mostViewed, LoadedPosts.viewerReels(viewer, "latest 2", mostViewed));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals("no viewer", 1, LoadedPosts.mayViewerPage(null));
+    }
+
+    @Test
+    public void theViewerKeepsInstagramsWaysWithTheSwitchOffOrAnotherOrderPicked() {
+        Tab tab = new Tab("views 3");
+        LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_MOST_VIEWS);
+        Object viewer = new Object();
+        assertSame("off to start", mostViewed, LoadedPosts.viewerReels(viewer, "views 3", mostViewed));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+
+        LoadedPosts.sortOn = () -> true;
+        LoadedPosts.choice = () -> LoadedOrder.OLDEST;
+        assertSame("the order picked in HushGram leaves the viewer as it is", mostViewed, LoadedPosts.viewerReels(viewer, "views 3", mostViewed));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+
+        LoadedPosts.choice = () -> LoadedOrder.INSTAGRAM;
+        assertEquals("december old mid other", names(LoadedPosts.viewerReels(viewer, "views 3", mostViewed)));
+        assertEquals(0, LoadedPosts.mayViewerPage(viewer));
+        LoadedPosts.sortOn = () -> false;
+        assertEquals("switched off while it's open, it pages on", 1, LoadedPosts.mayViewerPage(viewer));
+    }
+
+    @Test
+    public void aViewerHookThatThrowsLeavesTheViewerAsItIs() {
+        LoadedPosts.sortOn = () -> true;
+        LoadedPosts.reelsSorted(null, new Tab("views 4"), Sort.SORT_BY_MOST_VIEWS);
+        LoadedPosts.tabs = new LoadedPosts.Tabs() {
+            public String gridKey(Object tab) { throw new IllegalStateException("moved"); }
+            public Object clipMedia(Object clip) { throw new IllegalStateException("moved"); }
+        };
+        Object viewer = new Object();
+        assertSame(mostViewed, LoadedPosts.viewerReels(viewer, "views 4", mostViewed));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(LoadedPosts.VIEWER));
     }
 
     @Test

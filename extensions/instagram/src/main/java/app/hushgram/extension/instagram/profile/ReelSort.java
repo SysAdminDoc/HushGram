@@ -21,7 +21,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * title is tapped, and the patch hands each read to {@link #sortable}, which says yes while the
  * switch is on. Picking a sort still sends Instagram's own request, and the reels that come back are
  * the server's answer. With Most viewed picked, {@link LoadedPosts} shows the reels that have loaded
- * by their own view counts (#1263).
+ * by their own view counts, and a reel opened from the tab swipes through them in that order (#1263).
  *
  * <p>With the switch off, HushGram paused, the settings not read yet or anything thrown, the answer
  * is Instagram's own.

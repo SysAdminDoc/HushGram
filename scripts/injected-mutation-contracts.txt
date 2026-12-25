@@ -5467,11 +5467,22 @@ once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reels(Ljava/ut
 # Most viewed in order of views (#1263): the Reels tab's sort switch (091H.A0C on 460, the one static
 # (tab, sort)V method calling Enum.ordinal in a class holding ClipsProfileTabFragment.ARGS_PROFILE_USER_ID,
 # which the tab provider 091G also holds, with two (L*;L*;)V methods of its own that call no ordinal)
-# runs as the tab comes up and when a sort is picked from its arrow. It reads the tab's grid and hands it
-# with the sort to LoadedPosts.reelsSorted first thing. Left out, Most viewed keeps the server's ranking; twice or
-# elsewhere, it isn't the hook the patch wrote. LoadedPostsOrderHookTest checks where it lands.
-start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;)V in static (L*;L*;)V calling instance Ljava/lang/Enum;->ordinal()I pooled class-holding ClipsProfileTabFragment.ARGS_PROFILE_USER_ID
-once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;)V in static (L*;L*;)V calling instance Ljava/lang/Enum;->ordinal()I pooled class-holding ClipsProfileTabFragment.ARGS_PROFILE_USER_ID
+# runs as the tab comes up and when a sort is picked from its arrow. It reads the tab's grid and hands it,
+# the tab and the sort to LoadedPosts.reelsSorted first thing. Left out, Most viewed keeps the server's
+# ranking; twice or elsewhere, it isn't the hook the patch wrote. LoadedPostsOrderHookTest checks where it lands.
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (L*;L*;)V calling instance Ljava/lang/Enum;->ordinal()I pooled class-holding ClipsProfileTabFragment.ARGS_PROFILE_USER_ID
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (L*;L*;)V calling instance Ljava/lang/Enum;->ordinal()I pooled class-holding ClipsProfileTabFragment.ARGS_PROFILE_USER_ID
+# The full screen viewer opened from that tab (ClipsViewerRepository, 0AYi on 460) starts from the reels the
+# grid loaded in its one method logging ClipsViewerRepository.fetchSourceItemsForGrid (A0Z), which hands
+# them, the viewer and the grid's key to LoadedPosts.viewerReels right after reading them, to start in the
+# grid's order. Its fetch of its next page, the static method logging ClipsViewerRepository.fetchNextPage
+# (A03), asks LoadedPosts.mayViewerPage first thing, which keeps a Most viewed tab's viewer to the reels the
+# grid loaded: the viewer asks for more without the sort. Left out, the viewer starts in the server's order
+# and pages on in Latest order into the grid; twice or elsewhere, it isn't the hook the patch wrote.
+# LoadedReelsViewerHookTest checks where they land.
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerReels(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List; in instance (L*;)V pooled holding ClipsViewerRepository.fetchSourceItemsForGrid
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayViewerPage(Ljava/lang/Object;)I in static (L*;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;L*;Z)Ljava/lang/Object; pooled holding ClipsViewerRepository.fetchNextPage
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayViewerPage(Ljava/lang/Object;)I in static (L*;Ljava/lang/Boolean;Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;L*;Z)Ljava/lang/Object; pooled holding ClipsViewerRepository.fetchNextPage
 # Search loaded posts (#1095), a part of Sort reels on profiles, holds a profile's loads while a
 # search hides grid items, so a grid left short doesn't page on by itself. LoadedSearch.mayLoadMore
 # goes first in the profile's load more (UserDetailFragment.A1I on 460, the one method logging

@@ -50,7 +50,10 @@ class LoadedPostsOrderHookTest {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
             assertFalse("a hook takes no boolean", "Z" in hook.substringAfter("(").substringBefore(")"))
         }
-        for (stub in listOf("postMedia", "reelMedia", "takenAt", "likeCount", "commentCount", "gridPins", "reelPins", "playCount", "igPlayCount", "viewCount")) {
+        for (stub in listOf(
+            "postMedia", "reelMedia", "takenAt", "likeCount", "commentCount", "gridPins", "reelPins", "playCount", "igPlayCount",
+            "viewCount", "tabGridKey", "clipMedia",
+        )) {
             assertTrue("$stub is not in the extension: $declared", declared.any { it.startsWith("$LOADED_POSTS->$stub(Ljava/lang/Object;)") })
         }
     }
@@ -136,6 +139,11 @@ class LoadedPostsOrderHookTest {
         // Where the build loads the names through a string pool, the finder's pooled read is the check.
         if (MOST_VIEWS_SORT in names) assertTrue("$label: of Latest and Most viewed: $names", "SORT_BY_LATEST" in names)
         assertEquals("$label: the tab's grid is the Reels grid", sites.reels.owner, switch.grid.type)
+        assertEquals("$label: the tab keeps the key of the grid it shows", switch.method.definingClass to "Ljava/lang/String;",
+            switch.key.definingClass to switch.key.type)
+        assertTrue("$label: which the switch writes", switchOfStock(context, switch).any {
+            it.opcode == Opcode.IPUT_OBJECT && it.fieldRef() == switch.key.ref()
+        })
         val switchOf = {
             context.mutableClassDefBy(switch.method.definingClass).methods.single {
                 it.name == switch.method.name && it.parameterTypes.map(CharSequence::toString) == switch.method.parameterTypes.map(CharSequence::toString)
@@ -181,8 +189,8 @@ class LoadedPostsOrderHookTest {
         assertEquals("$label: off the tab, into its first local", 0 to registers - 2,
             (sortCode[0] as TwoRegisterInstruction).let { it.registerA to it.registerB })
         assertEquals("$label: and hands it over with the sort", REELS_SORTED, sortCode[1].methodText())
-        assertEquals("$label: the grid and the sort", listOf(0, registers - 1),
-            (sortCode[1] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD).take(it.registerCount) })
+        assertEquals("$label: the grid, the tab and the sort", listOf(0, registers - 2, registers - 1),
+            (sortCode[1] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) })
         switchBefore.assertPreserved("$label: ${switch.method.definingClass}->${switch.method.name}", sorted, setOf(0, 1))
         assertEquals("$label: the switch calls the extension once", 1, sortCode.count { it.methodText()?.startsWith(LOADED_POSTS) == true })
 
@@ -194,6 +202,12 @@ class LoadedPostsOrderHookTest {
         assertTrue("$label: reelMedia checks the item's type", reelMedia.any { it.typeText() == sites.reels.itemType && it.opcode == Opcode.INSTANCE_OF })
         assertTrue("$label: reads its reel", reelMedia.any { it.fieldRef() == sites.reelClip.ref() })
         assertTrue("$label: and the reel's post", reelMedia.any { it.fieldRef() == sites.clipMedia.ref() })
+        val clipMedia = stubs.getValue("clipMedia").code()
+        assertTrue("$label: clipMedia checks it's a reel", clipMedia.any { it.typeText() == sites.clipMedia.definingClass && it.opcode == Opcode.INSTANCE_OF })
+        assertTrue("$label: and reads its post", clipMedia.any { it.fieldRef() == sites.clipMedia.ref() })
+        val tabGridKey = stubs.getValue("tabGridKey").code()
+        assertTrue("$label: tabGridKey checks it's the tab", tabGridKey.any { it.typeText() == switch.method.definingClass && it.opcode == Opcode.INSTANCE_OF })
+        assertTrue("$label: and reads its key", tabGridKey.any { it.fieldRef() == switch.key.ref() })
         for (stub in listOf("takenAt", "likeCount", "commentCount", "gridPins", "reelPins", "playCount", "igPlayCount", "viewCount")) {
             val getter = sites.getters.getValue(stub)
             assertTrue("$label: $stub calls the post's getter", stubs.getValue(stub).code().any { it.methodText() == "$media->${getter.name}()${getter.returnType}" })
@@ -219,6 +233,12 @@ class LoadedPostsOrderHookTest {
         val fields = item.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()
         return (seeds + more + item + FixtureDex.classes(bundle, fields).values).distinctBy { it.type }
     }
+
+    /** The sort switch's code as the build has it, read before the patch goes in. */
+    private fun switchOfStock(context: app.morphe.patcher.patch.BytecodePatchContext, switch: ReelsSortSwitch): List<Instruction> =
+        context.classDefBy(switch.method.definingClass).methods.single {
+            it.name == switch.method.name && it.parameterTypes.map(CharSequence::toString) == switch.method.parameterTypes.map(CharSequence::toString)
+        }.code()
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
