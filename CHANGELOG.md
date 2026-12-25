@@ -64,6 +64,13 @@ Every HushGram release, newest first.
 * `Tab names` is new under Tab bar, below `Full-size Reels icon`. Each tab's name shows under its icon in Instagram's language, and the open tab's name is bold. Starts off. Asked for in #1038.
 * `Dark grey highlight` is new under Liquid glass. The highlight round the open tab is drawn in dark grey in place of light glass. Starts off. Asked for in #1257.
 * `Room above the search bar` is new under Explore. Search's box sits in the middle of its bar with room under the status bar, so it barely moves when tapped. Starts off. Asked for in #1218.
+* `Keep the counts on comments` is new under Comments. With `Hide Reply` or `Hide likes` on, comments keep their heart, likes and reply counts, and tapping them does nothing. Asked for in #1082.
+* `Items in the comment menu` is new under Comments. It leaves Share, Report, Block, Copy text or Select text out of the menu you get holding a comment. Asked for in #1114.
+* Posts and reels have `Copy text` in their three-dot menu. It copies the words Instagram found in the picture, or opens Google Lens. Asked for in #1119.
+* `Items when you hold a grid post` is new. It leaves Like, Share or Report out of the menu of a post you hold up from a grid. Asked for in #603.
+* `Hide older posts` is new under Feed. Home and Following leave out posts older than `Oldest post`, from 1 to 30 days, a week to start. Ads stay as they are. Asked for in #1047.
+* `Hide Message on your Following list` is new under Profiles. Your own Following list leaves the Message button off each account, so names get the room. Asked for in #1254 and #826.
+* `Export usernames` is new under Profiles. It saves the usernames your Following list has loaded as a CSV in Downloads/HushGram, with nothing more loaded, so scroll to the end first. Asked for in #826.
 
 ### Bug Fixes
 
@@ -165,6 +172,8 @@ Every HushGram release, newest first.
 * A picked font now reaches the text Instagram draws with Litho and Bloks, like post authors and comment rows, which kept the phone's font. Reported in #1042.
 * `Tall` and `Extra tall` make the glass tab bar taller again on Instagram 459 and newer, where every size looked like Standard. Reported in #1256.
 * With `Full screen Reels` on, reels no longer stop short of the glass pill's slot with a black band under them, and with `Run Reels behind the tab bar` on they reach the bottom of the screen. Reported in #1255, #989 and #843.
+* The feed seek bar starts after a reposter's picture in the corner instead of under it. Reported in #891.
+* `Ask before a like` asks for a Like on a post you hold up from a grid too. Reported in #603.
 
 ### Improvements
 
@@ -181,6 +190,8 @@ Every HushGram release, newest first.
 * `Glass reply box on stories` now says to turn on `Stories fill the screen`, so the story runs on behind the frosted box. Reported in #1110.
 * `Your font on shared posts` now asks for a font file of its own, so changing your story fonts leaves the name alone. The name is drawn at the iOS size with a tighter shadow. From PR #1180 by AdityaAndra, thanks! Asked for in #968.
 * `Glass menus`, `iOS look for shared posts` and `Seek bar on stories` show Off and On pictures in their ? sheets now.
+* `Long press for full screen` slides through a carousel now: swipe sideways for the next page, and a video page plays. Asked for in #1137.
+* `Hide Suggested for you on follow lists` also leaves the Subscriptions tab off your own lists when you subscribe to no one, since it would be empty. Asked for in #826.
 
 ## 0.0.27 (2026-12-24)
 
