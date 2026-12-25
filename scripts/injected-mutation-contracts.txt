@@ -857,6 +857,12 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/l
 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->built(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f08110d Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->quiet()Z in instance (LX/*;)LX/*; holding const:0x7f08110d Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
 once-call Lapp/hushgram/extension/instagram/download/ReelMuteButton;->clearMode(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x7f08110d Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
+# Pinch for clear mode's Hide the exit button in clear mode goes in the same render (01R4.A0p on
+# 386614099): its icon's drawable passes through ReelPinchClearMode.exitIcon once, right before the
+# call building the icon, and the circle behind it and its tap each pass through exitPart right after
+# they're made, so two calls (#744). Left out, a hidden exit button still draws and takes taps.
+once-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->exitIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable; in instance (LX/*;)LX/*; holding const:0x7f08110d Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
+once-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->exitPart(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; sites 2 holding const:0x7f08110d Landroid/graphics/drawable/shapes/OvalShape;-><init>()V
 # A song's page hands itself and its view to AudioPageSong.shown before each of its onViewCreated's
 # two returns (#741), which puts Download beside the page's Save; left out, the page has no Download.
 once-call Lapp/hushgram/extension/instagram/download/AudioPageSong;->shown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V sites 2 pooled holding audioPageViewModel renameOriginalAudioViewModel audioPageMetadata

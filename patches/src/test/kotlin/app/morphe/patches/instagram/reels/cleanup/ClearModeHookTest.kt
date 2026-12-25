@@ -815,6 +815,31 @@ class ClearModeHookTest {
         assertEquals("$name: the stub reads the reel's id", "$itemType->getId()$stringType", reelId[1].referenceText())
 
         pinchHooks(context, name, pinch, found.button, itemType)
+        exitRenderRulesPick(bundle, name, found.button)
+    }
+
+    /**
+     * What the exit button render's rules in scripts/injected-mutation-contracts.txt pick on
+     * [bundle]'s build, an instance method taking one Redex object and answering one that loads the
+     * icon and makes an OvalShape, is the render the patch hooks and nothing else in the APK, and the
+     * file holds Hide the exit button in clear mode's two rules there: its icon once, its circle and
+     * tap at two sites (#744).
+     */
+    private fun exitRenderRulesPick(bundle: File, name: String, render: Method) {
+        val picked = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == OVAL_SHAPE } }) { method ->
+            val code = method.code()
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
+                method.parameterTypes.single().startsWith("LX/") && method.returnType.startsWith("LX/") &&
+                code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == EXIT_ICON_ID } &&
+                code.any { it.referenceText() == "$OVAL_SHAPE-><init>()V" }
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$name: the exit button rules pick the hooked render alone", listOf("${render.definingClass}->${render.name}"), picked)
+        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val held = "in instance (LX/*;)LX/*;"
+        val holding = "holding const:0x7f08110d $OVAL_SHAPE-><init>()V"
+        for (rule in listOf("once-call $CLEAR_MODE_EXIT_ICON $held $holding", "once-call $CLEAR_MODE_EXIT_PART $held sites 2 $holding")) {
+            assertTrue("no rule: $rule", contracts.readLines().any { it.trim() == rule })
+        }
     }
 
     /**
@@ -1891,3 +1916,7 @@ class ClearModeHookTest {
         else -> emptyList()
     }
 }
+
+/** The exit button's icon in Clean up Reels' render on every 460 build, and the shape drawn behind it. */
+private const val EXIT_ICON_ID = 0x7f08110d
+private const val OVAL_SHAPE = "Landroid/graphics/drawable/shapes/OvalShape;"
