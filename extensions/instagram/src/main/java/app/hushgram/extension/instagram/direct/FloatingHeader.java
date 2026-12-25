@@ -37,7 +37,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  */
 final class FloatingHeader {
     /** The id name of a chat's header bar, which holds the floating header's frame. */
-    static final String HEADER = "direct_thread_header";
+    static final String HEADER = ChatHeader.BAR;
     /** What the class drawing the floating header is called, as Instagram's build keeps it. */
     static final String COMPOSE = "ComposeView";
     /** Counted for each of our buttons put in a floating header. */
@@ -49,13 +49,6 @@ final class FloatingHeader {
     private static final int GLYPH_DP = 24;
 
     private FloatingHeader() {
-    }
-
-    /** The floating header's frame in the chat [root] is in, or null in a chat with Instagram's older header. */
-    @Nullable
-    static FrameLayout find(View root) {
-        View header = ChatPager.nearest(root, HEADER);
-        return header instanceof ViewGroup ? frameIn((ViewGroup) header) : null;
     }
 
     /** The floating header's frame in the chat's header [bar], or null when the bar holds Instagram's older header. */

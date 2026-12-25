@@ -78,10 +78,10 @@ public final class SeenChoiceButton {
      * the chat on screen is known. Null when the row or Instagram's glyph isn't there.
      */
     static ImageView place(View root, View.OnAttachStateChangeListener keep) {
-        View found = ChatPager.nearest(root, ChatPager.BUTTON_ROW);
-        // Instagram's floating header has no row of call buttons; the eye goes beside its own buttons (#1214).
-        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
-        if (header == null) return null;
+        ChatHeader found = ChatHeader.of(root);
+        if (found == null) return null;
+        // The centered header has no row of call buttons; the eye goes beside its own buttons (#1214).
+        ViewGroup header = found.buttons;
         View had = header.findViewWithTag(TAG);
         ImageView ours;
         if (had instanceof ImageView) {
@@ -90,7 +90,7 @@ public final class SeenChoiceButton {
             Drawable glyph = ChatPager.icon(header.getContext(), SENDS);
             if (glyph == null) return null;
             String description = L10n.t("Seen goes out in this chat");
-            ours = header instanceof LinearLayout
+            ours = !found.centered()
                     ? ChatPager.addHeaderButton((LinearLayout) header, glyph, description, TAG, TAP, keep)
                     : FloatingHeader.add((FrameLayout) header, glyph, description, TAG, TAP, keep, FamilyNames.THREAD_SEEN);
         }

@@ -194,10 +194,10 @@ public final class MarkReadButton {
      * it while there's a receipt to let go. Null when the row or Instagram's glyph isn't there.
      */
     static ImageView place(View root) {
-        View found = ChatPager.nearest(root, ChatPager.BUTTON_ROW);
-        // Instagram's floating header has no row of call buttons; the check mark goes beside its own buttons (#1214).
-        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
-        if (header == null) return null;
+        ChatHeader found = ChatHeader.of(root);
+        if (found == null) return null;
+        // The centered header has no row of call buttons; the check mark goes beside its own buttons (#1214).
+        ViewGroup header = found.buttons;
         View had = header.findViewWithTag(TAG);
         ImageView ours;
         if (had instanceof ImageView) {
@@ -206,7 +206,7 @@ public final class MarkReadButton {
             Drawable glyph = ChatPager.icon(header.getContext(), ICONS);
             if (glyph == null) return null;
             String description = L10n.t("Mark as read");
-            ours = header instanceof LinearLayout
+            ours = !found.centered()
                     ? ChatPager.addHeaderButton((LinearLayout) header, glyph, description, TAG, TAP, KEEP)
                     : FloatingHeader.add((FrameLayout) header, glyph, description, TAG, TAP, KEEP, FamilyNames.THREAD_SEEN);
         }

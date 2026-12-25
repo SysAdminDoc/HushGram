@@ -147,7 +147,7 @@ final class ChatHeaderFit {
         ViewParent parent = button.getParent();
         // Instagram's floating header has no row to fold and no More button of ours, so a button picked for the
         // chat menu stays on it, where it can still be reached (#1214).
-        if (FloatingHeader.holds(button)) {
+        if (ChatHeader.holdsCentered(button)) {
             setShown(button, wanted);
             FloatingHeader.lay((FrameLayout) parent);
             return;
@@ -385,7 +385,7 @@ final class ChatHeaderFit {
      * Instagram laid the views out, without translations, so a name moved to the middle doesn't change it.
      */
     static int room(LinearLayout row) {
-        View name = ChatPager.nearest(row, ChatPager.NAME_AREA);
+        View name = ChatPager.nearest(row, ChatHeader.NAME_AREA);
         if (name == null || name == row || name.getVisibility() == View.GONE || !name.isLaidOut()) return -1;
         int rowStart = laidOutLeft(row);
         int rowEnd = rowStart + row.getWidth();

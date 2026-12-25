@@ -62,7 +62,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Some accounts get Instagram's floating header instead (#1249, #1205), drawn in Compose in a frame inside the
  * chat's header bar, with no back button or row of buttons to find it by, so the glass, the message bar's pill
- * and the rest never went on there. The bar holding that frame is taken for the header then ({@link FloatingHeader}).
+ * and the rest never went on there. The bar holding that frame is taken for the header then ({@link ChatHeader}).
  * Its buttons are Instagram's own glass already and get no discs. Instagram runs the messages on up under that
  * header itself, and the glass leaves them where it put them.
  *
@@ -84,10 +84,10 @@ public final class GlassChat {
     static final String COUNT_DISCS = "chat buttons given a disc";
     static final String COUNT_NAMES = "chat names given a shadow";
 
-    /** The names of the views Instagram's header looks up. */
-    static final String BACK = "header_left_button";
-    static final String BUTTONS = "header_right_buttons";
-    static final String CHAT = "thread_view_root";
+    /** The names of the views Instagram's header looks up, as {@link ChatHeader} has them. */
+    static final String BACK = ChatHeader.BACK;
+    static final String BUTTONS = ChatHeader.BUTTON_ROW;
+    static final String CHAT = ChatHeader.CHAT;
     /** The message bar's pill, and the view drawing the messages before the bar. */
     static final String MESSAGE_BOX = "blurred_text_area_background";
     static final String MESSAGES = "direct_thread_content_below_action_bar";
@@ -146,8 +146,8 @@ public final class GlassChat {
     /** The soft shadow under light glass, which has little to stand out against, as the tab bar's has. */
     static final int SHADE_LIGHT = 0x1f000000;
     /** The names of the chat's name and the line under it, which Shadow behind a chat's name lifts off the glass (#966). */
-    static final String TITLE = "header_title";
-    static final String SUBTITLE = "header_subtitle";
+    static final String TITLE = ChatHeader.TITLES[0];
+    static final String SUBTITLE = ChatHeader.SUBTITLE;
     /** How deep into a name's view its text is looked for, when the view holds the text rather than being it. */
     static final int NAME_DEPTH = 2;
     /** The name's shadow, in dp: soft and close, so it reads as a lift and not as a second, blurred name. */
@@ -298,33 +298,16 @@ public final class GlassChat {
         if (chat == 0) return null;
         View root = activity.findViewById(chat);
         if (root == null || !root.isShown()) return null;
-        int back = id(activity, BACK);
-        int buttons = id(activity, BUTTONS);
-        View left = back == 0 ? null : nearest(root, back);
-        View right = buttons == 0 ? null : nearest(root, buttons);
-        View at = right == null ? null : left;
-        for (int up = 0; up < 5 && at != null; up++) {
-            if (at != right && contains(at, right)) return at;
-            ViewParent parent = at.getParent();
-            at = parent instanceof View ? (View) parent : null;
-        }
-        return floating(activity, root);
-    }
-
-    /**
-     * The chat's header bar while it holds Instagram's floating header, which has no back button or row of buttons
-     * of its own to find it by (#1249, #1205), else null.
-     */
-    @Nullable
-    private static View floating(Activity activity, View root) {
-        int id = id(activity, FloatingHeader.HEADER);
-        View bar = id == 0 ? null : nearest(root, id);
-        if (!(bar instanceof ViewGroup) || !bar.isShown() || FloatingHeader.frameIn((ViewGroup) bar) == null) return null;
+        ChatHeader found = ChatHeader.of(root, GlassChat::id, REACH);
+        View holder = found == null ? null : found.holder;
+        if (holder == null || !found.centered()) return holder;
+        // The centered header's bar, which has no back button or row of buttons to find it by (#1249, #1205).
+        if (!holder.isShown()) return null;
         if (!floatingCounted) {
             floatingCounted = true;
             HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_FLOATING);
         }
-        return bar;
+        return holder;
     }
 
     /**
@@ -358,13 +341,6 @@ public final class GlassChat {
             at = parent instanceof View ? (View) parent : null;
         }
         return null;
-    }
-
-    private static boolean contains(View ancestor, View view) {
-        for (ViewParent at = view.getParent(); at != null; at = at.getParent()) {
-            if (at == ancestor) return true;
-        }
-        return false;
     }
 
     /**

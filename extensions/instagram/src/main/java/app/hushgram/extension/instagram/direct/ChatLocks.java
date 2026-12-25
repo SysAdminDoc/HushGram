@@ -70,7 +70,7 @@ public final class ChatLocks {
      * The views Instagram's chat header gives the chat's name, as it names them, newest first. 450
      * calls it header_title and puts the header beside the chat's root rather than in it.
      */
-    static final String[] TITLES = {"header_title", "thread_title"};
+    static final String[] TITLES = ChatHeader.TITLES;
 
     /** A chat on the list, as one account's list shows it. */
     public static final class Chat {

@@ -84,9 +84,9 @@ public final class ChatPager {
     /** Layout passes a found row is waited for before it's left where the list put it. */
     private static final int TOP_TRIES = 5;
     /** The area around a chat's name and subtitle in Instagram's chat header. */
-    static final String NAME_AREA = "header_title_subtitle_container";
+    static final String NAME_AREA = ChatHeader.NAME_AREA;
     /** The row on the right of Instagram's chat header that holds the call and video buttons. */
-    static final String BUTTON_ROW = "header_right_buttons";
+    static final String BUTTON_ROW = ChatHeader.BUTTON_ROW;
     /** Marks the button this class puts in that row. */
     static final String BUTTON_TAG = "hushgram_chat_jump";
     /** Instagram's glyphs for the button and the menu, by name since the numbers change; the first one found is used. */
@@ -372,6 +372,8 @@ public final class ChatPager {
         private final Object fragment;
         private int tries;
         private boolean found;
+        /** Whether the chat's header was the centered one, the last time it was found. */
+        private boolean centered;
         private View placed;
 
         HeaderWatch(Object fragment) {
@@ -385,9 +387,11 @@ public final class ChatPager {
                 View target = root == null ? null : pressTarget(root);
                 if (target != null) {
                     found = true;
-                    HookStatus.recoveredViewId(FamilyNames.CHAT_HISTORY, ChatLocks.TITLES[0]);
+                    HookStatus.recoveredViewId(FamilyNames.CHAT_HISTORY, ChatHeader.TITLES[0]);
                     arm(target);
                 }
+                ChatHeader header = root == null ? null : ChatHeader.of(root);
+                if (header != null) centered = header.centered();
                 View shown = root == null ? null : placeButton(root);
                 if (shown != null && shown != placed) {
                     log("button set in the header, try " + tries + (placed == null ? "" : ", header was rebuilt"));
@@ -401,9 +405,12 @@ public final class ChatPager {
                 MAIN.postDelayed(this, ATTACH_MS);
                 return;
             }
-            if (!found) {
+            if (!found && centered) {
+                // The centered header draws the name itself, so there's no view to find and nothing missing (#1214).
+                log("no long press: the centered chat header has no view for the chat's name");
+            } else if (!found) {
                 // The diagnostics report then says the name was never found, instead of a silent long press.
-                HookStatus.missingViewId(FamilyNames.CHAT_HISTORY, ChatLocks.TITLES[0]);
+                HookStatus.missingViewId(FamilyNames.CHAT_HISTORY, ChatHeader.TITLES[0]);
                 log("the chat's name was never found");
             }
             if (placed == null) log("no button: the header's call buttons row was never found");
@@ -441,11 +448,7 @@ public final class ChatPager {
      * alone it was never found, and the long press stayed Instagram's (#246, #247).
      */
     static View titleIn(View root) {
-        for (String name : ChatLocks.TITLES) {
-            View title = nearest(root, name);
-            if (title != null) return title;
-        }
-        return null;
+        return ChatHeader.titleIn(root);
     }
 
     /**
@@ -469,10 +472,10 @@ public final class ChatPager {
      * laid out, and gives back the one there. Null when the row or Instagram's glyph isn't there.
      */
     static ImageView placeButton(View root) {
-        View found = nearest(root, BUTTON_ROW);
-        // Instagram's floating header has no row of call buttons; the button goes beside its own buttons (#1214).
-        ViewGroup header = found instanceof LinearLayout ? (ViewGroup) found : FloatingHeader.find(root);
-        if (header == null) return null;
+        ChatHeader found = ChatHeader.of(root);
+        if (found == null) return null;
+        // The centered header has no row of call buttons; the button goes beside its own buttons (#1214).
+        ViewGroup header = found.buttons;
         View had = header.findViewWithTag(BUTTON_TAG);
         if (had instanceof ImageView) {
             button = new WeakReference<>(had);
@@ -481,7 +484,7 @@ public final class ChatPager {
         Drawable glyph = icon(header.getContext(), BUTTON_ICONS);
         if (glyph == null) return null;
         String description = jumpWanted() ? L10n.t("Jump to the first message or a date") : L10n.t("Export chat");
-        ImageView made = header instanceof LinearLayout
+        ImageView made = !found.centered()
                 ? addHeaderButton((LinearLayout) header, glyph, description, BUTTON_TAG, TAP, KEEP)
                 : FloatingHeader.add((FrameLayout) header, glyph, description, BUTTON_TAG, TAP, KEEP, FamilyNames.CHAT_HISTORY);
         button = new WeakReference<>(made);
