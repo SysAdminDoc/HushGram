@@ -46,7 +46,7 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
     variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice, GenerateLicenseNotice::outputDir)
 }
 
-// Robolectric 4.17 asks for Bouncy Castle 1.85 twice: by name, through the bc-jdk18on-bom it
+// Robolectric 4.18.1 asks for Bouncy Castle 1.86.2 twice: by name, through the bc-jdk18on-bom it
 // imports, and with no version of its own for the bcprov module that BOM governs. Every request
 // in this module is rewritten to the reviewed release so related test libraries cannot resolve
 // at mixed versions. No production configuration contains this group, so none of it reaches
@@ -57,16 +57,16 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
 // is worth failing on, is the request underneath it. When Robolectric moves to a version nobody
 // has looked at, this build stops instead of quietly rewriting it away.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
-// 1.85 was checked on 2026-09-15 against the six advisories the catalog names: CVE-2025-8916
-// ends at 1.78, CVE-2026-5588 at 1.83, CVE-2025-14813 and CVE-2026-0636 at 1.84, and
-// CVE-2026-8763 and CVE-2026-13506 at 1.85. It is rewritten
+// 1.86.2 was checked on 2026-12-25 against the seven advisories settings.gradle.kts names:
+// CVE-2025-8916 reaches 1.78 and CVE-2026-5588 1.83, CVE-2025-14813 and CVE-2026-0636 are fixed
+// in 1.84, CVE-2026-8763 and CVE-2026-13506 in 1.85, and CVE-2026-97873 in 1.86. It is rewritten
 // all the same, because one reviewed release in the graph is easier to hold than two.
 // Resolving every graph also reaches AGP's device-test tooling, which requests 1.79.
 // Its known affected range is reviewed in settings.gradle.kts; the common override
 // selects 1.87 here too. This records the request without permitting the old result.
 // Lint in the same run brings AGP 9.5.3's own tools, which ask for 1.80.2, reviewed in
 // settings.gradle.kts as well and rewritten the same way.
-val reviewedBouncyCastleRequests = setOf("1.79", "1.80.2", "1.85", safeBouncyCastleVersion)
+val reviewedBouncyCastleRequests = setOf("1.79", "1.80.2", "1.86.2", safeBouncyCastleVersion)
 // Modules Robolectric declares with no version of its own, because the BOM it imports carries
 // the version for them. Reviewing that BOM is what covers these, so they are named here rather
 // than by a version: the BOM's own request is reviewed above, and a module that turns up here
@@ -1465,7 +1465,7 @@ dependencies {
     compileOnly(libs.kotlin.stdlib)
     testImplementation(libs.kotlin.stdlib)
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
 extension {
