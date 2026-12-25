@@ -254,7 +254,24 @@ class ChatMediaWalkHookTest {
         assertEquals("$label: not the small round page", 0, flags[set[0] - 1])
         assertEquals("$label: the flags run to five", listOf("Z", "Z", "Z", "Z", "Z"), handed.subList(set[0] - 1, set[1] + 1))
         assertTrue("$label: the media goes in as the stub was handed it", shared.any { it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerA == SHARED_ITEM_BASE + handed.indexOf(MEDIA) && it.registerB == 4 })
-        if (!previewing) attachmentPage(bundle, label, stub("attachmentItem").code(), shared, called, attachmentType, MEDIA)
+        if (!previewing) {
+            val parts = attachmentPage(bundle, label, stub("attachmentItem").code(), shared, called, attachmentType, MEDIA)
+            // Which post such a page shows: the id its image is made with, read where the attachment shows a preview.
+            val post = calls("postId")
+            assertEquals("$label: postId reads the attachment's preview first", listOf(attachmentType, parts.url.toString()), post.take(2))
+            assertTrue("$label: then a long of the attachment", post.last().startsWith("$attachmentType->") && post.last().endsWith(":J"))
+            val make = FixtureDex.classes(bundle, setOf(parts.image.definingClass)).getValue(parts.image.definingClass).methods.single { method ->
+                method.name == parts.image.name && method.parameterTypes.map(Any::toString) == parts.image.parameterTypes.map(Any::toString)
+            }.code()
+            assertTrue("$label: the page's image is made with that id as its own", make.indices.any { at ->
+                make[at].referenceText() == "Ljava/lang/String;->valueOf(J)Ljava/lang/String;" && origin(make, at, registers(make[at]).first())?.referenceText() == post.last()
+            })
+            val product = calls("postType")
+            assertTrue("$label: postType asks the attachment its product type", product[1].startsWith("$attachmentType->") && product[1].endsWith("()$PRODUCT_TYPE"))
+            assertEquals("$label: by the type's name", "Ljava/lang/Enum;->name()Ljava/lang/String;", product.last())
+            val image = calls("itemImage").last()
+            assertEquals("$label: itemImage reads the page's own image", "${called.returnType}:${parts.image.returnType}", "${image.substringBefore("->")}:${image.substringAfterLast(":")}")
+        }
 
         // A shared post's tap reads the delegate's own key, session and lookup, and opens through the delegate's photo opener.
         val delegate = site.tap.definingClass
@@ -592,10 +609,10 @@ class ChatMediaWalkHookTest {
         val STUBS = setOf(
             "session", "factory", "messages", "kind", "time", "expiring", "plainItem", "legacyMedia", "attachment",
             "previewId", "preview", "previewMedia", "attachmentItem", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
-            "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage",
+            "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage", "postId", "postType", "itemImage",
         )
         val PREVIEW_STUBS = setOf("previewId", "preview", "previewMedia")
-        val PAGED_STUBS = setOf("attachmentItem")
+        val PAGED_STUBS = setOf("attachmentItem", "postId", "postType", "itemImage")
 
         /** The stubs calling the page builder with a row of its arguments, which takes more than a small frame. */
         val BUILDER_ROWS = setOf("sharedItem", "attachmentItem")
@@ -606,6 +623,7 @@ class ChatMediaWalkHookTest {
         const val MEDIA_TYPE = "Lcom/instagram/model/mediatype/MediaType;"
         const val IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
         const val PREVIEW_IMAGE = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+        const val PRODUCT_TYPE = "Lcom/instagram/model/mediatype/ProductType;"
         const val SECOND_PAGER = "Lfixture/SecondPager;"
         const val SECOND_IMAGE = "Lfixture/SecondImage;"
         val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
