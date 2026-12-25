@@ -199,6 +199,32 @@ public class CommentCopySettingsTest {
         assertTrue(report.toString(), report.contains("  Send a comment in a chat: not in this build "
                 + "(the comment menu's Share or the share sheet didn't match)"));
     }
+    /** #1243: Save comments sits with Copy username, off to start, with the row that opens the list. */
+    @Test public void saveCommentsSitsWithCopyUsernameAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference author = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COPY_COMMENT_AUTHORS.key);
+        SwitchPreference save = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENTS.key);
+        assertNotNull(save);
+        assertEquals("Save comments", save.getTitle().toString());
+        assertSame(author.getParent(), save.getParent());
+        assertFalse(save.isChecked());
+        assertFalse(Settings.SAVE_COMMENTS.get());
+        assertTrue(PatchFamily.COMMENT_COPY.switches.contains(Settings.SAVE_COMMENTS));
+        android.preference.Preference list = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.SAVED_COMMENTS_ROW);
+        assertNotNull(list);
+        assertSame(save.getParent(), list.getParent());
+        ShadowLooper.idleMainLooper();
+        assertEquals("Nothing saved yet. With Save comments on, hold a comment and tap Save comment.", list.getSummary().toString());
+        controller.close();
+        controller = null;
+        PatchFamily.commentAuthorForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENTS.key));
+        assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.SAVED_COMMENTS_ROW));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_COPY), false);
+        assertTrue(report.toString(), report.contains("  Save comments: not in this build "
+                + "(the comment menu's label or the comment's author didn't match)"));
+    }
     @Test public void aBuildCopyingUsernamesReportsNothingMissing() throws Exception {
         open(true);
         assertTrue(PatchFamily.commentAuthorInBuild());

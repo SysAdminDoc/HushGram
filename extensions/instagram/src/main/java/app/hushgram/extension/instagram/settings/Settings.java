@@ -4528,6 +4528,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting COMMENT_MENU_SEND =
             new BooleanSetting("hushgram_comment_menu_send", FALSE);
 
+    /**
+     * Save comment in a selected comment's menu (#1243): keeps the comment's text, who wrote it, its
+     * post's link and its time on a list on the phone
+     * ({@link app.hushgram.extension.instagram.comment.SavedComments}). Off until enabled.
+     */
+    public static final BooleanSetting SAVE_COMMENTS =
+            new BooleanSetting("hushgram_save_comments", FALSE);
+
     /** An explicit Save action for a photo, GIF or sticker the comment itself carries. Off until enabled. */
     public static final BooleanSetting SAVE_COMMENT_PHOTOS =
             new BooleanSetting("hushgram_save_comment_photos", FALSE);

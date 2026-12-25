@@ -126,6 +126,7 @@ import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.feed.PeekItems;
 import app.hushgram.extension.instagram.comment.CommentMenuItems;
+import app.hushgram.extension.instagram.comment.SavedComments;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
 import app.hushgram.extension.instagram.feed.SeekShape;
@@ -339,6 +340,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String EXPORT_FOLLOWING = "hushgram_export_following";
     /** The row listing the follow requests still waiting, and the row that forgets them. */
     static final String SENT_REQUESTS_ROW = "hushgram_sent_requests_row";
+    static final String SAVED_COMMENTS_ROW = "hushgram_saved_comments_row";
     static final String CLEAR_SENT_REQUESTS = "hushgram_clear_sent_requests";
     /** The row that lists the chats locked one at a time. */
     static final String LOCKED_CHATS_ROW = "hushgram_locked_chats_row";
@@ -1251,6 +1253,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && (STORY_VIEWERS_ROW.equals(key) || CLEAR_STORY_VIEWERS.equals(key));
                     belongs |= family == PatchFamily.SENT_FOLLOW_REQUESTS
                             && (SENT_REQUESTS_ROW.equals(key) || CLEAR_SENT_REQUESTS.equals(key));
+                    belongs |= family == PatchFamily.COMMENT_COPY && SAVED_COMMENTS_ROW.equals(key);
                     belongs |= family == PatchFamily.FOLLOWING_FEED && Settings.FAVORITES_TAB_TARGET.key.equals(key);
                     belongs |= family == PatchFamily.RESTORE_TRUST && L10n.t("Instagram accepts this build").equals(row.getTitle());
                     belongs |= family == PatchFamily.REMOVE_AD_ID && L10n.t("Advertising ID removed").equals(row.getTitle());
@@ -3260,6 +3263,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Whether the Sent follow requests page may take an account off its list now. The settings lock holds it, as it holds Clear. */
     static boolean sentRequestsChangeAllowed(Preference row) {
+        return allowMutation(row, false);
+    }
+
+    /** Whether the Saved comments page may take a comment off its list now. The settings lock holds it too. */
+    static boolean savedCommentsChangeAllowed(Preference row) {
         return allowMutation(row, false);
     }
 
@@ -7577,6 +7585,65 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             shown++;
         }
         text.append(L10n.f("Tap to see all %1$d, or search them.", profiles.size()));
+        return text.toString().trim();
+    }
+
+    /** How many of the newest saved comments the settings row shows. Its page has them all. */
+    static final int SAVED_COMMENTS_SHOWN = 3;
+
+    /** How much of a saved comment's text the settings row shows. */
+    static final int SAVED_COMMENT_PREVIEW = 60;
+
+    /**
+     * The row showing the newest saved comments (#1243). Read off the main thread, so it says so until
+     * it's read. Tapping it opens them all on a page.
+     */
+    static Preference savedCommentsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(SAVED_COMMENTS_ROW);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Your saved comments"));
+        row.setSummary(L10n.t("Reading the list…"));
+        row.setOnPreferenceClickListener(tapped -> {
+            SavedCommentsPage.open(tapped.getContext(), tapped);
+            return true;
+        });
+        readSavedComments(row);
+        return mark(row, SettingsIcons.COMMENTS);
+    }
+
+    /** Shows the newest saved comments on [row], read off the main thread. */
+    static void readSavedComments(Preference row) {
+        Context context = row.getContext();
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        if (!Utils.runOnBackgroundThread(() -> {
+            String summary = savedCommentsSummary(SavedComments.all(application));
+            Utils.runOnMainThread(() -> row.setSummary(summary));
+        })) {
+            row.setSummary(savedCommentsSummary(SavedComments.all(application)));
+        }
+    }
+
+    /** What the Your saved comments row says for [comments], newest first. */
+    static String savedCommentsSummary(List<SavedComments.Saved> comments) {
+        if (comments.isEmpty()) {
+            return L10n.t("Nothing saved yet. With Save comments on, hold a comment and tap Save comment.");
+        }
+        StringBuilder text = new StringBuilder();
+        int shown = 0;
+        for (SavedComments.Saved saved : comments) {
+            if (shown == SAVED_COMMENTS_SHOWN) break;
+            String line = saved.text.replaceAll("\\s+", " ").trim();
+            if (line.length() > SAVED_COMMENT_PREVIEW) {
+                int end = Character.isHighSurrogate(line.charAt(SAVED_COMMENT_PREVIEW - 1))
+                        ? SAVED_COMMENT_PREVIEW - 1 : SAVED_COMMENT_PREVIEW;
+                line = line.substring(0, end).trim() + "…";
+            }
+            if (!saved.username.isEmpty()) text.append('@').append(saved.username).append(": ");
+            text.append(line).append('\n');
+            shown++;
+        }
+        text.append(L10n.f("Tap to see all %1$d, or search them.", comments.size()));
         return text.toString().trim();
     }
 

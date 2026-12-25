@@ -4239,3 +4239,29 @@ No notification when someone reacts to or likes your message in a chat. The reac
 Favorites on the Reels tab	Favoritos na aba Reels
 # context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
 A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	Tocar na aba Reels abre seu feed de Favoritos no Início em vez de Reels. A aba mantém o ícone de Reels. Ocultar a aba Reels remove a aba, então deixe essa opção desativada.
+# context: Row in the menu you get holding a comment; keeps the comment on a list on the phone (#1243)
+Save comment	Salvar comentário
+# context: Toast after Save comment kept a comment (#1243)
+Comment saved	Comentário salvo
+# context: Toast when Save comment is tapped on a comment that is on the saved list already (#1243)
+Already in your saved comments	Já está nos seus comentários salvos
+# context: Toast when the saved comments list holds as many as it can (#1243)
+Your saved comments are full	Seus comentários salvos estão cheios
+# context: Toast when Save comment failed (#1243)
+Couldn't save the comment	Não foi possível salvar o comentário
+# context: Comments settings, switch that adds Save comment to a comment's hold menu (#1243)
+Save comments	Salvar comentários
+# context: Comments settings > summary of Save comments; what is kept stays on the phone (#1243)
+Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.	Adiciona Salvar comentário ao menu de um comentário selecionado. Guarda o texto, quem escreveu, um link para a publicação e quando foi publicado, só no seu celular.
+# context: Comments settings, row that opens the list of saved comments (#1243)
+Your saved comments	Seus comentários salvos
+# context: Comments settings > Your saved comments, when the list is empty (#1243)
+Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	Nada salvo ainda. Com Salvar comentários ativado, mantenha um comentário pressionado e toque em Salvar comentário.
+# context: Title of the page listing the saved comments (#1243)
+Saved comments	Comentários salvos
+# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy and Remove (#1243)
+Tap a comment to open its post. Hold it to copy it or take it off the list.	Toque em um comentário para abrir a publicação. Mantenha pressionado para copiá-lo ou tirá-lo da lista.
+# context: Toast after a comment was taken off the saved comments list (#1243)
+Comment removed	Comentário removido
+# context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
+Saved %s	Salvo em %s

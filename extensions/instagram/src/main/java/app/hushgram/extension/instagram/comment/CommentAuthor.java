@@ -40,7 +40,7 @@ public final class CommentAuthor {
     public static List<?> rows(List<?> rows, Object comment, Context context) {
         List<?> withSelect = SelectText.rows(rows(rows, comment, context, NATIVE), comment, context);
         List<?> withProfile = CommentTranslate.rows(CommentProfile.rows(withSelect, comment, context), comment, context);
-        return CommentSend.rows(withProfile, comment, context);
+        return SavedComments.rows(CommentSend.rows(withProfile, comment, context), comment, context);
     }
 
     static List<?> rows(List<?> rows, Object comment, Context context, NativeRows nativeRows) {
@@ -120,6 +120,12 @@ public final class CommentAuthor {
                 return L10n.t(context, "Translate");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.COMMENT_COPY, "comment translate label", failure);
+            }
+        } else if (row instanceof AuthorRow && SavedComments.isSave(callback)) {
+            try {
+                return L10n.t(context, "Save comment");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "save comment label", failure);
             }
         } else if (row instanceof AuthorRow) {
             try {

@@ -312,6 +312,15 @@ class CopyCommentHookTest {
         copyCommentPatch.execute(patch)
         assertWiring(patch, menu)
         CommentWorld.assertKeptRaw(patch, menu.surface, classes, label)
+        // #1243: Save comment reads the comment's id, post and time through the raw comment it keeps.
+        val facts = menu.facts ?: error("$label: Save comment's reads weren't found")
+        assertEquals(setOf("id", "mediaId", "posted"), facts.getters.keys)
+        for ((stub, getter) in facts.getters) {
+            assertEquals("$label: $stub is the raw comment's", menu.surface.raw, getter.definingClass)
+            val body = patch.mutableClassDefBy(SAVED_COMMENT_NATIVE).methods.single { it.name == stub }.code()
+            assertTrue("$label: $stub reads the raw comment", body.any { it.field()?.toString() == menu.surface.rawField.toString() })
+            assertTrue("$label: $stub calls $getter", body.any { it.call()?.toString() == getter.toString() })
+        }
         assertEquals("${label}: Copy's status", 1, status(patch, "commentCopy"))
         assertEquals("${label}: Copy username's status", 1, status(patch, COMMENT_AUTHOR_STATUS))
         assertNotNull("${label}: Send in a chat's boundaries weren't found", menu.send)
@@ -419,5 +428,5 @@ class CopyCommentHookTest {
             .implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private fun extension() = listOf(COMMENT_NATIVE, COPY_ROW, COMMENT_COPY, COMMENT_ACTIONS,
-        AUTHOR_NATIVE, AUTHOR_ROW, COMMENT_AUTHOR, INSTAGRAM_MEDIA, SETTINGS_STATUS, COMMENT_SEND, SEND_NATIVE).map(ExtensionDex::classDef)
+        AUTHOR_NATIVE, AUTHOR_ROW, COMMENT_AUTHOR, INSTAGRAM_MEDIA, SAVED_COMMENT_NATIVE, SETTINGS_STATUS, COMMENT_SEND, SEND_NATIVE).map(ExtensionDex::classDef)
 }

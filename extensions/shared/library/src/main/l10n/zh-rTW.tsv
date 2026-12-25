@@ -4242,3 +4242,29 @@ No notification when someone reacts to or likes your message in a chat. The reac
 Favorites on the Reels tab	在 Reels 分頁開啟最愛
 # context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
 A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	點一下 Reels 分頁會在首頁開啟你的最愛動態，取代 Reels。分頁仍使用 Reels 圖示。隱藏 Reels 分頁會移除這個分頁，所以請保持關閉。
+# context: Row in the menu you get holding a comment; keeps the comment on a list on the phone (#1243)
+Save comment	儲存留言
+# context: Toast after Save comment kept a comment (#1243)
+Comment saved	已儲存留言
+# context: Toast when Save comment is tapped on a comment that is on the saved list already (#1243)
+Already in your saved comments	已在你儲存的留言中
+# context: Toast when the saved comments list holds as many as it can (#1243)
+Your saved comments are full	儲存的留言已滿
+# context: Toast when Save comment failed (#1243)
+Couldn't save the comment	無法儲存留言
+# context: Comments settings, switch that adds Save comment to a comment's hold menu (#1243)
+Save comments	儲存留言功能
+# context: Comments settings > summary of Save comments; what is kept stays on the phone (#1243)
+Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.	在所選留言的選單加入「儲存留言」。只在你的手機上保留留言內容、留言者、貼文連結和發佈時間。
+# context: Comments settings, row that opens the list of saved comments (#1243)
+Your saved comments	你儲存的留言
+# context: Comments settings > Your saved comments, when the list is empty (#1243)
+Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	還沒有儲存任何留言。開啟「儲存留言功能」後，長按留言並點一下「儲存留言」。
+# context: Title of the page listing the saved comments (#1243)
+Saved comments	已儲存的留言
+# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy and Remove (#1243)
+Tap a comment to open its post. Hold it to copy it or take it off the list.	點一下留言即可開啟它的貼文。長按可複製或從清單中移除。
+# context: Toast after a comment was taken off the saved comments list (#1243)
+Comment removed	已移除留言
+# context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
+Saved %s	儲存於 %s

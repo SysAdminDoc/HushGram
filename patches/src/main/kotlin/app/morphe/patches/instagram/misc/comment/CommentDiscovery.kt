@@ -74,7 +74,9 @@ internal class RawKeeping(val conversion: MethodReference, val rawAt: Int, val c
 
 /** Copy's own boundaries on top of the shared surface, and Copy username's when they were found. */
 internal data class CommentMenu(val surface: CommentSurface, val text: FieldReference, val icon: Int, val label: Int,
-                                val author: CopyAuthorPlan? = null, val send: SendPlan? = null)
+                                val author: CopyAuthorPlan? = null, val send: SendPlan? = null,
+                                /** #1243: Save comment's reads, found only with Copy username's. */
+                                val facts: SavedCommentFacts? = null)
 
 private val surfaces = java.util.WeakHashMap<BytecodePatchContext, CommentSurface>()
 private val discoveringPatch = ThreadLocal.withInitial { COPY_PATCH }
@@ -177,7 +179,8 @@ internal fun BytecodePatchContext.findCommentMenu(): CommentMenu = discovering(C
     validateCommentStubs()
     // #1244: Send in a chat adds its row as Copy username does, so it needs Copy username's boundaries.
     val author = findCopyAuthor(surface, classes)
-    CommentMenu(surface, text, icon, label, author, author?.let { sendOrNull(surface, classes) })
+    CommentMenu(surface, text, icon, label, author, author?.let { sendOrNull(surface, classes) },
+        author?.let { findSavedCommentFacts(surface, classes) })
 }
 
 /** Everything both families need from the selection, the row builder and the renderer. */

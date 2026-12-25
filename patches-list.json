@@ -1023,7 +1023,7 @@
     },
     {
       "name": "Copy comment",
-      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. It can also add View profile, Save comment, which keeps the comment on a list on your phone, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [

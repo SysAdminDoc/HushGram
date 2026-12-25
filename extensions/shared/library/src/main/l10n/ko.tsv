@@ -4238,3 +4238,29 @@ No notification when someone reacts to or likes your message in a chat. The reac
 Favorites on the Reels tab	릴스 탭에 즐겨찾기
 # context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
 A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	릴스 탭을 누르면 릴스 대신 홈에서 즐겨찾기 피드가 열립니다. 탭 아이콘은 릴스 그대로입니다. 릴스 탭 숨기기는 탭을 없애므로 꺼 두세요.
+# context: Row in the menu you get holding a comment; keeps the comment on a list on the phone (#1243)
+Save comment	댓글 저장
+# context: Toast after Save comment kept a comment (#1243)
+Comment saved	댓글을 저장했어요
+# context: Toast when Save comment is tapped on a comment that is on the saved list already (#1243)
+Already in your saved comments	이미 저장한 댓글이에요
+# context: Toast when the saved comments list holds as many as it can (#1243)
+Your saved comments are full	저장한 댓글이 가득 찼어요
+# context: Toast when Save comment failed (#1243)
+Couldn't save the comment	댓글을 저장하지 못했어요
+# context: Comments settings, switch that adds Save comment to a comment's hold menu (#1243)
+Save comments	댓글 저장하기
+# context: Comments settings > summary of Save comments; what is kept stays on the phone (#1243)
+Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.	선택한 댓글의 메뉴에 댓글 저장을 추가해요. 내용, 작성자, 게시물 링크, 작성 시간을 휴대폰에만 보관해요.
+# context: Comments settings, row that opens the list of saved comments (#1243)
+Your saved comments	저장한 댓글
+# context: Comments settings > Your saved comments, when the list is empty (#1243)
+Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	아직 저장한 댓글이 없어요. 댓글 저장하기를 켜고 댓글을 길게 누른 뒤 댓글 저장을 탭하세요.
+# context: Title of the page listing the saved comments (#1243)
+Saved comments	저장된 댓글
+# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy and Remove (#1243)
+Tap a comment to open its post. Hold it to copy it or take it off the list.	댓글을 탭하면 게시물이 열려요. 길게 누르면 복사하거나 목록에서 뺄 수 있어요.
+# context: Toast after a comment was taken off the saved comments list (#1243)
+Comment removed	댓글을 뺐어요
+# context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
+Saved %s	%s에 저장함

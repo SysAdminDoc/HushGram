@@ -57,6 +57,9 @@ final class CommentsCategory {
                         comments.addPreference(toggle(context, Settings.COMMENT_MENU_TRANSLATE, L10n.t("Translate from a comment's menu"),
                                 L10n.t("Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.")));
                     }
+                    comments.addPreference(toggle(context, Settings.SAVE_COMMENTS, L10n.t("Save comments"),
+                            L10n.t("Adds Save comment to a selected comment's menu. It keeps the text, who wrote it, a link to the post and when it went up, on your phone only.")));
+                    comments.addPreference(HushgramPreferenceFragment.savedCommentsRow(context));
                 }
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO)) {

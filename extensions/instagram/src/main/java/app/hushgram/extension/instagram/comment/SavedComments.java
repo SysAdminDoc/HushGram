@@ -1,0 +1,363 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.comment;
+
+import android.content.Context;
+
+import androidx.annotation.Nullable;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+import kotlin.jvm.functions.Function0;
+
+import app.hushgram.extension.instagram.download.ExternalDownload;
+import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
+
+/**
+ * Saved comments (#1243): Save comment in the menu you get holding a comment keeps the comment's text,
+ * who wrote it, a link to the post it's under and when it went up, on a list on this phone. The Saved
+ * comments page in HushGram settings shows them again, to copy or take off the list. Only what the
+ * comment menu already holds is kept: nothing is fetched and Instagram is told nothing. A comment's
+ * photo or GIF isn't kept, and a comment with no text gets no row.
+ *
+ * <p>The list holds at most {@link #MAX_COMMENTS} comments, newest first, in one small file in the
+ * app's own storage. A comment is kept once, by Instagram's id for it where this build reads one,
+ * else by its text, author and post.
+ */
+public final class SavedComments {
+    private SavedComments() {}
+
+    /** One saved comment. */
+    public static final class Saved {
+        /** Instagram's id for the comment, or empty when this build couldn't read one. */
+        public final String id;
+        public final String text;
+        /** Who wrote it, or empty. */
+        public final String username;
+        /** The link of the post it's under, or empty. */
+        public final String link;
+        /** When it went up, in milliseconds, or 0 when this build couldn't read it. */
+        public final long posted;
+        /** When it was saved, or 0 before it is. */
+        public final long time;
+
+        Saved(String id, String text, String username, String link, long posted, long time) {
+            this.id = id;
+            this.text = text;
+            this.username = username;
+            this.link = link;
+            this.posted = posted;
+            this.time = time;
+        }
+
+        /** This comment saved at [now]. */
+        Saved savedAt(long now) {
+            return new Saved(id, text, username, link, posted, now);
+        }
+
+        /** Whether this is [other]: the same id, or the same text, author and post when either id is unknown. */
+        boolean same(Saved other) {
+            if (!id.isEmpty() && !other.id.isEmpty()) return id.equals(other.id);
+            return text.equals(other.text) && username.equalsIgnoreCase(other.username) && link.equals(other.link);
+        }
+    }
+
+    /** Reads what the comment menu holds. The patched natives; tests swap them. */
+    interface NativeRows {
+        @Nullable String text(Object comment);
+        @Nullable String username(Object comment);
+        @Nullable String id(Object comment);
+        @Nullable String mediaId(Object comment);
+        @Nullable Long posted(Object comment);
+        @Nullable Object row(Object callback);
+        @Nullable Object callback(Object row);
+    }
+
+    private static final NativeRows NATIVE = new NativeRows() {
+        public String text(Object comment) { return CommentMenuNative.originalText(comment); }
+        public String username(Object comment) {
+            Object author = CommentAuthorNative.author(comment);
+            return author == null ? null : InstagramMedia.username(author);
+        }
+        public String id(Object comment) { return SavedCommentNative.id(comment); }
+        public String mediaId(Object comment) { return SavedCommentNative.mediaId(comment); }
+        public Long posted(Object comment) { return SavedCommentNative.posted(comment); }
+        public Object row(Object callback) { return CommentAuthorNative.newRow(callback); }
+        public Object callback(Object row) { return CommentAuthorNative.callback(row); }
+    };
+
+    public static final int MAX_COMMENTS = 2000;
+    /** Longer than any comment Instagram takes. A longer text is cut there. */
+    static final int MAX_TEXT = 4000;
+    /** Below this a posting time is in seconds, the way Instagram keeps a comment's. */
+    static final long SECONDS_BELOW = 100_000_000_000L;
+
+    static final String HOOK = "save comment";
+    static final String COUNT_SAVED = "comments saved";
+
+    /** What {@link #save} answers. */
+    static final int SAVED = 0, ALREADY = 1, FULL = 2;
+
+    private static final String DIRECTORY = "hushgram-saved";
+    private static final String FILE = "comments.json";
+    private static final Object LOCK = new Object();
+    private static final List<Saved> COMMENTS = new ArrayList<>();
+    @Nullable private static File loadedFrom;
+
+    /** Whether the switch is on and HushGram isn't paused. Never throws. */
+    public static boolean on() {
+        try {
+            return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.SAVE_COMMENTS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_COPY, "save comment switch", failure);
+            return false;
+        }
+    }
+
+    /** Adds Save comment to a selected comment's menu rows, or takes it off when it no longer applies. */
+    public static List<?> rows(List<?> rows, Object comment, Context context) {
+        return rows(rows, comment, context, NATIVE);
+    }
+
+    static List<?> rows(List<?> rows, Object comment, Context context, NativeRows nativeRows) {
+        try {
+            if (rows == null || context == null || comment == null) return rows;
+            boolean wanted = on();
+            boolean has = false;
+            for (Object row : rows) {
+                if (nativeRows.callback(row) instanceof SaveAction) has = true;
+            }
+            if (!wanted && !has) return rows;
+            Saved saved = wanted ? read(comment, nativeRows) : null;
+            if (saved == null && !has) return rows;
+            List<Object> result = new ArrayList<>(rows.size() + 1);
+            for (Object row : rows) {
+                if (!(nativeRows.callback(row) instanceof SaveAction)) result.add(row);
+            }
+            if (saved != null) {
+                Object save = nativeRows.row(new SaveAction(saved, context));
+                if (save != null) result.add(save);
+            }
+            return result;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_COPY, HOOK, failure);
+            return rows;
+        }
+    }
+
+    /** What would be kept of [comment], or null when it has no text. Not saved yet. */
+    @Nullable
+    static Saved read(Object comment, NativeRows nativeRows) {
+        String text = nativeRows.text(comment);
+        if (text == null || text.trim().isEmpty()) return null;
+        if (text.length() > MAX_TEXT) text = text.substring(0, MAX_TEXT);
+        String link = ExternalDownload.linkOfId(nativeRows.mediaId(comment), false);
+        return new Saved(trimmed(nativeRows.id(comment)), text, trimmed(nativeRows.username(comment)),
+                link == null ? "" : link, millis(nativeRows.posted(comment)), 0);
+    }
+
+    /** [posted] in milliseconds, from seconds as Instagram keeps a comment's time, or 0 when unknown. */
+    static long millis(@Nullable Long posted) {
+        if (posted == null || posted <= 0) return 0;
+        return posted < SECONDS_BELOW ? posted * 1000 : posted;
+    }
+
+    /** Whether [callback] belongs to a Save comment row, for the menu's label hook. */
+    static boolean isSave(@Nullable Object callback) {
+        return callback instanceof SaveAction;
+    }
+
+    /**
+     * Puts [saved] first on the list, unless it's on the list already, then writes the file off the
+     * main thread. Answers {@link #SAVED}, {@link #ALREADY} or {@link #FULL}.
+     */
+    static int save(Context context, Saved saved) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            load(application);
+            for (Saved kept : COMMENTS) {
+                if (kept.same(saved)) return ALREADY;
+            }
+            if (COMMENTS.size() >= MAX_COMMENTS) return FULL;
+            COMMENTS.add(0, saved);
+        }
+        persist(application);
+        return SAVED;
+    }
+
+    /** Takes [saved] off the list. Answers whether it was on it. */
+    public static boolean remove(Context context, Saved saved) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            load(application);
+            int at = -1;
+            for (int i = 0; i < COMMENTS.size() && at < 0; i++) {
+                if (COMMENTS.get(i).same(saved) && COMMENTS.get(i).time == saved.time) at = i;
+            }
+            if (at < 0) return false;
+            COMMENTS.remove(at);
+        }
+        persist(application);
+        return true;
+    }
+
+    /** Every saved comment, the newest first. */
+    public static List<Saved> all(Context context) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            load(application);
+            return Collections.unmodifiableList(new ArrayList<>(COMMENTS));
+        }
+    }
+
+    /** The comments of [comments] whose text or author holds [query], an at sign before it or not, in their order. */
+    public static List<Saved> matching(List<Saved> comments, @Nullable String query) {
+        String wanted = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty()) return comments;
+        String name = wanted.startsWith("@") ? wanted.substring(1) : wanted;
+        List<Saved> found = new ArrayList<>();
+        for (Saved saved : comments) {
+            if (saved.text.toLowerCase(Locale.ROOT).contains(wanted)
+                    || (!name.isEmpty() && saved.username.toLowerCase(Locale.ROOT).contains(name))) {
+                found.add(saved);
+            }
+        }
+        return found;
+    }
+
+    /** Writes the file off the main thread. With no worker free, it's written here, so a change is never lost. */
+    private static void persist(Context application) {
+        if (!Utils.runOnBackgroundThread(() -> write(application))) write(application);
+    }
+
+    private static File file(Context application) {
+        return new File(new File(application.getFilesDir(), DIRECTORY), FILE);
+    }
+
+    private static void load(Context application) {
+        File file = file(application);
+        if (file.equals(loadedFrom)) return;
+        loadedFrom = file;
+        COMMENTS.clear();
+        try {
+            if (!file.isFile()) return;
+            JSONArray comments = new JSONArray(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+            for (int at = 0; at < comments.length() && COMMENTS.size() < MAX_COMMENTS; at++) {
+                JSONObject entry = comments.optJSONObject(at);
+                if (entry == null) continue;
+                String text = entry.optString("text");
+                if (text.trim().isEmpty()) continue;
+                COMMENTS.add(new Saved(entry.optString("id").trim(), text, entry.optString("username").trim(),
+                        entry.optString("link").trim(), entry.optLong("posted"), entry.optLong("time")));
+            }
+        } catch (IOException | JSONException | RuntimeException failure) {
+            HookStatus.threw(FamilyNames.COMMENT_COPY, "saved comments read", failure);
+        }
+    }
+
+    private static void write(Context application) {
+        synchronized (LOCK) {
+            try {
+                File file = file(application);
+                File folder = file.getParentFile();
+                if (!folder.mkdirs() && !folder.isDirectory()) return;
+                JSONArray comments = new JSONArray();
+                for (Saved saved : COMMENTS) {
+                    comments.put(new JSONObject().put("id", saved.id).put("text", saved.text)
+                            .put("username", saved.username).put("link", saved.link)
+                            .put("posted", saved.posted).put("time", saved.time));
+                }
+                File work = new File(folder, FILE + ".tmp");
+                Files.write(work.toPath(), comments.toString().getBytes(StandardCharsets.UTF_8));
+                Files.move(work.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException | JSONException | RuntimeException failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "saved comments write", failure);
+            }
+        }
+    }
+
+    private static Context application(Context context) {
+        return context.getApplicationContext() != null ? context.getApplicationContext() : context;
+    }
+
+    private static String trimmed(@Nullable String text) {
+        return text == null ? "" : text.trim();
+    }
+
+    /** Forgets what this process holds, as a new process would. */
+    static void forgetForTests() {
+        synchronized (LOCK) {
+            COMMENTS.clear();
+            loadedFrom = null;
+        }
+    }
+
+    /** Deletes the list's file, for a test that starts from nothing. */
+    static void clearForTests(Context context) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            COMMENTS.clear();
+            loadedFrom = null;
+            File file = file(application);
+            if (file.exists() && !file.delete()) throw new IllegalStateException("the saved comments file stayed");
+        }
+    }
+
+    /** Holds what's kept of the comment and the short-lived menu's context. */
+    public static final class SaveAction implements Function0<Object> {
+        final Saved saved;
+        final Context context;
+
+        SaveAction(Saved saved, Context context) {
+            this.saved = saved;
+            this.context = context;
+        }
+
+        /** Instagram ignores this result, then dismisses its menu using the stock callback. */
+        @Override public Object invoke() {
+            try {
+                if (!on()) return null;
+                switch (save(context, saved.savedAt(System.currentTimeMillis()))) {
+                    case SAVED:
+                        HookStatus.counted(FamilyNames.COMMENT_COPY, COUNT_SAVED);
+                        Utils.showToastShort(L10n.t(context, "Comment saved"));
+                        break;
+                    case ALREADY:
+                        Utils.showToastShort(L10n.t(context, "Already in your saved comments"));
+                        break;
+                    default:
+                        Utils.showToastShort(L10n.t(context, "Your saved comments are full"));
+                        break;
+                }
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, HOOK, failure);
+                try {
+                    Utils.showToastShort(L10n.t(context, "Couldn't save the comment"));
+                } catch (Throwable feedback) {
+                    HookStatus.threw(FamilyNames.COMMENT_COPY, "save comment feedback", feedback);
+                }
+            }
+            return null;
+        }
+    }
+}
