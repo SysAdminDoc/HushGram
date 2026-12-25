@@ -10,8 +10,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.LruCache;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1579,6 +1581,31 @@ public class BackgroundPlayTest {
         assertEquals("started before the screen stopped", 1, screen.startsBeforeStop);
         assertEquals("and only then", 1, BackgroundPlay.serviceStartsForTests);
         assertTrue(BackgroundPlay.shown());
+    }
+
+    /**
+     * Android 18 limits the memory of an app that plays media with no screen showing. The pictures
+     * HushGram keeps only for its own screens go as a session reaches the background, not while it
+     * still leaves, and a session that never got there keeps them.
+     */
+    @Test
+    public void theBackgroundEmptiesThePicturesOnlyScreensShow() {
+        LruCache<String, Bitmap> pictures = new LruCache<>(4);
+        BackgroundPlay.emptiedInTheBackground(pictures);
+        pictures.put("a", Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+
+        leaveWith(player);
+        players.playing.remove(player);
+        BackgroundPlay.stopped(screen);
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals("a session that never reached the background keeps them", 1, pictures.size());
+
+        leaveWith(player);
+        assertEquals(1, pictures.size());
+        BackgroundPlay.stopped(screen);
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertEquals(0, pictures.size());
+        assertTrue("it plays on: " + players.calls, players.calls.isEmpty());
     }
 
     /** A screen pausing into picture in picture starts no service: the window plays on by itself. */

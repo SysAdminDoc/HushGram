@@ -52,6 +52,7 @@ import java.util.Locale;
 
 import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.instagram.download.ProfileHistory.Field;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -306,6 +307,10 @@ final class ProfileHistoryPage {
             return value.getByteCount();
         }
     };
+
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
 
     /** Forgets the pictures shown, for Clear profile history. */
     static void forgetPictures() {

@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.util.LruCache;
 import android.view.Choreographer;
 
 import androidx.annotation.Nullable;
@@ -247,6 +248,8 @@ public final class BackgroundPlay {
     private static final ArrayList<Object> releasedWhileEnding = new ArrayList<>();
     private static boolean endingNow;
     private static boolean watching;
+    /** The picture caches a session empties as it goes to the background ({@link #emptiedInTheBackground}). */
+    private static final List<WeakReference<LruCache<?, ?>>> hiddenCaches = new ArrayList<>();
 
     private BackgroundPlay() {
     }
@@ -945,6 +948,46 @@ public final class BackgroundPlay {
             // Android 12 and later refuse a foreground service started from the background.
             Logger.printInfo(() -> "Android wouldn't show the background playback notification", t instanceof Exception ? (Exception) t : null);
             end(true, "Android refused the notification's service");
+            return;
+        }
+        emptyHiddenCaches();
+    }
+
+    /**
+     * Adds [cache], a static one of pictures HushGram only ever shows on screen (its own pages, a
+     * seek bar's preview), to the ones a session empties as it goes to the background. Android 18
+     * limits the memory of an app that plays media with none of its screens showing, whatever it
+     * targets, and the sound stutters or stops as the process nears that limit. Nothing shows these
+     * pictures meanwhile, and each loads again when it shows next.
+     */
+    public static void emptiedInTheBackground(@Nullable LruCache<?, ?> cache) {
+        if (cache == null) return;
+        synchronized (hiddenCaches) {
+            hiddenCaches.add(new WeakReference<>(cache));
+        }
+    }
+
+    /** Empties the caches {@link #emptiedInTheBackground} named, with Instagram now hidden. */
+    private static void emptyHiddenCaches() {
+        try {
+            List<LruCache<?, ?>> caches = new ArrayList<>();
+            synchronized (hiddenCaches) {
+                for (Iterator<WeakReference<LruCache<?, ?>>> it = hiddenCaches.iterator(); it.hasNext(); ) {
+                    LruCache<?, ?> cache = it.next().get();
+                    if (cache == null) it.remove();
+                    else caches.add(cache);
+                }
+            }
+            int pictures = 0;
+            for (LruCache<?, ?> cache : caches) {
+                pictures += cache.snapshot().size();
+                cache.evictAll();
+            }
+            if (pictures == 0) return;
+            int freed = pictures;
+            log(() -> "let go of " + freed + " pictures HushGram kept for its screens, with Instagram hidden");
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "picture caches", t);
         }
     }
 

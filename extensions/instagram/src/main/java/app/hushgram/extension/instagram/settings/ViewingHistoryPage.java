@@ -59,6 +59,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import app.hushgram.extension.instagram.download.ExternalDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.download.ViewingHistory.Kind;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -615,6 +616,10 @@ final class ViewingHistoryPage {
             return value.getByteCount();
         }
     };
+
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
 
     static int cacheBytes() {
         long eighth = Runtime.getRuntime().maxMemory() / 8;

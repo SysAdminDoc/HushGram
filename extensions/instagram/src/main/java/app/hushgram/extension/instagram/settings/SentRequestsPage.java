@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.profile.SentRequests;
 import app.hushgram.extension.shared.L10n;
@@ -297,6 +298,10 @@ public final class SentRequestsPage {
             return value.getByteCount();
         }
     };
+
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
 
     private static String key(SentRequests.Request request) {
         return request.id + "\t" + request.username + "\t" + request.url;

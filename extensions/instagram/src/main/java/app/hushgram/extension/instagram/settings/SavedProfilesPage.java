@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Objects;
 
 import app.hushgram.extension.instagram.download.SavedProfiles;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -692,6 +693,10 @@ public final class SavedProfilesPage {
             return value.getByteCount();
         }
     };
+
+    static {
+        BackgroundPlay.emptiedInTheBackground(PICTURES);
+    }
 
     private static String key(SavedProfiles.Profile profile) {
         return profile.id + "\t" + profile.username + "\t" + profile.url;
