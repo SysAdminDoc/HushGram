@@ -146,6 +146,58 @@ public class SavedCommentsTest {
                 SavedComments.rows(rows, comment, context, nativeRows));
     }
 
+    /**
+     * Folders (#1243): a comment sits in one, named by the user. Without a screen to ask on, Save puts
+     * the next one where the newest went, a name in another case is that folder, and a move, a rename
+     * or a folder taken away keeps every comment saved. The file keeps the folder.
+     */
+    @Test public void aCommentSitsInOneFolderThatMovesRenamesAndGoesAway() throws Exception {
+        tap(comment("c1", "one", "a", null, null));
+        assertEquals("no folders yet, so no folder", "", SavedComments.all(context).get(0).folder);
+        SavedComments.Saved one = SavedComments.all(context).get(0);
+        SavedComments.Saved moved = SavedComments.moveTo(context, one, "  Funny   ones ");
+        assertEquals("cleaned as a typed name is", "Funny ones", moved.folder);
+        assertSame("already there, nothing changes", SavedComments.all(context).get(0),
+                SavedComments.moveTo(context, moved, "Funny ones"));
+
+        Thread.sleep(2);
+        tap(comment("c2", "two", "a", null, null));
+        ShadowLooper.idleMainLooper();
+        assertEquals("no screen to ask on, so where the newest went", "Comment saved to Funny ones",
+                ShadowToast.getTextOfLatestToast());
+        List<SavedComments.Saved> kept = SavedComments.all(context);
+        assertEquals("Funny ones", kept.get(0).folder);
+        assertEquals("Funny ones", SavedComments.lastFolder(kept));
+
+        SavedComments.Saved two = SavedComments.moveTo(context, kept.get(0), "WORK");
+        assertEquals("WORK", two.folder);
+        assertEquals("a name in another case is that folder", "Funny ones",
+                SavedComments.moveTo(context, two, "funny ONES").folder);
+        SavedComments.moveTo(context, SavedComments.all(context).get(0), "Work");
+        kept = SavedComments.all(context);
+        assertEquals(Arrays.asList("Funny ones", "Work"), SavedComments.folders(kept));
+        assertEquals(1, SavedComments.inFolder(kept, "work").size());
+        assertEquals(2, SavedComments.inFolder(kept, null).size());
+
+        assertEquals("renamed onto another, the two are one", "Work",
+                SavedComments.renameFolder(context, "Funny ones", "work"));
+        assertEquals(Collections.singletonList("Work"), SavedComments.folders(SavedComments.all(context)));
+        assertEquals("", SavedComments.renameFolder(context, "Work", ""));
+        kept = SavedComments.all(context);
+        assertEquals("the folder went, its comments stayed", 2, kept.size());
+        assertTrue(SavedComments.folders(kept).isEmpty());
+
+        SavedComments.moveTo(context, kept.get(1), "Later");
+        Utils.awaitBackgroundTasksForTests();
+        SavedComments.forgetForTests();
+        kept = SavedComments.all(context);
+        assertEquals("the file keeps it", "Later", kept.get(1).folder);
+        assertEquals("", kept.get(0).folder);
+        assertEquals("a newer time comes first however it moved", "", SavedComments.lastFolder(kept));
+        assertNull("off the list, nothing moves", SavedComments.moveTo(context,
+                new SavedComments.Saved("gone", "x", "a", "", 0, 1), "Later"));
+    }
+
     private void tap(Object[] comment) {
         List<?> rows = SavedComments.rows(stock, comment, context, nativeRows);
         ((Row) rows.get(rows.size() - 1)).callback.invoke();

@@ -4,7 +4,9 @@
  */
 package app.hushgram.extension.instagram.comment;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 
 import androidx.annotation.Nullable;
 
@@ -21,12 +23,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 
 import kotlin.jvm.functions.Function0;
 
 import app.hushgram.extension.instagram.download.ExternalDownload;
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.SavedCommentsPage;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -43,6 +48,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>The list holds at most {@link #MAX_COMMENTS} comments, newest first, in one small file in the
  * app's own storage. A comment is kept once, by Instagram's id for it where this build reads one,
  * else by its text, author and post.
+ *
+ * <p>A comment can sit in one folder, named by the user, the way Saved profiles keeps its folders
+ * (#1243). A folder is only a name its comments share, so it's there while something is in it
+ * ({@link #folders}). Once there are folders, Save comment asks which one, the folder the newest
+ * saved comment went into first ({@link #lastFolder}), and without a screen to ask on it saves
+ * straight into that one. Nothing of it leaves the phone.
  */
 public final class SavedComments {
     private SavedComments() {}
@@ -60,19 +71,36 @@ public final class SavedComments {
         public final long posted;
         /** When it was saved, or 0 before it is. */
         public final long time;
+        /** The folder it's in, cleaned as {@link SavedProfiles#folderName} cleans one, or empty for none. */
+        public final String folder;
 
         Saved(String id, String text, String username, String link, long posted, long time) {
+            this(id, text, username, link, posted, time, "");
+        }
+
+        Saved(String id, String text, String username, String link, long posted, long time, @Nullable String folder) {
             this.id = id;
             this.text = text;
             this.username = username;
             this.link = link;
             this.posted = posted;
             this.time = time;
+            this.folder = SavedProfiles.folderName(folder);
         }
 
         /** This comment saved at [now]. */
         Saved savedAt(long now) {
-            return new Saved(id, text, username, link, posted, now);
+            return new Saved(id, text, username, link, posted, now, folder);
+        }
+
+        /** This comment in folder [other] instead of its own, or in none when it's empty. */
+        public Saved in(@Nullable String other) {
+            return new Saved(id, text, username, link, posted, time, other);
+        }
+
+        /** Whether it's in folder [name], whatever its case. */
+        public boolean isIn(@Nullable String name) {
+            return name != null && !name.isEmpty() && folder.equalsIgnoreCase(name);
         }
 
         /** Whether this is [other]: the same id, or the same text, author and post when either id is unknown. */
@@ -199,10 +227,124 @@ public final class SavedComments {
                 if (kept.same(saved)) return ALREADY;
             }
             if (COMMENTS.size() >= MAX_COMMENTS) return FULL;
-            COMMENTS.add(0, saved);
+            // Spelled as the folder on the list is, so "Funny" and "funny" stay one folder.
+            COMMENTS.add(0, saved.in(existing(saved.folder, null)));
         }
         persist(application);
         return SAVED;
+    }
+
+    /** Whether [saved] is on the list already. */
+    static boolean has(Context context, Saved saved) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            load(application);
+            for (Saved kept : COMMENTS) {
+                if (kept.same(saved)) return true;
+            }
+            return false;
+        }
+    }
+
+    /** How folder [typed] is spelled on the list, cleaned as a typed name is, or empty for none. */
+    static String folderNamed(Context context, @Nullable String typed) {
+        Context application = application(context);
+        synchronized (LOCK) {
+            load(application);
+            return existing(SavedProfiles.folderName(typed), null);
+        }
+    }
+
+    /** The folders [comments] are in, each once whatever its case, alphabetically. */
+    public static List<String> folders(List<Saved> comments) {
+        TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Saved saved : comments) {
+            if (!saved.folder.isEmpty()) names.add(saved.folder);
+        }
+        return new ArrayList<>(names);
+    }
+
+    /** The folder the newest saved comment of [comments] went into, empty for none or with none saved. */
+    public static String lastFolder(List<Saved> comments) {
+        Saved newest = null;
+        for (Saved saved : comments) {
+            if (newest == null || saved.time > newest.time) newest = saved;
+        }
+        return newest == null ? "" : newest.folder;
+    }
+
+    /** The comments of [comments] in [folder], whatever its case, or all of them for null, in their order. */
+    public static List<Saved> inFolder(List<Saved> comments, @Nullable String folder) {
+        if (folder == null) return comments;
+        List<Saved> kept = new ArrayList<>();
+        for (Saved saved : comments) {
+            if (saved.isIn(folder)) kept.add(saved);
+        }
+        return kept;
+    }
+
+    /**
+     * Puts [saved] in [folder], cleaned as a typed name is, or in none when it's empty. A name that
+     * differs only in case from a folder in use is that folder. Answers the comment as it's saved
+     * now, or null when it isn't saved.
+     */
+    @Nullable
+    public static Saved moveTo(Context context, Saved saved, @Nullable String folder) {
+        Context application = application(context);
+        Saved moved;
+        synchronized (LOCK) {
+            load(application);
+            int at = indexOf(saved);
+            if (at < 0) return null;
+            String name = existing(SavedProfiles.folderName(folder), null);
+            if (COMMENTS.get(at).folder.equals(name)) return COMMENTS.get(at);
+            moved = COMMENTS.get(at).in(name);
+            COMMENTS.set(at, moved);
+        }
+        persist(application);
+        return moved;
+    }
+
+    /**
+     * Puts every comment in folder [from] in [to] instead, cleaned as a typed name is: a rename, or
+     * with [to] empty, the folder taken away and its comments kept. Renamed onto another folder's
+     * name, the two become that one. Answers the folder they're in now, empty for none.
+     */
+    public static String renameFolder(Context context, String from, @Nullable String to) {
+        Context application = application(context);
+        String name;
+        boolean moved = false;
+        synchronized (LOCK) {
+            load(application);
+            name = existing(SavedProfiles.folderName(to), from);
+            for (int at = 0; at < COMMENTS.size(); at++) {
+                Saved saved = COMMENTS.get(at);
+                if (!saved.isIn(from) || saved.folder.equals(name)) continue;
+                COMMENTS.set(at, saved.in(name));
+                moved = true;
+            }
+        }
+        if (moved) persist(application);
+        return name;
+    }
+
+    /** Must hold LOCK. Where [saved] is on the list, the same comment saved at the same time, or -1. */
+    private static int indexOf(Saved saved) {
+        for (int at = 0; at < COMMENTS.size(); at++) {
+            if (COMMENTS.get(at).same(saved) && COMMENTS.get(at).time == saved.time) return at;
+        }
+        return -1;
+    }
+
+    /** Must hold LOCK. How folder [name] is spelled on the list, other than folder [except], or [name] when none is. */
+    private static String existing(String name, @Nullable String except) {
+        if (name.isEmpty()) return name;
+        for (Saved saved : COMMENTS) {
+            if (saved.folder.equalsIgnoreCase(name) && (except == null || !saved.folder.equalsIgnoreCase(except))) {
+                return saved.folder;
+            }
+        }
+        return name;
     }
 
     /** Takes [saved] off the list. Answers whether it was on it. */
@@ -210,10 +352,7 @@ public final class SavedComments {
         Context application = application(context);
         synchronized (LOCK) {
             load(application);
-            int at = -1;
-            for (int i = 0; i < COMMENTS.size() && at < 0; i++) {
-                if (COMMENTS.get(i).same(saved) && COMMENTS.get(i).time == saved.time) at = i;
-            }
+            int at = indexOf(saved);
             if (at < 0) return false;
             COMMENTS.remove(at);
         }
@@ -268,7 +407,8 @@ public final class SavedComments {
                 String text = entry.optString("text");
                 if (text.trim().isEmpty()) continue;
                 COMMENTS.add(new Saved(entry.optString("id").trim(), text, entry.optString("username").trim(),
-                        entry.optString("link").trim(), entry.optLong("posted"), entry.optLong("time")));
+                        entry.optString("link").trim(), entry.optLong("posted"), entry.optLong("time"),
+                        entry.optString("folder")));
             }
         } catch (IOException | JSONException | RuntimeException failure) {
             HookStatus.threw(FamilyNames.COMMENT_COPY, "saved comments read", failure);
@@ -283,9 +423,11 @@ public final class SavedComments {
                 if (!folder.mkdirs() && !folder.isDirectory()) return;
                 JSONArray comments = new JSONArray();
                 for (Saved saved : COMMENTS) {
-                    comments.put(new JSONObject().put("id", saved.id).put("text", saved.text)
+                    JSONObject entry = new JSONObject().put("id", saved.id).put("text", saved.text)
                             .put("username", saved.username).put("link", saved.link)
-                            .put("posted", saved.posted).put("time", saved.time));
+                            .put("posted", saved.posted).put("time", saved.time);
+                    if (!saved.folder.isEmpty()) entry.put("folder", saved.folder);
+                    comments.put(entry);
                 }
                 File work = new File(folder, FILE + ".tmp");
                 Files.write(work.toPath(), comments.toString().getBytes(StandardCharsets.UTF_8));
@@ -333,14 +475,43 @@ public final class SavedComments {
             this.context = context;
         }
 
-        /** Instagram ignores this result, then dismisses its menu using the stock callback. */
+        /**
+         * Instagram ignores this result, then dismisses its menu using the stock callback. Once there
+         * are folders it asks which one over the comment's screen, and with no screen to ask on it
+         * saves straight into the folder the newest saved comment went into.
+         */
         @Override public Object invoke() {
             try {
                 if (!on()) return null;
-                switch (save(context, saved.savedAt(System.currentTimeMillis()))) {
+                if (has(context, saved)) {
+                    Utils.showToastShort(L10n.t(context, "Already in your saved comments"));
+                    return null;
+                }
+                List<Saved> all = all(context);
+                List<String> folders = folders(all);
+                Activity activity = folders.isEmpty() ? null : activityOf(context);
+                if (activity == null || activity.isFinishing()) {
+                    saveIn(lastFolder(all));
+                } else {
+                    SavedCommentsPage.chooseFolder(activity, L10n.t(context, "Save to folder"), folders,
+                            lastFolder(all), null, this::saveIn);
+                }
+            } catch (Throwable failure) {
+                feedback(failure);
+            }
+            return null;
+        }
+
+        /** Saves the comment in [folder], or in none when it's empty, and says so. */
+        void saveIn(String folder) {
+            try {
+                if (!on()) return;
+                String name = folderNamed(context, folder);
+                switch (save(context, saved.in(name).savedAt(System.currentTimeMillis()))) {
                     case SAVED:
                         HookStatus.counted(FamilyNames.COMMENT_COPY, COUNT_SAVED);
-                        Utils.showToastShort(L10n.t(context, "Comment saved"));
+                        Utils.showToastShort(name.isEmpty() ? L10n.t(context, "Comment saved")
+                                : L10n.f(context, "Comment saved to %s", name));
                         break;
                     case ALREADY:
                         Utils.showToastShort(L10n.t(context, "Already in your saved comments"));
@@ -350,14 +521,28 @@ public final class SavedComments {
                         break;
                 }
             } catch (Throwable failure) {
-                HookStatus.threw(FamilyNames.COMMENT_COPY, HOOK, failure);
-                try {
-                    Utils.showToastShort(L10n.t(context, "Couldn't save the comment"));
-                } catch (Throwable feedback) {
-                    HookStatus.threw(FamilyNames.COMMENT_COPY, "save comment feedback", feedback);
-                }
+                feedback(failure);
             }
-            return null;
         }
+
+        private void feedback(Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_COPY, HOOK, failure);
+            try {
+                Utils.showToastShort(L10n.t(context, "Couldn't save the comment"));
+            } catch (Throwable feedback) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "save comment feedback", feedback);
+            }
+        }
+    }
+
+    /** The activity [context] belongs to, to ask which folder over, or null. */
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        for (int depth = 0; context != null && depth < 8; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            if (!(context instanceof ContextWrapper)) return null;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 }

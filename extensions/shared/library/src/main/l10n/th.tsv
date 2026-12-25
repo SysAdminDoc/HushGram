@@ -4260,8 +4260,6 @@ Your saved comments	ความคิดเห็นที่คุณบัน
 Nothing saved yet. With Save comments on, hold a comment and tap Save comment.	ยังไม่มีอะไรบันทึกไว้ เมื่อเปิด บันทึกความคิดเห็นต่างๆ ให้กดค้างที่ความคิดเห็นแล้วแตะ บันทึกความคิดเห็น
 # context: Title of the page listing the saved comments (#1243)
 Saved comments	ความคิดเห็นที่บันทึกไว้
-# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy and Remove (#1243)
-Tap a comment to open its post. Hold it to copy it or take it off the list.	แตะความคิดเห็นเพื่อเปิดโพสต์ของความคิดเห็นนั้น กดค้างเพื่อคัดลอกหรือนำออกจากรายการ
 # context: Toast after a comment was taken off the saved comments list (#1243)
 Comment removed	นำความคิดเห็นออกแล้ว
 # context: Saved comments page, the date line of a comment whose posting time isn't known; %s is the date it was saved (#1243)
@@ -4274,3 +4272,15 @@ Tapping "more" or the caption on a post in your feed shows the whole caption rig
 Zoom view once photos	ซูมรูปภาพที่ดูได้ครั้งเดียว
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
 Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	ใช้สองนิ้วซูมรูปภาพที่ดูได้ครั้งเดียวหรือเล่นซ้ำได้ที่คุณเปิดอยู่ ลากด้วยนิ้วเดียวเพื่อดูรอบๆ แตะหนึ่งครั้งเพื่อให้กลับเป็นปกติ ไม่มีการบันทึกหรือเก็บสิ่งใดไว้
+# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy, Move to folder and Remove, and a long press on a folder's chip or name offers Rename folder and Remove folder (#1243)
+Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.	แตะความคิดเห็นเพื่อเปิดโพสต์ของความคิดเห็นนั้น กดค้างเพื่อคัดลอก ย้ายไปโฟลเดอร์อื่น หรือนำออกจากรายการ กดค้างที่โฟลเดอร์เพื่อเปลี่ยนชื่อหรือนำออก
+# context: Row in the long press menu on a comment on the Saved comments page, and title of the folder list it opens; a comment sits in one folder at most (#1243)
+Move to folder	ย้ายไปโฟลเดอร์
+# context: Choice in the folder list Save comment and Move to folder open, and the name over the saved comments that are in no folder on the Saved comments page (#1243)
+No folder	ไม่มีโฟลเดอร์
+# context: Toast after Save comment puts a comment in a folder; %s is the folder's name (#1243)
+Comment saved to %s	บันทึกความคิดเห็นไว้ใน %s แล้ว
+# context: Toast after Move to folder puts a saved comment in a folder; %s is the folder's name (#1243)
+Comment moved to %s	ย้ายความคิดเห็นไปที่ %s แล้ว
+# context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
+The comment is in no folder now	ตอนนี้ความคิดเห็นไม่อยู่ในโฟลเดอร์ใดเลย

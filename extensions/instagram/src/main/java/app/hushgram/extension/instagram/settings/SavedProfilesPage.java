@@ -372,8 +372,18 @@ public final class SavedProfilesPage {
 
     /** A chip that shows folder [name], or every account for null. */
     private TextView chip(String label, @Nullable String name) {
-        Context context = dialog.getContext();
         boolean shown = name == null ? folder == null : name.equalsIgnoreCase(folder);
+        TextView chip = chipView(dialog.getContext(), palette, label, shown);
+        chip.setOnClickListener(v -> {
+            folder = name;
+            show();
+        });
+        if (name != null) chip.setOnLongClickListener(v -> folderOptions(v, name));
+        return chip;
+    }
+
+    /** A folder chip labeled [label], filled in the accent while it's the one [shown]. The Saved comments page's too. */
+    static TextView chipView(Context context, ScreenColors palette, String label, boolean shown) {
         TextView chip = new TextView(context);
         chip.setText(label);
         chip.setSingleLine(true);
@@ -387,11 +397,6 @@ public final class SavedProfilesPage {
         chip.setBackground(new RippleDrawable(ColorStateList.valueOf(ScreenColors.half(palette.heading)), shape, null));
         chip.setPaddingRelative(Dim.dp(16), 0, Dim.dp(16), 0);
         chip.setSelected(shown);
-        chip.setOnClickListener(v -> {
-            folder = name;
-            show();
-        });
-        if (name != null) chip.setOnLongClickListener(v -> folderOptions(v, name));
         // 36 dp tall, and with the space above and below, a 48 dp place to tap.
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Dim.dp(36));
         space.setMarginEnd(Dim.dp(8));
