@@ -4743,6 +4743,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_keep_place", FALSE);
 
     /**
+     * The comments a sheet has loaded go in order of their likes, pinned ones first, each reply
+     * staying under its comment ({@link app.hushgram.extension.instagram.comment.CommentSort}).
+     * Nothing more is loaded. Read each time the list changes. Off to start (#994).
+     */
+    public static final BooleanSetting COMMENT_SORT_LIKES =
+            new BooleanSetting("hushgram_comment_sort_likes", FALSE);
+
+    /**
      * The comment sheet opens without bringing the keyboard up on its own
      * ({@link app.hushgram.extension.instagram.feed.CommentKeyboard}). A tap in the box still brings
      * it up. Read each time a sheet opens, so it needs no restart. Off to start.

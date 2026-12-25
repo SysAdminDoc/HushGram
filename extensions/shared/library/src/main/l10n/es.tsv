@@ -4227,3 +4227,7 @@ When a long press on a reel opens Instagram's menu, keep holding, slide onto a r
 Captions when the sound is off	Subtítulos con el sonido desactivado
 # context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
 Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	Muestra los subtítulos de Instagram en los reels que se reproducen sin sonido. Con el sonido activado, los subtítulos siguen el propio interruptor de subtítulos de Instagram.
+# context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
+Sort comments by likes	Ordenar comentarios por Me gusta
+# context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
+The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Los comentarios ya cargados se ordenan por sus Me gusta, con los fijados primero. Las respuestas siguen bajo su comentario. No se cargan más comentarios para ello.

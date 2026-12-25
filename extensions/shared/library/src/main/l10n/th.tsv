@@ -4224,3 +4224,7 @@ When a long press on a reel opens Instagram's menu, keep holding, slide onto a r
 Captions when the sound is off	คำบรรยายเมื่อปิดเสียง
 # context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
 Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	แสดงคำบรรยายของ Instagram บนรีลส์ที่เล่นแบบปิดเสียง เมื่อเปิดเสียง คำบรรยายจะเป็นไปตามสวิตช์คำบรรยายของ Instagram เอง
+# context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
+Sort comments by likes	เรียงความคิดเห็นตามจำนวนถูกใจ
+# context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
+The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	ความคิดเห็นที่โหลดแล้วจะเรียงตามจำนวนถูกใจ โดยความคิดเห็นที่ปักหมุดอยู่ก่อน การตอบกลับยังอยู่ใต้ความคิดเห็นของตัวเอง ไม่มีการโหลดความคิดเห็นเพิ่มเพื่อการนี้

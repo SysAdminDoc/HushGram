@@ -3767,3 +3767,7 @@ When a long press on a reel opens Instagram's menu, keep holding, slide onto a r
 Captions when the sound is off	الترجمة عند كتم الصوت
 # context: Summary of Captions when the sound is off; Captions switch is Instagram's own captions toggle in a reel's menu (#1185)
 Shows Instagram's captions on reels that play with the sound off. With the sound on, captions follow Instagram's own Captions switch.	يعرض ترجمة Instagram على الريلز التي تُشغَّل مع كتم الصوت. عند تشغيل الصوت، تتبع الترجمة مفتاح الترجمة في Instagram نفسه.
+# context: Comments settings, under Keep your place in comments; puts the comments a sheet has loaded in order of their likes (#994)
+Sort comments by likes	ترتيب التعليقات حسب الإعجابات
+# context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
+The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	تُرتَّب التعليقات المحمّلة بالفعل حسب إعجاباتها، والمثبّتة أولًا. تبقى الردود تحت تعليقها. لا يُحمَّل المزيد من التعليقات لأجل ذلك.

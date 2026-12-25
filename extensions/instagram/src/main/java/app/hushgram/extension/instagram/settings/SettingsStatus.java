@@ -630,6 +630,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Search comments when the comment rows and the sheet's list of them were found too (#994). */
+    public static boolean commentSort() {
+        return false;
+    }
+
     public static boolean commentKeyboard() {
         return false;
     }

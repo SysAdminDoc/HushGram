@@ -166,6 +166,10 @@ final class CommentsCategory {
                         L10n.t("Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it. Replies you haven't opened aren't searched.")));
                 comments.addPreference(toggle(context, Settings.COMMENT_KEEP_PLACE, L10n.t("Keep your place in comments"),
                         L10n.t("Opening the same post's or reel's comments again takes you back to where you left off in them.")));
+                if (PatchFamily.commentSortInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_SORT_LIKES, L10n.t("Sort comments by likes"),
+                            L10n.t("The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.")));
+                }
             }
         }
     }

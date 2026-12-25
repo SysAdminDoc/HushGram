@@ -311,7 +311,8 @@ public enum PatchFamily {
     COMMENT_PHOTO_ZOOM(FamilyNames.COMMENT_PHOTO_ZOOM, "commentPhotoZoom", null, Settings.ZOOM_COMMENT_PHOTOS),
     COMMENT_TRANSLATE(FamilyNames.COMMENT_TRANSLATE, "autoTranslateComments", null, Settings.AUTO_TRANSLATE_COMMENTS),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
-    COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE),
+    COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE,
+            Settings.COMMENT_SORT_LIKES),
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),
     EDITS_LABEL(FamilyNames.EDITS_LABEL, "editsLabel", null, Settings.HIDE_EDITS_LABEL),
     FEED_HEADER_LINE(FamilyNames.FEED_HEADER_LINE, "feedHeaderLine", null, Settings.HIDE_FEED_HEADER_LINE,
@@ -683,6 +684,17 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(ASK_BEFORE_LIKE);
         return ASK_BEFORE_LIKE.inBuild() && SettingsStatus.peekItems();
+    }
+
+    /**
+     * Whether this build can put a sheet's loaded comments in order of their likes (#994). Search
+     * comments goes in without it when the comment rows or the sheet's list of them have moved, so
+     * that switch isn't offered then.
+     */
+    public static boolean commentSortInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_SEARCH);
+        return COMMENT_SEARCH.inBuild() && SettingsStatus.commentSort();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -1206,6 +1218,9 @@ public enum PatchFamily {
                 }
                 if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
                     lines.add("  Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+                }
+                if (family == COMMENT_SEARCH && !commentSortInBuild()) {
+                    lines.add("  Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");
                 }
                 if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
                     lines.add("  Hide Reply on comments: not in this build (the line under a comment didn't match)");

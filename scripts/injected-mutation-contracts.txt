@@ -5930,6 +5930,15 @@ shared-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->contentShown(
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V pooled holding comment_sheet_prefix_
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V holding reel_comments_sheet
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V lacking instance Landroid/view/View;->findViewById(I)Landroid/view/View; sites 2 holding const:0x810fa0000d5a52
+# The same patch's Sort comments by likes (#994) hands each comment to CommentSort.comment first thing
+# in the static method making its row, the one taking the session, the comment twice, three Strings and
+# five booleans that loads photo_comment_child_missing_overlay_info (0ClZ.A00 on 386614099), and the
+# list of rows the comment sheet's view model builds to CommentSort.rows right before its state keeps
+# it, in the static builder taking the view model among sixteen objects and three booleans (A09, which
+# loads the MobileConfig key 0x810ced004d49f9). Left out, the comments keep Instagram's order with the
+# switch on; twice or elsewhere, it isn't the hook the patch wrote. CommentSortHookTest checks both picks.
+once-call Lapp/hushgram/extension/instagram/comment/CommentSort;->comment(Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZZZ)LX/*; holding photo_comment_child_missing_overlay_info
+once-call Lapp/hushgram/extension/instagram/comment/CommentSort;->rows(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;LX/*;LX/*;LX/*;LX/*;ZZZ)LX/*; holding const:0x810ced004d49f9
 # Pure black dark mode blackens a new notification's row (#374). Each read of the Compose theme's
 # new row tint on the Notifications page goes through NewRowTint.color right after the read: the
 # row, which holds the row's trace label, its swipe background, which reads it twice, and its
