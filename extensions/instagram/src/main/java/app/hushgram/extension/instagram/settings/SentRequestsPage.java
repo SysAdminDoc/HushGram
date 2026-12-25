@@ -48,6 +48,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.misc.GlassMenu;
@@ -307,6 +308,25 @@ public final class SentRequestsPage {
         return request.id + "\t" + request.username + "\t" + request.url;
     }
 
+    /** A lock per row, so two views of one row share one load. */
+    private static final ConcurrentHashMap<String, Object> LOADING = new ConcurrentHashMap<>();
+
+    /**
+     * Reads or fetches [request]'s picture once. The list binds its rows as it lays out, so a
+     * row can have two views loading at once: the second waits for the first load and shows its
+     * picture instead of fetching again.
+     */
+    @Nullable
+    private static Bitmap load(Context application, SentRequests.Request request, String key, int size) {
+        synchronized (LOADING.computeIfAbsent(key, ignored -> new Object())) {
+            Bitmap cached = PICTURES.get(key);
+            if (cached != null) return cached;
+            Bitmap bitmap = SentRequests.picture(application, request, size);
+            if (bitmap != null) PICTURES.put(key, bitmap);
+            return bitmap;
+        }
+    }
+
     /** Forgets the pictures shown, as a new process would. */
     static void forgetPictures() {
         PICTURES.evictAll();
@@ -376,9 +396,8 @@ public final class SentRequestsPage {
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             int size = Dim.dp(PICTURE_DP);
             Utils.runOnBackgroundThread(() -> {
-                Bitmap bitmap = SentRequests.picture(application, request, size);
+                Bitmap bitmap = load(application, request, key, size);
                 if (bitmap == null) return;
-                PICTURES.put(key, bitmap);
                 Utils.runOnMainThread(() -> {
                     if (key.equals(view.getTag())) fill(view, bitmap);
                 });

@@ -54,6 +54,22 @@ public final class SentRequestsRows {
         return () -> SentRequests.fetch = original;
     }
 
+    /** Like fetchAnswering, but each fetch takes [millis] and adds its address to [asked], so loads started together overlap. */
+    public static Runnable slowFetchAnswering(Bitmap bitmap, java.util.List<String> asked, long millis) {
+        SentRequests.Fetch original = SentRequests.fetch;
+        SentRequests.fetch = (context, url, size) -> {
+            asked.add(url);
+            try {
+                Thread.sleep(millis);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+            return bitmap;
+        };
+        return () -> SentRequests.fetch = original;
+    }
+
     /** Deletes the list and forgets what this process holds, as a new process would. */
     public static void clear() {
         SentRequests.clear();

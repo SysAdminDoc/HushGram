@@ -566,6 +566,44 @@ public class SavedProfilesSettingsTest {
         assertEquals(Collections.singletonList("amy"), usernames(SavedProfiles.all(context)));
     }
 
+    /**
+     * The list binds its rows as it lays out, so a row can have two views loading at once. They
+     * share one fetch, and both show the picture it brought.
+     */
+    @Test public void twoViewsOfARowShareOneFetch() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        String url = "https://cdn.example/v/one_n.jpg";
+        android.graphics.Bitmap cover = android.graphics.Bitmap.createBitmap(32, 32, android.graphics.Bitmap.Config.ARGB_8888);
+        List<String> asked = Collections.synchronizedList(new ArrayList<>());
+        // No copy kept when it's saved, so the page fetches the picture.
+        Runnable none = SavedProfilesRows.fetchAnswering(null);
+        try {
+            SavedProfilesRows.save(context, "1", "amy", "", url, 1_000L);
+            Utils.awaitBackgroundTasksForTests();
+        } finally {
+            none.run();
+        }
+        Runnable restore = SavedProfilesRows.slowFetchAnswering(cover, asked, 500L);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.PROFILE_PICTURE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment settings = DownloadSettingsTest.pageIn(controller);
+            SavedProfilesPage page = SavedProfilesPage.open(controller.get(),
+                    settings.findPreference(HushgramPreferenceFragment.SAVED_PROFILES_ROW));
+            idle();
+            LinearLayout first = (LinearLayout) page.list.getAdapter().getView(0, null, page.list);
+            LinearLayout second = (LinearLayout) page.list.getAdapter().getView(0, null, page.list);
+            idle();
+            assertEquals("one fetch for the row", Collections.singletonList(url), new ArrayList<>(asked));
+            for (LinearLayout view : Arrays.asList(first, second)) {
+                android.graphics.drawable.Drawable shown = ((ImageView) view.getChildAt(0)).getDrawable();
+                assertTrue(String.valueOf(shown), shown instanceof android.graphics.drawable.BitmapDrawable);
+                assertSame("the fetched picture, not a copy", cover, ((android.graphics.drawable.BitmapDrawable) shown).getBitmap());
+            }
+        } finally {
+            restore.run();
+        }
+    }
+
     /** A row with a picture shows the copy kept of it, read off the main thread. */
     @Test public void aRowShowsThePictureKeptOfTheAccount() throws Exception {
         Context context = RuntimeEnvironment.getApplication();

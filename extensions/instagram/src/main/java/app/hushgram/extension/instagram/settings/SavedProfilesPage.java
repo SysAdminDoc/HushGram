@@ -57,6 +57,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.media.BackgroundPlay;
@@ -702,6 +703,25 @@ public final class SavedProfilesPage {
         return profile.id + "\t" + profile.username + "\t" + profile.url;
     }
 
+    /** A lock per row, so two views of one row share one load. */
+    private static final ConcurrentHashMap<String, Object> LOADING = new ConcurrentHashMap<>();
+
+    /**
+     * Reads or fetches [profile]'s picture once. The list binds its rows as it lays out, so a
+     * row can have two views loading at once: the second waits for the first load and shows its
+     * picture, instead of fetching again or reading back the copy the first one saved.
+     */
+    @Nullable
+    private static Bitmap load(Context application, SavedProfiles.Profile profile, String key, int size) {
+        synchronized (LOADING.computeIfAbsent(key, ignored -> new Object())) {
+            Bitmap cached = PICTURES.get(key);
+            if (cached != null) return cached;
+            Bitmap bitmap = SavedProfiles.picture(application, profile, size);
+            if (bitmap != null) PICTURES.put(key, bitmap);
+            return bitmap;
+        }
+    }
+
     /** Forgets the pictures shown, as a new process would. */
     static void forgetPictures() {
         PICTURES.evictAll();
@@ -781,9 +801,8 @@ public final class SavedProfilesPage {
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             int size = Dim.dp(PICTURE_DP);
             Utils.runOnBackgroundThread(() -> {
-                Bitmap bitmap = SavedProfiles.picture(application, profile, size);
+                Bitmap bitmap = load(application, profile, key, size);
                 if (bitmap == null) return;
-                PICTURES.put(key, bitmap);
                 Utils.runOnMainThread(() -> {
                     if (key.equals(view.getTag())) fill(view, bitmap);
                 });

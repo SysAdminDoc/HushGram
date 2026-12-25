@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -254,6 +255,55 @@ public class ProfileHistorySettingsTest {
             assertFalse(page.dialog.isShowing());
             fragments.executePendingTransactions();
             assertNull("the settings make way for the profile", fragments.findFragmentByTag(SettingsEntry.DIALOG_TAG));
+        }
+    }
+
+    /**
+     * The list binds its rows as it lays out, so a row can have two views loading at once. They
+     * share one fetch, and both show the picture it brought.
+     */
+    @Test public void twoViewsOfARowShareOneFetch() throws Exception {
+        long now = System.currentTimeMillis();
+        Context context = RuntimeEnvironment.getApplication();
+        String old = "https://cdn.example/v/one_n.jpg";
+        // No copy kept on the visits, so the page fetches the old picture.
+        Runnable none = ProfileHistoryRows.fetchAnswering(null);
+        try {
+            ProfileHistoryRows.visit(context, "1", "amy", null, old, now - 3_000L);
+            ProfileHistoryRows.visit(context, "1", "amy", null, "https://cdn.example/v/two_n.jpg", now - 2_000L);
+        } finally {
+            none.run();
+        }
+        android.graphics.Bitmap cover = android.graphics.Bitmap.createBitmap(32, 32, android.graphics.Bitmap.Config.ARGB_8888);
+        List<String> asked = Collections.synchronizedList(new ArrayList<>());
+        Runnable restore = ProfileHistoryRows.slowFetchAnswering(cover, asked, 500L);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.PROFILE_PICTURE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment settings = DownloadSettingsTest.pageIn(controller);
+            Preference row = settings.findPreference(HushgramPreferenceFragment.PROFILE_HISTORY_ROW);
+            ProfileHistoryPage page = ProfileHistoryPage.open(controller.get(), row);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            int at = -1;
+            for (int i = 0; i < page.list.getAdapter().getCount() && at < 0; i++) {
+                if (((ProfileHistory.Past) page.list.getAdapter().getItem(i)).entry.field == Field.PICTURE) at = i;
+            }
+            assertTrue("the old picture's row", at >= 0);
+            android.widget.LinearLayout first = (android.widget.LinearLayout) page.list.getAdapter().getView(at, null, page.list);
+            android.widget.LinearLayout second = (android.widget.LinearLayout) page.list.getAdapter().getView(at, null, page.list);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertEquals("one fetch for the row: " + asked, 1, Collections.frequency(new ArrayList<>(asked), old));
+            android.graphics.Bitmap shown = null;
+            for (android.widget.LinearLayout view : Arrays.asList(first, second)) {
+                android.graphics.drawable.Drawable drawn = ((android.widget.ImageView) view.getChildAt(0)).getDrawable();
+                assertTrue(String.valueOf(drawn), drawn instanceof android.graphics.drawable.BitmapDrawable);
+                android.graphics.Bitmap bitmap = ((android.graphics.drawable.BitmapDrawable) drawn).getBitmap();
+                if (shown == null) shown = bitmap;
+                assertSame("both views show the one load's picture", shown, bitmap);
+            }
+        } finally {
+            restore.run();
         }
     }
 

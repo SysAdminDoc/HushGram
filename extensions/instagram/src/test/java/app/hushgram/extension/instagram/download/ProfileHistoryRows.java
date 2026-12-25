@@ -30,6 +30,26 @@ public final class ProfileHistoryRows {
         return () -> ProfileHistory.fetch = original;
     }
 
+    /** Like fetchAnswering, but each fetch takes [millis] and adds its address to [asked], so loads started together overlap. */
+    public static Runnable slowFetchAnswering(Bitmap bitmap, java.util.List<String> asked, long millis) {
+        ProfileHistory.Fetch original = ProfileHistory.fetch;
+        ProfileHistory.fetch = (context, url, into) -> {
+            asked.add(url);
+            try {
+                Thread.sleep(millis);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(into)) {
+                return bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+            } catch (java.io.IOException failure) {
+                return false;
+            }
+        };
+        return () -> ProfileHistory.fetch = original;
+    }
+
     /** Forgets what this process holds, as a new process would. */
     public static void forget() {
         ProfileHistory.forgetForTests();

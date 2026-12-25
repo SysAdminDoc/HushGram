@@ -26,6 +26,22 @@ public final class SavedProfilesRows {
         return () -> SavedProfiles.fetch = original;
     }
 
+    /** Like fetchAnswering, but each fetch takes [millis] and adds its address to [asked], so loads started together overlap. */
+    public static Runnable slowFetchAnswering(Bitmap bitmap, java.util.List<String> asked, long millis) {
+        SavedProfiles.Fetch original = SavedProfiles.fetch;
+        SavedProfiles.fetch = (context, url, size) -> {
+            asked.add(url);
+            try {
+                Thread.sleep(millis);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+            return bitmap;
+        };
+        return () -> SavedProfiles.fetch = original;
+    }
+
     /** Forgets what this process holds, as a new process would. */
     public static void forget() {
         SavedProfiles.forgetForTests();
