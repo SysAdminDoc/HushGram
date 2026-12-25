@@ -2287,11 +2287,13 @@ once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landr
 once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;)L*; class-holding instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource()\sCould\snot\sgenerate\simageUrl\sfor\smediaId=\s
 #
 # Hide suggested stories asks hideTray() first thing in Home's story tray row build, the one method
-# holding "MainFeedStoryTrayBinderGroup.buildRowViewTypes", and keepTrayOutOfOverlay() first thing
+# holding "MainFeedStoryTrayBinderGroup.buildRowViewTypes", and keepTrayOutOfOverlay(String) first thing
 # in the floating tray helper's show, the one method holding "floating_tray_overlay_container" and
 # "show_tray_fail_reason", which moves the tray over the feed on a return to Home without building
 # its row (#88, #357). The show asks a string pool for those two on 454's 386014759, and the patch finds
-# it either way. Keep Home's top bar names the same floating tray guard (#677). Each guard is written once. It passes each item the stories tray response's parser reads through
+# it either way. The floating guard hands over the show's reason, its String parameter, so Keep your place in
+# Home can keep the tray in the feed on a return (#1163). Keep Home's top bar and Keep your place in Home name
+# the same floating tray guard (#677, #1163). Each guard is written once. It passes each item the stories tray response's parser reads through
 # filter() once, in the one unsafeParseFromJson holding "tray", "story_ranking_token" and
 # "remaining_reel_ids_to_fetch", and the ids of the reels that parser reads under
 # "remaining_reel_ids_to_fetch" through remaining() once, so Stop loading stories and highlights empties both.
@@ -2299,8 +2301,8 @@ once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/la
 # lives in the Stories tray (#886).
 start-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->hideTray()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding MainFeedStoryTrayBinderGroup.buildRowViewTypes
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->hideTray()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding MainFeedStoryTrayBinderGroup.buildRowViewTypes
-start-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay()Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
-once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay()Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
+start-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay(Ljava/lang/String;)Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
+once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay(Ljava/lang/String;)Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->remaining(Ljava/util/ArrayList;)Ljava/util/ArrayList; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->live(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch broadcasts

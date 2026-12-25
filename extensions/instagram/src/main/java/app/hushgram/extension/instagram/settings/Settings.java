@@ -446,7 +446,9 @@ public class Settings extends BaseSettings {
     /**
      * Coming back to Instagram leaves Home where it was, however long you were away, instead of
      * reloading the feed and scrolling to the top after 30 seconds
-     * ({@link app.hushgram.extension.instagram.feed.HomePlace}). Off to start.
+     * ({@link app.hushgram.extension.instagram.feed.HomePlace}). The Stories tray then stays in the feed on a
+     * return instead of floating over the kept post (#1163,
+     * {@link app.hushgram.extension.instagram.stories.StoriesTray#keepTrayOutOfOverlay}). Off to start.
      */
     public static final BooleanSetting KEEP_HOME_PLACE =
             new BooleanSetting("hushgram_keep_home_position", FALSE);

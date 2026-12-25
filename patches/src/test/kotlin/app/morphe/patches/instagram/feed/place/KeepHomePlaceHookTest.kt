@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.stories.tray.floatingTrayGuardPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -54,6 +55,15 @@ class KeepHomePlaceHookTest {
         assertTrue("$SKIP_BACKGROUND_RELOAD is not in the extension: $declared", SKIP_BACKGROUND_RELOAD.substringAfter("->") in declared)
         assertTrue("$SKIP_APP_RESET is not in the extension: $declared", SKIP_APP_RESET.substringAfter("->") in declared)
         assertTrue("$APP_RESET_PLAN is not in the extension: $declared", APP_RESET_PLAN.substringAfter("->") in declared)
+    }
+
+    /**
+     * #1163: Instagram floats the Stories tray over a feed it didn't reload as you come back, so the patch names the
+     * floating tray guard, which keeps the tray in its row on a return while the switch is on.
+     */
+    @Test
+    fun thePatchNamesTheFloatingTrayGuard() {
+        assertTrue(floatingTrayGuardPatch in keepHomePlacePatch.dependencies)
     }
 
     /**

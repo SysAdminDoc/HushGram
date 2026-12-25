@@ -35,7 +35,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * say, Instagram can also move the tray into an overlay above the feed without building the row
  * again (#88), so the patch asks {@link #keepTrayOutOfOverlay} there and the overlay stays empty
  * while the tray is hidden. Keep the Stories tray in the feed answers yes there too, and the row
- * stays in the feed instead of floating over it (#357).
+ * stays in the feed instead of floating over it (#357), and so does Keep your place in Home on a
+ * return to Instagram (#1163).
  *
  * <p>The tray's items come from its own request, each marked with a reel type, and a story from an
  * account you don't follow is a suggested one. The patch passes each item the tray's parser reads
@@ -225,25 +226,39 @@ public final class StoriesTray {
     }
 
     /**
+     * Why Instagram floats the tray as you come back to Instagram, the reason its show is handed by the
+     * warm start, by the name Instagram 460 gives it. A quick scroll up hands it "in_session".
+     */
+    static final String WARM_START = "warm_start";
+
+    /**
      * Injected first thing where Instagram floats the tray over the feed, as you come back to Home
-     * mid-feed or scroll up quickly. Answers true, and the tray stays in its row at the top of the
+     * mid-feed or scroll up quickly, with why it's shown ([reason], {@link #WARM_START} on a return).
+     * Answers true, and the tray stays in its row at the top of the
      * feed, while Hide the Stories tray or Keep the Stories tray in the feed is on (#357: on some
      * accounts the floating tray stayed over the feed after a swipe between tabs and never scrolled
      * away). It stays in its row while Keep Home's top bar is on as well: Instagram slides the floating
      * tray away with the header, by the header's own scroll, and a kept header never scrolls, so the
-     * tray stayed stuck under the bar while the feed scrolled past it (#677). False otherwise, or when
-     * anything goes wrong. Never throws, and never waits for the settings: before they're ready the
-     * tray floats as Instagram decides.
+     * tray stayed stuck under the bar while the feed scrolled past it (#677).
+     *
+     * <p>On a return it stays in its row while Keep your place in Home is on too (#1163). Instagram only
+     * floats the tray over a feed it didn't reload, then scrolls the post you were on down below it, and
+     * a long return reloads the feed. Keep your place in Home stops every reload, so every return floated
+     * the tray over the kept feed and moved the post. A phone with that switch on reported the floating
+     * tray drawn without its rings, the reel running up behind it and the header.
+     *
+     * <p>False otherwise, or when anything goes wrong. Never throws, and never waits for the settings:
+     * before they're ready the tray floats as Instagram decides.
      */
-    public static boolean keepTrayOutOfOverlay() {
+    public static boolean keepTrayOutOfOverlay(String reason) {
         try {
             HookStatus.invoked(FamilyNames.STORIES_TRAY);
             if (!Utils.settingsReady()) return false;
             boolean keep = Settings.HIDE_STORIES_TRAY.get() || Settings.KEEP_TRAY_IN_FEED.get()
-                    || Settings.KEEP_HOME_TOP_BAR.get();
+                    || Settings.KEEP_HOME_TOP_BAR.get() || (WARM_START.equals(reason) && Settings.KEEP_HOME_PLACE.get());
             // Only some accounts get the floating tray, so the [HOME TOP] report says when it was asked (#1010).
-            HomeTopReport.note("Stories tray", null, keep ? "kept the tray out of its floating overlay over Home"
-                    : "let the tray float over Home");
+            HomeTopReport.note("Stories tray", null, (keep ? "kept the tray out of its floating overlay over Home"
+                    : "let the tray float over Home") + " (" + reason + ")");
             return keep;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORIES_TRAY, "floating tray", failure);

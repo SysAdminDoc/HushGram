@@ -23,6 +23,7 @@ import app.morphe.patches.instagram.misc.extension.loadsConstString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.tray.floatingTrayGuardPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -135,6 +136,11 @@ internal object AppResetReturnFingerprint : Fingerprint(
  * timer's method and returns when it says to skip, and hands the reset picked on return to the
  * extension, which gives back null (no reset) while the switch is on.
  *
+ * Instagram floats the Stories tray over Home on a return only when it didn't reload the feed, and then
+ * scrolls the post you were on down below the tray. With every reload stopped, every return did that, so
+ * the patch names the floating tray guard, and with the switch on the tray stays in its row on a return
+ * (#1163).
+ *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
  */
@@ -145,7 +151,7 @@ val keepHomePlacePatch = bytecodePatch(
         "instead of reloading it and jumping to the top. Starts off. Turn it on in HushGram settings > Feed.",
 ) {
     category("Feed")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, floatingTrayGuardPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

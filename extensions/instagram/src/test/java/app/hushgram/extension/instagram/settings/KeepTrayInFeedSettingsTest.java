@@ -76,11 +76,11 @@ public class KeepTrayInFeedSettingsTest {
     @Test public void aSavedSwitchAnswersOffWhilePaused() throws Exception {
         open(EnumSet.of(PatchFamily.STORIES_TRAY));
         Settings.KEEP_TRAY_IN_FEED.save(true);
-        assertTrue(StoriesTray.keepTrayOutOfOverlay());
+        assertTrue(StoriesTray.keepTrayOutOfOverlay("in_session"));
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(Settings.KEEP_TRAY_IN_FEED.get());
-        assertFalse(StoriesTray.keepTrayOutOfOverlay());
+        assertFalse(StoriesTray.keepTrayOutOfOverlay("in_session"));
         assertTrue(Settings.KEEP_TRAY_IN_FEED.savedValue());
     }
     @Test public void missingPatchHasNoSwitch() throws Exception {

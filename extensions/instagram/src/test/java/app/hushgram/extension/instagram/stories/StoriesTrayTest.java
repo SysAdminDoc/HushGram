@@ -272,21 +272,21 @@ public class StoriesTrayTest {
     /** #357: the floating tray stays in the feed while Keep the Stories tray in the feed or Hide the Stories tray is on. */
     @Test
     public void theTrayFloatsUntilOneOfItsSwitchesIsOn() {
-        assertFalse(StoriesTray.keepTrayOutOfOverlay());
+        assertFalse(StoriesTray.keepTrayOutOfOverlay("in_session"));
         Settings.KEEP_TRAY_IN_FEED.save(true);
         try {
-            assertTrue(StoriesTray.keepTrayOutOfOverlay());
+            assertTrue(StoriesTray.keepTrayOutOfOverlay("in_session"));
             assertFalse("keeping the tray in the feed doesn't hide its row", StoriesTray.hideTray());
         } finally {
             Settings.KEEP_TRAY_IN_FEED.save(false);
         }
         Settings.HIDE_STORIES_TRAY.save(true);
         try {
-            assertTrue(StoriesTray.keepTrayOutOfOverlay());
+            assertTrue(StoriesTray.keepTrayOutOfOverlay("in_session"));
         } finally {
             Settings.HIDE_STORIES_TRAY.save(false);
         }
-        assertFalse(StoriesTray.keepTrayOutOfOverlay());
+        assertFalse(StoriesTray.keepTrayOutOfOverlay("in_session"));
     }
 
     /**
@@ -298,12 +298,33 @@ public class StoriesTrayTest {
         assertFalse(Settings.KEEP_HOME_TOP_BAR.get());
         Settings.KEEP_HOME_TOP_BAR.save(true);
         try {
-            assertTrue(StoriesTray.keepTrayOutOfOverlay());
+            assertTrue(StoriesTray.keepTrayOutOfOverlay("in_session"));
             assertFalse("keeping the top bar doesn't hide the tray's row", StoriesTray.hideTray());
         } finally {
             Settings.KEEP_HOME_TOP_BAR.save(false);
         }
-        assertFalse(StoriesTray.keepTrayOutOfOverlay());
+        assertFalse(StoriesTray.keepTrayOutOfOverlay("in_session"));
+    }
+
+    /**
+     * #1163: Instagram floats the tray as you come back only over a feed it didn't reload, and Keep your place in
+     * Home stops every reload, so every return floated it over the kept post. On a return the tray stays in its row
+     * while that switch is on. A quick scroll up still floats it, and so does a return with the switch off.
+     */
+    @Test
+    public void keepingYourPlaceKeepsTheTrayInTheFeedOnAReturn() {
+        assertFalse(Settings.KEEP_HOME_PLACE.get());
+        assertFalse(StoriesTray.keepTrayOutOfOverlay(StoriesTray.WARM_START));
+        Settings.KEEP_HOME_PLACE.save(true);
+        try {
+            assertTrue(StoriesTray.keepTrayOutOfOverlay("warm_start"));
+            assertFalse("a quick scroll up", StoriesTray.keepTrayOutOfOverlay("in_session"));
+            assertFalse("a reason Instagram didn't give", StoriesTray.keepTrayOutOfOverlay(null));
+            assertFalse("keeping your place doesn't hide the tray's row", StoriesTray.hideTray());
+        } finally {
+            Settings.KEEP_HOME_PLACE.save(false);
+        }
+        assertFalse(StoriesTray.keepTrayOutOfOverlay("warm_start"));
     }
 
     /** A tray item's owner, standing in for Instagram's User. */
