@@ -501,6 +501,54 @@ public class FollowingFeedTest {
         assertEquals("the logo switch still keeps the logo", 1, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
     }
 
+    /**
+     * #643 on the S22 (2026-12-13): with the picker's check on Favorites, Home's header still showed
+     * the logo, since it names no feed but Following and For you. Its test of Following now asks
+     * headerOnFavorites: yes for the Favorites the picker made at the start is on, so the header names
+     * Favorites with the arrow as it names Following, and no for any other feed, paused, with the
+     * switch off, once another feed is picked, and with a picker that has no Favorites.
+     */
+    @Test
+    public void homesHeaderNamesTheFavoritesItsPickerStartedOn() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.START_ON_FAVORITES.save(true);
+        HookStatus.clear();
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertFalse("before the picker is made", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        assertEquals("the picker's check", "FAVORITES",
+                pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
+        assertTrue("the header names Favorites", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        assertTrue(status(), status().contains(FollowingFeed.FAVORITES_HEADER + " 1"));
+        assertEquals("with Favorites' own name", 0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
+        assertFalse("Following stays Instagram's", FollowingFeed.headerOnFavorites(Feed.FOLLOWING));
+        assertFalse("For you too", FollowingFeed.headerOnFavorites(Feed.BLENDED_FOR_YOU));
+        assertFalse("no feed", FollowingFeed.headerOnFavorites(null));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Settings.START_ON_FAVORITES.save(false);
+        assertFalse("the switch off", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        Settings.START_ON_FAVORITES.save(true);
+        assertTrue(FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+
+        assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
+        assertFalse("For you picked at the top of Home", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+
+        close();
+        assertEquals("the next start", "FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("a picker without Favorites", "FOLLOWING", pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING));
+        assertFalse(FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        assertEquals("the next start with Favorites on offer", "FAVORITES",
+                pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
+        assertTrue(FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+        assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
+        assertFalse("Following picked at the top of Home", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
+    }
+
     /** Whether a log line ends with [text]. */
     private static boolean saidLast(String text) {
         for (ShadowLog.LogItem item : ShadowLog.getLogs()) {

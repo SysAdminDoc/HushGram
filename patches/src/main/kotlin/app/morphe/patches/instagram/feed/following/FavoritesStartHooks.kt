@@ -5,18 +5,29 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.feed.back.enumConstantName
 import app.morphe.patches.instagram.feed.confirm.staticStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val FAVORITES_START = "Start Home on Favorites"
@@ -136,3 +147,140 @@ internal fun BytecodePatchContext.favoritesStartOrWarn(): Boolean = try {
 private fun Method.isOnCreate() =
     name == "onCreate" && returnType == "V" && parameterTypes.map(CharSequence::toString) == listOf(BUNDLE) &&
         !AccessFlags.STATIC.isSet(accessFlags)
+
+private const val FAVORITES_HEADER = "Favorites in Home's header"
+internal const val HEADER_ON_FAVORITES = "$FOLLOWING_FEED_CLASS->headerOnFavorites(Ljava/lang/Object;)Z"
+
+/** Home's header, a view Instagram's layouts name, so its class keeps its name across builds. */
+internal const val MAIN_FEED_BAR = "Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;"
+
+/** The name of the Following feed's constant, the one feed Home's header names with the picker's arrow. */
+private const val FOLLOWING_NAME = "FOLLOWING"
+
+private fun refuseHeader(detail: String): Nothing = throw PatchException("$FAVORITES_HEADER: $detail")
+
+/**
+ * Where Home's header setup asks whether Home's picker is on Following, the one feed it names there
+ * with the picker's arrow (04kV.A08 on 460's 386614099): [method], the index of that test [testAt],
+ * the register holding the picker's feed [feed], the index the test goes on to when the feed is
+ * Following [following], and a local [free] nothing reads there.
+ */
+internal class HeaderFollowingTest(
+    val method: MutableMethod,
+    val testAt: Int,
+    val feed: Int,
+    val following: Int,
+    val free: Int,
+) {
+    /**
+     * Right before the test, asks [HEADER_ON_FAVORITES] with the picker's feed, and a yes goes on as
+     * for Following: the header reads the picker's feed again for its name, which is Favorites'.
+     */
+    fun write() {
+        method.addInstructionsWithLabels(
+            testAt,
+            """
+                invoke-static/range { v$feed .. v$feed }, $HEADER_ON_FAVORITES
+                move-result v$free
+                if-nez v$free, :following
+            """,
+            ExternalLabel("following", method.getInstruction(following)),
+        )
+    }
+}
+
+/**
+ * Finds Home's header setup: the one static method taking [MAIN_FEED_BAR] first and answering
+ * nothing that loads [REMEMBERED_FEED_FLAG] and calls [title]'s name method once. The nearest test
+ * of two registers before that call compares the feed Home's picker is on, read from a field, with
+ * the Following constant of the feed type enum (the one loading [FOR_YOU_FEED]), and when they're
+ * equal it runs on to the call, past tests of one register that leave where the test does
+ * otherwise. Nothing jumps to the test. Fails when any of it isn't so, since that's an update the
+ * patch hasn't seen. Instagram opens a picked Favorites as a page of its own, so this header names
+ * no feed but Following and For you (#643).
+ */
+internal fun BytecodePatchContext.findHeaderFollowingTest(title: TitleLabel): HeaderFollowingTest {
+    val feedTypes = classesLoadingString(FOR_YOU_FEED).filter { it.superclass == "Ljava/lang/Enum;" }.associateBy { it.type }
+    if (feedTypes.isEmpty()) refuseHeader("no enum loads $FOR_YOU_FEED")
+    val name = "${title.type}->${title.name}(ZLjava/lang/String;)V"
+    val setups = classesLoading(REMEMBERED_FEED_FLAG).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.firstOrNull()?.toString() == MAIN_FEED_BAR &&
+                method.implementation?.instructions?.count { it.reference() == name } == 1
+        }.map { classDef.type to it }
+    }
+    val (type, found) = setups.singleOrNull()
+        ?: refuseHeader("expected one static method taking $MAIN_FEED_BAR that names a feed in Home's header, found ${setups.size}")
+    val parameters = found.parameterTypes.map(CharSequence::toString)
+    val method = mutableClassDefBy(type).methods.single {
+        it.name == found.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters
+    }
+    val where = "$type->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    val call = code.indexOfFirst { it.reference() == name }
+    val testAt = (call - 1 downTo 0).firstOrNull { code[it].opcode == Opcode.IF_EQ || code[it].opcode == Opcode.IF_NE }
+        ?: refuseHeader("$where tests no feed before naming one")
+    val targets = method.jumpTargets()
+    if (testAt in targets) refuseHeader("something in $where jumps to its test of Following")
+    val test = code[testAt] as TwoRegisterInstruction
+    fun writer(register: Int): Instruction? {
+        val at = (testAt - 1 downTo 0).firstOrNull { code[it].writes(register) || code[it] is OffsetInstruction } ?: return null
+        if (code[at] is OffsetInstruction || (at + 1..testAt).any { it in targets }) return null
+        return code[at]
+    }
+    val operands = listOf(test.registerA, test.registerB)
+    val writers = operands.map(::writer)
+    val constants = writers.indices.filter { at ->
+        val read = writers[at]?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.field() ?: return@filter false
+        feedTypes[read.type]?.let { enumConstantName(it, read) } == FOLLOWING_NAME
+    }
+    val reads = writers.indices.filter { at ->
+        writers[at]?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.type in feedTypes.keys
+    }
+    if (constants.size != 1 || reads.size != 1 || constants == reads) {
+        refuseHeader("$where doesn't test the picker's feed against Following before naming it")
+    }
+    val feed = operands[reads.single()]
+    val flow = ControlFlow.of(method)
+    // A branch's target comes first among where it goes.
+    val branch = flow.normal[testAt].first()
+    val (following, other) = if (code[testAt].opcode == Opcode.IF_NE) testAt + 1 to branch else branch to testAt + 1
+    // From the Following side the code runs on to the name, past tests of one register that leave
+    // where the test goes for any other feed: the remembered feed flag's, on 460.
+    var at = following
+    while (at < call) {
+        val step = code[at]
+        if (step is OffsetInstruction) {
+            val leaves = (step.opcode == Opcode.IF_EQZ || step.opcode == Opcode.IF_NEZ) && flow.normal[at].first() == other
+            if (!leaves) refuseHeader("$where doesn't run on to the name from its test of Following")
+        } else if (!step.opcode.canContinue()) {
+            refuseHeader("$where stops before the name from its test of Following")
+        }
+        at++
+    }
+    if (at != call) refuseHeader("$where doesn't run on to the name from its test of Following")
+    val free = method.freeLocalsAt(FAVORITES_HEADER, testAt, 1, targets = listOf(following)).single()
+    return HeaderFollowingTest(method, testAt, feed, following, free)
+}
+
+/**
+ * Writes [findHeaderFollowingTest]'s hook, or warns and leaves it out, so Home's header keeps the
+ * logo over Favorites and every other switch stays. Answers whether it's in.
+ */
+internal fun BytecodePatchContext.favoritesHeaderOrWarn(title: TitleLabel): Boolean = try {
+    findHeaderFollowingTest(title).write()
+    true
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. Home's header keeps Instagram's logo over Favorites.")
+    false
+}
+
+private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
+
+private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+private fun Instruction.writes(register: Int): Boolean {
+    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return opcode.setsRegister() && (written == register || opcode.setsWideRegister() && written + 1 == register)
+}

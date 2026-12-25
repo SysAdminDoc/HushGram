@@ -2738,6 +2738,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLinkTabBar;->keepTabRoot(I
 once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->keepTabRoot(ILjava/lang/Object;)I in static (L*;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; pooled class-holding IgTabHostFragment.loadFragment
 once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->keepTabRoot(ILjava/lang/Object;)I in static (L*;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; pooled class-holding IgSwipeableTabHostFragment.loadFragment
 once-call Lapp/hushgram/extension/instagram/feed/FavoritesFeed;->switchReady(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;*)V class-holding const:0x810d3000064bf0 const:0x810d30000e4bf7
+# Start Home on Favorites (#643) asks FollowingFeed.headerOnFavorites in Home's header setup, the
+# static taking the action bar, its own class and a Redex object that the remembered feed flag rule
+# above passes two reads of (04kV.A08 on 386614099), right before its test of the picker's feed
+# against Following, with that feed. A yes goes on as for Following, which reads the feed again for
+# the name it shows with the picker's arrow. Left out, the header keeps Instagram's logo over
+# Favorites; twice or elsewhere, it isn't the hook the patch wrote. FavoritesStartHookTest checks
+# all three 460 builds.
+on 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->headerOnFavorites(Ljava/lang/Object;)Z in static (Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;LX/*;LX/*;)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V holding const:0x810d3000064bf0 const:0x810d3000004bea LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
 #
 # Tap to play: IgGrootPlayer's play asks allowDirectStart() first, its prepare tells rebound()
 # first, and the autoplay check hands its answer to autoplayAllowed() where it returns, once on

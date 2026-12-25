@@ -138,6 +138,8 @@ val startOnFollowingPatch = bytecodePatch(
         if (favoritesOrWarn(switches)) enableStatus("favoritesFeed")
         // Home's page for Following, which none of the above touches, shows Favorites for Start Home on Favorites.
         favoritesStartOrWarn()
+        // Home's header setup, whose flag reads are answered above, names Favorites when Home's picker starts there.
+        favoritesHeaderOrWarn(title)
         // Last, so nothing above moves the indexes it finds; a build without Home's paging as it
         // knows it keeps every other switch.
         if (mixInFollowingOrWarn()) enableStatus("followingMix")

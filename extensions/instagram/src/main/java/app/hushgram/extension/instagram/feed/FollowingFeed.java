@@ -73,8 +73,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Favorites in place of Following, so Home asks for Favorites' posts. Instagram makes its first such
  * request while it starts, before its first screen, so that screen coming up doesn't start over
  * (#643). The feed picker made at the start reads the saved feed the same way ({@link #limitPicker}
- * marks that read), so its check and the name at the top of Home say Favorites, as a Favorites
- * pick does; where the picker has no Favorites, {@link #keepLogo} has the logo stand in for
+ * marks that read), so its check says Favorites. Home's header names only For you and Following,
+ * since Instagram opens a picked Favorites as a page of its own, so {@link #headerOnFavorites} has
+ * it name Favorites with the picker's arrow as it names Following, which is how a picked Favorites
+ * is titled. Where the picker has no Favorites, {@link #keepLogo} has the logo stand in for
  * Following's name. A feed picked at the top of Home since the start holds until the next one
  * ({@link #picked}): Following picked switches back, and Favorites picked while Home is on it keeps
  * the start.
@@ -101,6 +103,9 @@ public final class FollowingFeed {
 
     /** What's counted each time Home's feed picker, made at a start, puts its check on Favorites (#643). */
     static final String FAVORITES_PICKER = "Home's feed picker started on Favorites";
+
+    /** What's counted each time Home's header names Favorites, which Start Home on Favorites put its picker on (#643). */
+    static final String FAVORITES_HEADER = "Home's header named Favorites at the start";
 
     /**
      * The picker's feeds that aren't only accounts you follow: For you, and the plain Home feed
@@ -188,6 +193,7 @@ public final class FollowingFeed {
     private static volatile boolean loggedFavorites;
     private static volatile boolean loggedFavoritesAsked;
     private static volatile boolean loggedPickerFavorites;
+    private static volatile boolean loggedHeaderFavorites;
 
     /** The parameter naming the feed a request for Home's posts is for. */
     static final String SOURCE_PARAM = "pagination_source";
@@ -273,6 +279,33 @@ public final class FollowingFeed {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed title logo", failure);
             return 0;
+        }
+    }
+
+    /**
+     * Injected in Home's header setup right before it asks whether Home's feed picker is on
+     * Following, the one feed it names there with the picker's arrow, with the feed the picker is
+     * on. Answers true when that's Favorites and the picker made at this start put its check there
+     * for Start Home on Favorites, with no feed picked since, so the header names Favorites with the
+     * arrow as it names Following (#643). Instagram opens a Favorites picked at the top of Home as a
+     * page with a header of its own, so Home's header has no name for it otherwise. Answers false
+     * for any other feed, the switch off, HushGram paused, the settings not read yet or anything
+     * thrown. Never throws, and never waits for the settings.
+     */
+    public static boolean headerOnFavorites(@Nullable Object feed) {
+        try {
+            if (!(feed instanceof Enum) || !FAVORITES.equals(((Enum<?>) feed).name())) return false;
+            HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
+            if (!pickerOnFavorites || !Utils.settingsReady() || !Settings.START_ON_FAVORITES.get()) return false;
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, FAVORITES_HEADER);
+            if (!loggedHeaderFavorites) {
+                loggedHeaderFavorites = true;
+                Logger.printDebug(() -> "Following feed: Home's header names Favorites, where its picker started");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, "Favorites header", failure);
+            return false;
         }
     }
 
