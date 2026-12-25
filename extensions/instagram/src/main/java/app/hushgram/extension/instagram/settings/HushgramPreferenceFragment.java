@@ -3103,7 +3103,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             } else if (metaEntry.getParent() == screen) screen.removePreference(metaEntry);
         }
         if (whatsNewEntry != null) {
-            if (home && anyWhatsNew()) {
+            // It leaves once its list has been opened (#1176).
+            if (home && !NewRowDots.whatsNewOpened() && anyWhatsNew()) {
                 if (whatsNewEntry.getParent() != screen) screen.addPreference(whatsNewEntry);
             } else if (whatsNewEntry.getParent() == screen) screen.removePreference(whatsNewEntry);
         }
@@ -5731,7 +5732,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Row news = whatsNewEntry = new Row(context);
         news.setKey(WHATS_NEW_KEY);
         news.setTitle(L10n.t("What's new"));
-        news.setSummary(L10n.t("The settings this update added, in one list. Gone after the next update."));
+        news.setSummary(L10n.t("The settings this update added, in one list. Gone once you open it."));
         news.setPersistent(false);
         news.setOrder(-45);
         mark(news, SettingsIcons.UPDATES);
@@ -5798,6 +5799,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             leaveMetaPage();
         }
         whatsNewShown = news;
+        if (news) NewRowDots.openedWhatsNew();
         ListView list = listView();
         View first = list == null ? null : list.getChildAt(0);
         overviewPosition = list == null ? -1 : list.getFirstVisiblePosition();

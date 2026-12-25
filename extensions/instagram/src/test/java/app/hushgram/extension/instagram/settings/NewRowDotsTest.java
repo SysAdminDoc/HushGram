@@ -186,20 +186,17 @@ public class NewRowDotsTest {
 
     /**
      * What's new (#1176): the rows that are new as an update's settings first open, listed from a
-     * row under Search, and still listed on the next visit, until the patches change again.
+     * row under Search. The row stays until its list is opened, then leaves until the patches change.
      */
-    @Test public void whatsNewListsTheRowsAnUpdateAddedUntilTheNextUpdate() {
+    @Test public void whatsNewListsTheRowsAnUpdateAddedAndLeavesOnceOpened() {
         open();
-        controller.close();
-        controller = null;
-        Set<String> seen = new HashSet<>(store().getStringSet(NewRowDots.SEEN, new HashSet<>()));
-        assertTrue(seen.remove(key()));
-        assertTrue(store().edit().putStringSet(NewRowDots.SEEN, seen)
-                .putString(NewRowDots.WHATS_NEW_FOR, "an older version").commit());
-        open();
+        anUpdateAddedTheRow();
         assertEquals(Collections.singleton(key()), store().getStringSet(NewRowDots.WHATS_NEW, null));
         Preference news = page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY);
         assertNotNull("the row shows on the home page", news);
+        open();
+        news = page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY);
+        assertNotNull("still there on the next visit while it hasn't been opened", news);
         assertTrue(news.getOnPreferenceClickListener().onPreferenceClick(news));
         ShadowLooper.idleMainLooper();
         Preference row = page.findPreference(key());
@@ -208,8 +205,25 @@ public class NewRowDotsTest {
                 row.getParent().getKey());
         assertEquals("What's new", String.valueOf(row.getParent().getTitle()));
 
+        assertTrue("Back leaves the page", page.closeCategory());
+        ShadowLooper.idleMainLooper();
+        assertNull("the row left once opened", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
         open();
-        assertNotNull("still listed on the next visit", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+        assertNull("and stays gone on the next visit", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+
+        anUpdateAddedTheRow();
+        assertNotNull("the next update brings it back", page.findPreference(HushgramPreferenceFragment.WHATS_NEW_KEY));
+    }
+
+    /** As after an update that added [key]'s row: the settings open again with it unseen and a new version. */
+    private void anUpdateAddedTheRow() {
+        controller.close();
+        controller = null;
+        Set<String> seen = new HashSet<>(store().getStringSet(NewRowDots.SEEN, new HashSet<>()));
+        seen.remove(key());
+        assertTrue(store().edit().putStringSet(NewRowDots.SEEN, seen)
+                .putString(NewRowDots.WHATS_NEW_FOR, "an older version").commit());
+        open();
     }
 
     @Test public void aFirstOpenShowsNoDotAnywhere() {
