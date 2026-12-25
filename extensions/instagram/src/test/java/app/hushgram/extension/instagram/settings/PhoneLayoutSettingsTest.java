@@ -36,6 +36,7 @@ public class PhoneLayoutSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.PHONE_LAYOUT.resetToDefault();
+        Settings.PHONE_WIDTH_IN_LANDSCAPE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -46,6 +47,7 @@ public class PhoneLayoutSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.PHONE_LAYOUT.resetToDefault();
+        Settings.PHONE_WIDTH_IN_LANDSCAPE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -60,6 +62,7 @@ public class PhoneLayoutSettingsTest {
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.BOTTOM_SPACE));
         assertNull(page.getPreferenceScreen().findPreference(Settings.PHONE_LAYOUT.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.PHONE_WIDTH_IN_LANDSCAPE.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.REMOVE_BOTTOM_SPACE.key));
     }
     /** Without the other Layout patches, Layout still opens for this switch alone, and it starts off. */
@@ -82,6 +85,27 @@ public class PhoneLayoutSettingsTest {
         assertEquals(Settings.REMOVE_BOTTOM_SPACE.key, layout.getPreference(0).getKey());
         assertEquals(Settings.PHONE_LAYOUT.key, layout.getPreference(1).getKey());
     }
+    /**
+     * Phone width in landscape (#1219) sits right under the switch, off, resting while the switch is off, and needs
+     * no restart: it's read as the screen resumes or turns. Pause turns it off with the rest of the patch.
+     */
+    @Test public void phoneWidthInLandscapeSitsUnderIt() throws Exception {
+        open(EnumSet.of(PatchFamily.BOTTOM_SPACE, PatchFamily.PHONE_LAYOUT));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.PHONE_WIDTH_IN_LANDSCAPE.key);
+        assertNotNull(row);
+        android.preference.PreferenceGroup layout = row.getParent();
+        assertEquals(Settings.PHONE_LAYOUT.key, layout.getPreference(1).getKey());
+        assertEquals(Settings.PHONE_WIDTH_IN_LANDSCAPE.key, layout.getPreference(2).getKey());
+        assertEquals("Phone width in landscape", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("as wide as a phone"));
+        assertFalse(row.isChecked());
+        assertFalse(Settings.PHONE_WIDTH_IN_LANDSCAPE.rebootApp);
+        assertFalse(Settings.PHONE_WIDTH_IN_LANDSCAPE.isAvailable());
+        ((SwitchPreference) layout.getPreference(1)).setChecked(true);
+        assertTrue(Settings.PHONE_WIDTH_IN_LANDSCAPE.isAvailable());
+        assertTrue(PatchFamily.PHONE_LAYOUT.switches.contains(Settings.PHONE_WIDTH_IN_LANDSCAPE));
+    }
+
     /** Flipping the switch reaches the hooks on their next read, which Instagram makes as it starts again. */
     @Test public void flippingItReachesTheNextRead() throws Exception {
         open(EnumSet.of(PatchFamily.PHONE_LAYOUT));

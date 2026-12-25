@@ -71,6 +71,7 @@ import app.hushgram.extension.instagram.misc.RefreshRate;
 import app.hushgram.extension.instagram.misc.VideoFrameRate;
 import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
+import app.hushgram.extension.instagram.misc.PhoneColumn;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.misc.AccentTabIcons;
@@ -227,6 +228,7 @@ public final class SettingsEntry {
         CarouselArrows.install(context);
         AmbientLight.install(context);
         PureBlackNav.install(context);
+        PhoneColumn.install(context);
         StoryBands.install(context);
         StoryProgressBar.install(context);
         StoryReplyBox.install(context);

@@ -55,6 +55,9 @@ public final class PhoneLayout {
     /** Whether the phone has {@link #HINGE_FEATURE}, once read. */
     private static volatile Boolean hinge;
 
+    /** Whether a window wider than {@link #PHONE_WIDTH} has been sorted as compact this run. */
+    private static volatile boolean narrowedOnce;
+
     private static volatile boolean loggedWidth;
     private static volatile boolean loggedFoldable;
 
@@ -74,6 +77,7 @@ public final class PhoneLayout {
         try {
             HookStatus.invoked(FamilyNames.PHONE_LAYOUT);
             if (dp <= PHONE_WIDTH || !on.getAsBoolean()) return dp;
+            narrowedOnce = true;
             if (!loggedWidth) {
                 loggedWidth = true;
                 Logger.printDebug(() -> "Phone layout: a " + dp + " dp window sorted as compact");
@@ -158,10 +162,18 @@ public final class PhoneLayout {
      * it's unfolded for and the stretched phone layout looked broken there (#695). The switch still keeps the
      * phone layout on a foldable too.
      */
-    private static boolean switchedOn() {
+    static boolean switchedOn() {
         if (!Utils.settingsReady()) return false;
         if (Settings.PHONE_LAYOUT.get()) return true;
         return Settings.GLASS_TAB_BAR.get() && !hinged();
+    }
+
+    /**
+     * Whether a window wider than a phone has been sorted as compact this run, so Instagram shows its phone layout
+     * on a big screen ({@link PhoneColumn} narrows only that).
+     */
+    static boolean narrowed() {
+        return narrowedOnce;
     }
 
     /** Whether the phone has a hinge sensor, the way Instagram itself tells a foldable. Read once. */
@@ -173,6 +185,11 @@ public final class PhoneLayout {
         boolean read = context.getPackageManager().hasSystemFeature(HINGE_FEATURE);
         hinge = read;
         return read;
+    }
+
+    /** Lets a test start again from a run with no window sorted as compact yet. */
+    static void forgetNarrowedForTests() {
+        narrowedOnce = false;
     }
 
     /** Lets a test give the phone a hinge, or take it away, after the first read. */

@@ -2740,6 +2740,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_phone_layout", FALSE, true);
 
     /**
+     * Under {@link #PHONE_LAYOUT}: on a big screen turned sideways, Instagram's main screen keeps a phone's width in
+     * the middle, the page's color on each side ({@link app.hushgram.extension.instagram.misc.PhoneColumn}, #1219).
+     * It follows the phone layout the Glass tab bar gives a tablet too. Read as the screen resumes, turns or gets the
+     * focus back, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting PHONE_WIDTH_IN_LANDSCAPE =
+            new BooleanSetting("hushgram_phone_width_in_landscape", FALSE, parent(PHONE_LAYOUT));
+
+    /**
      * Instagram's tab bar is drawn as a floating, rounded glass pill
      * ({@link app.hushgram.extension.instagram.misc.GlassTabBar}). Instagram builds the bar as it
      * starts, so a change takes a restart. Off to start.

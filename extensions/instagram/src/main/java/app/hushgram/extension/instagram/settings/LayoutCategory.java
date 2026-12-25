@@ -55,6 +55,9 @@ final class LayoutCategory {
                         L10n.t("On a foldable or tablet, Instagram keeps its phone layout across the whole screen, "
                                 + "with the tab bar at the bottom instead of down the side. Restart Instagram to see "
                                 + "the change.")));
+                layout.addPreference(toggle(context, Settings.PHONE_WIDTH_IN_LANDSCAPE, L10n.t("Phone width in landscape"),
+                        L10n.t("On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a "
+                                + "phone in the middle of the screen instead of stretching across it.")));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 layout.addPreference(toggle(context, Settings.SEE_THROUGH_STATUS_BAR, L10n.t("See-through status bar"),

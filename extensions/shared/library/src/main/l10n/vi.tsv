@@ -2286,6 +2286,10 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	Bố cục điện thoại trên màn hình lớn
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	Trên máy gập hoặc máy tính bảng, Instagram giữ bố cục điện thoại trên toàn màn hình, với thanh tab ở dưới thay vì ở bên cạnh. Hãy khởi động lại Instagram để thấy thay đổi.
+# context: Layout settings: switch under Phone layout on big screens that keeps Instagram as wide as a phone in the middle of a tablet turned sideways (#1219). Phone layout on big screens is the row of that name
+Phone width in landscape	Chiều rộng điện thoại khi xoay ngang
+# context: Layout settings: description of Phone width in landscape (#1219)
+On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle of the screen instead of stretching across it.	Trên máy tính bảng xoay ngang, bảng feed, bài viết, Reels và trang cá nhân giữ chiều rộng như điện thoại ở giữa màn hình thay vì kéo dài khắp màn hình.
 See-through status bar	Thanh trạng thái trong suốt
 Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	Bài viết ở trang chủ cuộn lên tận phía sau đồng hồ thay vì dừng dưới một dải màu. Thanh trên cùng của trang chủ vẫn nằm dưới đồng hồ, còn các trang khác vẫn trông như mọi khi.
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.

@@ -148,6 +148,7 @@ public final class Sketches {
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         toggle("hushgram_saved_tile_unsave", Sketches::savedTileUnsave);
         // Layout.
+        toggle("hushgram_phone_width_in_landscape", Sketches::phoneWidthInLandscape);
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
         toggle("hushgram_accent_reel_text", ReelSketches::accentReelText);
@@ -1073,6 +1074,33 @@ public final class Sketches {
     }
 
     // Layout.
+
+    /**
+     * A tablet turned sideways: posts across the whole screen under a tab bar as wide, then a phone's width in the
+     * middle with the page on each side (#1219).
+     */
+    private static void phoneWidthInLandscape(Phone p, boolean on) {
+        float left = on ? 18 : 0;
+        float right = WIDTH - left;
+        float wide = right - left;
+        if (on) {
+            p.rect(0, STATUS, left, HEIGHT - NAVIGATION, 0, p.soft);
+            p.rect(right, STATUS, WIDTH, HEIGHT - NAVIGATION, 0, p.soft);
+        }
+        p.statusBar(false);
+        for (float post = STATUS + 3; post < TABS; post += wide + 24) {
+            p.circle(left + 5, post + 4, 2.4f, p.block);
+            p.text(left + 10, post + 4, wide / 3, p.line);
+            p.rect(left, post + 9, right, Math.min(TABS, post + 9 + wide), 0, p.block);
+            if (post + wide + 20 > TABS) break;
+            p.circle(left + 5, post + wide + 14, 1.8f, p.line);
+            p.circle(left + 12, post + wide + 14, 1.8f, p.line);
+            p.text(left + 3, post + wide + 19, wide * 0.6f, p.line);
+        }
+        p.rect(left, TABS, right, TABS + TAB_BAR, 0, p.bar);
+        p.tabs(left, right, TABS + TAB_BAR / 2f, Phone.ALL_TABS, p.line, -1, 0);
+        p.navigationBar(false);
+    }
 
     /** The red dots and counts on the heart and on Messages in Instagram's red, then in the color picked. */
     private static void accentBadges(Phone p, boolean on) {

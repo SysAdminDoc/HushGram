@@ -2369,6 +2369,10 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	큰 화면에서 휴대폰 레이아웃 사용
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	폴더블이나 태블릿에서도 Instagram이 화면 전체에 휴대폰 레이아웃을 유지하고, 하단바를 옆이 아닌 아래에 둡니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Layout settings: switch under Phone layout on big screens that keeps Instagram as wide as a phone in the middle of a tablet turned sideways (#1219). Phone layout on big screens is the row of that name
+Phone width in landscape	가로 모드에서 휴대폰 너비
+# context: Layout settings: description of Phone width in landscape (#1219)
+On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle of the screen instead of stretching across it.	태블릿을 가로로 돌렸을 때 피드, 게시물, 릴스, 프로필이 화면 전체로 늘어나지 않고 화면 가운데에 휴대폰 너비로 유지됩니다.
 See-through status bar	투명한 상태 표시줄
 Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	홈 게시물이 띠 아래에서 멈추지 않고 시계 뒤까지 스크롤됩니다. 홈 상단 바는 시계 아래에 머물고, 다른 페이지는 평소 모습 그대로입니다.
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.

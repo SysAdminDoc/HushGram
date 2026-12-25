@@ -1826,6 +1826,10 @@ People don't see Active now for you while you use Instagram, and you still see w
 People on your list don't ring your phone. Everyone else still does.	Люди з вашого списку не додзвоняться до вас. Усі інші дзвінки проходитимуть як зазвичай.
 People you're chatting with don't see the typing dots while you write, and you still see theirs.	Співрозмовники не бачать крапок набору, коли ви пишете, а ви й далі бачите їхні.
 Phone layout on big screens	Телефонний макет на великих екранах
+# context: Layout settings: switch under Phone layout on big screens that keeps Instagram as wide as a phone in the middle of a tablet turned sideways (#1219). Phone layout on big screens is the row of that name
+Phone width in landscape	Ширина телефона в альбомній орієнтації
+# context: Layout settings: description of Phone width in landscape (#1219)
+On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle of the screen instead of stretching across it.	На планшеті, поверненому боком, стрічка, дописи, Reels і профілі лишаються завширшки з телефон посередині екрана, а не розтягуються на всю його ширину.
 Phone lock	Блокування телефона
 Photo and carousel reels go in Instagram's small window for reels too. A carousel shows a dot for each page, and Previous and Next go through its pages first.	Фото- та карусельні Reels також відкриваються в малому вікні Instagram для Reels. Карусель показує крапку для кожної сторінки, а кнопки «Назад» і «Далі» спочатку гортають її сторінки.
 Photo or video	Фото або відео
