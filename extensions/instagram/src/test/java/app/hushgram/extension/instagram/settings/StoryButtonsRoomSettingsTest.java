@@ -87,9 +87,10 @@ public class StoryButtonsRoomSettingsTest {
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.KEEP_STORY_BUTTONS_BELOW.key);
-        assertEquals(Arrays.toString(keys), Settings.STORY_COMMENT_LINE.key, keys[at - 1]);
-        assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_COMMENTS.key, keys[at - 2]);
-        assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_SHARE_BUTTON.key, keys[at - 3]);
+        assertEquals(Arrays.toString(keys), Settings.SLIM_STORY_REPLY_BAR.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_COMMENT_LINE.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_COMMENTS.key, keys[at - 3]);
+        assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_SHARE_BUTTON.key, keys[at - 4]);
         assertEquals(Arrays.toString(keys), Settings.STORY_CONTROLS_OFF_STORY.key, keys[at + 1]);
         assertEquals(Arrays.toString(keys), Settings.STORY_PROGRESS_ABOVE_NAME.key, keys[at + 2]);
         assertEquals(Arrays.toString(keys), Settings.STORY_CONTROLS_SPACING.key, keys[at + 3]);
