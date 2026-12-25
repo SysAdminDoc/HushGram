@@ -225,6 +225,7 @@ Every HushGram release, newest first.
 * On Android 16 and later, Back on the story viewers page steps from a story to the viewers list, and Back brings a tab bar that slid away while scrolling into view before it goes back a screen.
 * With `Glass tab bar` on, switching Instagram's Dark mode turns the pill and its icons to match, without a restart.
 * With `Show content behind the tab bar` on, an empty profile's `Create your first post` button sits clear of the tab bar.
+* `Keep playing in the background` starts its notification while Instagram is still on screen, as Android 17 asks, so the sound keeps going after Home or with the screen off.
 
 ### Improvements
 
@@ -252,6 +253,7 @@ Every HushGram release, newest first.
 * The diagnostic report lists your last five failed saves: when each ended, which Instagram file server it asked, how it failed and the error's kind. No address or path goes in, and nothing is kept past a restart. Reported in #1239.
 * The diagnostic report names your account's reels player, its pinch listener and Instagram's own zoom answer. When that player never passes HushGram a touch, `Pinch to zoom` and `Pinch for clear mode` under Reels say so. Reported in #1183, #1206 and #1234.
 * Saves ask Meta's servers for files the way Instagram does: with Instagram's own User-Agent, and DASH videos in the same segment-sized pieces its player requests.
+* While a video plays on in the background, HushGram lets go of the pictures it keeps for its own pages and seek previews, leaving Android 18 more room before it stops the sound.
 
 ## 0.0.27 (2026-12-24)
 
