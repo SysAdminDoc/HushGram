@@ -41,6 +41,9 @@ final class SearchWords {
             new Same("Pause and diagnostics", "debug", "log", "logs"),
             new Same("Downloads", "save", "saver", "download"),
             new Same("Battery", "power"),
+            // Asked for on Reddit by words the rows didn't have, for switches that ship.
+            new Same("Full screen", "fullscreen", "full-screen", "immersive"),
+            new Same("popup", "pop-up", "pop-ups"),
     };
 
     /**

@@ -231,6 +231,37 @@ public class SettingsSearchTest {
         assertNotNull(visible("hushgram_settings_search_empty"));
     }
 
+    /**
+     * People asked for switches HushGram already ships, by the words they used (Reddit, #1046): each
+     * word lands on the row that does it, and only rows that say it.
+     */
+    @Test public void theWordsPeopleAskedWithFindWhatShips() throws Exception {
+        open(PatchFamily.HIDE_PLUS_UPSELL, PatchFamily.SETUP_POPUPS, PatchFamily.FULL_SCREEN_BARS, PatchFamily.REELS_TAB,
+                PatchFamily.FEED_SUGGESTIONS, PatchFamily.REEL_DECLUTTER, PatchFamily.SPOOF_LOCATION);
+        String[][] asked = {
+                {"plus", Settings.HIDE_PLUS_UPSELL.key},
+                {"Plus prompts", Settings.HIDE_PLUS_UPSELL.key},
+                {"full screen", Settings.FULL_SCREEN_REELS.key},
+                {"full screen reels", Settings.FULL_SCREEN_REELS.key},
+                {"fullscreen", Settings.FULL_SCREEN_HOME.key},
+                {"full-screen", Settings.FULL_SCREEN_REELS.key},
+                {"tabs", Settings.TAB_ORDER.key},
+                {"tab order", Settings.TAB_ORDER.key},
+                {"suggested", Settings.HIDE_SUGGESTED_ACCOUNTS.key},
+                {"suggested accounts", Settings.HIDE_SUGGESTED_ACCOUNTS.key},
+                {"popup", Settings.SKIP_SETUP_POPUPS.key},
+                {"pop-up", Settings.SKIP_SETUP_POPUPS.key},
+                {"pop up", Settings.SKIP_SETUP_POPUPS.key},
+                {"glasses", Settings.HIDE_REEL_CHIPS.key},
+                {"ray-ban", Settings.HIDE_REEL_CHIPS.key},
+        };
+        for (String[] ask : asked) {
+            page.searchSettings(ask[0]);
+            assertNotNull(ask[0], visible(ask[1]));
+            assertNull(ask[0], visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #928: Put the sound button on the reel is found by the words for what the button does. */
     @Test public void muteFindsTheSoundButtonOnTheReel() throws Exception {
         open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
