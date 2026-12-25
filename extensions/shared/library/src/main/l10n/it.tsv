@@ -617,6 +617,11 @@ View profile	Vedi profilo
 Translate	Traduci
 Couldn't open the profile	Impossibile aprire il profilo
 Couldn't translate the comment	Impossibile tradurre il commento
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Invia un commento in una chat
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Aggiunge Invia in una chat al menu di un commento selezionato. Apre il menu di condivisione del post con il testo del commento nella casella del messaggio. Non viene inviato nulla finché non tocchi Invia.
+Send in a chat	Invia in una chat
+Couldn't open the share sheet	Impossibile aprire il menu di condivisione
 Comment copied	Commento copiato
 Couldn't copy comment	Impossibile copiare il commento
 Save comment photo	Salva la foto del commento

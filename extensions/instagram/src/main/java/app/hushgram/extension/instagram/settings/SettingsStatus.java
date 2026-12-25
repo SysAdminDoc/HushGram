@@ -549,6 +549,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Send in a chat, a row Copy comment adds beside Copy username, which a build can lack (#1244). */
+    public static boolean commentSend() {
+        return false;
+    }
+
     public static boolean commentPhoto() {
         return false;
     }

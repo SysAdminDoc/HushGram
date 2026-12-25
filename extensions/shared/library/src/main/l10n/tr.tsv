@@ -617,6 +617,11 @@ View profile	Profili gör
 Translate	Çevir
 Couldn't open the profile	Profil açılamadı
 Couldn't translate the comment	Yorum çevrilemedi
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Yorumu sohbette gönder
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Seçili yorumun menüsüne Sohbette gönder ekler. Gönderinin paylaşım sayfasını, yorumun metni mesaj kutusunda olacak şekilde açar. Gönder'e dokunana kadar hiçbir şey gönderilmez.
+Send in a chat	Sohbette gönder
+Couldn't open the share sheet	Paylaşım sayfası açılamadı
 Comment copied	Yorum kopyalandı
 Couldn't copy comment	Yorum kopyalanamadı
 Save comment photo	Yorum fotoğrafını kaydet

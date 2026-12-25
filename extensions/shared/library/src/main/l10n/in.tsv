@@ -617,6 +617,11 @@ View profile	Lihat profil
 Translate	Terjemahkan
 Couldn't open the profile	Tidak dapat membuka profil
 Couldn't translate the comment	Tidak dapat menerjemahkan komentar
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Kirim komentar di chat
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Menambahkan Kirim di chat ke menu komentar yang dipilih. Ini membuka lembar bagikan postingan dengan teks komentar di kotak pesan. Tidak ada yang terkirim sampai Anda mengetuk Kirim.
+Send in a chat	Kirim di chat
+Couldn't open the share sheet	Tidak dapat membuka lembar bagikan
 Comment copied	Komentar disalin
 Couldn't copy comment	Tidak dapat menyalin komentar
 Save comment photo	Simpan foto komentar

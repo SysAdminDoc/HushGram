@@ -610,6 +610,11 @@ Couldn't start recording this call	Не удалось начать запись
 Couldn't start that. Try again.	Не удалось запустить. Попробуйте снова.
 Couldn't start the report export. Try again shortly.	Сбой экспорта отчёта. Повторите позже.
 Couldn't translate the comment	Не удалось перевести комментарий
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Отправить комментарий в чат
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Добавляет пункт «Отправить в чат» в меню выбранного комментария. Он открывает меню «Поделиться» для публикации с текстом комментария в поле сообщения. Ничего не отправляется, пока вы не нажмёте «Отправить».
+Send in a chat	Отправить в чат
+Couldn't open the share sheet	Не удалось открыть меню «Поделиться»
 Couldn't turn HushGram back on. Try again.	Не удалось снова включить HushGram. Попробуйте снова.
 Couldn't update favorite GIFs	Не удалось обновить избранные GIF
 Couldn't update remembered playback positions.	Не удалось обновить позиции видео.

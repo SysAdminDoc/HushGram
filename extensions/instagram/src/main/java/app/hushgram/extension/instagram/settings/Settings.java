@@ -4512,6 +4512,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting COMMENT_MENU_TRANSLATE =
             new BooleanSetting("hushgram_comment_menu_translate", FALSE);
 
+    /**
+     * Send in a chat in a selected comment's menu (#1244): the post's share sheet with the comment's
+     * text in the message box ({@link app.hushgram.extension.instagram.comment.CommentSend}). Nothing
+     * is sent until you tap Send. Off until enabled.
+     */
+    public static final BooleanSetting COMMENT_MENU_SEND =
+            new BooleanSetting("hushgram_comment_menu_send", FALSE);
+
     /** An explicit Save action for a photo, GIF or sticker the comment itself carries. Off until enabled. */
     public static final BooleanSetting SAVE_COMMENT_PHOTOS =
             new BooleanSetting("hushgram_save_comment_photos", FALSE);

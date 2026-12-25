@@ -4216,6 +4216,18 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentActions;->rows(Ljava/
 # the rule names the row it builds and the color it reads.
 once-call Lapp/hushgram/extension/instagram/comment/CommentAuthor;->label(Landroid/content/Context;ILjava/lang/Object;)Ljava/lang/String; in static (Landroid/content/Context;Ljava/util/List;)Ljava/util/List; calling LX/*;-><init>(Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;LX/*;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZZZZ)V holding LX/*;->*:Ljava/lang/Integer;
 
+# Copy comment's Send in a chat (#1244) asks the comment screen for the menu's own Share, then turns
+# the sheet it opens into the post's. The common renderer hands itself to CommentSend.menu as its
+# first instruction, so a row knows whose Share to ask; the share sheet's builder hands the sheet's
+# arguments to CommentSend.sheet right after setArguments, where a sheet that tap opened loses the
+# comment; and the sheet's one read of its pre-fill passes through CommentSend.prefill on its way to
+# the message box. Left out, the row opens nothing or the sheet shares the comment as Instagram's
+# Share does; twice or elsewhere, it isn't the call the patch wrote. CopyCommentHookTest checks
+# where each lands on the 460 fixtures. The builder and the sheet hold their strings themselves.
+once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->menu(Ljava/lang/Object;)V in instance (L*;L*;L*;Ljava/util/List;F)V class-holding select_comment_screen_comment_unselect_tap_
+once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->sheet(Landroid/os/Bundle;)V in instance ()Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment; holding fragmentBuilder direct_forwarding_sheet
+once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->prefill(Ljava/lang/String;)Ljava/lang/String; in instance ()V calling instance Landroid/view/View;->requestFocus()Z holding prefillReshareText
+
 # Save comment photo's Reply with a comment's GIF (#402) hands CommentGifReply the comment screen,
 # the comment its long press resolved and the two IDs it resolved it from, right after the resolve
 # in the selection (0HpM.GH9 on 453), before the menu is built. Left out, no GIF row is added;

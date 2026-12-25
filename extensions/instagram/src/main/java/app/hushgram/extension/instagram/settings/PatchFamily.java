@@ -287,7 +287,7 @@ public enum PatchFamily {
     ACTIVITY_SELECT_ALL(FamilyNames.ACTIVITY_SELECT_ALL, "activitySelectAll", null, Settings.ACTIVITY_SELECT_ALL),
     COMMENT_COPY(FamilyNames.COMMENT_COPY, "commentCopy", null, Settings.COPY_COMMENTS, Settings.COPY_COMMENT_AUTHORS,
             Settings.COPY_COMMENTS_WITHOUT_MENTIONS, Settings.SELECT_TEXT, Settings.COMMENT_MENU_PROFILE,
-            Settings.COMMENT_MENU_TRANSLATE),
+            Settings.COMMENT_MENU_TRANSLATE, Settings.COMMENT_MENU_SEND),
     COMMENT_PHOTO(FamilyNames.COMMENT_PHOTO, "commentPhoto", null, Settings.SAVE_COMMENT_PHOTOS,
             Settings.REPLY_WITH_COMMENT_GIFS, Settings.SHOW_COMMENT_GIF_NAMES, Settings.SEND_SAVED_GIFS,
             Settings.FAVORITE_COMMENT_GIFS),
@@ -528,6 +528,21 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_COPY);
         return COMMENT_COPY.inBuild() && SettingsStatus.commentAuthor();
+    }
+
+    static volatile Boolean commentSendForTests;
+
+    /**
+     * Whether this build adds Send in a chat to a comment's menu (#1244). Copy comment goes in without
+     * it when the menu's Share or the share sheet's arguments or message box have moved.
+     */
+    public static boolean commentSendInBuild() {
+        Boolean forced = commentSendForTests;
+        if (forced != null) return forced;
+        if (!commentAuthorInBuild()) return false;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_COPY);
+        return SettingsStatus.commentSend();
     }
 
     /** Whether a test says this build opens Messages on a left swipe, instead of asking {@link SettingsStatus}. */
@@ -1186,6 +1201,8 @@ public enum PatchFamily {
                     lines.add("  Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");
                     lines.add("  View the commenter's profile and Translate from a comment's menu: not in this build "
                             + "(the comment menu's label or the comment's author didn't match)");
+                } else if (family == COMMENT_COPY && !commentSendInBuild()) {
+                    lines.add("  Send a comment in a chat: not in this build (the comment menu's Share or the share sheet didn't match)");
                 }
                 if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
                     lines.add("  Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");

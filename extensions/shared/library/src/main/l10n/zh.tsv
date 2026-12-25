@@ -622,6 +622,11 @@ View profile	查看主页
 Translate	翻译
 Couldn't open the profile	无法打开主页
 Couldn't translate the comment	无法翻译评论
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	在聊天中发送评论
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	在所选评论的菜单中添加“在聊天中发送”。它会打开帖子的分享表单，并把评论文字放进消息框。在你点按“发送”之前不会发送任何内容。
+Send in a chat	在聊天中发送
+Couldn't open the share sheet	无法打开分享表单
 Comment copied	已复制评论
 Couldn't copy comment	无法复制评论
 Save comment photo	保存评论照片

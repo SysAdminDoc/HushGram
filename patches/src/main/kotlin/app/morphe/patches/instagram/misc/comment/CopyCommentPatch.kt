@@ -26,9 +26,11 @@ val copyCommentPatch = bytecodePatch(
     execute {
         requireStatusMethod("commentCopy")
         requireStatusMethod(COMMENT_AUTHOR_STATUS)
+        requireStatusMethod(COMMENT_SEND_STATUS)
         val menu = findCommentMenu()
         applyCommentMenu(menu)
         if (menu.author != null) enableStatus(COMMENT_AUTHOR_STATUS)
+        if (menu.send != null) enableStatus(COMMENT_SEND_STATUS)
         enableStatus("commentCopy")
     }
 }
@@ -59,4 +61,5 @@ internal fun BytecodePatchContext.applyCommentMenu(menu: CommentMenu) {
     """)
     applyActionRow(menu.surface, COPY_ROW, COMMENT_NATIVE, menu.icon, menu.label)
     menu.author?.let { applyCopyAuthor(menu.surface, it, menu.icon, menu.label) }
+    menu.send?.let { applySend(menu.surface, it) }
 }

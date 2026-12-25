@@ -39,7 +39,8 @@ public final class CommentAuthor {
 
     public static List<?> rows(List<?> rows, Object comment, Context context) {
         List<?> withSelect = SelectText.rows(rows(rows, comment, context, NATIVE), comment, context);
-        return CommentTranslate.rows(CommentProfile.rows(withSelect, comment, context), comment, context);
+        List<?> withProfile = CommentTranslate.rows(CommentProfile.rows(withSelect, comment, context), comment, context);
+        return CommentSend.rows(withProfile, comment, context);
     }
 
     static List<?> rows(List<?> rows, Object comment, Context context, NativeRows nativeRows) {
@@ -107,6 +108,12 @@ public final class CommentAuthor {
                 return L10n.t(context, "View profile");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.COMMENT_COPY, "comment profile label", failure);
+            }
+        } else if (row instanceof AuthorRow && CommentSend.isSend(callback)) {
+            try {
+                return L10n.t(context, "Send in a chat");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "send in a chat label", failure);
             }
         } else if (row instanceof AuthorRow && CommentTranslate.isTranslate(callback)) {
             try {

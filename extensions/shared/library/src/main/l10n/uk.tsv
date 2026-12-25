@@ -617,6 +617,11 @@ Couldn't start recording this call	Не вдалося почати запис �
 Couldn't start that. Try again.	Не вдалося запустити це. Спробуйте ще раз.
 Couldn't start the report export. Try again shortly.	Збій експорту звіту. Спробуйте пізніше.
 Couldn't translate the comment	Не вдалося перекласти коментар
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	Надіслати коментар у чат
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	Додає пункт «Надіслати в чат» до меню вибраного коментаря. Він відкриває меню «Поділитися» для допису з текстом коментаря в полі повідомлення. Нічого не надсилається, доки ви не натиснете «Надіслати».
+Send in a chat	Надіслати в чат
+Couldn't open the share sheet	Не вдалося відкрити меню «Поділитися»
 Couldn't turn HushGram back on. Try again.	Не вдалося знову ввімкнути HushGram. Спробуйте ще раз.
 Couldn't update favorite GIFs	Не вдалося оновити улюблені GIF
 Couldn't update remembered playback positions.	Не вдалося оновити позиції відео.

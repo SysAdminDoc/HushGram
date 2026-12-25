@@ -618,6 +618,11 @@ View profile	프로필 보기
 Translate	번역
 Couldn't open the profile	프로필을 열 수 없습니다
 Couldn't translate the comment	댓글을 번역할 수 없습니다
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	댓글을 채팅으로 보내기
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	선택한 댓글의 메뉴에 채팅으로 보내기를 추가합니다. 게시물의 공유 시트를 열고 메시지 입력란에 댓글 내용을 넣습니다. 보내기를 누르기 전에는 아무것도 보내지 않습니다.
+Send in a chat	채팅으로 보내기
+Couldn't open the share sheet	공유 시트를 열 수 없습니다
 Comment copied	댓글이 복사됨
 Couldn't copy comment	댓글을 복사할 수 없습니다
 Save comment photo	댓글 사진 저장

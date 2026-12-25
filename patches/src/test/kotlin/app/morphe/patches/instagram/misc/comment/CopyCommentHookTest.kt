@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.*
 import org.junit.Assert.*
@@ -266,7 +267,9 @@ class CopyCommentHookTest {
                 }
             }
         }
-        val core = (anchors + model + interfaces + raws + makers + parts).distinctBy { it.type }
+        // #1244: the share sheet, which reads its pre-fill, and every class that makes one, its builder among them.
+        val sheet = FixtureDex.classesHolding(bundle, PREFILL_NAME) + FixtureDex.classesCreating(bundle, setOf(SHARE_SHEET_FRAGMENT))
+        val core = (anchors + model + interfaces + raws + makers + parts + sheet).distinctBy { it.type }
         val dependencies = core.mapNotNull { it.superclass }.toMutableSet()
         parts.filter { raw in it.interfaces }.forEach { dependencies += chain(it) }
         for (type in core) for (method in type.methods) for (instruction in method.code()) {
@@ -311,6 +314,9 @@ class CopyCommentHookTest {
         CommentWorld.assertKeptRaw(patch, menu.surface, classes, label)
         assertEquals("${label}: Copy's status", 1, status(patch, "commentCopy"))
         assertEquals("${label}: Copy username's status", 1, status(patch, COMMENT_AUTHOR_STATUS))
+        assertNotNull("${label}: Send in a chat's boundaries weren't found", menu.send)
+        assertEquals("${label}: Send in a chat's status", 1, status(patch, COMMENT_SEND_STATUS))
+        assertSendWiring(patch, menu, label)
         val hook = renderer.code().indexOfFirst { it.call()?.toString() == COMMENT_HOOK }
         val labelAt = holder.code().indexOfFirst { it.call()?.toString() == AUTHOR_LABEL }
         assertEquals("one label read goes through Copy username", 1, holder.code().count { it.call()?.toString() == AUTHOR_LABEL })
@@ -327,7 +333,8 @@ class CopyCommentHookTest {
         assertEquals(menu.surface.rowConstructor.definingClass, patch.mutableClassDefBy(AUTHOR_ROW).superclass)
         val username = patch.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "username" }.code()
         assertTrue("User's username bridge is written", username.any { it.call()?.definingClass == USER })
-        original.assertPreserved(label, renderer, (hook - 3..hook + 1).toSet(), if (inRenderer) setOf(labelAt) else emptySet())
+        // Send in a chat's renderer hand-over is its first instruction (#1244).
+        original.assertPreserved(label, renderer, (hook - 3..hook + 1).toSet() + 0, if (inRenderer) setOf(labelAt) else emptySet())
         assertEquals("legacy surface must not be reported as patched", unchanged, CommentWorld.snapshot(patch, legacy))
     }
 
@@ -352,6 +359,38 @@ class CopyCommentHookTest {
         }
         assertTrue(factory.code().any { it.call()?.toString() == menu.surface.labelConstructor.toString() })
         assertTrue(factory.code().any { (it.reference() as? TypeReference)?.type == COPY_ROW })
+    }
+
+    /**
+     * #1244: the renderer hands itself over first thing, the sheet's builder hands the arguments over
+     * right after the sheet gets them, and the sheet's pre-fill passes through on its way to the box.
+     */
+    private fun assertSendWiring(patch: BytecodePatchContext, menu: CommentMenu, label: String) {
+        val send = menu.send ?: return
+        val renderer = patch.mutableClassDefBy(menu.surface.renderer.definingClass).methods.single { it.matches(menu.surface.renderer) }
+        assertEquals("$label: the renderer hands itself over first", SEND_MENU, renderer.code()[0].call().toString())
+        assertEquals(1, renderer.code().count { it.call()?.toString() == SEND_MENU })
+        val builder = patch.mutableClassDefBy(send.builder.definingClass).methods.single { it.matches(send.builder) }.code()
+        assertEquals(1, builder.count { it.call()?.toString() == SEND_SHEET })
+        val sheetAt = builder.indexOfFirst { it.call()?.toString() == SEND_SHEET }
+        assertEquals("$label: right after setArguments", "Landroidx/fragment/app/Fragment;->setArguments(Landroid/os/Bundle;)V",
+            builder[sheetAt - 1].call().toString())
+        assertEquals("$label: with the arguments the sheet got", listOf(builder[sheetAt - 1].arguments()[1]), builder[sheetAt].arguments())
+        val fragment = patch.mutableClassDefBy(send.prefillIn.definingClass).methods.single { it.matches(send.prefillIn) }.code()
+        assertEquals(1, fragment.count { it.call()?.toString() == SEND_PREFILL })
+        val fillAt = fragment.indexOfFirst { it.call()?.toString() == SEND_PREFILL }
+        assertEquals(Opcode.IGET_OBJECT, fragment[fillAt - 1].opcode)
+        assertEquals(SHARE_SHEET_FRAGMENT, fragment[fillAt - 1].field()?.definingClass)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, fragment[fillAt + 1].opcode)
+        assertEquals("the text goes back where it was read", fragment[fillAt].arguments(),
+            listOf((fragment[fillAt + 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA))
+        assertEquals(PREFILL_NAME, (fragment[fillAt + 2].reference() as StringReference).string)
+        val share = patch.mutableClassDefBy(SEND_NATIVE).methods.single { it.name == "share" }.code()
+        assertTrue("$label: the menu's own Share", share.any { it.call()?.toString() == send.dispatch.toString() })
+        assertTrue(share.any { it.field()?.toString() == send.share.toString() })
+        assertTrue(share.any { it.field()?.toString() == send.rendererModel.toString() })
+        val id = patch.mutableClassDefBy(SEND_NATIVE).methods.single { it.name == "id" }.code()
+        assertTrue("$label: the raw comment's id", id.any { it.call()?.toString() == send.id.toString() })
     }
 
     /**
@@ -380,5 +419,5 @@ class CopyCommentHookTest {
             .implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private fun extension() = listOf(COMMENT_NATIVE, COPY_ROW, COMMENT_COPY, COMMENT_ACTIONS,
-        AUTHOR_NATIVE, AUTHOR_ROW, COMMENT_AUTHOR, INSTAGRAM_MEDIA, SETTINGS_STATUS).map(ExtensionDex::classDef)
+        AUTHOR_NATIVE, AUTHOR_ROW, COMMENT_AUTHOR, INSTAGRAM_MEDIA, SETTINGS_STATUS, COMMENT_SEND, SEND_NATIVE).map(ExtensionDex::classDef)
 }

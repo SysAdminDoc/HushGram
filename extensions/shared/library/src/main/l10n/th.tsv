@@ -614,6 +614,11 @@ View profile	ดูโปรไฟล์
 Translate	แปล
 Couldn't open the profile	ไม่สามารถเปิดโปรไฟล์ได้
 Couldn't translate the comment	ไม่สามารถแปลความคิดเห็นได้
+# context: Comments switch Send a comment in a chat, the comment menu row it adds and its toast (#1244)
+Send a comment in a chat	ส่งความคิดเห็นในแชท
+Adds Send in a chat to a selected comment's menu. It opens the post's share sheet with the comment's text in the message box. Nothing is sent until you tap Send.	เพิ่ม ส่งในแชท ในเมนูของความคิดเห็นที่เลือก โดยจะเปิดหน้าแชร์ของโพสต์พร้อมข้อความของความคิดเห็นในช่องข้อความ จะไม่มีการส่งจนกว่าคุณจะแตะ ส่ง
+Send in a chat	ส่งในแชท
+Couldn't open the share sheet	ไม่สามารถเปิดหน้าแชร์ได้
 Comment copied	คัดลอกความคิดเห็นแล้ว
 Couldn't copy comment	ไม่สามารถคัดลอกความคิดเห็นได้
 Save comment photo	บันทึกรูปภาพในความคิดเห็น
