@@ -127,7 +127,7 @@ private fun Instruction.isStringLoad() = opcode == Opcode.CONST_STRING || opcode
 
 private fun Instruction.string() = ((this as ReferenceInstruction).reference as StringReference).string
 
-private fun isPool(method: Method, code: List<Instruction>) =
+internal fun isPool(method: Method, code: List<Instruction>) =
     AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == STRING &&
         method.parameterTypes.map(Any::toString) == listOf("I") &&
         code.any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
@@ -139,10 +139,10 @@ private fun addresses(code: List<Instruction>): Pair<IntArray, Map<Int, Int>> {
     return address to (0 until code.size).associateBy { address[it] }
 }
 
-private class Load(val text: String, val register: Int, val pooled: Boolean)
+internal class Load(val text: String, val register: Int, val pooled: Boolean)
 
 /** What Redex's static `(int)String` pools answer, each read once. */
-private class Pools(private val context: BytecodePatchContext) {
+internal class Pools(private val context: BytecodePatchContext) {
     private val tables = HashMap<String, Map<Int, String>>()
 
     fun answer(pool: MethodReference, number: Int): String? = tables.getOrPut("${pool.definingClass}->${pool.name}") {
@@ -189,14 +189,14 @@ private class Pools(private val context: BytecodePatchContext) {
 
 private class Verdict(val use: SelfUse?, val why: String, val comparedElsewhere: Boolean = false)
 
-private fun arguments(instruction: Instruction): List<Int> = when (instruction) {
+internal fun arguments(instruction: Instruction): List<Int> = when (instruction) {
     is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
         instruction.registerF, instruction.registerG).take(instruction.registerCount)
     is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
     else -> emptyList()
 }
 
-private fun Instruction.writes(register: Int): Boolean {
+internal fun Instruction.writes(register: Int): Boolean {
     if (!opcode.setsRegister()) return false
     val first = (this as? OneRegisterInstruction)?.registerA ?: return false
     return first == register || (opcode.setsWideRegister() && first + 1 == register)
@@ -213,7 +213,7 @@ private val ENDS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_OBJECT
 private val JUMPS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /** Every instruction reachable from [at] that reads [register] before anything writes it again, in order. */
-private fun readers(code: List<Instruction>, at: Int, register: Int): List<Int> {
+internal fun readers(code: List<Instruction>, at: Int, register: Int): List<Int> {
     val (address, index) = addresses(code)
     val found = sortedSetOf<Int>()
     val seen = HashSet<Int>()

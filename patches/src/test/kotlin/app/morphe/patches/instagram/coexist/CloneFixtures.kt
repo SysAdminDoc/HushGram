@@ -126,10 +126,12 @@ internal object CloneFixtures {
      * Every class of [build] that loads Instagram's package name or one of [authorities], itself or
      * by asking a string pool for it, with the pools. That's every class the patch reads.
      */
-    fun classes(build: File, authorities: List<String>): List<ClassDef> {
-        val named: (String) -> Boolean = { text ->
-            text == INSTAGRAM || authorities.any { text == it || text == "content://$it" || text.startsWith("content://$it/") }
-        }
+    fun classes(build: File, authorities: List<String>): List<ClassDef> = classesLoading(build) { text ->
+        text == INSTAGRAM || authorities.any { text == it || text == "content://$it" || text.startsWith("content://$it/") }
+    }
+
+    /** Every class of [build] that loads a string [named] takes, itself or by asking a string pool for it, with the pools. */
+    fun classesLoading(build: File, named: (String) -> Boolean): List<ClassDef> {
         val found = LinkedHashMap<String, ClassDef>()
         val asked = HashMap<String, Set<Int>>()
         FixtureDex.forEach(build) { dex ->
