@@ -116,7 +116,7 @@ internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
  */
 @Suppress("unused")
 val commentLineBreaksPatch = bytecodePatch(
-    name = PATCH,
+    name = "Line breaks in comments",
     description = "The keyboard shows Return instead of Send while you write a comment, so you can start a new line. " +
         "Post still sends it. Starts off. Turn it on in HushGram settings > Comments.",
 ) {
