@@ -46,10 +46,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * then gets Reply with a favorite GIF, which lists them and sends the one tapped as a reply through
  * Instagram's own Reply and GIF send, the way Reply with a comment's GIF sends a comment's GIF.
  *
- * <p>Each favorite is kept in HushGram's own files, never in Instagram's: the GIF's send model,
+ * <p>Each favorite is kept in HushGram's own files: the GIF's send model,
  * written out the way Send saved GIFs as GIFs keeps one, its name and a small still of it for the
  * list. A GIF is known by its Giphy id when its files carry one, so the same GIF from another comment
- * is the same favorite. At most {@link #MOST} are kept, and nothing is dropped to make room.
+ * is the same favorite. At most {@link #MOST} are kept, and nothing is dropped to make room. Where
+ * favorite GIFs go can add Instagram's own favorites too (#1136, {@link CommentGifInstagram}).
  */
 public final class CommentGifFavorites {
     private CommentGifFavorites() {}
@@ -112,18 +113,27 @@ public final class CommentGifFavorites {
 
     // ----- The GIF a comment carries -----
 
-    /** A comment's GIF as it would be kept: its key, name, still addresses and send model. */
+    /**
+     * A comment's GIF as it would be kept: its key, name, still addresses and send model, and the
+     * GIF itself, read again only if Instagram's favorites get it too.
+     */
     static final class Candidate {
         final String key;
         @Nullable final String name;
         final List<String> addresses;
         final byte[] parcel;
+        @Nullable final Object gif;
 
         Candidate(String key, @Nullable String name, List<String> addresses, byte[] parcel) {
+            this(key, name, addresses, parcel, null);
+        }
+
+        Candidate(String key, @Nullable String name, List<String> addresses, byte[] parcel, @Nullable Object gif) {
             this.key = key;
             this.name = name;
             this.addresses = addresses;
             this.parcel = parcel;
+            this.gif = gif;
         }
     }
 
@@ -137,7 +147,7 @@ public final class CommentGifFavorites {
         List<CommentPhotoDownload.GifFile> files = reads.files(gif);
         String name = reads.name(gif);
         name = name == null || name.trim().isEmpty() ? null : name.trim();
-        return new Candidate(key(identity(files, parcel)), name, addresses(files), parcel);
+        return new Candidate(key(identity(files, parcel)), name, addresses(files), parcel, gif);
     }
 
     /**
@@ -368,10 +378,16 @@ public final class CommentGifFavorites {
 
     /**
      * Adds [candidate] to the favorites, or takes it out when it's one, says which in a toast and,
-     * for a new one, fetches its still in the background. Answers whether it's a favorite after.
+     * for a new one, fetches its still in the background. With Where favorite GIFs go on Instagram's
+     * too, a new one also goes to Instagram's favorites, and the toast says when it couldn't. Taking
+     * one out leaves Instagram's favorites as they are. Answers whether it's a favorite after.
      * Never throws.
      */
     static boolean toggle(Context context, Candidate candidate, Stills stills) {
+        return toggle(context, candidate, stills, CommentGifInstagram.NATIVE);
+    }
+
+    static boolean toggle(Context context, Candidate candidate, Stills stills, CommentGifInstagram.Reads instagram) {
         Context application = context.getApplicationContext() == null ? context : context.getApplicationContext();
         boolean was = false;
         try {
@@ -388,7 +404,14 @@ public final class CommentGifFavorites {
                 return false;
             }
             HookStatus.counted(FamilyNames.COMMENT_PHOTO, ADDED);
-            Utils.showToastShort(L10n.t(context, "Added to favorite GIFs"));
+            CommentGifInstagram.Outcome outcome = null;
+            if (CommentGifInstagram.wanted(instagram)) {
+                outcome = candidate.gif == null ? CommentGifInstagram.Outcome.CANT
+                        : CommentGifInstagram.add(context, candidate.gif, instagram);
+            }
+            Utils.showToastShort(outcome == null || outcome == CommentGifInstagram.Outcome.SENT
+                    ? L10n.t(context, "Added to favorite GIFs")
+                    : L10n.t(context, "Added to favorite GIFs but not to Instagram's"));
             Utils.runOnBackgroundThread(() -> {
                 try {
                     keepStill(application, candidate.key, stills.fetch(application, candidate.addresses));

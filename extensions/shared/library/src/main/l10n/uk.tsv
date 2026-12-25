@@ -60,6 +60,11 @@
 %1$s is shown again	%1$s знову показується
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. A story gives the words Instagram reads in it.	%1$s це підпис до допису в один рядок, скорочений за довжиною, а %2$s те саме без хештегів. Для історії беруться слова, які Instagram у ній розпізнав.
 %1$s is the post's shortcode. Stories and unknown posts leave it out.	%1$s означає короткий код допису. Для історій та невідомих дописів він пропускається.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	Доданий GIF також потрапляє до улюбленого у виборі GIF в Instagram і зберігається так, як Instagram зберігає GIF із чату. Якщо прибрати його зі списку HushGram, там він залишиться.
+A GIF you add stays in HushGram's list on your phone.	Доданий GIF залишається у списку HushGram на телефоні.
+Added to favorite GIFs but not to Instagram's	Додано до улюблених GIF, але не в Instagram
+HushGram's list	Список HushGram
+HushGram's list and Instagram's	Список HushGram і улюблене Instagram
 Keep the original sound	Зберігати оригінальний звук
 Photos take the name too when it uses %1$s, %2$s, the shortcode or a caption.	Фото теж отримують це ім'я, якщо в ньому є %1$s, %2$s, короткий код або підпис.
 # context: Downloads > Download file name dialog; %1$s is the {display_name} token, the full name a profile shows over its bio (#1103)
@@ -471,6 +476,8 @@ Clear download history	Очистити історію завантажень
 Download log	Журнал завантажень
 # context: Downloads > Download log row summary (#1116)
 Saves take a video's sound at its highest bitrate, often xHE-AAC, instead of AAC. Some players and galleries can't play xHE-AAC. Save videos other apps can open still keeps AAC.	Збереження беруть звук відео з найвищим бітрейтом, часто xHE-AAC, замість AAC. Деякі плеєри й галереї не відтворюють xHE-AAC. «Зберігати відео, сумісні з іншими програмами» і далі залишає AAC.
+Turn on Favorite comment GIFs to use this choice.	Увімкніть «Улюблені GIF у коментарях», щоб скористатися цим параметром.
+Where favorite GIFs go	Куди потрапляють улюблені GIF
 Your recent saves, with the account, how each one ended and when. A failed one can be tried again from there.	Ваші нещодавні збереження: акаунт, результат і час кожного. Невдале можна повторити звідти.
 # context: Downloads > switch title: a save shows no toast when it starts or ends well (#1259)
 Save quietly	Зберігати без повідомлень

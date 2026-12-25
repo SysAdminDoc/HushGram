@@ -3501,6 +3501,15 @@ Android's Material 3 switches on this page. They're outlined with a small handle
 # context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
 Favorite comment GIFs	GIF favoritos de comentarios
 A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	El menú del GIF de un comentario puede añadirlo a tus favoritos, y el menú de cualquier comentario incluye Responder con un GIF favorito.
+# context: Comments settings, under Favorite comment GIFs: the choice of where a GIF you add goes, its two values, the summary each value shows, and the line shown while Favorite comment GIFs is off (#1136)
+Where favorite GIFs go	Dónde van los GIF favoritos
+HushGram's list	Lista de HushGram
+HushGram's list and Instagram's	Lista de HushGram y la de Instagram
+A GIF you add stays in HushGram's list on your phone.	Un GIF que añades se queda en la lista de HushGram de tu teléfono.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	Un GIF que añades también va a los favoritos del selector de GIF de Instagram, guardado como Instagram guarda un GIF de un chat. Quitarlo de la lista de HushGram lo deja allí.
+Turn on Favorite comment GIFs to use this choice.	Activa «GIF favoritos de comentarios» para usar esta opción.
+# context: short message after a GIF is added to the favorites but Instagram's own GIF favorites couldn't take it (#1136)
+Added to favorite GIFs but not to Instagram's	Añadido a GIF favoritos, pero no a los de Instagram
 # context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
 Add to favorite GIFs	Añadir a GIF favoritos
 Remove from favorite GIFs	Quitar de GIF favoritos

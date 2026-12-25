@@ -80,6 +80,9 @@ final class CommentsCategory {
                 if (PatchFamily.commentGifFavoritesInBuild()) {
                     comments.addPreference(toggle(context, Settings.FAVORITE_COMMENT_GIFS, L10n.t("Favorite comment GIFs"),
                             L10n.t("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.")));
+                    if (PatchFamily.commentGifInstagramInBuild()) {
+                        comments.addPreference(HushgramPreferenceFragment.favoriteGifPlaceRow(context));
+                    }
                 }
             }
             if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)) {

@@ -44,13 +44,15 @@ internal const val SAVE_ACTION = "SaveMedia"
  * sends a comment's GIF back as a reply, when the comment screen's Reply and GIF send could be.
  * [gifName] reads a GIF's or sticker's title, when that getter could be told. [gifPick] sends a
  * saved GIF picked in the comment box's gallery through the GIF reply's send, when that pick could be.
+ * [gifInstagram] puts a favorite comment GIF in Instagram's own favorites too (#1136), when its save
+ * and the GIF's id, username and sizes could be told.
  */
 internal data class CommentPhotoPlan(
     val surface: CommentSurface, val gif: MethodReference, val info: MethodReference, val media: MethodReference,
     val kind: MethodReference, val mediaGif: MethodReference, val videoVersions: MethodReference,
     val videoDuration: MethodReference, val photo: Int, val icon: Int, val label: Int, val images: () -> Unit,
     val author: CommentAuthor? = null, val gifModel: CommentGifPlan? = null, val gifReply: GifReplyPlan? = null,
-    val gifName: MethodReference? = null, val gifPick: GifPickPlan? = null,
+    val gifName: MethodReference? = null, val gifPick: GifPickPlan? = null, val gifInstagram: GifInstagramPlan? = null,
 )
 
 /**
@@ -163,8 +165,10 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
     val author = commentAuthor(raw, pando, classes)
     val gifModel = commentGifOrNull(classes)
     val gifReply = gifReplyOrNull(surface, classes)
+    // Favorite comment GIFs takes the GIF reads and the GIF reply, and Instagram's favorites take its GIFs.
+    val gifInstagram = if (gifModel != null && gifReply != null) gifInstagramOrNull(classes) else null
     CommentPhotoPlan(surface, gif, info, media, kind, mediaGif, videoVersions, videoDuration, photo, icon, label, images,
-        author, gifModel, gifReply, commentGifNameOrNull(classes), gifReply?.let { gifPickOrNull(it, classes) })
+        author, gifModel, gifReply, commentGifNameOrNull(classes), gifReply?.let { gifPickOrNull(it, classes) }, gifInstagram)
 }
 
 /**
@@ -256,6 +260,7 @@ internal fun BytecodePatchContext.applyCommentPhoto(plan: CommentPhotoPlan) = di
     applyActionRow(surface, PHOTO_ROW, PHOTO_NATIVE, plan.icon, plan.label)
     plan.gifReply?.let { applyGifReply(surface, it) }
     plan.gifPick?.let { applyGifPick(it) }
+    plan.gifInstagram?.let { applyGifInstagram(it) }
     plan.images()
 }
 

@@ -4617,6 +4617,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_favorite_comment_gifs", FALSE);
 
     /**
+     * Where {@link #FAVORITE_COMMENT_GIFS} puts a GIF you add (#1136): HushGram's list alone, or that
+     * list and the favorites in Instagram's own GIF picker, through the save Instagram runs for a GIF
+     * in a chat ({@link app.hushgram.extension.instagram.comment.CommentGifInstagram}). Read at each
+     * tap. Starts on HushGram's list.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.comment.FavoriteGifPlace> FAVORITE_GIFS_PLACE =
+            new EnumSetting<>("hushgram_favorite_comment_gifs_place",
+                    app.hushgram.extension.instagram.comment.FavoriteGifPlace.HUSHGRAM, parent(FAVORITE_COMMENT_GIFS));
+
+    /**
      * The menu on someone's profile gets Save profile picture
      * ({@link app.hushgram.extension.instagram.download.ProfilePicture}). Off until enabled.
      */

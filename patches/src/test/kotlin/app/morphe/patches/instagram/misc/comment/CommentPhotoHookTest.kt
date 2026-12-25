@@ -605,7 +605,7 @@ class CommentPhotoHookTest {
 
     private fun extension() = listOf(COMMENT_NATIVE, COPY_ROW, COMMENT_COPY, COMMENT_ACTIONS,
         PHOTO_NATIVE, PHOTO_ROW, COMMENT_PHOTO, INSTAGRAM_MEDIA, GIF_REPLY_NATIVE, GIF_REPLY_ROW, COMMENT_GIF_REPLY,
-        COMMENT_GIF_PICK)
+        COMMENT_GIF_PICK, GIF_INSTAGRAM_NATIVE)
         .map(ExtensionDex::classDef)
 
     /**

@@ -28,13 +28,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.hushgram.extension.shared.L10n;
-import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.Setting;
 
 /**
  * The red "!" on a switch Meta can see, with a red last line under it that says so (Matt,
  * 2026-12-03). A switch gets it only when its hook stops, holds back, fakes or adds something
  * Instagram sends to Meta's servers. One that only changes what this phone shows (hiding ads or
- * rows, the layout, colours, saving media already loaded) gets nothing.
+ * rows, the layout, colours, saving media already loaded) gets nothing. A choice gets it the same
+ * way when one of its values does, and its first value is the one that sends nothing (#1136).
  *
  * <p>Painted as the row binds, in the leading icon's place, so the row's own summary and the words
  * a search looks through stay as they were: a search for "suspended" finds the section on what to
@@ -88,7 +89,9 @@ final class MetaSees {
             Settings.SPLIT_NOTES_ROW,
             Settings.SHOW_REELS_FRIENDS_TAB,
             Settings.REELS_START_ON_FOLLOWING,
-            Settings.INTERESTED_EVERYWHERE);
+            Settings.INTERESTED_EVERYWHERE,
+            // A GIF you favorite from a comment, put in Instagram's favorites on Meta's servers (#1136).
+            Settings.FAVORITE_GIFS_PLACE);
 
     /** The red on the dark looks: Material's error tone 60, which reads on the black and charcoal pages. */
     static final int DARK_RED = 0xFFFF5449;
@@ -96,9 +99,9 @@ final class MetaSees {
     private MetaSees() {
     }
 
-    private static Set<String> keys(BooleanSetting... settings) {
+    private static Set<String> keys(Setting<?>... settings) {
         Set<String> keys = new HashSet<>();
-        for (BooleanSetting setting : settings) keys.add(setting.key);
+        for (Setting<?> setting : settings) keys.add(setting.key);
         return Collections.unmodifiableSet(keys);
     }
 

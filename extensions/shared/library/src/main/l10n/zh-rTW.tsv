@@ -3504,6 +3504,15 @@ Android's Material 3 switches on this page. They're outlined with a small handle
 # context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
 Favorite comment GIFs	收藏留言 GIF
 A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	留言 GIF 的選單可將它加入收藏，每則留言的選單也會有「用收藏的 GIF 回覆」。
+# context: Comments settings, under Favorite comment GIFs: the choice of where a GIF you add goes, its two values, the summary each value shows, and the line shown while Favorite comment GIFs is off (#1136)
+Where favorite GIFs go	收藏的 GIF 存放位置
+HushGram's list	HushGram 的清單
+HushGram's list and Instagram's	HushGram 的清單和 Instagram 的收藏
+A GIF you add stays in HushGram's list on your phone.	你加入的 GIF 會留在手機上的 HushGram 清單中。
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	你加入的 GIF 也會進入 Instagram GIF 選擇器的收藏，儲存方式與 Instagram 儲存聊天中的 GIF 相同。將它從 HushGram 清單中移除後，它仍會留在那裡。
+Turn on Favorite comment GIFs to use this choice.	請啟用「收藏留言 GIF」以使用此選項。
+# context: short message after a GIF is added to the favorites but Instagram's own GIF favorites couldn't take it (#1136)
+Added to favorite GIFs but not to Instagram's	已加入收藏的 GIF，但未加入 Instagram 的收藏
 # context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
 Add to favorite GIFs	加入收藏的 GIF
 Remove from favorite GIFs	從收藏的 GIF 移除

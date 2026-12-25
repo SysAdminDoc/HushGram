@@ -83,7 +83,7 @@ internal fun commentGifNameOrNull(classes: Map<String, ClassDef>): MethodReferen
  * the hash of the key, and the parsed class's getter of the same name returns a field of its own
  * and nothing else, a different field for each key.
  */
-private fun gifGetters(classes: Map<String, ClassDef>, model: String, vararg keys: Pair<String, String>): List<MethodReference> {
+internal fun gifGetters(classes: Map<String, ClassDef>, model: String, vararg keys: Pair<String, String>): List<MethodReference> {
     val type = classes[model] ?: refuse("missing native class $model")
     if (!AccessFlags.INTERFACE.isSet(type.accessFlags)) refuse("$model is no longer an interface")
     requirePublic(type)

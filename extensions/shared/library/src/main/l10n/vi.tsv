@@ -3417,6 +3417,15 @@ Android's Material 3 switches on this page. They're outlined with a small handle
 # context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
 Favorite comment GIFs	GIF bình luận yêu thích
 A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	Menu của GIF trong bình luận có thể thêm nó vào mục yêu thích, và menu của mọi bình luận có thêm Trả lời bằng GIF yêu thích.
+# context: Comments settings, under Favorite comment GIFs: the choice of where a GIF you add goes, its two values, the summary each value shows, and the line shown while Favorite comment GIFs is off (#1136)
+Where favorite GIFs go	Nơi lưu GIF yêu thích
+HushGram's list	Danh sách của HushGram
+HushGram's list and Instagram's	Danh sách của HushGram và của Instagram
+A GIF you add stays in HushGram's list on your phone.	GIF bạn thêm sẽ nằm trong danh sách của HushGram trên điện thoại của bạn.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	GIF bạn thêm cũng được đưa vào mục yêu thích trong bộ chọn GIF của Instagram, được lưu theo cách Instagram lưu GIF từ một cuộc trò chuyện. Xóa nó khỏi danh sách của HushGram vẫn giữ nó ở đó.
+Turn on Favorite comment GIFs to use this choice.	Hãy bật GIF bình luận yêu thích để dùng lựa chọn này.
+# context: short message after a GIF is added to the favorites but Instagram's own GIF favorites couldn't take it (#1136)
+Added to favorite GIFs but not to Instagram's	Đã thêm vào GIF yêu thích nhưng không vào Instagram
 # context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
 Add to favorite GIFs	Thêm vào GIF yêu thích
 Remove from favorite GIFs	Xóa khỏi GIF yêu thích

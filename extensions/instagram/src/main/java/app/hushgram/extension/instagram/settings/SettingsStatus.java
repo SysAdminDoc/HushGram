@@ -588,6 +588,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Instagram's own save of a GIF to its favorites, Where favorite GIFs go's second choice, which a build can lack. */
+    public static boolean commentGifInstagram() {
+        return false;
+    }
+
     /** Send saved GIFs as GIFs, Save comment photo's fourth switch, which needs the GIF reply's send. */
     public static boolean commentGifPick() {
         return false;

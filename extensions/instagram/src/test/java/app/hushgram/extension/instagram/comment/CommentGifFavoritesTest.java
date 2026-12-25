@@ -25,6 +25,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,6 +137,7 @@ public class CommentGifFavoritesTest {
         delete(CommentGifFavorites.folder(activity.getApplicationContext()));
         CommentGifReply.selecting(null, null, null, null);
         Settings.FAVORITE_COMMENT_GIFS.resetToDefault();
+        Settings.FAVORITE_GIFS_PLACE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -211,6 +213,165 @@ public class CommentGifFavoritesTest {
         String[] left = CommentGifFavorites.folder(activity).list();
         assertEquals("nothing left behind: " + Arrays.toString(left), 0, left == null ? 0 : left.length);
         assertEquals("Add to favorite GIFs", label(rows(stock, comment).get(1)));
+    }
+
+    /** Stands in for Instagram's GIF favorites: the comment GIF's own values, and the saves it was handed. */
+    private static final class FakeInstagram implements CommentGifInstagram.Reads {
+        boolean built = true;
+        final Map<String, Object> gif = new HashMap<>();
+        final Map<String, Object> file = new HashMap<>();
+        final Object images = new Object();
+        final Object rendition = new Object();
+        Object session = new Object();
+        int answer = 1;
+        final List<Object[]> saved = new ArrayList<>();
+        public boolean inBuild() { return built; }
+        public Object images(Object of) { return images; }
+        public Object rendition(Object of) { return of == images ? rendition : null; }
+        public Object url(Object of) { return file.get("url"); }
+        public Object webp(Object of) { return file.get("webp"); }
+        public Object mp4(Object of) { return file.get("mp4"); }
+        public Object width(Object of) { return file.get("width"); }
+        public Object height(Object of) { return file.get("height"); }
+        public Object size(Object of) { return file.get("size"); }
+        public Object webpSize(Object of) { return file.get("webp_size"); }
+        public Object mp4Size(Object of) { return file.get("mp4_size"); }
+        public Object id(Object of) { return gif.get("id"); }
+        public Object username(Object of) { return gif.get("username"); }
+        public Object sticker(Object of) { return gif.get("is_sticker"); }
+        public Object session(Activity activity) { return session; }
+        public int save(Activity activity, Object session, String id, String username, Object[] file) {
+            saved.add(new Object[] { activity, session, id, username, file });
+            return answer;
+        }
+    }
+
+    private static final String GIPHY_WEBP = "https://media2.giphy.com/media/v1.Y2lk/AbC123/200.webp?cid=1";
+    private static final String GIPHY_MP4 = "https://media2.giphy.com/media/v1.Y2lk/AbC123/200.mp4?cid=1";
+
+    private FakeInstagram instagram() {
+        FakeInstagram instagram = new FakeInstagram();
+        instagram.gif.put("id", "AbC123");
+        instagram.gif.put("username", "dancer");
+        instagram.gif.put("is_sticker", Boolean.FALSE);
+        instagram.file.put("url", GIPHY_GIF);
+        instagram.file.put("webp", GIPHY_WEBP);
+        instagram.file.put("mp4", GIPHY_MP4);
+        instagram.file.put("width", 200);
+        instagram.file.put("height", 150);
+        instagram.file.put("size", 1000);
+        instagram.file.put("webp_size", 800);
+        instagram.file.put("mp4_size", 600);
+        return instagram;
+    }
+
+    private boolean toggle(FakeInstagram instagram) {
+        boolean kept = CommentGifFavorites.toggle(activity, CommentGifFavorites.candidate(comment, reads), stills, instagram);
+        try {
+            Utils.awaitBackgroundTasksForTests();
+        } catch (Exception failed) {
+            throw new AssertionError(failed);
+        }
+        return kept;
+    }
+
+    /**
+     * #1136: on HushGram's list, the default, Instagram's favorites get nothing. On HushGram's list
+     * and Instagram's, the one tap hands this one GIF to Instagram's save, with the comment GIF's own
+     * id, username and Giphy file, and taking it off HushGram's list leaves Instagram's alone.
+     */
+    @Test public void instagramsFavoritesGetTheGifOnlyWhenTheChoiceSaysSo() {
+        assertEquals(FavoriteGifPlace.HUSHGRAM, Settings.FAVORITE_GIFS_PLACE.defaultValue);
+        FakeInstagram instagram = instagram();
+        assertTrue(toggle(instagram));
+        assertEquals("Added to favorite GIFs", toast());
+        assertFalse(toggle(instagram));
+        assertTrue("HushGram's list only", instagram.saved.isEmpty());
+
+        Settings.FAVORITE_GIFS_PLACE.save(FavoriteGifPlace.HUSHGRAM_AND_INSTAGRAM);
+        assertTrue(toggle(instagram));
+        assertEquals("Added to favorite GIFs", toast());
+        assertEquals(1, instagram.saved.size());
+        Object[] save = instagram.saved.get(0);
+        assertSame(activity, save[0]);
+        assertSame(instagram.session, save[1]);
+        assertEquals("AbC123", save[2]);
+        assertEquals("dancer", save[3]);
+        assertArrayEquals(new Object[] { GIPHY_GIF, GIPHY_WEBP, GIPHY_MP4, 200f, 150f, 1000, 800, 600 }, (Object[]) save[4]);
+        assertEquals("kept in HushGram's list too", 1, CommentGifFavorites.list(activity).size());
+
+        assertFalse(toggle(instagram));
+        assertEquals("Removed from favorite GIFs", toast());
+        assertEquals("taking it off sends nothing", 1, instagram.saved.size());
+
+        instagram.built = false;
+        assertTrue(toggle(instagram));
+        assertEquals("a build without the save keeps HushGram's list", "Added to favorite GIFs", toast());
+        assertEquals(1, instagram.saved.size());
+    }
+
+    /**
+     * A GIF Instagram's favorites can't take, or a save that can't be made, is still kept in
+     * HushGram's list, and the toast says it isn't in Instagram's. Nothing is made up for it.
+     */
+    @Test public void aGifInstagramCantTakeIsKeptHereAndTheToastSaysSo() {
+        Settings.FAVORITE_GIFS_PLACE.save(FavoriteGifPlace.HUSHGRAM_AND_INSTAGRAM);
+        String[][] cases = {
+                { "gif", "is_sticker" }, { "gif", "id" }, { "file", "url" }, { "file", "width" }, { "file", "height" },
+        };
+        for (String[] taken : cases) {
+            FakeInstagram instagram = instagram();
+            if (taken[1].equals("is_sticker")) instagram.gif.put("is_sticker", Boolean.TRUE);
+            else ("gif".equals(taken[0]) ? instagram.gif : instagram.file).remove(taken[1]);
+            assertTrue(taken[1], toggle(instagram));
+            assertEquals(taken[1], "Added to favorite GIFs but not to Instagram's", toast());
+            assertTrue(taken[1], instagram.saved.isEmpty());
+            assertEquals(taken[1], 1, CommentGifFavorites.list(activity).size());
+            assertFalse(taken[1], toggle(instagram));
+        }
+        FakeInstagram elsewhere = instagram();
+        elsewhere.file.put("url", OWN_GIF);
+        assertTrue(toggle(elsewhere));
+        assertEquals("Instagram's own copy isn't Giphy's", "Added to favorite GIFs but not to Instagram's", toast());
+        assertTrue(elsewhere.saved.isEmpty());
+        assertFalse(toggle(elsewhere));
+
+        FakeInstagram signedOut = instagram();
+        signedOut.session = null;
+        assertTrue(toggle(signedOut));
+        assertEquals("Added to favorite GIFs but not to Instagram's", toast());
+        assertTrue(signedOut.saved.isEmpty());
+        assertFalse(toggle(signedOut));
+
+        FakeInstagram refused = instagram();
+        refused.answer = 0;
+        assertTrue(toggle(refused));
+        assertEquals("Added to favorite GIFs but not to Instagram's", toast());
+        assertEquals(1, refused.saved.size());
+    }
+
+    /** A GIF's sizes Instagram doesn't list stay null, and no username is no username. */
+    @Test public void whatTheCommentDoesntListStaysEmpty() {
+        FakeInstagram instagram = instagram();
+        for (String key : new String[] { "webp", "mp4", "size", "webp_size", "mp4_size" }) instagram.file.remove(key);
+        instagram.gif.remove("username");
+        CommentGifInstagram.Request request = CommentGifInstagram.request(gif, instagram);
+        assertNotNull(request);
+        assertEquals("AbC123", request.id);
+        assertNull(request.username);
+        assertArrayEquals(new Object[] { GIPHY_GIF, null, null, 200f, 150f, null, null, null }, request.file);
+    }
+
+    /** Only a Giphy file in a folder named for the GIF's id is that GIF. */
+    @Test public void aGiphyAddressHoldsItsGifsId() {
+        assertTrue(CommentGifInstagram.holdsId(GIPHY_GIF, "AbC123"));
+        assertTrue(CommentGifInstagram.holdsId("https://media.giphy.com/media/AbC123/giphy.gif", "AbC123"));
+        assertTrue(CommentGifInstagram.holdsId("https://giphy.com/media/AbC123/giphy.gif", "AbC123"));
+        assertFalse("another GIF", CommentGifInstagram.holdsId("https://media.giphy.com/media/Other/giphy.gif", "AbC123"));
+        assertFalse("not https", CommentGifInstagram.holdsId("http://media.giphy.com/media/AbC123/giphy.gif", "AbC123"));
+        assertFalse("not Giphy", CommentGifInstagram.holdsId("https://giphy.com.example.org/media/AbC123/giphy.gif", "AbC123"));
+        assertFalse("not Giphy", CommentGifInstagram.holdsId("https://scontent.cdninstagram.com/media/AbC123/x.gif", "AbC123"));
+        assertFalse("not under media", CommentGifInstagram.holdsId("https://media.giphy.com/stickers/AbC123/x.gif", "AbC123"));
     }
 
     /** A sticker, no GIF or a send model that can't be kept gets no favorite row. */

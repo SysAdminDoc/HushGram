@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.*;
 import android.app.Activity;
+import android.preference.ListPreference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import java.util.EnumSet;
@@ -20,6 +21,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import app.hushgram.extension.instagram.comment.FavoriteGifPlace;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -51,7 +53,9 @@ public class CommentPhotoSettingsTest {
         PatchFamily.commentGifNameForTests = null;
         PatchFamily.commentGifPickForTests = null;
         PatchFamily.commentGifFavoritesForTests = null;
+        PatchFamily.commentGifInstagramForTests = null;
         Settings.FAVORITE_COMMENT_GIFS.resetToDefault();
+        Settings.FAVORITE_GIFS_PLACE.resetToDefault();
         Settings.SAVE_COMMENT_PHOTOS.resetToDefault();
         Settings.REPLY_WITH_COMMENT_GIFS.resetToDefault();
         Settings.SHOW_COMMENT_GIF_NAMES.resetToDefault();
@@ -225,5 +229,49 @@ public class CommentPhotoSettingsTest {
         List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_PHOTO), false);
         assertTrue(report.toString(), report.contains("  Favorite comment GIFs: not in this build "
                 + "(the comment screen's Reply or GIF send, or Copy username's row, didn't match)"));
+    }
+    /**
+     * #1136: Where favorite GIFs go sits right under Favorite comment GIFs, a choice and not another
+     * switch, on HushGram's list to start, kept in a backup, and marked as one Meta can see. It needs
+     * Favorite comment GIFs on.
+     */
+    @Test public void whereFavoriteGifsGoSitsUnderTheFavoritesAndStartsOnHushGramsList() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO));
+        SwitchPreference favorites = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FAVORITE_COMMENT_GIFS.key);
+        ListPreference row = (ListPreference) page.getPreferenceScreen().findPreference(Settings.FAVORITE_GIFS_PLACE.key);
+        assertNotNull(row);
+        PreferenceGroup comments = favorites.getParent();
+        int at = -1;
+        for (int i = 0; i < comments.getPreferenceCount(); i++) if (comments.getPreference(i) == favorites) at = i;
+        assertSame("right under Favorite comment GIFs", row, comments.getPreference(at + 1));
+        assertEquals("Where favorite GIFs go", row.getTitle().toString());
+        assertEquals(java.util.Arrays.asList("HushGram's list", "HushGram's list and Instagram's"),
+                java.util.Arrays.asList(java.util.Arrays.stream(row.getEntries()).map(String::valueOf).toArray()));
+        assertEquals("hushgram_favorite_comment_gifs_place", Settings.FAVORITE_GIFS_PLACE.key);
+        assertEquals(FavoriteGifPlace.HUSHGRAM, Settings.FAVORITE_GIFS_PLACE.defaultValue);
+        assertEquals("HUSHGRAM", row.getValue());
+        assertEquals("Turn on Favorite comment GIFs to use this choice.", String.valueOf(row.getSummary()));
+        assertTrue("Meta sees what Instagram's favorites get", MetaSees.marked(row));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FAVORITE_GIFS_PLACE.key));
+        assertFalse("a choice, not a switch", PatchFamily.COMMENT_PHOTO.switches.contains(Settings.FAVORITE_GIFS_PLACE));
+
+        Settings.FAVORITE_COMMENT_GIFS.save(true);
+        ((HushgramPreferenceFragment.ChoiceRow<?>) row).showSummary();
+        assertEquals("A GIF you add stays in HushGram's list on your phone.", String.valueOf(row.getSummary()));
+        Settings.FAVORITE_GIFS_PLACE.save(FavoriteGifPlace.HUSHGRAM_AND_INSTAGRAM);
+        row.setValue(FavoriteGifPlace.HUSHGRAM_AND_INSTAGRAM.name());
+        assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary())
+                .startsWith("A GIF you add also goes to the favorites in Instagram's GIF picker"));
+    }
+    /** A build without Instagram's GIF favorite save keeps Favorite comment GIFs with no choice, and the report says so. */
+    @Test public void aBuildWithoutInstagramsGifSaveKeepsTheFavoritesWithoutTheChoice() throws Exception {
+        PatchFamily.commentGifInstagramForTests = false;
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.FAVORITE_COMMENT_GIFS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FAVORITE_GIFS_PLACE.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FAVORITE_GIFS_PLACE.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_PHOTO), false);
+        assertTrue(report.toString(), report.contains("  Where favorite GIFs go: HushGram's list only in this build "
+                + "(Instagram's GIF favorite save or the GIF's id, username or sizes didn't match)"));
     }
 }

@@ -39,6 +39,11 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * Save puts in the gallery, by the file's size and SHA-256. The comment box's gallery pick hands the
  * extension the picked file's path before it scales the file into a still, and a kept GIF goes up
  * through the GIF reply's send instead, animated. It takes the GIF reply and that pick.
+ *
+ * Favorite comment GIFs' choice, Where favorite GIFs go (#1136), can put a GIF also in the favorites
+ * of Instagram's own GIF picker. On the tap that adds it, the GIF's own id, username and Giphy
+ * fixed_height rendition go to the save Instagram runs for a GIF in a chat, which sends Instagram's
+ * own save request. A build where that save or those reads can't be told keeps HushGram's list only.
  */
 @Suppress("unused")
 val saveCommentPhotoPatch = bytecodePatch(
@@ -61,11 +66,13 @@ val saveCommentPhotoPatch = bytecodePatch(
         requireStatusMethod(GIF_REPLY_STATUS)
         requireStatusMethod(GIF_NAME_STATUS)
         requireStatusMethod(GIF_PICK_STATUS)
+        requireStatusMethod(GIF_INSTAGRAM_STATUS)
         val photo = findCommentPhoto()
         applyCommentPhoto(photo)
         enableStatus("commentPhoto")
         if (photo.gifReply != null) enableStatus(GIF_REPLY_STATUS)
         if (photo.gifName != null) enableStatus(GIF_NAME_STATUS)
         if (photo.gifPick != null) enableStatus(GIF_PICK_STATUS)
+        if (photo.gifInstagram != null) enableStatus(GIF_INSTAGRAM_STATUS)
     }
 }

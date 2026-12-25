@@ -1133,6 +1133,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.REEL_POST_TIME_AGO.key.equals(key));
                     belongs |= family == PatchFamily.FRIENDSHIP_STATUS && Settings.FOLLOW_LABEL_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.PROFILE_REEL_SORT && Settings.PROFILE_LOADED_ORDER.key.equals(key);
+                    belongs |= family == PatchFamily.COMMENT_PHOTO && Settings.FAVORITE_GIFS_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.FULL_SCREEN_BARS && (Settings.FULL_SCREEN_HIDES.key.equals(key)
                             || Settings.REEL_TAB_BAR_GAP.key.equals(key));
                     belongs |= family == PatchFamily.STORY_REPLY_BOX && Settings.STORY_COMMENT_LINE.key.equals(key);
@@ -5737,7 +5738,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * Turn all of these off (#1094): every marked switch on Settings Meta can see that's on goes off,
-     * saved as one batch the way Reset to defaults saves, with Undo under the page to put them back.
+     * and a marked choice goes back to its first value, the one that sends nothing (#1136). Saved as
+     * one batch the way Reset to defaults saves, with Undo under the page to put them back.
      */
     void turnMetaOff() {
         Heading section = metaSection;
@@ -5745,9 +5747,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Map<Setting<?>, Object> off = new LinkedHashMap<>();
         for (int i = 0; i < section.getPreferenceCount(); i++) {
             Preference row = section.getPreference(i);
-            if (!(row instanceof TwoStatePreference) || !MetaSees.marked(row) || row.getKey() == null) continue;
+            if (!MetaSees.marked(row) || row.getKey() == null) continue;
             Setting<?> setting = Setting.getSettingFromPath(row.getKey());
-            if (setting != null && Boolean.TRUE.equals(setting.savedValue())) off.put(setting, Boolean.FALSE);
+            if (setting == null) continue;
+            if (row instanceof TwoStatePreference) {
+                if (Boolean.TRUE.equals(setting.savedValue())) off.put(setting, Boolean.FALSE);
+            } else if (setting instanceof EnumSetting && !setting.defaultValue.equals(setting.savedValue())) {
+                off.put(setting, setting.defaultValue);
+            }
         }
         if (off.isEmpty()) {
             Utils.showToastShort(L10n.t("Every switch here is already off."));
@@ -8535,6 +8542,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.t("Most liked"),
                 L10n.t("Most commented"),
         }, L10n.t("Order of loaded posts on profiles"));
+        return row;
+    }
+
+    /**
+     * Where Favorite comment GIFs puts a GIF you add (#1136). Its values are the places' own names.
+     * Instagram's favorites are on Meta's servers, so the row carries the red mark.
+     */
+    static ChoiceRow<app.hushgram.extension.instagram.comment.FavoriteGifPlace> favoriteGifPlaceRow(Context context) {
+        app.hushgram.extension.instagram.comment.FavoriteGifPlace[] places =
+                app.hushgram.extension.instagram.comment.FavoriteGifPlace.values();
+        ChoiceRow<app.hushgram.extension.instagram.comment.FavoriteGifPlace> row = new ChoiceRow<>(context,
+                Settings.FAVORITE_GIFS_PLACE, places, new String[] {
+                        L10n.t("A GIF you add stays in HushGram's list on your phone."),
+                        L10n.t("A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there."),
+                }, L10n.t("Turn on Favorite comment GIFs to use this choice."));
+        fill(row, Settings.FAVORITE_GIFS_PLACE, places, new String[] {
+                L10n.t("HushGram's list"),
+                L10n.t("HushGram's list and Instagram's"),
+        }, L10n.t("Where favorite GIFs go"));
         return row;
     }
 

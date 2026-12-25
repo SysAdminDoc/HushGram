@@ -3500,6 +3500,15 @@ Android's Material 3 switches on this page. They're outlined with a small handle
 # context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
 Favorite comment GIFs	즐겨찾는 댓글 GIF
 A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	댓글 GIF의 메뉴에서 즐겨찾기에 추가할 수 있고, 모든 댓글의 메뉴에 즐겨찾는 GIF로 답글 달기가 생깁니다.
+# context: Comments settings, under Favorite comment GIFs: the choice of where a GIF you add goes, its two values, the summary each value shows, and the line shown while Favorite comment GIFs is off (#1136)
+Where favorite GIFs go	즐겨찾는 GIF 저장 위치
+HushGram's list	HushGram 목록
+HushGram's list and Instagram's	HushGram 목록과 Instagram
+A GIF you add stays in HushGram's list on your phone.	추가한 GIF는 휴대폰에 있는 HushGram 목록에 남습니다.
+A GIF you add also goes to the favorites in Instagram's GIF picker, saved the way Instagram saves a GIF from a chat. Taking it off HushGram's list leaves it there.	추가한 GIF는 Instagram GIF 선택 화면의 즐겨찾기에도 들어가며, Instagram이 채팅의 GIF를 저장하는 방식으로 저장됩니다. HushGram 목록에서 삭제해도 그곳에는 남습니다.
+Turn on Favorite comment GIFs to use this choice.	이 옵션을 사용하려면 ‘즐겨찾는 댓글 GIF’를 켜세요
+# context: short message after a GIF is added to the favorites but Instagram's own GIF favorites couldn't take it (#1136)
+Added to favorite GIFs but not to Instagram's	즐겨찾는 GIF에 추가했지만 Instagram에는 추가되지 않았습니다
 # context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
 Add to favorite GIFs	즐겨찾는 GIF에 추가
 Remove from favorite GIFs	즐겨찾는 GIF에서 삭제

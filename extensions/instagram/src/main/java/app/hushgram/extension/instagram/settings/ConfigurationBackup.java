@@ -316,6 +316,8 @@ public final class ConfigurationBackup {
         if (PatchFamily.COMMENT_COPY.inBuild() || PatchFamily.COMMENT_PHOTO.inBuild()) {
             settings.put(Settings.HIDDEN_COMMENT_MENU_ITEMS.key, Settings.HIDDEN_COMMENT_MENU_ITEMS);
         }
+        // Its row shows only where Instagram's favorites can get the GIFs (#1136).
+        if (PatchFamily.commentGifInstagramInBuild()) settings.put(Settings.FAVORITE_GIFS_PLACE.key, Settings.FAVORITE_GIFS_PLACE);
         if (PatchFamily.MENU_ITEMS.inBuild()) {
             settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
             settings.put(Settings.MENU_ORDER.key, Settings.MENU_ORDER);

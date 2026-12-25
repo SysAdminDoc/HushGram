@@ -629,6 +629,23 @@ public enum PatchFamily {
         return COMMENT_PHOTO.inBuild() && SettingsStatus.commentGifReply() && commentAuthorInBuild();
     }
 
+    /** Whether a test says this build hands favorite GIFs to Instagram's favorites, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean commentGifInstagramForTests;
+
+    /**
+     * Whether this build can put a favorite comment GIF in Instagram's own favorites too (#1136):
+     * favorite comment GIFs are in it, and so are Instagram's save of a GIF to its favorites and the
+     * GIF's id, username and sizes that save takes. Where favorite GIFs go isn't offered without it.
+     */
+    public static boolean commentGifInstagramInBuild() {
+        Boolean forced = commentGifInstagramForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return commentGifFavoritesInBuild();
+        return commentGifFavoritesInBuild() && SettingsStatus.commentGifInstagram();
+    }
+
     /** Whether a test says this build puts the caption at the top of reel comments, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean reelCaptionInCommentsForTests;
@@ -1411,6 +1428,8 @@ public enum PatchFamily {
                 }
                 if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
                     lines.add("  Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
+                } else if (family == COMMENT_PHOTO && !commentGifInstagramInBuild()) {
+                    lines.add("  Where favorite GIFs go: HushGram's list only in this build (Instagram's GIF favorite save or the GIF's id, username or sizes didn't match)");
                 }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
