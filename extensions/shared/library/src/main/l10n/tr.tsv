@@ -4331,3 +4331,19 @@ Search in Saved	Kaydedilenlerde ara
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Kaydedilenlerin ve her koleksiyonun seçeneklerine Yüklenen gönderilerde ara seçeneğini ekler. Izgara bundan sonra yalnızca açıklamasında, hashtaglerinde veya @kullanıcı adında kelimelerinizin geçtiği yüklenmiş gönderileri gösterir. Aramayı temizleyene kadar başka gönderi yüklenmez.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Kelimeler, #hashtagler veya @adlar
+Choose a chat photos folder	Sohbet fotoğrafları için klasör seç
+Choose a chat videos folder	Sohbet videoları için klasör seç
+Choose a voice messages folder	Sesli mesajlar için klasör seç
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Sohbetlerden kaydettiğin fotoğraflar için telefonunda veya SD kartta istediğin klasörü seç. Diğer kayıtların yerinde kalır.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Sohbetlerden kaydettiğin videolar için telefonunda veya SD kartta istediğin klasörü seç. Diğer kayıtların yerinde kalır.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Kaydettiğin sesli mesajlar için telefonunda veya SD kartta istediğin klasörü seç. Diğer kayıtların yerinde kalır.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Sohbetlerden kaydettiğin fotoğraflar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Sohbetlerden kaydettiğin videolar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
+Voice messages you save go to %1$s. Tap to pick another folder.	Kaydettiğin sesli mesajlar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
+Stop using that folder for chat photos	Bu klasörü sohbet fotoğrafları için kullanmayı bırak
+Stop using that folder for chat videos	Bu klasörü sohbet videoları için kullanmayı bırak
+Stop using that folder for voice messages	Bu klasörü sesli mesajlar için kullanmayı bırak
+Chat photos go where they used to.	Sohbet fotoğrafları eski yerine gider.
+Chat videos go where they used to.	Sohbet videoları eski yerine gider.
+Voice messages go where they used to.	Sesli mesajlar eski yerine gider.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram artık %1$s klasörüne erişemiyor, bu yüzden sohbetlerden kaydettiklerin diğer kayıtlarınla aynı yere gidiyor. Klasörü yeniden seç.

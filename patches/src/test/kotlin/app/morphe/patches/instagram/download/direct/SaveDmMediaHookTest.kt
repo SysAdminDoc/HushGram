@@ -56,6 +56,8 @@ class SaveDmMediaHookTest {
             OFFER_DM_MEDIA,
             "$DM_MEDIA_SAVE->hasPlainMedia(Ljava/lang/Object;)Z",
             "$DM_MEDIA_SAVE->visualMedia(Ljava/lang/Object;)Ljava/lang/Object;",
+            "$DM_MEDIA_SAVE->plainMedia(Ljava/lang/Object;)Ljava/lang/Object;",
+            "$DM_MEDIA_SAVE->save(Landroid/content/Context;Ljava/lang/Object;)Z",
         )) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
@@ -77,6 +79,12 @@ class SaveDmMediaHookTest {
             listOf("$MESSAGE->visual:$VISUAL_MEDIA", "$MESSAGE->item:$VISUAL_MEDIA"),
             visual.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() },
         )
+
+        // The photo or video itself, which a chat folder's save fetches (#1264).
+        val plain = context.method(DM_MEDIA_SAVE, "plainMedia").instructions()
+        assertTrue(plain.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == MESSAGE })
+        assertEquals(listOf("$MESSAGE->media:$MEDIA"), plain.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.referenceText() })
+        assertEquals(Opcode.RETURN_OBJECT, plain.last().opcode)
     }
 
     @Test

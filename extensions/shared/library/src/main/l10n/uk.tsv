@@ -3490,3 +3490,19 @@ Search in Saved	Пошук у збереженому
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Додає «Пошук у завантажених дописах» до параметрів збереженого та кожної добірки. Тоді сітка показує лише завантажені дописи, у підписі, хештегах або @імені користувача яких є ваші слова. Нові дописи не завантажуються, доки ви не очистите пошук.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Слова, #хештеги або @імена
+Choose a chat photos folder	Вибрати папку для фото з чатів
+Choose a chat videos folder	Вибрати папку для відео з чатів
+Choose a voice messages folder	Вибрати папку для голосових повідомлень
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для фото з чатів. Інші збереження залишаться на місці.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для відео з чатів. Інші збереження залишаться на місці.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Виберіть будь-яку папку на телефоні чи SD-карті для голосових повідомлень, які ви зберігаєте. Інші збереження залишаться на місці.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Фото з чатів зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Відео з чатів зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Voice messages you save go to %1$s. Tap to pick another folder.	Голосові повідомлення зберігаються до %1$s. Натисніть, щоб вибрати іншу папку.
+Stop using that folder for chat photos	Не використовувати цю папку для фото з чатів
+Stop using that folder for chat videos	Не використовувати цю папку для відео з чатів
+Stop using that folder for voice messages	Не використовувати цю папку для голосових повідомлень
+Chat photos go where they used to.	Фото з чатів знову йдуть туди, куди раніше.
+Chat videos go where they used to.	Відео з чатів знову йдуть туди, куди раніше.
+Voice messages go where they used to.	Голосові повідомлення знову йдуть туди, куди раніше.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram більше не має доступу до %1$s, тому збереження з чатів зберігаються разом з іншими. Виберіть папку ще раз.

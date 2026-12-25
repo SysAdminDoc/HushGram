@@ -4247,3 +4247,19 @@ Search in Saved	Tìm trong Đã lưu
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Thêm Tìm trong bài viết đã tải vào tùy chọn của Đã lưu và của từng bộ sưu tập. Khi đó lưới chỉ hiện các bài viết đã tải có chú thích, hashtag hoặc @tên người dùng chứa từ của bạn. Không tải thêm bài viết cho đến khi bạn xóa tìm kiếm.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Từ, #hashtag hoặc @tên
+Choose a chat photos folder	Chọn thư mục ảnh từ đoạn chat
+Choose a chat videos folder	Chọn thư mục video từ đoạn chat
+Choose a voice messages folder	Chọn thư mục tin nhắn thoại
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Chọn bất kỳ thư mục nào trên điện thoại hoặc thẻ SD cho ảnh bạn lưu từ đoạn chat. Các bản lưu khác vẫn ở chỗ cũ.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Chọn bất kỳ thư mục nào trên điện thoại hoặc thẻ SD cho video bạn lưu từ đoạn chat. Các bản lưu khác vẫn ở chỗ cũ.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Chọn bất kỳ thư mục nào trên điện thoại hoặc thẻ SD cho tin nhắn thoại bạn lưu. Các bản lưu khác vẫn ở chỗ cũ.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Ảnh từ đoạn chat vào %1$s. Nhấn để chọn thư mục khác.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Video từ đoạn chat vào %1$s. Nhấn để chọn thư mục khác.
+Voice messages you save go to %1$s. Tap to pick another folder.	Tin nhắn thoại bạn lưu vào %1$s. Nhấn để chọn thư mục khác.
+Stop using that folder for chat photos	Ngừng dùng thư mục đó cho ảnh từ đoạn chat
+Stop using that folder for chat videos	Ngừng dùng thư mục đó cho video từ đoạn chat
+Stop using that folder for voice messages	Ngừng dùng thư mục đó cho tin nhắn thoại
+Chat photos go where they used to.	Ảnh từ đoạn chat lại lưu vào chỗ cũ.
+Chat videos go where they used to.	Video từ đoạn chat lại lưu vào chỗ cũ.
+Voice messages go where they used to.	Tin nhắn thoại lại lưu vào chỗ cũ.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram không truy cập được %1$s nữa nên các bản lưu từ đoạn chat vào cùng chỗ với các bản lưu khác. Hãy chọn lại thư mục.

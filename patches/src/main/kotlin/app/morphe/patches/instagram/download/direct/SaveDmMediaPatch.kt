@@ -41,8 +41,9 @@ private const val OBJECT = "Ljava/lang/Object;"
 /**
  * Save in a chat photo or video's long-press menu, handing the save to Instagram's own
  * DirectThreadMediaSaver. Only a message holding a plain photo or video gets it, never one holding
- * visual media, the kind sent to be viewed once or replayed. Included in the default selection with
- * its switch off.
+ * visual media, the kind sent to be viewed once or replayed. The saver's entry asks the extension
+ * first, which saves a plain photo or video itself when a folder was picked for chat photos or chat
+ * videos (#1264). Included in the default selection with its switch off.
  */
 @Suppress("unused")
 val saveDmMediaPatch = bytecodePatch(
@@ -57,7 +58,9 @@ val saveDmMediaPatch = bytecodePatch(
     execute {
         requireStatusMethod("dmMediaSave")
         val found = findDmMediaReads()
+        val saver = findDirectSaver(found.messageClass)
         hookDirectSaveMenu()
+        applyDirectSaver(saver)
         applyDmMediaReads(found)
         enableStatus("dmMediaSave")
     }
@@ -149,6 +152,22 @@ internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
             return-object v0
         """,
     )
+    replace(
+        "plainMedia",
+        listOf(OBJECT),
+        OBJECT,
+        2,
+        """
+            const/4 v0, 0x0
+            if-eqz p0, :none
+            instance-of v1, p0, ${found.messageClass}
+            if-eqz v1, :none
+            check-cast p0, ${found.messageClass}
+            iget-object v0, p0, ${found.plainMedia}
+            :none
+            return-object v0
+        """,
+    )
 }
 
 private fun BytecodePatchContext.stubs() {
@@ -161,7 +180,7 @@ private fun BytecodePatchContext.stubs() {
     ) {
         refuse("the extension has no public static $OFFER_DM_MEDIA")
     }
-    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT)) {
+    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT, "plainMedia" to OBJECT)) {
         extension.methods.singleOrNull {
             it.name == name && it.parameterTypes.map(Any::toString) == listOf(OBJECT) &&
                 it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags)

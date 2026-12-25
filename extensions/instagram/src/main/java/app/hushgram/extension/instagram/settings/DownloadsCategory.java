@@ -29,6 +29,7 @@ import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.settings.StringSetting;
 
 /** Builds the Downloads category of HushGram settings. */
 final class DownloadsCategory {
@@ -169,6 +170,17 @@ final class DownloadsCategory {
                 downloads.addPreference(commentFolderRow(context));
                 downloads.addPreference(page.commentTreeRow(context));
                 downloads.addPreference(page.commentsWithSavesRow(context));
+            }
+            // Next to them, a folder for each kind of save from a chat (#1264).
+            if (build.contains(PatchFamily.DM_MEDIA)) {
+                for (StringSetting place : new StringSetting[] { Settings.CHAT_PHOTO_SAVE_TREE, Settings.CHAT_VIDEO_SAVE_TREE }) {
+                    downloads.addPreference(page.chatTreeRow(context, place));
+                    downloads.addPreference(page.chatBackRow(context, place));
+                }
+            }
+            if (build.contains(PatchFamily.VOICE_MESSAGE)) {
+                downloads.addPreference(page.chatTreeRow(context, Settings.CHAT_VOICE_SAVE_TREE));
+                downloads.addPreference(page.chatBackRow(context, Settings.CHAT_VOICE_SAVE_TREE));
             }
             downloads.addPreference(toggle(context, Settings.SAVE_FOLDER_PER_ACCOUNT, L10n.t("Folder per account"),
                     L10n.t("Each save goes into a folder named for the account that posted it, inside the save folder. "

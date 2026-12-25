@@ -177,7 +177,12 @@ final class MediaStoreWriter implements Downloader.Sink {
     public OutputStream open(String mimeFromServer) throws IOException {
         String mime = mime(mimeFromServer);
         savedMime = mime;
-        OutputStream into = details.comment ? openPicked(Settings.COMMENT_SAVE_TREE, SaveFolder.account(details), mime) : null;
+        // Media from a comment goes to the comments' own folder, and a save from a chat to the folder
+        // picked for its kind (#1264), each with the poster's folder inside. Then the folder every
+        // save goes to, and the gallery.
+        StringSetting own = details.comment ? Settings.COMMENT_SAVE_TREE
+            : details.chat ? SaveTree.chatPlace(audio, video) : null;
+        OutputStream into = own == null ? null : openPicked(own, SaveFolder.account(details), mime);
         if (into == null) into = openPicked(Settings.SAVE_TREE, SaveFolder.treePath(details), mime);
         if (into != null) return into;
         String directory = audio ? audioDirectory()

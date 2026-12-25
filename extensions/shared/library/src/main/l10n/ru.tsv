@@ -3480,3 +3480,19 @@ Search in Saved	Поиск в сохранённом
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Добавляет «Поиск по загруженным публикациям» в параметры сохранённого и каждой подборки. Тогда сетка показывает только загруженные публикации, в подписи, хэштегах или @имени пользователя которых есть ваши слова. Новые публикации не загружаются, пока вы не очистите поиск.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Слова, #хэштеги или @имена
+Choose a chat photos folder	Выбрать папку для фото из чатов
+Choose a chat videos folder	Выбрать папку для видео из чатов
+Choose a voice messages folder	Выбрать папку для голосовых сообщений
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Выберите любую папку на телефоне или SD-карте для фото из чатов. Остальные загрузки останутся на месте.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Выберите любую папку на телефоне или SD-карте для видео из чатов. Остальные загрузки останутся на месте.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Выберите любую папку на телефоне или SD-карте для сохраняемых голосовых сообщений. Остальные загрузки останутся на месте.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Фото из чатов сохраняются в %1$s. Нажмите, чтобы выбрать другую папку.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Видео из чатов сохраняются в %1$s. Нажмите, чтобы выбрать другую папку.
+Voice messages you save go to %1$s. Tap to pick another folder.	Голосовые сообщения сохраняются в %1$s. Нажмите, чтобы выбрать другую папку.
+Stop using that folder for chat photos	Не использовать эту папку для фото из чатов
+Stop using that folder for chat videos	Не использовать эту папку для видео из чатов
+Stop using that folder for voice messages	Не использовать эту папку для голосовых сообщений
+Chat photos go where they used to.	Фото из чатов снова идут туда, куда раньше.
+Chat videos go where they used to.	Видео из чатов снова идут туда, куда раньше.
+Voice messages go where they used to.	Голосовые сообщения снова идут туда, куда раньше.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram больше не может получить доступ к %1$s, поэтому сохранения из чатов идут вместе с остальными. Выберите папку заново.

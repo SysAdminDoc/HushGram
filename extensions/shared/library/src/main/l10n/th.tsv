@@ -4328,3 +4328,19 @@ Search in Saved	ค้นหาในรายการที่บันทึ�
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	เพิ่ม ค้นหาในโพสต์ที่โหลดแล้ว ลงในตัวเลือกของรายการที่บันทึกไว้และของแต่ละคอลเลกชัน จากนั้นตารางจะแสดงเฉพาะโพสต์ที่โหลดแล้วซึ่งมีคำของคุณในคำบรรยาย แฮชแท็ก หรือ @ชื่อผู้ใช้ จะไม่โหลดโพสต์เพิ่มจนกว่าคุณจะล้างการค้นหา
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	คำ #แฮชแท็ก หรือ @ชื่อ
+Choose a chat photos folder	เลือกโฟลเดอร์รูปภาพจากแชท
+Choose a chat videos folder	เลือกโฟลเดอร์วิดีโอจากแชท
+Choose a voice messages folder	เลือกโฟลเดอร์ข้อความเสียง
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	เลือกโฟลเดอร์ใดก็ได้ในโทรศัพท์หรือการ์ด SD สำหรับรูปภาพที่คุณบันทึกจากแชท รายการที่บันทึกอื่นๆ จะอยู่ที่เดิม
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	เลือกโฟลเดอร์ใดก็ได้ในโทรศัพท์หรือการ์ด SD สำหรับวิดีโอที่คุณบันทึกจากแชท รายการที่บันทึกอื่นๆ จะอยู่ที่เดิม
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	เลือกโฟลเดอร์ใดก็ได้ในโทรศัพท์หรือการ์ด SD สำหรับข้อความเสียงที่คุณบันทึก รายการที่บันทึกอื่นๆ จะอยู่ที่เดิม
+Photos you save from chats go to %1$s. Tap to pick another folder.	รูปภาพจากแชทจะถูกบันทึกไปยัง %1$s แตะเพื่อเลือกโฟลเดอร์อื่น
+Videos you save from chats go to %1$s. Tap to pick another folder.	วิดีโอจากแชทจะถูกบันทึกไปยัง %1$s แตะเพื่อเลือกโฟลเดอร์อื่น
+Voice messages you save go to %1$s. Tap to pick another folder.	ข้อความเสียงที่คุณบันทึกจะถูกบันทึกไปยัง %1$s แตะเพื่อเลือกโฟลเดอร์อื่น
+Stop using that folder for chat photos	เลิกใช้โฟลเดอร์นั้นสำหรับรูปภาพจากแชท
+Stop using that folder for chat videos	เลิกใช้โฟลเดอร์นั้นสำหรับวิดีโอจากแชท
+Stop using that folder for voice messages	เลิกใช้โฟลเดอร์นั้นสำหรับข้อความเสียง
+Chat photos go where they used to.	รูปภาพจากแชทจะกลับไปที่เดิม
+Chat videos go where they used to.	วิดีโอจากแชทจะกลับไปที่เดิม
+Voice messages go where they used to.	ข้อความเสียงจะกลับไปที่เดิม
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram ไม่สามารถเข้าถึง %1$s ได้อีกต่อไป รายการที่บันทึกจากแชทจึงไปอยู่รวมกับรายการที่บันทึกอื่นๆ โปรดเลือกโฟลเดอร์ใหม่อีกครั้ง

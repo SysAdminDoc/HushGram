@@ -381,6 +381,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_STORY_EMOJI = 0x484f;
     private static final int PICK_SAVE_FOLDER = 0x4850;
     private static final int PICK_COMMENT_FOLDER = 0x4860;
+    private static final int PICK_CHAT_PHOTO_FOLDER = 0x4861;
+    private static final int PICK_CHAT_VIDEO_FOLDER = 0x4862;
+    private static final int PICK_CHAT_VOICE_FOLDER = 0x4863;
     private static final int PICK_EMOJI = 0x4851;
     private static final int PICK_ICON_PICTURE = 0x4852;
     private static final int PICK_HEADER_PICTURE = 0x4853;
@@ -517,6 +520,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** The same pair for media saved from comments (#959), under Comment media folder. */
     @Nullable Row commentTree;
     @Nullable Row commentsWithSaves;
+    /** The same pair for each kind of save from a chat (#1264), by its folder's setting, under those. */
+    final Map<StringSetting, Row[]> chatTrees = new LinkedHashMap<>();
     @Nullable Row headerPicture;
     @Nullable Row removeHeaderPicture;
     @Nullable Row likePicture;
@@ -1240,6 +1245,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || DOWNLOAD_LOG_ROW.equals(key) || Settings.DOWNLOAD_QUIET.key.equals(key));
                     belongs |= family == PatchFamily.COMMENT_PHOTO && (Settings.COMMENT_SAVE_FOLDER.key.equals(key)
                             || Settings.COMMENT_SAVE_TREE.key.equals(key) || COMMENTS_WITH_SAVES.equals(key));
+                    belongs |= family == PatchFamily.DM_MEDIA && (Settings.CHAT_PHOTO_SAVE_TREE.key.equals(key)
+                            || CHAT_PHOTOS_BACK.equals(key) || Settings.CHAT_VIDEO_SAVE_TREE.key.equals(key)
+                            || CHAT_VIDEOS_BACK.equals(key));
+                    belongs |= family == PatchFamily.VOICE_MESSAGE
+                            && (Settings.CHAT_VOICE_SAVE_TREE.key.equals(key) || CHAT_VOICE_BACK.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
@@ -3744,13 +3754,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (result == Activity.RESULT_OK) keepSettingsLogo(data == null ? null : data.getData());
             return;
         }
-        if (request == PICK_SAVE_FOLDER || request == PICK_COMMENT_FOLDER) {
+        StringSetting folderPlace = folderPlace(request);
+        if (folderPlace != null) {
             documentRequest = 0;
             documentCode = 0;
-            if (result == Activity.RESULT_OK) {
-                keepSaveFolder(data == null ? null : data.getData(),
-                        request == PICK_COMMENT_FOLDER ? Settings.COMMENT_SAVE_TREE : Settings.SAVE_TREE);
-            }
+            if (result == Activity.RESULT_OK) keepSaveFolder(data == null ? null : data.getData(), folderPlace);
             showConfiguration();
             return;
         }
@@ -3860,6 +3868,69 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     static final String COMMENTS_WITH_SAVES = "hushgram_comments_with_saves";
+
+    /** The rows that stop using a chat folder (#1264), one per kind. */
+    static final String CHAT_PHOTOS_BACK = "hushgram_chat_photos_back";
+    static final String CHAT_VIDEOS_BACK = "hushgram_chat_videos_back";
+    static final String CHAT_VOICE_BACK = "hushgram_chat_voice_back";
+
+    /** Choose a folder for one kind of save from a chat, [place]: its photos, its videos or voice messages (#1264). */
+    Row chatTreeRow(Context context, StringSetting place) {
+        Row row = new Row(context);
+        row.setKey(place.key);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(place == Settings.CHAT_PHOTO_SAVE_TREE ? L10n.t("Choose a chat photos folder")
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? L10n.t("Choose a chat videos folder")
+                : L10n.t("Choose a voice messages folder"));
+        int request = place == Settings.CHAT_PHOTO_SAVE_TREE ? PICK_CHAT_PHOTO_FOLDER
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? PICK_CHAT_VIDEO_FOLDER : PICK_CHAT_VOICE_FOLDER;
+        row.setOnPreferenceClickListener(p -> {
+            pickSaveFolder(request, place);
+            return true;
+        });
+        chatTrees.computeIfAbsent(place, kind -> new Row[2])[0] = row;
+        return row;
+    }
+
+    /** Forgets the folder picked for [place], there only while one is picked. */
+    Row chatBackRow(Context context, StringSetting place) {
+        Row row = new Row(context);
+        row.setKey(place == Settings.CHAT_PHOTO_SAVE_TREE ? CHAT_PHOTOS_BACK
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? CHAT_VIDEOS_BACK : CHAT_VOICE_BACK);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(place == Settings.CHAT_PHOTO_SAVE_TREE ? L10n.t("Stop using that folder for chat photos")
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? L10n.t("Stop using that folder for chat videos")
+                : L10n.t("Stop using that folder for voice messages"));
+        row.setSummary(place == Settings.CHAT_PHOTO_SAVE_TREE ? L10n.t("Chat photos go where they used to.")
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? L10n.t("Chat videos go where they used to.")
+                : L10n.t("Voice messages go where they used to."));
+        row.setOnPreferenceClickListener(p -> {
+            if (!allowMutation() || !SaveTree.picked(place)) return true;
+            SaveTree.forget(p.getContext(), place);
+            showConfiguration();
+            Utils.showToastShort(place == Settings.CHAT_PHOTO_SAVE_TREE ? L10n.t("Chat photos go where they used to.")
+                    : place == Settings.CHAT_VIDEO_SAVE_TREE ? L10n.t("Chat videos go where they used to.")
+                    : L10n.t("Voice messages go where they used to."));
+            return true;
+        });
+        chatTrees.computeIfAbsent(place, kind -> new Row[2])[1] = row;
+        return row;
+    }
+
+    /** The folder setting a folder picker's [request] is for, or null for another picker's. */
+    @Nullable
+    private static StringSetting folderPlace(int request) {
+        switch (request) {
+            case PICK_SAVE_FOLDER: return Settings.SAVE_TREE;
+            case PICK_COMMENT_FOLDER: return Settings.COMMENT_SAVE_TREE;
+            case PICK_CHAT_PHOTO_FOLDER: return Settings.CHAT_PHOTO_SAVE_TREE;
+            case PICK_CHAT_VIDEO_FOLDER: return Settings.CHAT_VIDEO_SAVE_TREE;
+            case PICK_CHAT_VOICE_FOLDER: return Settings.CHAT_VOICE_SAVE_TREE;
+            default: return null;
+        }
+    }
 
     /** Use Movies and Pictures: forgets the picked folder, there only while one is picked. */
     Row galleryFoldersRow(Context context) {
@@ -4636,6 +4707,35 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     : SaveTree.lostMessage(context, Settings.COMMENT_SAVE_TREE));
         }
         if (commentsWithSaves != null) commentsWithSaves.setEnabled(!busy && SaveTree.picked(Settings.COMMENT_SAVE_TREE));
+        for (Map.Entry<StringSetting, Row[]> chat : chatTrees.entrySet()) {
+            StringSetting place = chat.getKey();
+            Row pick = chat.getValue()[0];
+            if (pick != null) {
+                Context context = pick.getContext();
+                pick.setEnabled(!busy);
+                if (!SaveTree.picked(place)) {
+                    pick.setSummary(place == Settings.CHAT_PHOTO_SAVE_TREE
+                            ? L10n.t("Pick any folder on your phone or SD card for the photos you save from chats. "
+                                    + "Your other saves stay where they are.")
+                            : place == Settings.CHAT_VIDEO_SAVE_TREE
+                            ? L10n.t("Pick any folder on your phone or SD card for the videos you save from chats. "
+                                    + "Your other saves stay where they are.")
+                            : L10n.t("Pick any folder on your phone or SD card for the voice messages you save. "
+                                    + "Your other saves stay where they are."));
+                } else if (SaveTree.reachable(context, place)) {
+                    String folder = L10n.isolate(SaveTree.label(context, SaveTree.saved(place)));
+                    pick.setSummary(place == Settings.CHAT_PHOTO_SAVE_TREE
+                            ? L10n.f("Photos you save from chats go to %1$s. Tap to pick another folder.", folder)
+                            : place == Settings.CHAT_VIDEO_SAVE_TREE
+                            ? L10n.f("Videos you save from chats go to %1$s. Tap to pick another folder.", folder)
+                            : L10n.f("Voice messages you save go to %1$s. Tap to pick another folder.", folder));
+                } else {
+                    pick.setSummary(SaveTree.lostMessage(context, place));
+                }
+            }
+            Row back = chat.getValue()[1];
+            if (back != null) back.setEnabled(!busy && SaveTree.picked(place));
+        }
         Row row = saveTree;
         if (row != null) {
             Context context = row.getContext();

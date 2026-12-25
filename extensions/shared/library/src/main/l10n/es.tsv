@@ -4331,3 +4331,19 @@ Search in Saved	Buscar en Guardado
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Añade Buscar en publicaciones cargadas a las opciones de Guardado y de cada colección. La cuadrícula muestra entonces solo las publicaciones cargadas cuyo pie de foto, hashtags o @usuario contienen tus palabras. No se cargan más publicaciones hasta que borres la búsqueda.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Palabras, #hashtags o @nombres
+Choose a chat photos folder	Elegir una carpeta para las fotos del chat
+Choose a chat videos folder	Elegir una carpeta para los videos del chat
+Choose a voice messages folder	Elegir una carpeta para los mensajes de voz
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Elige cualquier carpeta del teléfono o la tarjeta SD para las fotos que guardes de los chats. Lo demás se queda donde está.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Elige cualquier carpeta del teléfono o la tarjeta SD para los videos que guardes de los chats. Lo demás se queda donde está.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Elige cualquier carpeta del teléfono o la tarjeta SD para los mensajes de voz que guardes. Lo demás se queda donde está.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Las fotos de los chats van a %1$s. Toca para elegir otra carpeta.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Los videos de los chats van a %1$s. Toca para elegir otra carpeta.
+Voice messages you save go to %1$s. Tap to pick another folder.	Los mensajes de voz que guardes van a %1$s. Toca para elegir otra carpeta.
+Stop using that folder for chat photos	Dejar de usar esa carpeta para las fotos del chat
+Stop using that folder for chat videos	Dejar de usar esa carpeta para los videos del chat
+Stop using that folder for voice messages	Dejar de usar esa carpeta para los mensajes de voz
+Chat photos go where they used to.	Las fotos del chat vuelven a su lugar de antes.
+Chat videos go where they used to.	Los videos del chat vuelven a su lugar de antes.
+Voice messages go where they used to.	Los mensajes de voz vuelven a su lugar de antes.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram ya no puede acceder a %1$s, así que lo que guardes de los chats va con lo demás. Vuelve a elegir la carpeta.

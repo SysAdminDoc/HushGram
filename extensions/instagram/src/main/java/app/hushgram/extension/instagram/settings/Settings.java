@@ -7098,6 +7098,18 @@ public class Settings extends BaseSettings {
     public static final StringSetting COMMENT_SAVE_TREE = new StringSetting("hushgram_comment_save_tree", "");
 
     /**
+     * As {@link #SAVE_TREE}, for photos saved from a chat alone (#1264), or empty while they go where
+     * they always have. A settings export leaves it out too, and so for the two below.
+     */
+    public static final StringSetting CHAT_PHOTO_SAVE_TREE = new StringSetting("hushgram_chat_photo_save_tree", "");
+
+    /** As {@link #CHAT_PHOTO_SAVE_TREE}, for videos saved from a chat (#1264). */
+    public static final StringSetting CHAT_VIDEO_SAVE_TREE = new StringSetting("hushgram_chat_video_save_tree", "");
+
+    /** As {@link #CHAT_PHOTO_SAVE_TREE}, for voice messages (#1264). */
+    public static final StringSetting CHAT_VOICE_SAVE_TREE = new StringSetting("hushgram_chat_voice_save_tree", "");
+
+    /**
      * Every save, photo or video, is named for the account that posted it and when it was posted,
      * with a carousel page's number on the end, when the save knows both (#20). It takes the place
      * of the {@code IG_IMG_} name and of {@link #FILENAME_TEMPLATE}. Starts off, so saves keep the

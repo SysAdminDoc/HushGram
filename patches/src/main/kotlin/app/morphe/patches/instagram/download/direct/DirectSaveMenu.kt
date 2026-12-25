@@ -9,17 +9,23 @@
 package app.morphe.patches.instagram.download.direct
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.download.voice.MEDIA_SAVER
+import app.morphe.patches.instagram.download.voice.SAVER_CHECK
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
@@ -41,6 +47,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val DIRECT_SAVE_MENU_PATCH = "Direct save menu"
 internal const val DIRECT_SAVE_MENU = "$EXTENSION_PACKAGE/download/DirectSaveMenu;"
 internal const val OFFER_DIRECT_SAVE = "$DIRECT_SAVE_MENU->offer(ILjava/lang/Object;)Z"
+internal const val SAVE_DIRECT = "$DIRECT_SAVE_MENU->save(Landroid/content/Context;Ljava/lang/Object;)Z"
+
+private const val ACTIVITY = "Landroid/app/Activity;"
 
 /** The trace name of the method that builds a chat message's long-press menu. */
 internal const val MESSAGE_MENU = "DirectThreadFragment.showMessageActionDialog"
@@ -91,14 +100,88 @@ private fun refuse(why: String): Nothing = throw PatchException("$DIRECT_SAVE_ME
 
 internal fun BytecodePatchContext.requireDirectSaveMenuStub() {
     val extension = classDefByOrNull(DIRECT_SAVE_MENU) ?: refuse("the extension has no $DIRECT_SAVE_MENU")
-    if (extension.methods.none {
-            it.signature() == OFFER_DIRECT_SAVE &&
-                AccessFlags.PUBLIC.isSet(it.accessFlags) &&
-                AccessFlags.STATIC.isSet(it.accessFlags)
+    for (hook in listOf(OFFER_DIRECT_SAVE, SAVE_DIRECT)) {
+        if (extension.methods.none {
+                it.signature() == hook &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                    AccessFlags.STATIC.isSet(it.accessFlags)
+            }
+        ) {
+            refuse("the extension has no public static $hook")
         }
-    ) {
-        refuse("the extension has no public static $OFFER_DIRECT_SAVE")
     }
+}
+
+/**
+ * The chat media saver's entry, [method], with the declared parameters holding the saver and the
+ * request, the request's message field, the saver's activity field and two locals the hook may use
+ * at its top.
+ */
+internal class DirectSaver(
+    val method: MutableMethod,
+    val saver: Int,
+    val request: Int,
+    val message: FieldReference,
+    val activity: FieldReference,
+    val free: List<Int>,
+)
+
+/**
+ * The saver's entry: in the class keeping [MEDIA_SAVER] as its name, the static method that checks a
+ * message's kind holds [SAVER_CHECK], and the one other static method taking the same parameters
+ * calls it. Its parameters include the saver and a request whose one field of the message type
+ * holds the message, and the saver has one activity. Up to 457 the saver's own code loaded its
+ * name; 458's asks a string pool for it, so there the name is read off the class's kept-name field.
+ * Download voice messages and Save chat photos and videos share it (#1264).
+ */
+internal fun BytecodePatchContext.findDirectSaver(message: String): DirectSaver {
+    requireDirectSaveMenuStub()
+    val savers = classesHolding(SAVER_CHECK).filter { holder ->
+        holder.originalName() == MEDIA_SAVER || holder.methods.any { MEDIA_SAVER in it.strings() }
+    }
+    val saver = savers.singleOrNull() ?: refuse("expected one class named \"$MEDIA_SAVER\" holding \"$SAVER_CHECK\", found ${savers.size}")
+    val statics = saver.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
+    val checkers = statics.filter { SAVER_CHECK in it.strings() }
+    val checker = checkers.singleOrNull() ?: refuse("expected one check of a message's kind in ${saver.type}, found ${checkers.size}")
+    val entries = statics.filter { method ->
+        method !== checker && method.parameters() == checker.parameters() &&
+            method.code().any { it.call()?.let { call -> call.definingClass == saver.type && call.name == checker.name && call.parameters() == checker.parameters() } == true }
+    }
+    val entry = entries.singleOrNull() ?: refuse("expected one entry calling ${saver.type}->${checker.name}, found ${entries.size}")
+    val parameters = entry.parameters()
+    val selves = parameters.indices.filter { parameters[it] == saver.type }
+    val self = selves.singleOrNull() ?: refuse("the saver's entry takes ${selves.size} savers")
+    val requests = parameters.indices.mapNotNull { index ->
+        val type = classDefByOrNull(parameters[index]) ?: return@mapNotNull null
+        type.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == message }.singleOrNull()?.let { index to it }
+    }
+    val (request, held) = requests.singleOrNull() ?: refuse("expected one request holding the message in the saver's entry, found ${requests.size}")
+    val activities = saver.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == ACTIVITY }
+    val activity = activities.singleOrNull() ?: refuse("expected one activity on ${saver.type}, found ${activities.size}")
+    val mutable = mutableClassDefBy(saver.type).methods.single { it.name == entry.name && it.parameters() == parameters && it.returnType == "V" }
+    val free = mutable.freeLocalsAt(DIRECT_SAVE_MENU_PATCH, 0, 2)
+    return DirectSaver(mutable, self, request, held, activity, free)
+}
+
+/**
+ * The saver's entry asks [SAVE_DIRECT] first thing, with the saver's activity and the request's
+ * message, and a yes ends the save there. Once, however many patches ask for it.
+ */
+internal fun applyDirectSaver(found: DirectSaver) {
+    if (found.method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == SAVE_DIRECT } == true) return
+    val (held, activity) = found.free
+    found.method.addInstructionsWithLabels(
+        0,
+        """
+            iget-object v$held, ${found.method.parameterRegister(found.request)}, ${found.message}
+            iget-object v$activity, ${found.method.parameterRegister(found.saver)}, ${found.activity}
+            invoke-static { v$activity, v$held }, $SAVE_DIRECT
+            move-result v$held
+            if-eqz v$held, :instagram
+            return-void
+        """,
+        ExternalLabel("instagram", found.method.getInstruction(0)),
+    )
 }
 
 internal fun BytecodePatchContext.findDirectSaveOffer(): SaveOffer {

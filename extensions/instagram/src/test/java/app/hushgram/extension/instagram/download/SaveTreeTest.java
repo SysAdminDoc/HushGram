@@ -98,6 +98,9 @@ public class SaveTreeTest {
     public void tearDown() {
         SaveTree.forget(context);
         SaveTree.forget(context, Settings.COMMENT_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_PHOTO_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_VIDEO_SAVE_TREE);
+        SaveTree.forget(context, Settings.CHAT_VOICE_SAVE_TREE);
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
@@ -282,6 +285,63 @@ public class SaveTreeTest {
         assertEquals("Download/.Insta/Comments", photo.savedLocation());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals("HushGram can't reach " + L10n.isolate("Download/Other") + " anymore, so comment media goes with "
+                + "your other saves. Pick the folder again.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * #1264: chat photos, chat videos and voice messages each go to the folder picked for their kind,
+     * with the poster's folder inside for Folder per account, and to where they went before when none
+     * is picked. A save not from a chat stays where it was, comment media's own folder comes first,
+     * and a chat folder out of reach sends chat saves to the other saves with the person told.
+     */
+    @Test
+    public void eachKindOfChatSaveCanHaveAFolderPickedForIt() throws IOException {
+        Uri other = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, Tree.OTHER);
+        assertTrue(SaveTree.keep(context, treeUri));
+        assertTrue(SaveTree.keep(context, other, Settings.CHAT_PHOTO_SAVE_TREE));
+        assertTrue(SaveTree.keep(context, other, Settings.CHAT_VOICE_SAVE_TREE));
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        PostDetails chat = PostDetails.of(null, "some.one", null).fromChat();
+        assertTrue(chat.fromChat().chat);
+        assertTrue("a chat save forgot it's from a chat", chat.withPostId(null).withFrom(null).snapshot().chat);
+
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, chat);
+        write(photo.open("image/jpeg"), bytes(100, 'p'));
+        assertEquals("Download/Other/some.one", photo.savedLocation());
+        photo.commit();
+        assertEquals(Tree.OTHER + "/some.one", tree.doc(photo.publishedItem()).parent);
+        MediaStoreWriter video = new MediaStoreWriter(context, true, chat);
+        write(video.open("video/mp4"), bytes(100, 'v'));
+        video.commit();
+        assertEquals("a chat video went to the chat photos folder", Tree.ROOT + "/some.one",
+                tree.doc(video.publishedItem()).parent);
+        MediaStoreWriter voice = MediaStoreWriter.forAudio(context, PostDetails.NONE.fromChat());
+        write(voice.open(MediaStoreWriter.AUDIO_MP4), bytes(100, 'a'));
+        voice.commit();
+        assertEquals(Tree.OTHER, tree.doc(voice.publishedItem()).parent);
+        MediaStoreWriter post = new MediaStoreWriter(context, false, PostDetails.of("1_2", "some.one", null));
+        write(post.open("image/jpeg"), bytes(100, 'p'));
+        post.commit();
+        assertEquals("a post's save went to the chat photos folder", Tree.ROOT + "/some.one",
+                tree.doc(post.publishedItem()).parent);
+        assertTrue(SaveTree.keep(context, other, Settings.COMMENT_SAVE_TREE));
+        Settings.CHAT_PHOTO_SAVE_TREE.save(treeUri.toString());
+        MediaStoreWriter both = new MediaStoreWriter(context, false, chat.fromComment());
+        write(both.open("image/jpeg"), bytes(100, 'p'));
+        both.commit();
+        assertEquals("comment media left its own folder", Tree.OTHER + "/some.one", tree.doc(both.publishedItem()).parent);
+
+        SaveTree.forget(context, Settings.CHAT_PHOTO_SAVE_TREE);
+        assertTrue("letting a chat folder go took the grant other saves use", persisted(treeUri));
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(false);
+        Uri gone = DocumentsContract.buildTreeDocumentUri(Tree.AUTHORITY, "primary:Download/Gone");
+        Settings.CHAT_VIDEO_SAVE_TREE.save(gone.toString());
+        video = new MediaStoreWriter(context, true, chat);
+        write(video.open("video/mp4"), bytes(100, 'v'));
+        video.commit();
+        assertEquals("Download/.Insta", video.savedLocation());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("HushGram can't reach " + L10n.isolate("Download/Gone") + " anymore, so chat saves go with "
                 + "your other saves. Pick the folder again.", ShadowToast.getTextOfLatestToast());
     }
 

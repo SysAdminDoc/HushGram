@@ -4334,3 +4334,19 @@ Search in Saved	在已儲存中搜尋
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	在「已儲存」和每個珍藏分類的選項中加入「搜尋已載入的貼文」。之後格狀檢視只會顯示說明文字、主題標籤或 @用戶名稱含有你輸入字詞的已載入貼文。清除搜尋前不會再載入更多貼文。
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	字詞、#主題標籤或 @名稱
+Choose a chat photos folder	選擇聊天室相片資料夾
+Choose a chat videos folder	選擇聊天室影片資料夾
+Choose a voice messages folder	選擇語音訊息資料夾
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	為你從聊天室儲存的相片選擇手機或 SD 卡上的任何資料夾。其他儲存的檔案維持原位。
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	為你從聊天室儲存的影片選擇手機或 SD 卡上的任何資料夾。其他儲存的檔案維持原位。
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	為你儲存的語音訊息選擇手機或 SD 卡上的任何資料夾。其他儲存的檔案維持原位。
+Photos you save from chats go to %1$s. Tap to pick another folder.	從聊天室儲存的相片會存到 %1$s。輕觸即可選擇其他資料夾。
+Videos you save from chats go to %1$s. Tap to pick another folder.	從聊天室儲存的影片會存到 %1$s。輕觸即可選擇其他資料夾。
+Voice messages you save go to %1$s. Tap to pick another folder.	你儲存的語音訊息會存到 %1$s。輕觸即可選擇其他資料夾。
+Stop using that folder for chat photos	不再將該資料夾用於聊天室相片
+Stop using that folder for chat videos	不再將該資料夾用於聊天室影片
+Stop using that folder for voice messages	不再將該資料夾用於語音訊息
+Chat photos go where they used to.	聊天室相片會存回原本的位置。
+Chat videos go where they used to.	聊天室影片會存回原本的位置。
+Voice messages go where they used to.	語音訊息會存回原本的位置。
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram 已無法存取 %1$s，因此從聊天室儲存的檔案會和其他儲存的檔案放在一起。請重新選擇資料夾。

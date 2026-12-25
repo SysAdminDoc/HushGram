@@ -1674,6 +1674,68 @@ public class DownloadSettingsTest {
     }
 
     /**
+     * #1264: a folder of its own for chat photos and one for chat videos with Save chat photos and
+     * videos in the build, and one for voice messages with Download voice messages, each with its
+     * way back, next to the comment media folder rows. Each starts unset, says where it saves once
+     * picked, lets go with a toast, and stays out of a settings file.
+     */
+    @Test
+    public void eachKindOfChatSaveGetsAFolderRowAndAWayBack() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertNull("a chat photos folder without Save chat photos and videos",
+                    page.findPreference(Settings.CHAT_PHOTO_SAVE_TREE.key));
+            assertNull("a voice messages folder without Download voice messages",
+                    page.findPreference(Settings.CHAT_VOICE_SAVE_TREE.key));
+        }
+        Context context = RuntimeEnvironment.getApplication();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO,
+                PatchFamily.DM_MEDIA, PatchFamily.VOICE_MESSAGE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, HushgramPreferenceFragment.COMMENTS_WITH_SAVES) + 1;
+            String[] keys = {Settings.CHAT_PHOTO_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_PHOTOS_BACK,
+                    Settings.CHAT_VIDEO_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_VIDEOS_BACK,
+                    Settings.CHAT_VOICE_SAVE_TREE.key, HushgramPreferenceFragment.CHAT_VOICE_BACK};
+            String[] titles = {"Choose a chat photos folder", "Stop using that folder for chat photos",
+                    "Choose a chat videos folder", "Stop using that folder for chat videos",
+                    "Choose a voice messages folder", "Stop using that folder for voice messages"};
+            for (int i = 0; i < keys.length; i++) {
+                assertEquals(keys[i], rows.get(at + i).getKey());
+                assertEquals(titles[i], String.valueOf(rows.get(at + i).getTitle()));
+            }
+            assertEquals("Pick any folder on your phone or SD card for the photos you save from chats. "
+                    + "Your other saves stay where they are.", String.valueOf(rows.get(at).getSummary()));
+            assertEquals("Pick any folder on your phone or SD card for the voice messages you save. "
+                    + "Your other saves stay where they are.", String.valueOf(rows.get(at + 4).getSummary()));
+            assertFalse("a way back from no folder", rows.get(at + 3).isEnabled());
+            assertEquals("Folder per account isn't under them", at + 6,
+                    indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            for (String key : keys) assertFalse(key, ConfigurationBackup.eligible().containsKey(key));
+        }
+
+        SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE, Settings.CHAT_VIDEO_SAVE_TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            assertEquals("Videos you save from chats go to " + L10n.isolate("Download/.Insta")
+                    + ". Tap to pick another folder.",
+                    String.valueOf(page.findPreference(Settings.CHAT_VIDEO_SAVE_TREE.key).getSummary()));
+            Preference back = page.findPreference(HushgramPreferenceFragment.CHAT_VIDEOS_BACK);
+            assertTrue(back.isEnabled());
+            assertFalse("the chat photos way back with only a videos folder",
+                    page.findPreference(HushgramPreferenceFragment.CHAT_PHOTOS_BACK).isEnabled());
+            assertTrue(back.getOnPreferenceClickListener().onPreferenceClick(back));
+            ShadowLooper.idleMainLooper();
+            assertEquals("Chat videos go where they used to.", ShadowToast.getTextOfLatestToast());
+            assertFalse(SaveTree.picked(Settings.CHAT_VIDEO_SAVE_TREE));
+        } finally {
+            SaveTree.forget(context, Settings.CHAT_VIDEO_SAVE_TREE);
+        }
+    }
+
+    /**
      * The video file name's row, next to the folder, keeps the one clean template a save would use,
      * whatever is typed into it, says so in a toast when it changed what was typed, says what videos
      * and photos are named, and names every token in its dialog.

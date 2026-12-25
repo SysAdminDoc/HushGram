@@ -25,9 +25,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * thing, an explicit "permanent", and a voice message from the server carries that mark.
  *
  * <p>A tap on Save hands the message to Instagram's saver, which only knows photos and videos and
- * throws on a voice message. The saver's entry asks {@link #save} first: a voice message is always
- * taken here, and its recording saved when Save could have been offered for it now, and anything
- * else goes on to Instagram's own save.
+ * throws on a voice message. The saver's entry asks {@link DirectSaveMenu#save}, which asks
+ * {@link #save} first: a voice message is always taken here, and its recording saved when Save could
+ * have been offered for it now, and anything else goes on.
  */
 public final class VoiceMessage {
     private VoiceMessage() {
@@ -131,7 +131,8 @@ public final class VoiceMessage {
             return true;
         }
         try {
-            if (!save.audio(context, address, PostDetails.NONE)) failed(context);
+            // From a chat, so a folder picked for voice messages takes it (#1264).
+            if (!save.audio(context, address, PostDetails.NONE.fromChat())) failed(context);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VOICE_MESSAGE, "save voice message", failure);
             failed(context);

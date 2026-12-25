@@ -29,7 +29,8 @@ import app.hushgram.extension.shared.Utils;
 
 /**
  * A folder picked with Android's folder picker, which every save goes to in place of Movies and
- * Pictures (#333), or only what's saved from a comment ({@link Settings#COMMENT_SAVE_TREE}, #959).
+ * Pictures (#333), or only what's saved from a comment ({@link Settings#COMMENT_SAVE_TREE}, #959),
+ * or only the photos, videos or voice messages saved from a chat ({@link #chatPlace}, #1264).
  *
  * <p>The picker hands back a document tree, and the grant to write in it is kept across restarts
  * with {@code takePersistableUriPermission}. Any folder the picker shows can be the one, a hidden
@@ -209,9 +210,31 @@ public final class SaveTree {
         TOLD_REFUSED.remove(place.key);
     }
 
-    /** Lets [tree]'s grant go, unless a setting still names it: one folder can be both. */
+    /**
+     * The chat folder a save from a chat goes to (#1264): a voice message's for a sound recording,
+     * else a video's or a photo's.
+     */
+    static StringSetting chatPlace(boolean audio, boolean video) {
+        return audio ? Settings.CHAT_VOICE_SAVE_TREE : video ? Settings.CHAT_VIDEO_SAVE_TREE : Settings.CHAT_PHOTO_SAVE_TREE;
+    }
+
+    /** Whether [place] is one of the folders for saves from a chat. */
+    static boolean isChat(StringSetting place) {
+        return place == Settings.CHAT_PHOTO_SAVE_TREE || place == Settings.CHAT_VIDEO_SAVE_TREE
+                || place == Settings.CHAT_VOICE_SAVE_TREE;
+    }
+
+    /** Whether a save without the folder [place] names goes where the other saves do. */
+    private static boolean withTheOthers(StringSetting place) {
+        return place == Settings.COMMENT_SAVE_TREE || isChat(place);
+    }
+
+    /** Lets [tree]'s grant go, unless a setting still names it: one folder can be more than one. */
     private static void release(Context context, Uri tree) {
-        if (tree.equals(saved(Settings.SAVE_TREE)) || tree.equals(saved(Settings.COMMENT_SAVE_TREE))) return;
+        for (StringSetting place : new StringSetting[] { Settings.SAVE_TREE, Settings.COMMENT_SAVE_TREE,
+                Settings.CHAT_PHOTO_SAVE_TREE, Settings.CHAT_VIDEO_SAVE_TREE, Settings.CHAT_VOICE_SAVE_TREE }) {
+            if (tree.equals(saved(place))) return;
+        }
         try {
             context.getContentResolver().releasePersistableUriPermission(tree,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -265,6 +288,10 @@ public final class SaveTree {
     public static String lostMessage(Context context, StringSetting place) {
         Uri tree = saved(place);
         String folder = L10n.isolate(tree == null ? place.get() : label(context, tree));
+        if (isChat(place)) {
+            return L10n.f("HushGram can't reach %1$s anymore, so chat saves go with your other saves. "
+                    + "Pick the folder again.", folder);
+        }
         return place == Settings.COMMENT_SAVE_TREE
                 ? L10n.f("HushGram can't reach %1$s anymore, so comment media goes with your other saves. "
                         + "Pick the folder again.", folder)
@@ -280,14 +307,17 @@ public final class SaveTree {
         Feedback.show(context, lostMessage(context, place), true);
     }
 
-    /** What the report adds to the folder's name when it's the one for comment media. */
+    /** What the report adds to the folder's name when it's the one for comment media or a kind of chat save. */
     static String forWhat(StringSetting place) {
-        return place == Settings.COMMENT_SAVE_TREE ? " for comment media" : "";
+        return place == Settings.COMMENT_SAVE_TREE ? " for comment media"
+                : place == Settings.CHAT_PHOTO_SAVE_TREE ? " for chat photos"
+                : place == Settings.CHAT_VIDEO_SAVE_TREE ? " for chat videos"
+                : place == Settings.CHAT_VOICE_SAVE_TREE ? " for voice messages" : "";
     }
 
     /** Where a save goes without the folder [place] names, for the report. */
     static String elsewhere(StringSetting place) {
-        return place == Settings.COMMENT_SAVE_TREE ? "where the others do" : "Movies or Pictures";
+        return withTheOthers(place) ? "where the others do" : "Movies or Pictures";
     }
 
     /**
@@ -301,7 +331,7 @@ public final class SaveTree {
         }
         if (!TOLD_REFUSED.add(place.key)) return;
         String folder = L10n.isolate(label(context, tree));
-        Feedback.show(context, place == Settings.COMMENT_SAVE_TREE
+        Feedback.show(context, withTheOthers(place)
                 ? L10n.f("%1$s didn't take this save, so it went with your other saves.", folder)
                 : L10n.f("%1$s didn't take this save, so it went to Movies and Pictures.", folder), true);
     }

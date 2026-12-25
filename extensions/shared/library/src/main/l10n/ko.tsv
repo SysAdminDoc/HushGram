@@ -4330,3 +4330,19 @@ Search in Saved	저장됨에서 검색
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	저장됨과 각 컬렉션의 옵션에 불러온 게시물 검색을 추가합니다. 그러면 그리드에 캡션, 해시태그 또는 @사용자 이름에 입력한 단어가 있는 불러온 게시물만 표시됩니다. 검색을 지울 때까지 게시물을 더 불러오지 않습니다.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	단어, #해시태그 또는 @이름
+Choose a chat photos folder	채팅 사진 폴더 선택
+Choose a chat videos folder	채팅 동영상 폴더 선택
+Choose a voice messages folder	음성 메시지 폴더 선택
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	채팅에서 저장한 사진을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	채팅에서 저장한 동영상을 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	저장한 음성 메시지를 넣을 휴대폰이나 SD 카드의 폴더를 선택하세요. 다른 저장 항목은 그대로 있습니다.
+Photos you save from chats go to %1$s. Tap to pick another folder.	채팅에서 저장한 사진이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Videos you save from chats go to %1$s. Tap to pick another folder.	채팅에서 저장한 동영상이 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Voice messages you save go to %1$s. Tap to pick another folder.	저장한 음성 메시지가 %1$s에 저장됩니다. 탭해서 다른 폴더를 선택하세요.
+Stop using that folder for chat photos	채팅 사진에 이 폴더를 더 이상 사용하지 않기
+Stop using that folder for chat videos	채팅 동영상에 이 폴더를 더 이상 사용하지 않기
+Stop using that folder for voice messages	음성 메시지에 이 폴더를 더 이상 사용하지 않기
+Chat photos go where they used to.	채팅 사진이 다시 원래 위치에 저장됩니다.
+Chat videos go where they used to.	채팅 동영상이 다시 원래 위치에 저장됩니다.
+Voice messages go where they used to.	음성 메시지가 다시 원래 위치에 저장됩니다.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 채팅에서 저장한 항목이 다른 저장 항목과 함께 저장됩니다. 폴더를 다시 선택하세요.

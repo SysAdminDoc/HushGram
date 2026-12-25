@@ -4331,3 +4331,19 @@ Search in Saved	In Gespeichert suchen
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Fügt „Geladene Beiträge durchsuchen“ zu den Optionen von Gespeichert und jeder Sammlung hinzu. Das Raster zeigt dann nur die geladenen Beiträge, deren Bildunterschrift, Hashtags oder @Benutzername deine Wörter enthalten. Es werden keine weiteren Beiträge geladen, bis du die Suche löschst.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Wörter, #Hashtags oder @Namen
+Choose a chat photos folder	Ordner für Chatfotos auswählen
+Choose a chat videos folder	Ordner für Chatvideos auswählen
+Choose a voice messages folder	Ordner für Sprachnachrichten auswählen
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Wähle einen beliebigen Ordner auf deinem Handy oder der SD-Karte für Fotos, die du aus Chats speicherst. Deine anderen Speicherungen bleiben, wo sie sind.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Wähle einen beliebigen Ordner auf deinem Handy oder der SD-Karte für Videos, die du aus Chats speicherst. Deine anderen Speicherungen bleiben, wo sie sind.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Wähle einen beliebigen Ordner auf deinem Handy oder der SD-Karte für Sprachnachrichten, die du speicherst. Deine anderen Speicherungen bleiben, wo sie sind.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Fotos aus Chats landen in %1$s. Tippe, um einen anderen Ordner zu wählen.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Videos aus Chats landen in %1$s. Tippe, um einen anderen Ordner zu wählen.
+Voice messages you save go to %1$s. Tap to pick another folder.	Gespeicherte Sprachnachrichten landen in %1$s. Tippe, um einen anderen Ordner zu wählen.
+Stop using that folder for chat photos	Diesen Ordner nicht mehr für Chatfotos nutzen
+Stop using that folder for chat videos	Diesen Ordner nicht mehr für Chatvideos nutzen
+Stop using that folder for voice messages	Diesen Ordner nicht mehr für Sprachnachrichten nutzen
+Chat photos go where they used to.	Chatfotos landen wieder am alten Ort.
+Chat videos go where they used to.	Chatvideos landen wieder am alten Ort.
+Voice messages go where they used to.	Sprachnachrichten landen wieder am alten Ort.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram erreicht %1$s nicht mehr, deshalb landen Speicherungen aus Chats bei deinen anderen Speicherungen. Wähle den Ordner noch einmal.

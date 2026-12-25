@@ -342,6 +342,22 @@ public class SettingsSearchTest {
         assertNull(visible(Settings.BLOCK_STORY_AUTO_ADVANCE.key));
     }
 
+    /** #1264: each chat folder's rows come up under the patch that saves that kind of chat media. */
+    @Test @Config(qualifiers = "de-rDE-w320dp-h640dp-xhdpi")
+    public void chatSavePatchNamesFindTheirFolderRows() throws Exception {
+        open(PatchFamily.REEL_DOWNLOAD, PatchFamily.DM_MEDIA, PatchFamily.VOICE_MESSAGE);
+        page.searchSettings("SAVE CHAT PHOTOS AND VIDEOS");
+        assertNotNull(visible(Settings.CHAT_PHOTO_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_PHOTOS_BACK));
+        assertNotNull(visible(Settings.CHAT_VIDEO_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_VIDEOS_BACK));
+        assertNull(visible(Settings.CHAT_VOICE_SAVE_TREE.key));
+        page.searchSettings("DOWNLOAD VOICE MESSAGES");
+        assertNotNull(visible(Settings.CHAT_VOICE_SAVE_TREE.key));
+        assertNotNull(visible(HushgramPreferenceFragment.CHAT_VOICE_BACK));
+        assertNull(visible(Settings.CHAT_PHOTO_SAVE_TREE.key));
+    }
+
     @Test @Config(qualifiers = "tr-rTR-w320dp-h640dp-xhdpi")
     public void turkishCaseVariantsAlsoKeepEnglishPatchNameLookup() throws Exception {
         open(PatchFamily.FOLLOWING_FEED, PatchFamily.SPOOF_LOCATION);

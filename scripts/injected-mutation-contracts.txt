@@ -5523,15 +5523,17 @@ once-call Lapp/hushgram/extension/instagram/profile/SentRequests;->seen(Ljava/la
 # and chat photos/videos never get Save, and a view once photo Keep in chat kept keeps Instagram's
 # own Save; twice or elsewhere, it isn't the hook the patches wrote.
 once-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->offer(ILjava/lang/Object;)Z in (*)Ljava/lang/Object; holding imagine_me
-# Its tap goes to VoiceMessage.save first in the chat's media saver's entry (0Prd.A03 on 450, the
+# Its tap goes to DirectSaveMenu.save first in the chat's media saver's entry (0Prd.A03 on 450, the
 # static method of this shape in the class keeping DirectThreadMediaSaver as its name that calls the
-# check throwing on any other kind of message). Left out, Save on a voice message ends in that throw.
-# DownloadVoiceMessagesHookTest checks where both land on each declared build.
+# check throwing on any other kind of message), which both patches share and hook once: a voice
+# message goes to VoiceMessage.save, and a plain chat photo or video to a folder picked for it (#1264).
+# Left out, Save on a voice message ends in that throw, and a chat folder never gets its photos and
+# videos. DownloadVoiceMessagesHookTest checks where both land on each declared build.
 # 459 types the entry's fourth parameter as a Function2 on all three builds (0HFm.A03 on 386513489).
-except 386614099,386614098,386614100 start-call Lapp/hushgram/extension/instagram/download/VoiceMessage;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;LX/*;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
-except 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/download/VoiceMessage;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;LX/*;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
-on 386614099,386614098,386614100 start-call Lapp/hushgram/extension/instagram/download/VoiceMessage;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
-on 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/download/VoiceMessage;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
+except 386614099,386614098,386614100 start-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;LX/*;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
+except 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;LX/*;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
+on 386614099,386614098,386614100 start-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
+on 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->save(Landroid/content/Context;Ljava/lang/Object;)Z in static (LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;Z)V holding Landroid/os/Build$VERSION;->SDK_INT:I
 # Stop background wake-ups asks the extension first thing in the method that sets Instagram's next
 # heartbeat alarm, the one taking its own class and holding both the WarmHeartbeat tag and the message
 # for a missing AlarmManager. StopHeartbeatFixtureTest checks the shape on each declared build.

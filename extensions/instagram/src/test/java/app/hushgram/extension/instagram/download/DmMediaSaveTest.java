@@ -10,6 +10,7 @@ package app.hushgram.extension.instagram.download;
 import static org.junit.Assert.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.After;
@@ -53,6 +54,8 @@ public class DmMediaSaveTest {
         Settings.SAVE_DM_MEDIA.resetToDefault();
         Settings.KEEP_IN_CHAT.resetToDefault();
         Settings.DOWNLOAD_VOICE_MESSAGES.resetToDefault();
+        Settings.CHAT_PHOTO_SAVE_TREE.resetToDefault();
+        Settings.CHAT_VIDEO_SAVE_TREE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -220,16 +223,76 @@ public class DmMediaSaveTest {
         assertTrue(String.valueOf(HookStatus.report()), HookStatus.report().get(0).contains("chat media menu"));
     }
 
+    /**
+     * #1264: a tap on Save for a plain chat photo or video is HushGram's when a folder was picked for
+     * that kind, so it goes there and Instagram's saver never sees it. Unpicked, it stays Instagram's.
+     */
+    @Test public void aPickedChatFolderTakesThePlainPhotoOrVideoTapped() {
+        List<String> saved = new ArrayList<>();
+        DmMediaSave.Save save = (context, media, video, details) -> {
+            assertSame(reads.media, media);
+            assertTrue("a chat save forgot it's from a chat", details.chat);
+            assertFalse(details.comment);
+            saved.add(video ? "video" : "photo");
+            return true;
+        };
+        reads.plainMedia = true;
+        assertFalse("nothing was picked", DmMediaSave.save(null, message, reads, save));
+        Settings.CHAT_VIDEO_SAVE_TREE.save("content://com.android.externalstorage.documents/tree/primary%3AMovies");
+        assertFalse("a photo went to the chat videos folder", DmMediaSave.save(null, message, reads, save));
+        reads.video = true;
+        assertTrue(DmMediaSave.save(null, message, reads, save));
+        Settings.CHAT_PHOTO_SAVE_TREE.save("content://com.android.externalstorage.documents/tree/primary%3APictures");
+        reads.video = false;
+        assertTrue(DmMediaSave.save(null, message, reads, save));
+        assertEquals(Arrays.asList("video", "photo"), saved);
+        assertTrue(String.valueOf(HookStatus.report()),
+                HookStatus.report().get(0).endsWith("Counted: " + DmMediaSave.TAKEN + " 2"));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused, a picked folder still took the save", DmMediaSave.save(null, message, reads, save));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        assertEquals(2, saved.size());
+    }
+
+    /** Visual media, a message without media, a read that throws and a failed save never reach Instagram's saver wrongly. */
+    @Test public void onlyPlainChatMediaIsTakenAndAFailedSaveIsStillTaken() {
+        Settings.CHAT_PHOTO_SAVE_TREE.save("content://com.android.externalstorage.documents/tree/primary%3APictures");
+        DmMediaSave.Save failing = (context, media, video, details) -> false;
+        DmMediaSave.Save never = (context, media, video, details) -> {
+            throw new AssertionError("saved " + media);
+        };
+        assertFalse(DmMediaSave.save(null, null, reads, never));
+        assertFalse("a message without media", DmMediaSave.save(null, message, reads, never));
+        reads.plainMedia = true;
+        reads.visual = visual;
+        assertFalse("visual media went to the chat folder", DmMediaSave.save(null, message, reads, never));
+        reads.visual = null;
+        reads.media = null;
+        assertFalse("no media to save", DmMediaSave.save(null, message, reads, never));
+        reads.media = new Object();
+        assertTrue("a save that failed went on to Instagram's saver too", DmMediaSave.save(null, message, reads, failing));
+        reads.broken = true;
+        assertFalse(DmMediaSave.save(null, message, reads, never));
+        assertTrue(String.valueOf(HookStatus.report()), String.valueOf(HookStatus.report()).contains("chat media save check"));
+    }
+
     @Test public void unpatchedStubsReturnNothing() {
         assertFalse(DmMediaSave.offer(0, message));
         assertFalse(DmMediaSave.hasPlainMedia(message));
         assertNull(DmMediaSave.visualMedia(message));
+        assertNull(DmMediaSave.plainMedia(message));
+        assertFalse("an unpatched build took a chat save", DmMediaSave.save(null, message));
         assertTrue(HookStatus.report().isEmpty());
     }
 
     private static final class FakeNative implements DmMediaSave.Native {
         boolean plainMedia;
         Object visual;
+        Object media = new Object();
+        boolean video;
         boolean broken;
         int calls;
 
@@ -242,6 +305,15 @@ public class DmMediaSaveTest {
         @Override public Object visualMedia(Object message) {
             calls++;
             return visual;
+        }
+
+        @Override public Object plainMedia(Object message) {
+            calls++;
+            return media;
+        }
+
+        @Override public boolean isVideo(Object media) {
+            return video;
         }
     }
 }

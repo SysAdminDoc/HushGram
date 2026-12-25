@@ -72,6 +72,13 @@ public final class PostDetails {
     /** Where the media was saved from (a post, a reel or a story), for the Download log, or null when unknown. */
     public final SaveLog.Kind from;
 
+    /**
+     * Whether the media was saved from a chat (#1264): a voice message, or a photo or video Save in a
+     * chat took into HushGram's own save. A folder picked for that kind of chat save takes it
+     * ({@link MediaStoreWriter}).
+     */
+    public final boolean chat;
+
     PostDetails(String videoId, String owner, Date posted) {
         this(videoId, owner, posted, 0);
     }
@@ -85,7 +92,7 @@ public final class PostDetails {
     }
 
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode) {
-        this(videoId, owner, posted, page, profile, shortcode, null, false, null, null);
+        this(videoId, owner, posted, page, profile, shortcode, null, false, null, null, false);
     }
 
     /**
@@ -93,7 +100,7 @@ public final class PostDetails {
      * and {@link #withDisplayName} clean them.
      */
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode,
-            String caption, boolean comment, String displayName, SaveLog.Kind from) {
+            String caption, boolean comment, String displayName, SaveLog.Kind from, boolean chat) {
         this.videoId = videoId;
         this.shortcode = shortcode;
         String clean = owner == null ? "" : SaveFolder.clean(owner, FileNameTemplate.MAX_OWNER_CODE_POINTS);
@@ -105,6 +112,7 @@ public final class PostDetails {
         this.comment = comment;
         this.displayName = displayName;
         this.from = from;
+        this.chat = chat;
     }
 
     /**
@@ -115,14 +123,21 @@ public final class PostDetails {
         int known = page > 0 && page <= MAX_PAGE ? page : 0;
         if (known == this.page) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), known, profile, shortcode,
-                caption, comment, displayName, from);
+                caption, comment, displayName, from, chat);
     }
 
     /** These details for media saved from a comment, which Comment media folder can keep apart (#959). */
     public PostDetails fromComment() {
         if (comment) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                caption, true, displayName, from);
+                caption, true, displayName, from, chat);
+    }
+
+    /** These details for media saved from a chat, which a chat folder picked for its kind takes (#1264). */
+    public PostDetails fromChat() {
+        if (chat) return this;
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
+                caption, comment, displayName, from, true);
     }
 
     /**
@@ -134,7 +149,7 @@ public final class PostDetails {
         String known = clean.isEmpty() ? null : clean;
         if (known == null ? caption == null : known.equals(caption)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                known, comment, displayName, from);
+                known, comment, displayName, from, chat);
     }
 
     public boolean hasCaption() {
@@ -152,7 +167,7 @@ public final class PostDetails {
         String known = clean.isEmpty() ? null : clean;
         if (known == null ? displayName == null : known.equals(displayName)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                caption, comment, known, from);
+                caption, comment, known, from, chat);
     }
 
     public boolean hasDisplayName() {
@@ -173,7 +188,7 @@ public final class PostDetails {
         String code = positive ? PostMetadata.shortcode(id) : null;
         if (code == null ? shortcode == null : code.equals(shortcode)) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, code, caption,
-                comment, displayName, from);
+                comment, displayName, from, chat);
     }
 
     /**
@@ -183,16 +198,18 @@ public final class PostDetails {
     public PostDetails withFrom(SaveLog.Kind kind) {
         if (kind == from) return this;
         return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
-                caption, comment, displayName, kind);
+                caption, comment, displayName, kind, chat);
     }
 
     /** A worker-owned snapshot of the mutable date and all known post identity. */
     PostDetails snapshot() {
         if (this == NONE) return this;
         PostDetails copy = of(videoId, owner, posted == null ? null : new Date(posted.getTime())).onPage(page);
-        if (shortcode == null && !profile && caption == null && !comment && displayName == null && from == null) return copy;
+        if (shortcode == null && !profile && caption == null && !comment && displayName == null && from == null && !chat) {
+            return copy;
+        }
         return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment,
-                displayName, from);
+                displayName, from, chat);
     }
 
     public boolean hasShortcode() {

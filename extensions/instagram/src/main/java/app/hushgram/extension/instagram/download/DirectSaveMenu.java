@@ -8,11 +8,13 @@
  */
 package app.hushgram.extension.instagram.download;
 
+import android.content.Context;
+
 import app.hushgram.extension.instagram.direct.KeepInChat;
 
 /**
- * The one place a chat message's long-press menu decides on Save, shared by Download voice messages
- * and Save chat photos and videos.
+ * The one place a chat message's long-press menu decides on Save, and the one place its tap is taken,
+ * shared by Download voice messages and Save chat photos and videos.
  *
  * <p>Instagram checks a message's kind once when building its long-press menu model. Both {@link
  * VoiceMessage} and {@link DmMediaSave} extend that check without patching the same instruction
@@ -50,5 +52,23 @@ public final class DirectSaveMenu {
         if (!allowed && voice.offer(message)) return true;
         if (kept.offer(message)) return false;
         return allowed || dmMedia.offer(message);
+    }
+
+    interface SaveCheck {
+        boolean save(Context context, Object message);
+    }
+
+    /**
+     * A tap on Save in a chat message's menu, asked first thing in Instagram's chat media saver:
+     * {@link VoiceMessage#save} takes every voice message, then {@link DmMediaSave#save} a plain photo
+     * or video a chat folder was picked for (#1264). Answers whether one took it; anything else goes on
+     * to Instagram's own save. [context] is the chat's. Never throws.
+     */
+    public static boolean save(Context context, Object message) {
+        return save(context, message, VoiceMessage::save, DmMediaSave::save);
+    }
+
+    static boolean save(Context context, Object message, SaveCheck voice, SaveCheck dmMedia) {
+        return voice.save(context, message) || dmMedia.save(context, message);
     }
 }

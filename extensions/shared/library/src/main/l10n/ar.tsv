@@ -3871,3 +3871,19 @@ Search in Saved	البحث في المحفوظات
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	يضيف البحث في المنشورات المحمّلة إلى خيارات المحفوظات وكل مجموعة. بعدها تعرض الشبكة فقط المنشورات المحمّلة التي يحتوي وصفها أو وسومها أو @اسم المستخدم فيها على كلماتك. لن يتم تحميل المزيد من المنشورات حتى تمسح البحث.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	كلمات أو #وسوم أو @أسماء
+Choose a chat photos folder	اختر مجلدًا لصور الدردشة
+Choose a chat videos folder	اختر مجلدًا لفيديوهات الدردشة
+Choose a voice messages folder	اختر مجلدًا للرسائل الصوتية
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	اختر أي مجلد على هاتفك أو بطاقة SD للصور التي تحفظها من الدردشات. تبقى باقي محفوظاتك في مكانها.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	اختر أي مجلد على هاتفك أو بطاقة SD للفيديوهات التي تحفظها من الدردشات. تبقى باقي محفوظاتك في مكانها.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	اختر أي مجلد على هاتفك أو بطاقة SD للرسائل الصوتية التي تحفظها. تبقى باقي محفوظاتك في مكانها.
+Photos you save from chats go to %1$s. Tap to pick another folder.	تُحفظ الصور من الدردشات في %1$s. اضغط لاختيار مجلد آخر.
+Videos you save from chats go to %1$s. Tap to pick another folder.	تُحفظ الفيديوهات من الدردشات في %1$s. اضغط لاختيار مجلد آخر.
+Voice messages you save go to %1$s. Tap to pick another folder.	تُحفظ الرسائل الصوتية التي تحفظها في %1$s. اضغط لاختيار مجلد آخر.
+Stop using that folder for chat photos	إيقاف استخدام هذا المجلد لصور الدردشة
+Stop using that folder for chat videos	إيقاف استخدام هذا المجلد لفيديوهات الدردشة
+Stop using that folder for voice messages	إيقاف استخدام هذا المجلد للرسائل الصوتية
+Chat photos go where they used to.	تعود صور الدردشة إلى مكانها السابق.
+Chat videos go where they used to.	تعود فيديوهات الدردشة إلى مكانها السابق.
+Voice messages go where they used to.	تعود الرسائل الصوتية إلى مكانها السابق.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	لم يعد بإمكان HushGram الوصول إلى %1$s، لذا تُحفظ محفوظات الدردشات مع باقي محفوظاتك. اختر المجلد مجددًا.

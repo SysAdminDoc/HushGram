@@ -16,9 +16,12 @@ import app.morphe.patches.instagram.download.direct.DIRECT_SAVE_MENU
 import app.morphe.patches.instagram.download.direct.MESSAGE_MENU
 import app.morphe.patches.instagram.download.direct.OFFER_DIRECT_SAVE
 import app.morphe.patches.instagram.download.direct.SAVE_ACTION
+import app.morphe.patches.instagram.download.direct.SAVE_DIRECT
 import app.morphe.patches.instagram.download.direct.SaveOffer
 import app.morphe.patches.instagram.download.direct.applyDirectSaveOffer
+import app.morphe.patches.instagram.download.direct.applyDirectSaver
 import app.morphe.patches.instagram.download.direct.findDirectSaveOffer
+import app.morphe.patches.instagram.download.direct.findDirectSaver
 import app.morphe.patches.instagram.download.direct.findSaveFlag
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -99,7 +102,7 @@ class DownloadVoiceMessagesHookTest {
         assertEquals("$SAVER->activity:Landroid/app/Activity;", code[1].referenceText())
         assertEquals("off the saver", 0, activity.registerB - context.method(SAVER, "save").locals())
         val save = code[2] as FiveRegisterInstruction
-        assertEquals(SAVE_VOICE, code[2].referenceText())
+        assertEquals(SAVE_DIRECT, code[2].referenceText())
         assertEquals(listOf(activity.registerA, message.registerA), listOf(save.registerC, save.registerD))
         assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), code.subList(3, 6).map { it.opcode })
         assertEquals("a no goes on to Instagram's own save", "$SAVER->check(${SAVER_PARAMETERS.joinToString("")})V", code[6].referenceText())
@@ -372,7 +375,10 @@ class DownloadVoiceMessagesHookTest {
         val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
             it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
         }
-        assertEquals("$label: the saver asks first", SAVE_VOICE, saver.instructions()[2].referenceText())
+        assertEquals("$label: the saver asks first", SAVE_DIRECT, saver.instructions()[2].referenceText())
+        // Save chat photos and videos asks for the same hook, which goes in once (#1264).
+        applyDirectSaver(context.findDirectSaver(found.reads.message))
+        assertEquals("$label: one saver hook", 1, saver.instructions().count { it.referenceText() == SAVE_DIRECT })
         for (bridge in listOf(AUDIO_BRIDGE, VIEW_MODE_BRIDGE)) {
             assertTrue("$label: $bridge reads the message",
                 context.method(VOICE_MESSAGE, bridge).instructions().any { it.opcode == Opcode.CHECK_CAST })

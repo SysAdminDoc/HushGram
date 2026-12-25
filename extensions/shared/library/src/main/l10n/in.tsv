@@ -4331,3 +4331,19 @@ Search in Saved	Cari di Tersimpan
 Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Menambahkan Cari di postingan yang dimuat ke opsi Tersimpan dan setiap koleksi. Grid lalu hanya menampilkan postingan yang dimuat yang keterangan, tagar, atau @nama penggunanya berisi kata Anda. Tidak ada postingan lain yang dimuat sampai Anda menghapus pencarian.
 # context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
 Words, #hashtags or @names	Kata, #tagar, atau @nama
+Choose a chat photos folder	Pilih folder foto chat
+Choose a chat videos folder	Pilih folder video chat
+Choose a voice messages folder	Pilih folder pesan suara
+Pick any folder on your phone or SD card for the photos you save from chats. Your other saves stay where they are.	Pilih folder mana pun di ponsel atau kartu SD untuk foto yang kamu simpan dari chat. Simpananmu yang lain tetap di tempatnya.
+Pick any folder on your phone or SD card for the videos you save from chats. Your other saves stay where they are.	Pilih folder mana pun di ponsel atau kartu SD untuk video yang kamu simpan dari chat. Simpananmu yang lain tetap di tempatnya.
+Pick any folder on your phone or SD card for the voice messages you save. Your other saves stay where they are.	Pilih folder mana pun di ponsel atau kartu SD untuk pesan suara yang kamu simpan. Simpananmu yang lain tetap di tempatnya.
+Photos you save from chats go to %1$s. Tap to pick another folder.	Foto dari chat masuk ke %1$s. Ketuk untuk memilih folder lain.
+Videos you save from chats go to %1$s. Tap to pick another folder.	Video dari chat masuk ke %1$s. Ketuk untuk memilih folder lain.
+Voice messages you save go to %1$s. Tap to pick another folder.	Pesan suara yang kamu simpan masuk ke %1$s. Ketuk untuk memilih folder lain.
+Stop using that folder for chat photos	Berhenti memakai folder itu untuk foto chat
+Stop using that folder for chat videos	Berhenti memakai folder itu untuk video chat
+Stop using that folder for voice messages	Berhenti memakai folder itu untuk pesan suara
+Chat photos go where they used to.	Foto chat kembali ke tempat semula.
+Chat videos go where they used to.	Video chat kembali ke tempat semula.
+Voice messages go where they used to.	Pesan suara kembali ke tempat semula.
+HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram tidak bisa lagi menjangkau %1$s, jadi simpanan dari chat masuk bersama simpananmu yang lain. Pilih foldernya lagi.

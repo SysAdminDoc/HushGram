@@ -62,6 +62,23 @@ public class DirectSaveMenuTest {
         assertEquals(0, keptCalls.get());
     }
 
+    /**
+     * A tap on Save: a voice message is asked about first, then a plain chat photo or video (#1264),
+     * and a message neither takes goes on to Instagram's own save.
+     */
+    @Test public void aTapOnSaveAsksVoiceFirstThenChatMedia() {
+        AtomicInteger dmCalls = new AtomicInteger();
+        DirectSaveMenu.SaveCheck dm = (context, m) -> {
+            assertSame(message, m);
+            return dmCalls.incrementAndGet() > 1;
+        };
+        assertTrue(DirectSaveMenu.save(null, message, (context, m) -> true, dm));
+        assertEquals("a voice message was asked about as chat media", 0, dmCalls.get());
+        assertFalse(DirectSaveMenu.save(null, message, (context, m) -> false, dm));
+        assertTrue(DirectSaveMenu.save(null, message, (context, m) -> false, dm));
+        assertEquals(2, dmCalls.get());
+    }
+
     @Test public void unpatchedBothHandlersDeclineAndMenuIsInstagrams() {
         assertTrue(DirectSaveMenu.offer(1, message));
         assertFalse(DirectSaveMenu.offer(0, message));
