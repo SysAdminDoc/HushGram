@@ -67,7 +67,8 @@ public class ChoiceReportTest {
         // The pause button switch (#706), the long press buttons (#943) and No menu on a long press (#187) show too,
         // since they change what a touch does.
         assertEquals("Control taps and volume on Reels: on (hushgram_keep_reels_muted=off, "
-                        + "hushgram_reel_tap_button_first=off, hushgram_reel_long_press_buttons=off, "
+                        + "hushgram_reel_tap_button_first=off, hushgram_reel_hold_to_pause=off, "
+                        + "hushgram_reel_long_press_buttons=off, "
                         + "hushgram_reel_no_long_press_menu=off, hushgram_reel_long_press_slide=off, "
                         + "hushgram_reel_captions_when_muted=off, "
                         + "hushgram_reel_tap_choice=PAUSE)",

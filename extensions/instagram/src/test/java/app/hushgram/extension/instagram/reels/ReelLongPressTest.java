@@ -31,6 +31,7 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -165,6 +166,8 @@ public class ReelLongPressTest {
     @After
     public void restore() {
         ReelLongPress.forget();
+        LongPressButtons.reelForTests(null);
+        Settings.REEL_HOLD_TO_PAUSE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         BaseSettings.DEBUG.resetToDefault();
         PauseForTests.resume();
@@ -355,6 +358,149 @@ public class ReelLongPressTest {
         idle(1500);
         assertEquals("the swipe's long press was dropped", 2, listener.sheets);
         assertFalse("so no sheet follows it", ReelLongPress.pressing());
+    }
+
+    /** The reel on screen for Hold a reel to pause it: plays until paused, counting its pauses and plays. */
+    static final class HeldReel implements LongPressButtons.Reel {
+        final Object controller = new Object();
+        int playing = 1;
+        int pauses;
+        int resumes;
+
+        @Override
+        public Object controller() {
+            return controller;
+        }
+
+        @Override
+        public int playing(Object controller) {
+            return playing;
+        }
+
+        @Override
+        public void pause(Object controller) {
+            pauses++;
+            playing = 0;
+        }
+
+        @Override
+        public void resume(Object controller) {
+            resumes++;
+            playing = 1;
+        }
+    }
+
+    /**
+     * Hold a reel to pause it: a finger held still on a playing reel pauses it through the reel's own pause and
+     * Instagram's long press never runs, so no sheet comes and none is taken for that press's. The lift plays it again.
+     */
+    @Test
+    public void aHoldPausesAPlayingReelUntilTheFingerLifts() {
+        HeldReel held = holdToPause();
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+
+        assertEquals("the subclass's long press", 0, listener.handled);
+        assertEquals("the listener's sheet", 0, listener.sheets);
+        assertEquals(1, held.pauses);
+        assertEquals("still held", 0, held.resumes);
+        assertFalse("no sheet follows a held press", ReelLongPress.pressing());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelLongPress.HELD + " 1"));
+        assertFalse(report, report.contains(ReelLongPress.NO_FINGER));
+
+        send(down, down + 2000, MotionEvent.ACTION_UP, bottom);
+        assertEquals(1, held.resumes);
+        String log = LogBufferManager.buildExportText();
+        assertTrue(log, log.contains("a finger was down on a playing reel, paused until it lifts"));
+        assertTrue(log, log.contains("Reel hold: the finger lifted, the reel plays again"));
+
+        // The next hold pauses it again, and its own lift plays it again.
+        long next = SystemClock.uptimeMillis() + 10;
+        send(next, next, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        assertEquals(2, held.pauses);
+        send(next, next + 900, MotionEvent.ACTION_UP, bottom);
+        assertEquals(2, held.resumes);
+    }
+
+    /** A hold the screen takes away ends with a cancel, which plays the reel again too. */
+    @Test
+    public void aCancelledHoldPlaysTheReelAgain() {
+        HeldReel held = holdToPause();
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        assertEquals(1, held.pauses);
+
+        send(down, down + 1000, MotionEvent.ACTION_CANCEL, bottom);
+        assertEquals(1, held.resumes);
+        assertEquals(0, listener.sheets);
+    }
+
+    /** A paused reel's hold is Instagram's long press, and its lift plays nothing. */
+    @Test
+    public void aPausedReelKeepsInstagramsLongPress() {
+        HeldReel held = holdToPause();
+        held.playing = 0;
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+
+        assertEquals(1, listener.handled);
+        assertEquals(1, listener.sheets);
+        assertEquals(0, held.pauses);
+        send(down, down + 800, MotionEvent.ACTION_UP, bottom);
+        assertEquals(0, held.resumes);
+    }
+
+    /** With the switch off, a hold on a playing reel is Instagram's long press. */
+    @Test
+    public void theSwitchStartsOffAndOffAHoldIsInstagrams() {
+        assertFalse(Settings.REEL_HOLD_TO_PAUSE.get());
+        HeldReel held = new HeldReel();
+        LongPressButtons.reelForTests(held);
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+
+        assertEquals(1, listener.sheets);
+        assertEquals(0, held.pauses);
+        send(down, down + 800, MotionEvent.ACTION_UP, bottom);
+        assertEquals(0, held.resumes);
+    }
+
+    /** A reel something else played during the hold, or one whose end never came here, isn't played again. */
+    @Test
+    public void onlyTheHoldsOwnLiftPlaysAReelItStillHolds() {
+        HeldReel held = holdToPause();
+        long down = SystemClock.uptimeMillis();
+        send(down, down, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        held.playing = 1;
+        send(down, down + 800, MotionEvent.ACTION_UP, bottom);
+        assertEquals("it already played", 0, held.resumes);
+
+        long lost = SystemClock.uptimeMillis() + 10;
+        send(lost, lost, MotionEvent.ACTION_DOWN, bottom);
+        idle(700);
+        assertEquals(2, held.pauses);
+        // Its lift never reached the screen, and a new finger goes down and lifts.
+        long tap = SystemClock.uptimeMillis() + 10;
+        send(tap, tap, MotionEvent.ACTION_DOWN, bottom);
+        send(tap, tap + 50, MotionEvent.ACTION_UP, bottom);
+        send(lost, tap + 60, MotionEvent.ACTION_UP, bottom);
+        assertEquals(0, held.resumes);
+    }
+
+    private HeldReel holdToPause() {
+        HeldReel held = new HeldReel();
+        LongPressButtons.reelForTests(held);
+        Settings.REEL_HOLD_TO_PAUSE.save(true);
+        return held;
     }
 
     /** A null event or one with no gesture is left alone and never throws. */

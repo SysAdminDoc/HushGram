@@ -2975,6 +2975,9 @@ Show the pause button first	일시정지 버튼 먼저 표시
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	재생 중인 동영상을 탭하면 일시정지 버튼이 나타나고 동영상은 계속 재생됩니다. 버튼을 탭하면 일시정지합니다. 버튼이 보이는 동안 다른 곳을 탭하면 Reels에서 열립니다. 피드 동영상을 탭해도 피드에 머물기가 켜져 있어도 마찬가지입니다.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	재생 중인 릴스를 탭하면 일시정지 버튼이 표시되고 릴스는 계속 재생됩니다. 버튼을 탭하면 일시정지됩니다. 버튼이 표시된 동안 다른 곳을 탭하면 버튼이 사라집니다. 릴스 탭이 음소거로 설정되어 있으면 탭하면 대신 음소거됩니다.
+# context: a switch under Reels. Holding a finger on a playing reel pauses it, and lifting the finger plays it again. While it's on, holding a playing reel no longer opens Instagram's menu or plays it at 2x speed. Holding a reel that is already paused still opens the menu.
+Hold a reel to pause it	릴스를 길게 눌러 일시정지
+Holding a playing reel pauses it until you let go, in place of Instagram's menu or 2x speed. Hold a paused reel to open the menu.	재생 중인 릴스를 길게 누르면 손을 뗄 때까지 일시정지되며, Instagram 메뉴나 2배속 대신 동작합니다. 일시정지된 릴스를 길게 누르면 메뉴가 열립니다.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	길게 누르면 떠 있는 버튼 표시
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)

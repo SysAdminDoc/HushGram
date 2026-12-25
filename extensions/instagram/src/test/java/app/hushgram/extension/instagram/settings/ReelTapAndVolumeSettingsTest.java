@@ -51,6 +51,7 @@ public class ReelTapAndVolumeSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.REEL_TAP_CHOICE.resetToDefault();
         Settings.KEEP_REELS_MUTED.resetToDefault();
+        Settings.REEL_HOLD_TO_PAUSE.resetToDefault();
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
         Settings.REEL_LONG_PRESS_SLIDE.resetToDefault();
@@ -137,6 +138,7 @@ public class ReelTapAndVolumeSettingsTest {
         open(EnumSet.of(PatchFamily.TAP_TO_PLAY));
         assertNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REELS_MUTED.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_HOLD_TO_PAUSE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_NO_LONG_PRESS_MENU.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_SLIDE.key));
@@ -152,9 +154,9 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 5]);
-        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 6]);
-        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 7]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 6]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 7]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 8]);
         controller.close();
         controller = null;
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));
@@ -171,6 +173,33 @@ public class ReelTapAndVolumeSettingsTest {
             assertTrue(Settings.REEL_TAP_BUTTON_FIRST.savedValue());
         } finally {
             Settings.REEL_TAP_BUTTON_FIRST.resetToDefault();
+        }
+    }
+    /** Hold a reel to pause it sits under Reels between Show the pause button first and the long press rows, starts off, is kept in a backup and answers off while paused. */
+    @Test public void theHoldToPauseSwitchSitsUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_HOLD_TO_PAUSE.key);
+        assertNotNull(row);
+        assertEquals("Hold a reel to pause it", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Holding a playing reel pauses it until you let go"));
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.REEL_HOLD_TO_PAUSE.key, keys[keys.length - 5]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 6]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 4]);
+        assertFalse(Settings.REEL_HOLD_TO_PAUSE.get());
+        assertFalse("it takes effect on the next hold, so no restart prompt", Settings.REEL_HOLD_TO_PAUSE.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_HOLD_TO_PAUSE.key));
+        try {
+            Settings.REEL_HOLD_TO_PAUSE.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertFalse(Settings.REEL_HOLD_TO_PAUSE.get());
+            assertTrue(Settings.REEL_HOLD_TO_PAUSE.savedValue());
+        } finally {
+            Settings.REEL_HOLD_TO_PAUSE.resetToDefault();
         }
     }
     /** #943: Floating buttons on a long press sits under Reels before No menu on a long press, starts off, is kept in a backup and answers off while paused. */

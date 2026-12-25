@@ -12,7 +12,10 @@ import android.view.ViewConfiguration;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import java.lang.ref.WeakReference;
+
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -29,6 +32,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * in the listener's long press: a long press for a gesture the screen saw end or move away returns
  * before Instagram opens anything. One the screen never saw, or one whose finger is still down where it
  * went down, goes on as before.
+ *
+ * <p>With Hold a reel to pause it on, a long press whose finger is still down where it went down on a
+ * playing reel pauses that reel through its controller's own pause, the one a tap makes, and returns
+ * before Instagram acts on it, so neither its menu nor its 2x comes up, whichever of them its server
+ * picked. The lift or cancel that ends that gesture plays the reel again, unless something else already
+ * did. A reel that wasn't playing keeps Instagram's long press.
  */
 @SuppressWarnings("unused")
 public final class ReelLongPress {
@@ -38,6 +47,8 @@ public final class ReelLongPress {
     static final String NO_FINGER = "reel long-press while no finger was down";
     /** Counted each time a long press arrives for a finger that is down but moved far from where it went down. */
     static final String MOVED = "reel long-press after the finger moved away";
+    /** Counted each time a hold paused a playing reel, with Hold a reel to pause it on. */
+    static final String HELD = "reel holds that paused";
 
     /** How many gestures it remembers; a long press comes half a second after its own. */
     private static final int KEPT = 8;
@@ -74,12 +85,18 @@ public final class ReelLongPress {
     /** How long after a long press went on the sheet it opens may come up and still be that long press's. */
     static final long SHEET_FOLLOWS_MS = 1000;
 
+    /** The gesture whose hold paused its reel, by down time, or {@link #NEVER_SEEN}, and the controller it paused. */
+    private static long heldDown = NEVER_SEEN;
+    @Nullable
+    private static WeakReference<Object> heldReel;
+
     private ReelLongPress() {
     }
 
     /**
      * Every touch on the activity, from its touch hook, before any view sees it: a finger going down
-     * starts a gesture, its moves are measured from there, and its lift or cancel ends it. Never throws.
+     * starts a gesture, its moves are measured from there, and its lift or cancel ends it. The end of a
+     * gesture whose hold paused its reel plays the reel again. Never throws.
      */
     static void finger(@Nullable Context context, @Nullable MotionEvent event) {
         try {
@@ -91,7 +108,18 @@ public final class ReelLongPress {
             }
             if (limit <= 0 && context != null) limit = SLOPS * ViewConfiguration.get(context).getScaledTouchSlop();
             long down = event.getDownTime();
+            Object letGo = null;
             synchronized (LOCK) {
+                boolean heldEnds = heldDown != NEVER_SEEN && down == heldDown
+                        && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL);
+                // A new finger after a held gesture whose end never came here: that reel stays as it is.
+                boolean heldLost = heldDown != NEVER_SEEN && down != heldDown && action == MotionEvent.ACTION_DOWN;
+                if (heldEnds || heldLost) {
+                    WeakReference<Object> held = heldReel;
+                    if (heldEnds && held != null) letGo = held.get();
+                    heldDown = NEVER_SEEN;
+                    heldReel = null;
+                }
                 int at = find(down);
                 if (action == MotionEvent.ACTION_MOVE) {
                     if (at >= 0 && ends[at] == STILL_DOWN) measure(at, event);
@@ -114,9 +142,41 @@ public final class ReelLongPress {
                     ends[at] = event.getEventTime();
                 }
             }
+            if (letGo != null) playAgain(letGo);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, HOOK, failure);
         }
+    }
+
+    /** The finger that held [controller]'s reel still lifted: it plays again, unless it already does or can't say. */
+    private static void playAgain(Object controller) {
+        LongPressButtons.Reel reel = LongPressButtons.reel();
+        int playing = reel.playing(controller);
+        if (playing != 0) {
+            Logger.printDebug(() -> "Reel hold: the finger lifted, the reel " + (playing > 0 ? "already plays" : "can't say if it plays"));
+            return;
+        }
+        reel.resume(controller);
+        Logger.printDebug(() -> "Reel hold: the finger lifted, the reel plays again");
+    }
+
+    /**
+     * Hold a reel to pause it: pauses the reel on screen when it plays, for the gesture that went down at
+     * [downTime], whose finger is down where it went down. False when the switch is off or the reel isn't
+     * playing, so Instagram's long press goes on.
+     */
+    private static boolean heldToPause(long downTime) {
+        if (!Utils.settingsReady() || !Settings.REEL_HOLD_TO_PAUSE.get()) return false;
+        LongPressButtons.Reel reel = LongPressButtons.reel();
+        Object controller = reel.controller();
+        if (controller == null || reel.playing(controller) != 1) return false;
+        reel.pause(controller);
+        synchronized (LOCK) {
+            heldDown = downTime;
+            heldReel = new WeakReference<>(controller);
+        }
+        HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, HELD);
+        return true;
     }
 
     /** Notes how far the gesture's first finger has gone from where it went down, by screen position. */
@@ -132,8 +192,9 @@ public final class ReelLongPress {
     /**
      * The hook, first thing in the reel touch listener's onLongPress (and its subclass's), handed the
      * listener and the event GestureDetector gives it, which holds the gesture's down time. True when
-     * that gesture's finger already lifted, or went far from where it went down, so the long press
-     * returns before Instagram acts on it; false lets it go on. Paused, every long press is
+     * that gesture's finger already lifted, or went far from where it went down, or with Hold a reel to
+     * pause it on, held a playing reel still, so the long press returns before Instagram acts on it; false
+     * lets it go on. Paused, every long press is
      * Instagram's, and nothing is counted or logged (#991). Never throws.
      */
     public static boolean stale(@Nullable Object listener, @Nullable MotionEvent down) {
@@ -155,8 +216,9 @@ public final class ReelLongPress {
                         + ", a touch this screen never saw, left to Instagram");
                 answer = false;
             } else if (ended == STILL_DOWN && (limit <= 0 || went <= limit)) {
-                Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + ", a finger was down");
-                answer = false;
+                answer = heldToPause(downTime);
+                String what = answer ? ", a finger was down on a playing reel, paused until it lifts" : ", a finger was down";
+                Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + what);
             } else {
                 answer = Utils.settingsReady();
                 boolean dropped = answer;
@@ -255,6 +317,8 @@ public final class ReelLongPress {
             lastDown = 0;
             lastAnswer = false;
             wentOnAt = NEVER_SEEN;
+            heldDown = NEVER_SEEN;
+            heldReel = null;
         }
     }
 }

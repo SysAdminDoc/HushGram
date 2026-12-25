@@ -2979,6 +2979,9 @@ Show the pause button first	先顯示暫停按鈕
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，即使已開啟點擊動態影片時留在動態。
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	點擊正在播放的 Reel 會顯示暫停按鈕，Reel 繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會讓按鈕消失。若點擊 Reel 的操作設為靜音，點擊會改為靜音.
+# context: a switch under Reels. Holding a finger on a playing reel pauses it, and lifting the finger plays it again. While it's on, holding a playing reel no longer opens Instagram's menu or plays it at 2x speed. Holding a reel that is already paused still opens the menu.
+Hold a reel to pause it	按住 Reel 即可暫停
+Holding a playing reel pauses it until you let go, in place of Instagram's menu or 2x speed. Hold a paused reel to open the menu.	按住正在播放的 Reel 會暫停，直到你放開手指，取代 Instagram 的選單或 2 倍速。按住已暫停的 Reel 可開啟選單。
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	長按時顯示浮動按鈕
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)

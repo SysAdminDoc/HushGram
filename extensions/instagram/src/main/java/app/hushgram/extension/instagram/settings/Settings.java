@@ -6756,6 +6756,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_tap_button_first", FALSE);
 
     /**
+     * Holding a playing reel pauses it until the finger lifts, whatever Instagram's own long press does in this
+     * build or account ({@link app.hushgram.extension.instagram.reels.ReelLongPress}). The hold takes the place of
+     * Instagram's long press, so no menu and no 2x come up on a playing reel. A paused reel's long press is
+     * Instagram's as before. Off to start.
+     */
+    public static final BooleanSetting REEL_HOLD_TO_PAUSE =
+            new BooleanSetting("hushgram_reel_hold_to_pause", FALSE);
+
+    /**
      * A long press on a reel shows the rows of Instagram's long press sheet as round buttons around the finger, and a
      * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). The
      * finger can also slide onto one and lift to pick it, or lift off them to close them (#1061). The reel holds still

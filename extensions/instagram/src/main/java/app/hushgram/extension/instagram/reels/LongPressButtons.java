@@ -264,6 +264,11 @@ public final class LongPressButtons {
 
     private static Reel reel = CONTROLLER;
 
+    /** The reel on screen and its own calls, which Hold a reel to pause it pauses and plays too ({@link ReelLongPress}). */
+    static Reel reel() {
+        return reel;
+    }
+
     @VisibleForTesting
     static void reelForTests(@Nullable Reel stand) {
         reel = stand != null ? stand : CONTROLLER;
