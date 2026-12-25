@@ -854,6 +854,34 @@ public class StoryControlsOffTest {
         assertFalse("and with both off it stops looking for copies", ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
     }
 
+    /**
+     * #1076: with only Keep story buttons below the story on, a row already at the page's bottom that
+     * still covers the card, as on a short screen with three-button navigation, has the card shrink
+     * into its top until it ends where the row starts. A card filling the page keeps its size.
+     */
+    @Test
+    public void aRowStuckAtThePagesBottomShrinksTheCardIntoItsTop() {
+        Settings.STORY_CONTROLS_OFF_STORY.save(false);
+        media.getLayoutParams().height = 1200;
+        toolbar.getLayoutParams().height = 1300;
+        media.requestLayout();
+        idle();
+        open(141);
+        assertEquals("the row has no room to go down", 0f, toolbar.getTranslationY(), 0f);
+        assertEquals("the card ends where the row starts", 1150f / 1200f, media.getScaleY(), 0.0001f);
+        assertEquals("from its top", 0f, media.getTranslationY(), 0f);
+        assertEquals(top(page), top(media));
+        Settings.KEEP_STORY_BUTTONS_BELOW.save(false);
+        frame();
+        assertEquals("the switch going off gives it its size back", 1f, media.getScaleY(), 0f);
+        Settings.KEEP_STORY_BUTTONS_BELOW.save(true);
+        media.getLayoutParams().height = 1300;
+        media.requestLayout();
+        idle();
+        frame();
+        assertEquals("a card filling the page keeps its size", 1f, media.getScaleY(), 0f);
+    }
+
     @Test
     public void aBuildWithoutTheHeaderIsReportedAndStillMovesTheBox() {
         StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.HEADER, 0);

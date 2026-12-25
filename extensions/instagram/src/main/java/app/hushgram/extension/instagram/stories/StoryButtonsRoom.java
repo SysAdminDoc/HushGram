@@ -50,6 +50,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * pre-draw listener that moves each page's toolbar, {@link #TOOLBAR}, which holds the row and the
  * caption above it, down by as much as the row covers the story, but never past the page's bottom.
  * A row that doesn't cover the story isn't moved, so stories that fill the screen stay as they are.
+ * A row already at the page's bottom that still covers a card with room under it, as on a short screen
+ * with three-button navigation, has the card shrink into its top instead, to no less than
+ * {@link #SMALLEST} of its size, so it ends where the row's box starts (#1076).
  *
  * <p>The patch's second switch, Move story controls off the story (#902), uses the black space a
  * story card leaves above and below it. The header over the card's top, {@link #HEADER} with the
@@ -542,6 +545,18 @@ public final class StoryButtonsRoom {
     }
 
     /**
+     * How far a story card [media], its top [storyTop] in the page, shrinks into its top to end at [boxTop],
+     * where the row's box starts once the row moved as far down as it could (#1076): 1 when it ends there or
+     * above, and never under {@link #SMALLEST}.
+     */
+    static float clearOf(View media, int storyTop, int boxTop) {
+        int height = media.getHeight();
+        int over = storyTop + height - boxTop;
+        if (height <= 0 || over <= 0) return 1f;
+        return Math.max(SMALLEST, (height - over) / (float) height);
+    }
+
+    /**
      * How far down a toolbar moves to put the row's box at the bottom (#902): from where the box ends,
      * [free] pixels above the row's bottom, down to [floor], the lower of the page's bottom and the
      * system's bars, and never up. All in the page's pixels.
@@ -738,9 +753,17 @@ public final class StoryButtonsRoom {
             // and moves down as far again to keep its bottom where it was going (#950, #957).
             float wanted = off && storyTop != Integer.MIN_VALUE
                     ? shrink(held, page, media, storyTop + media.getHeight() + shift, gap) : 1f;
+            // With the row already at the page's bottom and still over the card, as on a short screen with
+            // three-button navigation, the card shrinks into its top instead, until it ends where the row's
+            // box starts (#1076). Only a card Instagram left room under: a story filling the page has the row
+            // over it by design.
+            boolean intoTop = below && !off;
+            if (intoTop && placed && media.getTranslationY() == 0f && storyTop + media.getHeight() < page.getHeight()) {
+                wanted = clearOf(media, storyTop, rowTop + down + StorySeekBar.emptyAbove(footer));
+            }
             float scale = scale(media, wanted);
-            int lowered = place(media, shift + Math.round(media.getHeight() * (1f - scale)));
-            if (scale < 1f && lowered == 0) {
+            int lowered = place(media, intoTop ? 0 : shift + Math.round(media.getHeight() * (1f - scale)));
+            if (scale < 1f && lowered == 0 && !intoTop) {
                 // Instagram is sliding the card, so it gets its size back with its place.
                 scale = scale(media, 1f);
             }
@@ -752,8 +775,9 @@ public final class StoryButtonsRoom {
             if (!loggedShrunk && scale < 1f) {
                 loggedShrunk = true;
                 int percent = Math.round(scale * 100f);
-                Logger.printDebug(() -> "Move story controls off the story: shrank a story to " + percent
-                        + "% to fit its header above it");
+                Logger.printDebug(() -> intoTop
+                        ? "Keep story buttons below the story: shrank a story to " + percent + "% to keep its buttons off it"
+                        : "Move story controls off the story: shrank a story to " + percent + "% to fit its header above it");
             }
             int up = off && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap, scale) : 0;
             if (!logged && down > 0) {
