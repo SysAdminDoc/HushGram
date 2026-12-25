@@ -4284,3 +4284,9 @@ Comment saved to %s	บันทึกความคิดเห็นไว้
 Comment moved to %s	ย้ายความคิดเห็นไปที่ %s แล้ว
 # context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
 The comment is in no folder now	ตอนนี้ความคิดเห็นไม่อยู่ในโฟลเดอร์ใดเลย
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	เพิ่มความคิดเห็นที่บันทึกไว้แล้ว %d รายการ
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	เลือกไฟล์สำหรับการตั้งค่าแพตช์ที่คุณติดตั้งไว้ โปรไฟล์และความคิดเห็นที่บันทึกไว้ การเข้าสู่ระบบและประวัติจะยังคงอยู่บนอุปกรณ์นี้
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	เลือกไฟล์สำหรับการตั้งค่าแพตช์ที่คุณติดตั้งไว้และความคิดเห็นที่บันทึกไว้ การเข้าสู่ระบบและประวัติจะยังคงอยู่บนอุปกรณ์นี้

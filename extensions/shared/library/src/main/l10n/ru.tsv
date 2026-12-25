@@ -3436,3 +3436,9 @@ Comment saved to %s	Комментарий сохранён в %s
 Comment moved to %s	Комментарий перенесён в %s
 # context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
 The comment is in no folder now	Комментарий больше не в папке
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	Добавлено сохранённых комментариев: %d.
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	Выберите файл для настроек установленных патчей, сохранённых профилей и комментариев. Данные входа и история останутся на этом устройстве.
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	Выберите файл для настроек установленных патчей и сохранённых комментариев. Данные входа и история останутся на этом устройстве.

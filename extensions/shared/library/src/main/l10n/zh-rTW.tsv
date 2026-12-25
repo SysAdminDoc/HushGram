@@ -4290,3 +4290,9 @@ Comment saved to %s	已將留言儲存到 %s
 Comment moved to %s	已將留言移到 %s
 # context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
 The comment is in no folder now	這則留言現在不在任何資料夾中
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	已新增 %d 則儲存的留言。
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	選擇檔案以儲存已安裝修補程式的設定、儲存的個人檔案與留言。登入資訊與記錄仍留在此裝置上。
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	選擇檔案以儲存已安裝修補程式的設定與儲存的留言。登入資訊與記錄仍留在此裝置上。

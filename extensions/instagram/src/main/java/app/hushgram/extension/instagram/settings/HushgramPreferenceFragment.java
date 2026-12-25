@@ -4952,6 +4952,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         // The list's row read the accounts when the page opened.
                         Preference saved = result.profiles > 0 && isAdded() ? findPreference(SAVED_PROFILES_ROW) : null;
                         if (saved != null) readSavedProfiles(saved);
+                        Preference comments = result.comments > 0 && isAdded() ? findPreference(SAVED_COMMENTS_ROW) : null;
+                        if (comments != null) readSavedComments(comments);
                     });
                 }
             } catch (ConfigurationBackup.Held held) {
@@ -5036,7 +5038,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * What an import or an Undo reports, before any restart note. Lock switches a HushGram PIN (or a
      * lock that came back) kept as they are get their own sentence: they're known settings, and
      * counting them as ones this version doesn't know hid why they didn't change. Skipped settings
-     * are only mentioned when there are some, and saved profiles a file added when it added some.
+     * are only mentioned when there are some, and saved profiles and comments a file added when it
+     * added some.
      */
     static String configurationReceipt(boolean undo, ConfigurationBackup.Result result) {
         String message = undo ? result.skipped == 0 ? L10n.t("Settings restored.")
@@ -5044,6 +5047,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 : result.skipped == 0 ? L10n.f("Imported %1$d settings.", result.applied)
                 : L10n.f("Imported %1$d settings. Skipped %2$d that this version doesn't know.", result.applied, result.skipped);
         if (!undo && result.profiles > 0) message += " " + L10n.f("Saved profiles added: %d.", result.profiles);
+        if (!undo && result.comments > 0) message += " " + L10n.f("Saved comments added: %d.", result.comments);
         // A setting the file doesn't name went back to its default (#1091), so say why it moved.
         if (!undo && result.reset > 0) message += " " + L10n.f("Put %1$d settings the file doesn't name back to their defaults.", result.reset);
         return result.held == 0 ? message

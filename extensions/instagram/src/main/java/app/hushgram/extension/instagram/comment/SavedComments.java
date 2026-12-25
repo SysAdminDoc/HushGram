@@ -47,7 +47,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>The list holds at most {@link #MAX_COMMENTS} comments, newest first, in one small file in the
  * app's own storage. A comment is kept once, by Instagram's id for it where this build reads one,
- * else by its text, author and post.
+ * else by its text, author and post. A settings file carries it, as it carries Saved profiles, and
+ * an import adds it back ({@link #backup}, {@link #merge}). The diagnostic report never holds it.
  *
  * <p>A comment can sit in one folder, named by the user, the way Saved profiles keeps its folders
  * (#1243). A folder is only a name its comments share, so it's there while something is in it
@@ -384,6 +385,149 @@ public final class SavedComments {
         return found;
     }
 
+    /**
+     * The list for a settings file, newest first: each comment's id, text, author, post link, posting
+     * time, when it was saved and its folder, as the list's own file keeps them. Empty when nothing
+     * is saved.
+     */
+    public static JSONArray backup(Context context) throws JSONException {
+        JSONArray comments = new JSONArray();
+        for (Saved saved : all(context)) comments.put(entry(saved));
+        return comments;
+    }
+
+    /** [saved] as the list's file and a settings file keep it. */
+    private static JSONObject entry(Saved saved) throws JSONException {
+        JSONObject entry = new JSONObject().put("id", saved.id).put("text", saved.text)
+                .put("username", saved.username).put("link", saved.link)
+                .put("posted", saved.posted).put("time", saved.time);
+        if (!saved.folder.isEmpty()) entry.put("folder", saved.folder);
+        return entry;
+    }
+
+    /**
+     * The comment [entry] of a settings file describes, or null when the list couldn't have saved it:
+     * no text or a text over {@link #MAX_TEXT} characters, an id or author Instagram wouldn't give, or
+     * a time of another shape. A post link of another shape than the ones Save comment writes, or a
+     * folder that isn't text, is dropped and the comment kept, and a folder name is cleaned as a typed
+     * one is. Fields this build doesn't know are left alone, so a file from a newer HushGram still
+     * brings its comments.
+     */
+    @Nullable
+    public static Saved fromBackup(JSONObject entry) {
+        Object text = entry.opt("text");
+        if (!(text instanceof String) || ((String) text).trim().isEmpty() || ((String) text).length() > MAX_TEXT) return null;
+        String id = textOf(entry, "id");
+        String username = textOf(entry, "username");
+        String link = textOf(entry, "link");
+        if (id == null || !id.matches("[A-Za-z0-9_]{0,64}") || username == null
+                || !username.matches("[A-Za-z0-9._]{0,30}") || link == null) return null;
+        Long posted = timeOf(entry, "posted");
+        Long time = timeOf(entry, "time");
+        if (posted == null || time == null) return null;
+        if (!link.matches(LINK_SHAPE)) link = "";
+        Object folder = entry.opt("folder");
+        return new Saved(id, (String) text, username, link, posted, time, folder instanceof String ? (String) folder : "");
+    }
+
+    /** The post links Save comment writes: a post's address on Instagram's site, by its shortcode. */
+    static final String LINK_SHAPE = "https://www\\.instagram\\.com/p/[A-Za-z0-9_-]{1,64}/";
+
+    /** [entry]'s text under [key], empty when it has none, or null when it's something else. */
+    @Nullable
+    private static String textOf(JSONObject entry, String key) {
+        if (!entry.has(key)) return "";
+        Object value = entry.opt(key);
+        return value instanceof String ? (String) value : null;
+    }
+
+    /** [entry]'s time under [key], 0 when it has none, or null when it's another shape or before 1970. */
+    @Nullable
+    private static Long timeOf(JSONObject entry, String key) {
+        Object value = entry.opt(key);
+        if (value == null) return 0L;
+        if (!(value instanceof Integer) && !(value instanceof Long)) return null;
+        long time = ((Number) value).longValue();
+        return time < 0 ? null : time;
+    }
+
+    /** What {@link #merge} changed, for Undo: the comments it added and the ones here it put in the file's folder. */
+    public static final class Merged {
+        public final List<Saved> added = new ArrayList<>();
+        /** Each as {@link #merge} left it, all of them in no folder before. */
+        public final List<Saved> filed = new ArrayList<>();
+
+        public boolean isEmpty() {
+            return added.isEmpty() && filed.isEmpty();
+        }
+    }
+
+    /**
+     * Puts the comments of [comments], read from a settings file, on the list where they aren't on it
+     * already, while there's room, each with the time it was saved and its folder, and keeps the list
+     * newest first. A comment already here keeps its folder, and one in no folder goes into the file's.
+     * Undo takes back what it changed ({@link #takeBack}).
+     */
+    public static Merged merge(Context context, List<Saved> comments) {
+        Context application = application(context);
+        Merged merged = new Merged();
+        synchronized (LOCK) {
+            load(application);
+            for (Saved saved : comments) {
+                // Spelled as the folder on this phone is, so "Funny" and "funny" stay one folder.
+                Saved spelled = saved.in(existing(saved.folder, null));
+                int here = -1;
+                for (int at = 0; at < COMMENTS.size() && here < 0; at++) {
+                    if (COMMENTS.get(at).same(spelled)) here = at;
+                }
+                if (here >= 0) {
+                    Saved before = COMMENTS.get(here);
+                    if (!before.folder.isEmpty() || spelled.folder.isEmpty()) continue;
+                    Saved filed = before.in(spelled.folder);
+                    COMMENTS.set(here, filed);
+                    merged.filed.add(filed);
+                    continue;
+                }
+                if (COMMENTS.size() >= MAX_COMMENTS) continue;
+                COMMENTS.add(spelled);
+                merged.added.add(spelled);
+            }
+            if (merged.isEmpty()) return merged;
+            // A stable sort, so comments saved at the same moment keep their order.
+            Collections.sort(COMMENTS, (one, other) -> Long.compare(other.time, one.time));
+        }
+        persist(application);
+        return merged;
+    }
+
+    /**
+     * Takes what [merged] changed back, each comment only while it's still as {@link #merge} left it:
+     * the ones added go off the list and the ones filed go back to no folder. Undo after an import.
+     * Answers how many went off.
+     */
+    public static int takeBack(Context context, Merged merged) {
+        Context application = application(context);
+        int gone = 0;
+        boolean unfiled = false;
+        synchronized (LOCK) {
+            load(application);
+            for (Saved saved : merged.added) {
+                int at = indexOf(saved);
+                if (at < 0 || !COMMENTS.get(at).folder.equals(saved.folder)) continue;
+                COMMENTS.remove(at);
+                gone++;
+            }
+            for (Saved saved : merged.filed) {
+                int at = indexOf(saved);
+                if (at < 0 || !COMMENTS.get(at).folder.equals(saved.folder)) continue;
+                COMMENTS.set(at, COMMENTS.get(at).in(""));
+                unfiled = true;
+            }
+        }
+        if (gone > 0 || unfiled) persist(application);
+        return gone;
+    }
+
     /** Writes the file off the main thread. With no worker free, it's written here, so a change is never lost. */
     private static void persist(Context application) {
         if (!Utils.runOnBackgroundThread(() -> write(application))) write(application);
@@ -422,13 +566,7 @@ public final class SavedComments {
                 File folder = file.getParentFile();
                 if (!folder.mkdirs() && !folder.isDirectory()) return;
                 JSONArray comments = new JSONArray();
-                for (Saved saved : COMMENTS) {
-                    JSONObject entry = new JSONObject().put("id", saved.id).put("text", saved.text)
-                            .put("username", saved.username).put("link", saved.link)
-                            .put("posted", saved.posted).put("time", saved.time);
-                    if (!saved.folder.isEmpty()) entry.put("folder", saved.folder);
-                    comments.put(entry);
-                }
+                for (Saved saved : COMMENTS) comments.put(entry(saved));
                 File work = new File(folder, FILE + ".tmp");
                 Files.write(work.toPath(), comments.toString().getBytes(StandardCharsets.UTF_8));
                 Files.move(work.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);

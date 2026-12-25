@@ -35,6 +35,7 @@ import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.comment.CommentMenuItems;
+import app.hushgram.extension.instagram.comment.SavedComments;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.feed.HeaderLine;
@@ -62,11 +63,15 @@ import app.hushgram.extension.shared.settings.preference.AbstractPreferenceFragm
 
 /**
  * A portable, typed settings file. It never reads the host's preferences or private ledgers. Of
- * HushGram's own lists it carries only Saved profiles, under {@link #PROFILES} and only when
- * something is saved, so a file without them still opens in a build from before (#629).
+ * HushGram's own lists it carries only Saved profiles, under {@link #PROFILES}, and Saved comments,
+ * under {@link #COMMENTS} (#1243), each only when something is saved, so a file without them still
+ * opens in a build from before (#629).
  */
 public final class ConfigurationBackup {
-    /** Room for a full Saved profiles list beside the settings. */
+    /**
+     * Room for a full Saved profiles list beside the settings. Saved comments take what's left, the
+     * newest first, so a long list of long comments never makes an export fail.
+     */
     public static final int MAX_BYTES = 1024 * 1024;
     /**
      * Bounds a file's entries, well past the settings a build with every patch has, which passed 512 as
@@ -74,6 +79,7 @@ public final class ConfigurationBackup {
      */
     public static final int MAX_ENTRIES = 1024;
     static final String PROFILES = "profiles";
+    static final String COMMENTS = "comments";
     public static final long UNDO_WINDOW_MS = 10_000;
     /** The ordinary text bound. Selection and blocked-word lists have the larger bound below. */
     static final int MAX_TEXT = 256;
@@ -84,10 +90,12 @@ public final class ConfigurationBackup {
     public static final int MAX_WORDS_TEXT = 4096;
     /**
      * Four values for each setting, which takes three (its entry, type and value), and room for
-     * every saved profile's fields, a few more than this build writes. The only array is the profiles.
+     * every saved profile's fields and every saved comment's, a few more than this build writes. The
+     * only arrays are the two lists and a profile's folders.
      */
     private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(4,
-            4 * MAX_ENTRIES + 8 * SavedProfiles.MAX_PROFILES, MAX_WORDS_TEXT, SavedProfiles.MAX_PROFILES, MAX_BYTES);
+            4 * MAX_ENTRIES + 8 * SavedProfiles.MAX_PROFILES + 10 * SavedComments.MAX_COMMENTS, MAX_WORDS_TEXT,
+            Math.max(SavedProfiles.MAX_PROFILES, SavedComments.MAX_COMMENTS), MAX_BYTES);
     /**
      * Guards the Undo state below. It's a lock of its own, never the class's: an import holds the class
      * lock from its validation through its disk commit, and the page reads whether Undo is on offer, and
@@ -98,6 +106,7 @@ public final class ConfigurationBackup {
     private static Map<Setting<?>, Object> importedValues;
     private static Map<Setting<?>, Long> importedRevisions;
     private static SavedProfiles.Merged undoProfiles;
+    private static SavedComments.Merged undoComments;
     private static long undoUntil;
     private static long undoId;
 
@@ -131,16 +140,20 @@ public final class ConfigurationBackup {
         public final Map<Setting<?>, Object> before;
         /** Saved profiles an import added to the list, or an Undo took back off it. */
         public final int profiles;
+        /** Saved comments an import added to the list, or an Undo took back off it (#1243). */
+        public final int comments;
         /** Settings the file didn't name that went back to their defaults (#1091). Not counted in {@link #applied}. */
         public final int reset;
 
-        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles, int reset) {
+        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles,
+               int comments, int reset) {
             this.applied = applied;
             this.skipped = skipped;
             this.held = held;
             this.restart = restart;
             this.before = Collections.unmodifiableMap(before);
             this.profiles = profiles;
+            this.comments = comments;
             this.reset = reset;
         }
     }
@@ -534,8 +547,8 @@ public final class ConfigurationBackup {
     }
 
     /**
-     * Export saved choices even during Pause, never the neutral answers the hooks see, and the
-     * saved profiles while Saved profiles is in the build.
+     * Export saved choices even during Pause, never the neutral answers the hooks see, the saved
+     * profiles while Saved profiles is in the build, and the saved comments while Save comments is.
      */
     public static synchronized byte[] export() throws IOException {
         return export(true);
@@ -543,7 +556,7 @@ public final class ConfigurationBackup {
 
     /**
      * One account's copy for Settings per account (#1199): what {@link #export()} writes, on one
-     * line, without the saved profiles (one list for every account) and without the settings
+     * line, without the saved profiles and comments (one list each for every account) and without the settings
      * {@link #keptByReset} keeps, so the locks, Pause, Debug, fonts and pictures stay the same on
      * every account.
      */
@@ -571,17 +584,47 @@ public final class ConfigurationBackup {
                 Context context = allowed.containsKey(Settings.SAVED_PROFILES.key) ? Utils.getContext() : null;
                 JSONArray profiles = context == null ? new JSONArray() : SavedProfiles.backup(context, true);
                 if (profiles.length() > 0) root.put(PROFILES, profiles);
+                Context commented = allowed.containsKey(Settings.SAVE_COMMENTS.key) ? Utils.getContext() : null;
+                JSONArray comments = commented == null ? new JSONArray() : SavedComments.backup(commented);
+                if (comments.length() > 0) root.put(COMMENTS, comments);
                 byte[] bytes = root.toString(2).getBytes(StandardCharsets.UTF_8);
                 // Picture addresses are most of a long list, and Instagram stops answering them within days anyway.
                 if (bytes.length > MAX_BYTES && profiles.length() > 0) {
                     bytes = root.put(PROFILES, SavedProfiles.backup(context, false)).toString(2).getBytes(StandardCharsets.UTF_8);
                 }
+                if (bytes.length > MAX_BYTES && comments.length() > 0) bytes = newestCommentsThatFit(root, comments);
                 if (bytes.length > MAX_BYTES || values.length() > MAX_ENTRIES) throw invalid();
                 return bytes;
             } catch (JSONException failure) {
                 throw invalid();
             }
         }
+    }
+
+    /**
+     * [root] with as many of the newest of [comments] as fit {@link #MAX_BYTES}, found by halving, and
+     * none when not even one does. Comments can run to thousands of characters, so a full list of long
+     * ones is bigger than a file may be, and the oldest stay on the phone only.
+     */
+    private static byte[] newestCommentsThatFit(JSONObject root, JSONArray comments) throws JSONException {
+        int fits = 0;
+        int over = comments.length();
+        byte[] best = null;
+        while (fits < over) {
+            int tried = (fits + over + 1) / 2;
+            JSONArray newest = new JSONArray();
+            for (int at = 0; at < tried; at++) newest.put(comments.get(at));
+            byte[] bytes = root.put(COMMENTS, newest).toString(2).getBytes(StandardCharsets.UTF_8);
+            if (bytes.length <= MAX_BYTES) {
+                fits = tried;
+                best = bytes;
+            } else {
+                over = tried - 1;
+            }
+        }
+        if (best != null) return best;
+        root.remove(COMMENTS);
+        return root.toString(2).getBytes(StandardCharsets.UTF_8);
     }
 
     /** Read at most the bound plus one byte; a dishonest provider cannot grow an unbounded buffer. */
@@ -629,6 +672,7 @@ public final class ConfigurationBackup {
         final Map<Setting<?>, Object> updates = new LinkedHashMap<>();
         final Map<String, Setting<?>> allowed = eligible();
         final List<SavedProfiles.Profile> profiles = new ArrayList<>();
+        final List<SavedComments.Saved> comments = new ArrayList<>();
         // Every setting the file has an entry for, taken or not: a skipped one stays as it is.
         final java.util.Set<Setting<?>> named = new java.util.HashSet<>();
         int skipped = 0;
@@ -636,10 +680,12 @@ public final class ConfigurationBackup {
         try {
             JSONObject root = SettingsJson.parseObject(bytes, LIMITS);
             boolean listed = root.has(PROFILES);
-            if (root.length() != (listed ? 4 : 3) || !"HushGram".equals(root.get("project"))
+            boolean commented = root.has(COMMENTS);
+            if (root.length() != 3 + (listed ? 1 : 0) + (commented ? 1 : 0) || !"HushGram".equals(root.get("project"))
                     || !(root.get("schema") instanceof Integer) || root.getInt("schema") != 1
                     || !(root.get("settings") instanceof JSONObject)
-                    || listed && !(root.get(PROFILES) instanceof JSONArray)) throw invalid();
+                    || listed && !(root.get(PROFILES) instanceof JSONArray)
+                    || commented && !(root.get(COMMENTS) instanceof JSONArray)) throw invalid();
             JSONObject values = root.getJSONObject("settings");
             if (values.length() > MAX_ENTRIES) throw invalid();
             for (java.util.Iterator<String> keys = values.keys(); keys.hasNext();) {
@@ -700,19 +746,30 @@ public final class ConfigurationBackup {
                     if (profile != null) profiles.add(profile);
                 }
             }
+            if (commented) {
+                // The same for the comments, without Save comments in the build (#1243).
+                JSONArray entries = root.getJSONArray(COMMENTS);
+                boolean taken = file && allowed.containsKey(Settings.SAVE_COMMENTS.key);
+                for (int at = 0; at < entries.length(); at++) {
+                    if (!(entries.get(at) instanceof JSONObject)) throw invalid();
+                    SavedComments.Saved saved = taken ? SavedComments.fromBackup(entries.getJSONObject(at)) : null;
+                    if (saved != null) comments.add(saved);
+                }
+            }
         } catch (JSONException | IllegalArgumentException failure) {
             throw invalid();
         }
-        return commit(updates, allowed, named, profiles, skipped, held, mayCommit, file);
+        return commit(updates, allowed, named, profiles, comments, skipped, held, mayCommit, file);
     }
 
     /**
      * Reset all settings (#1091): every setting a backup carries goes back to how HushGram comes, as
      * a restore of a file that names none of them would, in one save with Undo. The ones
-     * {@link #keptByReset} keeps stay as they are, and so do saved profiles.
+     * {@link #keptByReset} keeps stay as they are, and so do saved profiles and comments.
      */
     public static synchronized Result resetAll(java.util.function.BooleanSupplier mayCommit) throws IOException {
-        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(), 0, 0, mayCommit, true);
+        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(),
+                Collections.emptyList(), 0, 0, mayCommit, true);
     }
 
     /**
@@ -721,6 +778,7 @@ public final class ConfigurationBackup {
      */
     private static Result commit(Map<Setting<?>, Object> updates, Map<String, Setting<?>> allowed,
                                  java.util.Set<Setting<?>> named, List<SavedProfiles.Profile> profiles,
+                                 List<SavedComments.Saved> comments,
                                  int skipped, int held, java.util.function.BooleanSupplier mayCommit,
                                  boolean undoable) throws IOException {
         Context context = Utils.getContext();
@@ -758,15 +816,18 @@ public final class ConfigurationBackup {
                 try {
                     Setting.saveAll(updates);
                 } catch (Setting.BatchFailed failure) {
-                    if (!failure.restored && undoable) offerUndo(before, new SavedProfiles.Merged());
+                    if (!failure.restored && undoable) offerUndo(before, new SavedProfiles.Merged(), new SavedComments.Merged());
                     throw failure;
                 }
             }
-            // The accounts go on the list once the settings are saved, so a save that fails adds none.
+            // The accounts and comments go on their lists once the settings are saved, so a save that fails adds none.
             SavedProfiles.Merged merged = profiles.isEmpty() || context == null
                     ? new SavedProfiles.Merged() : SavedProfiles.merge(context, profiles);
-            if (undoable && (!before.isEmpty() || !merged.isEmpty())) offerUndo(before, merged);
-            return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(), reset);
+            SavedComments.Merged kept = comments.isEmpty() || context == null
+                    ? new SavedComments.Merged() : SavedComments.merge(context, comments);
+            if (undoable && (!before.isEmpty() || !merged.isEmpty() || !kept.isEmpty())) offerUndo(before, merged, kept);
+            return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(),
+                    kept.added.size(), reset);
         }
     }
 
@@ -1003,6 +1064,7 @@ public final class ConfigurationBackup {
             Map<Setting<?>, Object> expected;
             Map<Setting<?>, Long> revisions;
             SavedProfiles.Merged profiles;
+            SavedComments.Merged comments;
             synchronized (UNDO) {
                 // The deadline can pass while the page's permission is checked.
                 if (undoDeadline(token) == 0) return null;
@@ -1010,6 +1072,7 @@ public final class ConfigurationBackup {
                 expected = importedValues;
                 revisions = importedRevisions;
                 profiles = undoProfiles;
+                comments = undoComments;
                 forgetUndo();
             }
             Map<Setting<?>, Object> before = new LinkedHashMap<>();
@@ -1035,11 +1098,13 @@ public final class ConfigurationBackup {
             Setting.saveAll(values);
             Context context = Utils.getContext();
             int gone = profiles.isEmpty() || context == null ? 0 : SavedProfiles.takeBack(context, profiles);
-            return new Result(values.size(), skipped, held, restart, before, gone, 0);
+            int unsaved = comments.isEmpty() || context == null ? 0 : SavedComments.takeBack(context, comments);
+            return new Result(values.size(), skipped, held, restart, before, gone, unsaved, 0);
         }
     }
 
-    private static void offerUndo(Map<Setting<?>, Object> values, SavedProfiles.Merged profiles) {
+    private static void offerUndo(Map<Setting<?>, Object> values, SavedProfiles.Merged profiles,
+                                  SavedComments.Merged comments) {
         Map<Setting<?>, Object> imported = new LinkedHashMap<>();
         Map<Setting<?>, Long> revisions = new LinkedHashMap<>();
         for (Setting<?> setting : values.keySet()) {
@@ -1058,6 +1123,7 @@ public final class ConfigurationBackup {
             importedValues = imported;
             importedRevisions = revisions;
             undoProfiles = profiles;
+            undoComments = comments;
             undoId++;
             undoUntil = SystemClock.elapsedRealtime() + timeout;
         }
@@ -1070,6 +1136,7 @@ public final class ConfigurationBackup {
             importedValues = null;
             importedRevisions = null;
             undoProfiles = null;
+            undoComments = null;
             undoUntil = 0;
         }
     }

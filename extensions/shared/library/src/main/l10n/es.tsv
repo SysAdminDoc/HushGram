@@ -4287,3 +4287,9 @@ Comment saved to %s	Comentario guardado en %s
 Comment moved to %s	Comentario movido a %s
 # context: Toast after Move to folder with No folder picked; the comment stays saved (#1243)
 The comment is in no folder now	El comentario ya no está en ninguna carpeta
+# context: sentence an import of a settings file adds to its receipt; %d is how many saved comments it put on the list (#1243)
+Saved comments added: %d.	Comentarios guardados añadidos: %d.
+# context: summary under Export HushGram settings in a build with Saved profiles and Save comments; the file holds the settings and both saved lists, never the Instagram sign-in or any history (#629, #1243)
+Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	Elige un archivo para los ajustes de los parches instalados, tus perfiles guardados y tus comentarios guardados. Tu inicio de sesión y el historial se quedan en este dispositivo.
+# context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
+Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	Elige un archivo para los ajustes de los parches instalados y tus comentarios guardados. Tu inicio de sesión y el historial se quedan en este dispositivo.
