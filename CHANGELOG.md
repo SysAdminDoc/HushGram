@@ -86,6 +86,7 @@ Every HushGram release, newest first.
 * `Save comments` is new under Comments. It adds Save comment to a comment's menu, which keeps its text, author, post link and time on your phone. `Your saved comments` lists them to open, copy or remove. Starts off. Asked for in #1243.
 * `Open captions on the post` is new under Feed. Tapping "more" or a caption in your feed shows the whole caption right on the post, instead of opening the comments. Starts off. Asked for in discussion #1168.
 * `Zoom view once photos` is new under Messages. Pinch with two fingers to zoom into a view once or replayable photo you received, and drag to look around. A tap lets it go back. Nothing is saved or kept. Starts off. Asked for in #1132.
+* `Phone width in landscape` is new under `Phone layout on big screens`. On a tablet turned sideways, the feed, posts, Reels and profiles stay as wide as a phone in the middle instead of stretching across the screen. Starts off. Asked for in #1219.
 
 ### Bug Fixes
 
@@ -193,6 +194,7 @@ Every HushGram release, newest first.
 * Reels icons added by HushGram no longer stay small and out of line after one tall column or a reel shrunk above a sheet. Reported in #1254 and #1074.
 * `Keep the reel above other sheets` keeps the reel playing under the three-dot menu too. Reported in #1060.
 * A Reel comment shared in a chat opens its reel with the comments on that comment, even when the chat's reel viewer already had reels loaded. It used to open only the reel. Reported in #1147 and #1123.
+* On a tablet, the strip of tabs down the side takes the tab bar's color from `Backgrounds in the accent color`, `Classic colors`, Pure black or the glass's `Tint color`, so it no longer stands out. Reported in #1250.
 
 ### Improvements
 
@@ -211,6 +213,7 @@ Every HushGram release, newest first.
 * `Glass menus`, `iOS look for shared posts` and `Seek bar on stories` show Off and On pictures in their ? sheets now.
 * `Long press for full screen` slides through a carousel now: swipe sideways for the next page, and a video page plays. Asked for in #1137.
 * `Hide Suggested for you on follow lists` also leaves the Subscriptions tab off your own lists when you subscribe to no one, since it would be empty. Asked for in #826.
+* With `Icons in the accent color` on, the buttons on the reply bar under a reel, photo or video you open in a chat take your color too. The text stays white so it reads over the video. Asked for in #187.
 
 ## 0.0.27 (2026-12-24)
 
