@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -38,7 +40,7 @@ import java.io.File
 class ReelAboveSheetsHookTest {
     /** The More menu's height hook, written out so the test reads the same against a patch without it. */
     private val growing = "$REEL_ABOVE_SHEETS->moreGrowing(Ljava/lang/Object;D)D"
-    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, growing, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
+    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, growing, MORE_PAUSING, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
     private val stubs = listOf(
         "viewerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinnerOf(Ljava/lang/Object;)Ljava/lang/Object;",
@@ -196,10 +198,12 @@ class ReelAboveSheetsHookTest {
         val share = need("$name: the Share sheet", found.share)
         val more = need("$name: the More menu", found.more)
         val pause = need("$name: the More menu's pause", more.pause)
+        val player = need("$name: the Reels player's pause", more.player)
         val stockShare = share.opener.code()
         val stockPresenter = likes.show.method.code()
         val stockMore = more.show.method.code()
         val stockPause = pause.check.method.code()
+        val stockPlayer = player.code()
         // The More menu's moves of its sheet: each sheet container (D)V call in the classes extending
         // the menu and in the classes reading a field of one, found here, not by the patch's finder.
         val container = pins.containerOf.returnType
@@ -331,6 +335,31 @@ class ReelAboveSheetsHookTest {
             (checkCode + helperCode).any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "resume" })
         assertTrue("$name: and pauses it at a fifth of the screen", checkCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x3e4ccccd })
 
+        // The Reels player's pause (#1060): the reason through the extension first, read from the first
+        // parameter, and a true answer returns before Instagram's own pause.
+        val newPlayer = context.code(player)
+        assertEquals("$name: the pause grew by the hook, its answer, the branch and the return", stockPlayer.counted() + 4, newPlayer.counted())
+        assertEquals("$name: the hook first", MORE_PAUSING, newPlayer[0].referenceText())
+        assertEquals("$name: as a range", Opcode.INVOKE_STATIC_RANGE, newPlayer[0].opcode)
+        val playerRegisters = player.implementation!!.registerCount
+        assertEquals("$name: of the reason", listOf(playerRegisters - 3), newPlayer[0].registers())
+        assertEquals(Opcode.MOVE_RESULT, newPlayer[1].opcode)
+        val kept = (newPlayer[1] as OneRegisterInstruction).registerA
+        assertTrue("$name: into a local", kept < playerRegisters - 4)
+        assertEquals("$name: then a branch on it", Opcode.IF_EQZ, newPlayer[2].opcode)
+        assertEquals(kept, (newPlayer[2] as OneRegisterInstruction).registerA)
+        assertEquals("$name: past the return to Instagram's pause", 3, (newPlayer[2] as OffsetInstruction).codeOffset)
+        assertEquals("$name: the return", Opcode.RETURN_VOID, newPlayer[3].opcode)
+        assertEquals("$name: then Instagram's own pause", stockPlayer.map { it.opcode }.filter { it != Opcode.NOP },
+            newPlayer.drop(4).map { it.opcode }.filter { it != Opcode.NOP })
+        // What scripts/injected-mutation-contracts.txt picks for the hook: the one instance (String, boolean, boolean) void method holding the trace.
+        val picked = FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE).flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;", "Z", "Z") &&
+                method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == REELS_PLAYER_PAUSE }
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$name: the rule picks the hooked pause alone", listOf("${player.definingClass}->${player.name}"), picked)
+
         // The More menu's sheet: sized by the screen, a half sheet, at most the share the extension hands over.
         val cap = context.stub("capBuilder")
         val capped = cap.filter { it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_OBJECT) }.map { it.fieldRef()!! }
@@ -444,6 +473,8 @@ class ReelAboveSheetsHookTest {
         }.toSet())
         // The classes above them, where Redex merged a listener's code (the More menu's sheet listener's).
         add(have.values.mapNotNull { it.superclass }.toSet())
+        // The Reels player's controller, whose pause takes a hook too (#1060).
+        FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE).forEach { have.putIfAbsent(it.type, it) }
         have.remove(REEL_ABOVE_SHEETS)
         // The classes extending the More menu and those reading a field of one (458's runnable),
         // which move the menu's sheet to fit its rows.

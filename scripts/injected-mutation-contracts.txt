@@ -3309,6 +3309,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreSheetTop
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in static (Landroidx/recyclerview/widget/RecyclerView;LX/*;Z)V calling instance LX/*;->*(D)V holding Landroidx/recyclerview/widget/RecyclerView;->computeVerticalScrollRange()I
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in static (LX/*;)V calling instance LX/*;->*(D)V holding Landroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z Landroidx/fragment/app/Fragment;->mView:Landroid/view/View;
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in instance ()V calling instance LX/*;->*(D)V holding Landroid/view/View;->findFocus()Landroid/view/View; Landroid/view/View$MeasureSpec;->makeMeasureSpec(II)I
+# The Reels player's pauseCurrentPlayer (0AWt.A23 on 386614099), the one method loading its trace,
+# hands the extension the pause's reason first thing and returns at once on a true answer, so a
+# sheet's pause right after a More menu opened under the reel ("bottom_sheet" from the viewer's sheet
+# listener, 0Bia.Feb) leaves the reel playing (#1060). Left out, the reel pauses under the menu as before.
+start-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->morePausing(Ljava/lang/String;)Z in instance (Ljava/lang/String;ZZ)V holding ClipsVideoPlayerController.pauseCurrentPlayer\spauseReason=
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->morePausing(Ljava/lang/String;)Z in instance (Ljava/lang/String;ZZ)V holding ClipsVideoPlayerController.pauseCurrentPlayer\spauseReason=
 # The Reels share opener (0Cni.A01 on 386314286), the one method loading the media-pinned Share sheet's
 # argument, hands the extension itself first, has the answer of its check choosing the bottom sheet
 # route go through ReelAboveSheets.shareRoute before its branch, and hands the extension the built sheet

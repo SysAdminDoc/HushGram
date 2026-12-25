@@ -23,7 +23,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Keep the reel above other sheets (#939): the Likes and plays sheet, the Share sheet and the More
  * menu of a reel open part way up, the way its comments do, with the reel shrunk into the room
  * above them, still playing above Likes and plays and Share. Under the More menu Instagram still
- * pauses it on 457 (phone pass, 2026-12-06): see {@link #moreSheetTop}.
+ * paused it on 457 (phone pass, 2026-12-06): see {@link #moreSheetTop} and {@link #morePausing}.
  *
  * <p>Instagram 457 opens a reel's comments in its own media-pinned mode. The comments sheet's builder
  * is told the clips viewer's sheet listener, which shrinks the reel into the room above the sheet as
@@ -46,7 +46,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   left a long menu's last rows out of reach (#1060). Once its rows are laid out, the menu moves its
  *   sheet up to fit them, and the patch hands this class each share it moves to ({@link #moreGrowing}),
  *   which keeps it at {@link #HEIGHT}. The menu's sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
- *   class the sheet's top first ({@link #moreSheetTop}), so the reel keeps playing above the menu.</li>
+ *   class the sheet's top first ({@link #moreSheetTop}), so the reel keeps playing above the menu.
+ *   The viewer's own sheet listener, which the menu gets, pauses the reel once its sheet is all the
+ *   way open, and the Reels player's pause hands this class each reason first ({@link #morePausing}),
+ *   which keeps a sheet's pause from the reel right after the menu opens under it (#1060).</li>
  *   <li>Share: the Reels share opener keeps the buttons. It opens the sheet one of two ways, chosen
  *   by one check: as a bottom sheet of its own, the way Likes and plays opens, or pushed onto the
  *   sheet container. The patch hands this class the opener first ({@link #shareStarting}), the
@@ -70,10 +73,19 @@ public final class ReelAboveSheets {
     /** How long after the viewer hides its buttons a sheet's build is that viewer's, in ms. */
     static final long CHROME_MS = 1_000L;
 
+    /**
+     * How long after a More menu opens under the reel the pauses its sheet asks for are kept from the
+     * reel, in ms: the menu's own open and the move fitting its rows (#1060). A drag up to the whole
+     * screen later pauses it as Instagram has it.
+     */
+    static final long MORE_PLAYING_MS = 2_000L;
+
     /** Counted under the patch's name for each sheet opened under the reel. */
     static final String LIKES = "likes sheet opened under the reel";
     static final String MORE = "more menu opened under the reel";
     static final String SHARE = "share sheet opened under the reel";
+    /** Counted for each pause a More menu opened under the reel kept from it. */
+    static final String KEPT_PLAYING = "reel kept playing under the more menu";
 
     private static final String FAMILY = FamilyNames.REEL_ABOVE_COMMENTS;
 
@@ -222,6 +234,7 @@ public final class ReelAboveSheets {
     /** The More menu that opened under the reel last, while it's the latest menu shown. */
     @Nullable
     private static WeakReference<Object> pinnedMenu;
+    private static long pinnedAt;
 
     private ReelAboveSheets() {
     }
@@ -350,6 +363,7 @@ public final class ReelAboveSheets {
                 pins.cap(builder, MORE_MAX);
                 pinnedMore = new WeakReference<>(helper);
                 pinnedMenu = new WeakReference<>(menu);
+                pinnedAt = SystemClock.uptimeMillis();
                 HookStatus.bound(FAMILY, "more menu");
                 HookStatus.counted(FAMILY, MORE);
                 Logger.printDebug(() -> "Reel above sheets: the more menu opens under the reel");
@@ -400,6 +414,39 @@ public final class ReelAboveSheets {
             HookStatus.threw(FAMILY, "more menu height", failure);
             return share;
         }
+    }
+
+    /**
+     * The hook, first thing in the Reels player's pause, handed the pause's [reason] (#1060). The viewer's
+     * sheet listener, which the More menu gets when it opens under the reel, pauses the reel once a sheet
+     * is all the way open, and a short menu, as tall as its rows, is all the way open as soon as it
+     * shows. True keeps the reel playing: the switch is on, a More menu opened under the reel within
+     * {@link #MORE_PLAYING_MS} and is still around, and the reason is a sheet's ({@link #sheetPause}).
+     * A tap, the app leaving the screen and every other reason pause as Instagram has it. Never throws.
+     */
+    public static boolean morePausing(@Nullable String reason) {
+        try {
+            HookStatus.invoked(FAMILY);
+            WeakReference<Object> last = pinnedMenu;
+            if (reason == null || last == null || last.get() == null) return false;
+            long since = SystemClock.uptimeMillis() - pinnedAt;
+            if (since < 0 || since > MORE_PLAYING_MS || !on()) return false;
+            if (!sheetPause(reason)) {
+                Logger.printDebug(() -> "Reel above sheets: the reel paused under the more menu (" + reason + ")");
+                return false;
+            }
+            HookStatus.counted(FAMILY, KEPT_PLAYING);
+            Logger.printDebug(() -> "Reel above sheets: kept the reel playing under the more menu (" + reason + ")");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "more menu pause", failure);
+            return false;
+        }
+    }
+
+    /** Whether [reason] is one Instagram pauses a reel with for a sheet over it: all the way open, or past its height threshold. */
+    static boolean sheetPause(String reason) {
+        return "bottom_sheet".equals(reason) || "bottom_sheet_height_threshold_reached".equals(reason);
     }
 
     /** The hook, first thing in the Reels share opener, handed the [opener]. Never throws. */
@@ -517,6 +564,7 @@ public final class ReelAboveSheets {
         sharing = null;
         pinnedMore = null;
         pinnedMenu = null;
+        pinnedAt = 0;
         access = PATCHED;
     }
 }

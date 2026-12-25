@@ -236,6 +236,39 @@ public class ReelAboveSheetsTest {
         assertEquals("no helper", 120, ReelAboveSheets.moreSheetTop(null, 120));
     }
 
+    /**
+     * #1060: the viewer's sheet listener the More menu gets pauses the reel once the menu's sheet is all
+     * the way open, which a short menu is as it shows. Right after the menu opens under the reel, a
+     * sheet's pause is kept from the reel and every other reason still pauses it.
+     */
+    @Test
+    public void aSheetsPauseRightAfterTheMoreMenuOpensKeepsTheReelPlaying() {
+        assertFalse("no menu yet", ReelAboveSheets.morePausing("bottom_sheet"));
+        openMore();
+        assertTrue("all the way open", ReelAboveSheets.morePausing("bottom_sheet"));
+        assertTrue("past the height threshold", ReelAboveSheets.morePausing("bottom_sheet_height_threshold_reached"));
+        assertFalse("a tap on the reel", ReelAboveSheets.morePausing("single_tap_paused"));
+        assertFalse("the app leaving the screen", ReelAboveSheets.morePausing("fragment_paused"));
+        assertFalse("a hide picked from the menu", ReelAboveSheets.morePausing("hide"));
+        assertFalse("no reason", ReelAboveSheets.morePausing(null));
+        String line = statusLine();
+        assertNotNull(line);
+        assertTrue(line, line.contains(ReelAboveSheets.KEPT_PLAYING + " 2"));
+
+        ShadowLooper.idleMainLooper(ReelAboveSheets.MORE_PLAYING_MS + 50L, TimeUnit.MILLISECONDS);
+        assertFalse("a drag up to the whole screen later pauses it", ReelAboveSheets.morePausing("bottom_sheet"));
+    }
+
+    /** #1060: a More menu that didn't open under the reel, and a later one that didn't, leave its pauses to Instagram. */
+    @Test
+    public void aMoreMenuThatDidntOpenUnderTheReelKeepsItsPauses() {
+        ReelAboveSheets.moreOpening(new Object(), activity, pins.helper);
+        assertFalse("a menu with no builder", ReelAboveSheets.morePausing("bottom_sheet"));
+        openMore();
+        ReelAboveSheets.moreOpening(null, activity, pins.helper);
+        assertFalse("a menu after the one that opened under the reel", ReelAboveSheets.morePausing("bottom_sheet"));
+    }
+
     @Test
     public void aMoreMenuThatDidntOpenUnderTheReelPausesAsInstagramHasIt() {
         assertEquals("no menu yet", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
@@ -394,6 +427,7 @@ public class ReelAboveSheetsTest {
         Settings.REEL_ABOVE_SHEETS.save(false);
         assertEquals("a menu opened under the reel before the switch went off", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
         assertEquals("it grows as Instagram has it", 0.9, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
+        assertFalse("and its sheet pauses the reel", ReelAboveSheets.morePausing("bottom_sheet"));
     }
 
     @Test
@@ -416,6 +450,7 @@ public class ReelAboveSheetsTest {
         assertEquals("likes, more and its cap, share", 4, pins.calls.size());
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertEquals("paused after the menu opened", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        assertFalse("its sheet pauses the reel", ReelAboveSheets.morePausing("bottom_sheet"));
     }
 
     @Test
@@ -426,6 +461,7 @@ public class ReelAboveSheetsTest {
         assertEquals("no route change", 0, openShare(0));
         openShare(1);
         assertEquals("the reel pauses as Instagram has it", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        assertFalse("for its sheet too", ReelAboveSheets.morePausing("bottom_sheet"));
         assertTrue(pins.calls.isEmpty());
         assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).isEmpty());
     }
