@@ -85,6 +85,7 @@ Every HushGram release, newest first.
 * `Favorites on the Reels tab` is new under Tab bar. A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Starts off. Asked for in #643.
 * `Save comments` is new under Comments. It adds Save comment to a comment's menu, which keeps its text, author, post link and time on your phone. `Your saved comments` lists them to open, copy or remove. Starts off. Asked for in #1243.
 * `Open captions on the post` is new under Feed. Tapping "more" or a caption in your feed shows the whole caption right on the post, instead of opening the comments. Starts off. Asked for in discussion #1168.
+* `Zoom view once photos` is new under Messages. Pinch with two fingers to zoom into a view once or replayable photo you received, and drag to look around. A tap lets it go back. Nothing is saved or kept. Starts off. Asked for in #1132.
 
 ### Bug Fixes
 
