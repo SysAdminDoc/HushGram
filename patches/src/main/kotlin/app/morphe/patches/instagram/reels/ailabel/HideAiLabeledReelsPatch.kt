@@ -9,12 +9,17 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
+import app.morphe.patches.instagram.feed.filterParsedFeedItems
+import app.morphe.patches.instagram.feed.findFeedItemHelper
+import app.morphe.patches.instagram.feed.suggested.itemPost
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
@@ -42,6 +47,7 @@ internal const val AI_LABELED_REELS = "$EXTENSION_PACKAGE/reels/AiLabeledReels;"
 internal const val AI_PAGE_FILTER = "$AI_LABELED_REELS->page(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;"
 internal const val AI_ADDED_FILTER = "$AI_LABELED_REELS->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;"
 internal const val AI_SINGLE_FILTER = "$AI_LABELED_REELS->single(Ljava/lang/Object;Ljava/lang/String;I)I"
+internal const val AI_FEED_FILTER = "$AI_LABELED_REELS->feedItem(Ljava/lang/Object;)Ljava/lang/Object;"
 
 /** The Media field holding a post's AI label, which Instagram's Reels subtitle and label type read. */
 internal const val AI_LABEL_FIELD = "ai_label_info"
@@ -63,7 +69,9 @@ private const val LIST = "Ljava/util/List;"
 /**
  * Leaves reels that carry Instagram's own AI label out of the Reels tab. Reels the user went to see
  * stay. In the default selection with its switch off: the label is Instagram's, and leaving those
- * reels out is the user's pick. Asked for in #174.
+ * reels out is the user's pick. Asked for in #174. Hide AI-labeled posts on Home, a switch under it,
+ * takes the posts carrying the label out of Home and the posts Explore opens through the feed item
+ * helper ([hideAiLabeledFeedPosts]), so the patch guards the header of a page that loses every post.
  */
 @Suppress("unused")
 val hideAiLabeledReelsPatch = bytecodePatch(
@@ -72,7 +80,7 @@ val hideAiLabeledReelsPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch, emptiedPageHeaderPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -83,6 +91,7 @@ val hideAiLabeledReelsPatch = bytecodePatch(
         val singles = findReelsSingleInserts(inserts, PATCH, AI_LABELED_REELS)
         hideAiLabeledReels(page, label, inserts, singles)
         askForReelsPages(inserts, PATCH)
+        hideAiLabeledFeedPosts()
         enableStatus("aiLabeledReels")
     }
 }
@@ -137,7 +146,7 @@ internal fun BytecodePatchContext.findAiLabel(): AiLabelSites {
     if (extension.methods.none { it.isStaticStub("page", listOf(LIST, STRING), LIST) }) {
         refuse("the extension has no static page(List, String)List")
     }
-    listOf("media" to OBJECT, "labelInfo" to OBJECT, "readsLabel" to BOOLEAN, "labelText" to STRING)
+    listOf("media" to OBJECT, "feedPost" to OBJECT, "labelInfo" to OBJECT, "readsLabel" to BOOLEAN, "labelText" to STRING)
         .filter { (stub, returns) -> extension.methods.none { it.isStaticStub(stub, listOf(OBJECT), returns) } }
         .forEach { (stub, returns) -> refuse("the extension has no static $stub(Object)$returns to fill") }
 
@@ -192,6 +201,32 @@ internal fun BytecodePatchContext.fillAiLabelStubs(page: ReelsPageSites, label: 
     )
     fillStub(AI_LABELED_REELS, "readsLabel", BOOLEAN, 1, labelGetterBody(label.labelType, label.reads, BOOLEAN))
     fillStub(AI_LABELED_REELS, "labelText", STRING, 1, labelGetterBody(label.labelType, label.text, STRING))
+}
+
+/**
+ * Fills the extension's feedPost stub to read a feed item's post, then passes each item Instagram's
+ * feed item parse helper answers through [AI_FEED_FILTER], which answers null for a post carrying
+ * the AI label while Hide AI-labeled posts on Home is on, by the label stubs [fillAiLabelStubs]
+ * filled. The helper reads Home's pages, Home's store of the last run and the chain of posts Explore
+ * opens, and every caller skips a null item. When the helper or its post field isn't there, the
+ * Reels part stays and the build log says so.
+ */
+internal fun BytecodePatchContext.hideAiLabeledFeedPosts() {
+    try {
+        val (itemType, _) = findFeedItemHelper(PATCH, emptyList())
+        val post = itemPost(itemType, PATCH)
+        fillStub(
+            AI_LABELED_REELS, "feedPost", OBJECT, 1,
+            """
+                check-cast p0, $itemType
+                iget-object p0, p0, ${post.definingClass}->${post.name}:${post.type}
+                return-object p0
+            """,
+        )
+        filterParsedFeedItems(PATCH, AI_FEED_FILTER, emptyList())
+    } catch (failure: PatchException) {
+        patchLog.warning("${failure.message}. AI-labeled posts on Home and in Explore's posts stay.")
+    }
 }
 
 /** A stub's body that hands its argument, a label, to the interface's [getter] and answers what it reads. */

@@ -4330,3 +4330,7 @@ Part missing	Thiếu một phần
 Not in this build	Không có trong bản này
 # context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
 List restored.	Đã khôi phục danh sách.
+# context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
+Hide AI-labeled posts on Home	Ẩn bài viết có nhãn AI trên trang chủ
+# context: the line under the Hide AI-labeled posts on Home switch
+Also leaves out posts with that label on Home and in the posts Explore opens.	Cũng bỏ qua các bài viết có nhãn đó trên trang chủ và trong các bài viết mà Khám phá mở.

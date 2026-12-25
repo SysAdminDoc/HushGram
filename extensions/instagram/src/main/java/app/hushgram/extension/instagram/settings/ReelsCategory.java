@@ -104,6 +104,8 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_AI_LABELED_REELS, L10n.t("Hide AI-labeled reels"),
                     L10n.t("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, "
                             + "even if AI made it.")));
+            reels.add(toggle(context, Settings.HIDE_AI_LABELED_POSTS, L10n.t("Hide AI-labeled posts on Home"),
+                    L10n.t("Also leaves out posts with that label on Home and in the posts Explore opens.")));
         }
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_AI_HEADER_LABELS, L10n.t("Hide AI labels under names"),

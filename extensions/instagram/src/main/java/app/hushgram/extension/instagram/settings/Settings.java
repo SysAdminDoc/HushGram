@@ -4310,6 +4310,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_ai_labeled_reels", FALSE);
 
     /**
+     * With {@link #HIDE_AI_LABELED_REELS}, the posts carrying the same label leave Home and the chain
+     * of posts Explore opens too, read as Instagram reads each post of a page
+     * ({@link app.hushgram.extension.instagram.reels.AiLabeledReels#feedItem}). Off to start.
+     */
+    public static final BooleanSetting HIDE_AI_LABELED_POSTS =
+            new BooleanSetting("hushgram_hide_ai_labeled_posts", FALSE, parent(HIDE_AI_LABELED_REELS));
+
+    /**
      * Reels whose caption holds one of {@link #REELS_BLOCKED_WORDS}
      * ({@link app.hushgram.extension.instagram.reels.CaptionWordReels}). Read as each page of reels
      * arrives, so a change shows from the next page. Off to start (#192).

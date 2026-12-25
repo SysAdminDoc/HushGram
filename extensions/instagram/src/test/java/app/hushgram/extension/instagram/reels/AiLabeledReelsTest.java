@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import org.junit.After;
 import org.junit.Before;
@@ -112,6 +113,7 @@ public class AiLabeledReelsTest {
     @After
     public void restore() {
         Settings.HIDE_AI_LABELED_REELS.resetToDefault();
+        Settings.HIDE_AI_LABELED_POSTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -362,6 +364,81 @@ public class AiLabeledReelsTest {
         String missing = HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString();
         assertTrue(missing, missing.contains("'reels items added'"));
         assertTrue(missing, missing.contains("'reels item inserted'"));
+    }
+
+    /** Reads a feed item's post the way the patch-filled feedPost reads Instagram's, counting each read. */
+    private final AtomicInteger postReads = new AtomicInteger();
+
+    private final Function<Object, Object> postOf = item -> {
+        postReads.incrementAndGet();
+        return item instanceof Clip ? ((Clip) item).post : null;
+    };
+
+    private Object feedItem(Object item) {
+        return AiLabeledReels.feedItem(item, postOf, reader, AiLabeledReels::postsSwitchedOn);
+    }
+
+    /**
+     * With both switches on, a feed post whose label says to show itself and has text goes, and is
+     * counted. A post with a partial label or none, and an item with no post, stay as they came.
+     */
+    @Test
+    public void feedPostsWithInstagramsAiLabelAreTakenOut() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Clip labeled = clip(true, "AI info");
+        assertNull(feedItem(labeled));
+        for (Object stays : Arrays.asList(clip(true, ""), clip(null, "AI info"), clip(false, "AI info"),
+                new Clip(new Post(null)), new Clip(null), "a suggestion card")) {
+            assertSame(stays, feedItem(stays));
+        }
+        assertNull(feedItem(null));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains("AI-labeled posts: 0 lists, 0 items, 1 removed"));
+        assertTrue(report, report.contains("AI label 1"));
+        assertTrue(HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString(),
+                HookStatus.missing(FamilyNames.AI_LABELED_REELS).isEmpty());
+    }
+
+    /** Either switch off, paused or before the settings are read, a feed post stays, read by nothing. */
+    @Test
+    public void feedPostsStayUnlessBothSwitchesAreOn() {
+        Clip labeled = clip(true, "AI info");
+        assertSame("the posts' switch starts off", labeled, feedItem(labeled));
+
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Settings.HIDE_AI_LABELED_REELS.save(false);
+        assertSame(labeled, feedItem(labeled));
+        Settings.HIDE_AI_LABELED_REELS.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame(labeled, feedItem(labeled));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() -> assertSame(labeled, feedItem(labeled)));
+
+        assertEquals("a post was read while a switch was off", 0, postReads.get());
+        assertNull(feedItem(labeled));
+    }
+
+    /** A reader that throws keeps the post and says which hook threw; the stubs as built keep every post. */
+    @Test
+    public void aThrowingFeedReaderKeepsThePostAndIsReported() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Clip labeled = clip(true, "AI info");
+        Function<Object, Object> broken = item -> {
+            throw new ClassCastException("Clip cannot be cast to the feed item");
+        };
+
+        assertSame(labeled, AiLabeledReels.feedItem(labeled, broken, reader, () -> true));
+        String missing = HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString();
+        assertTrue(missing, missing.contains("'feed item'"));
+        assertTrue(missing, missing.contains(ClassCastException.class.getName()));
+
+        assertSame(labeled, AiLabeledReels.feedItem(labeled));
+        assertNull(AiLabeledReels.feedPost(labeled));
     }
 
     /** A null page stays null, an empty one comes back as it came, and the stubs as built keep every reel. */

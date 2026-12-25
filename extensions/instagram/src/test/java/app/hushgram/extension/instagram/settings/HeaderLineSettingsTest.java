@@ -221,7 +221,17 @@ public class HeaderLineSettingsTest {
                 + "stay.", row.getSummary().toString());
         assertEquals("Reels", row.getParent().getTitle().toString());
         assertSame(reels.getParent(), row.getParent());
-        assertEquals(reels.getOrder() + 1, row.getOrder());
+        SwitchPreference posts = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_AI_LABELED_POSTS.key);
+        assertNotNull(posts);
+        assertEquals("Hide AI-labeled posts on Home", posts.getTitle().toString());
+        assertEquals("Also leaves out posts with that label on Home and in the posts Explore opens.",
+                posts.getSummary().toString());
+        assertEquals("the posts' switch sits right under the reels' one", reels.getOrder() + 1, posts.getOrder());
+        assertFalse(posts.isChecked());
+        assertFalse(Settings.HIDE_AI_LABELED_POSTS.get());
+        assertFalse("Home reads it as each post comes, so no restart prompt", Settings.HIDE_AI_LABELED_POSTS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_AI_LABELED_POSTS.key));
+        assertEquals(posts.getOrder() + 1, row.getOrder());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_AI_HEADER_LABELS.get());
         assertFalse("each header and reel author row reads it as it's built, so no restart prompt", Settings.HIDE_AI_HEADER_LABELS.rebootApp);

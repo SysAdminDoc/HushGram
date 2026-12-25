@@ -11,12 +11,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.feed.FeedItemStandIns
+import app.morphe.patches.instagram.feed.FeedItemStandIns.assertFilteredBeforeReturn
 import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -38,7 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HideAiLabeledReelsHookTest {
-    /** The page filter and the four stubs the patch fills are in the AiLabeledReels the bundle ships, public and static. */
+    /** The page and feed filters and the five stubs the patch fills are in the AiLabeledReels the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
         val declared = ExtensionDex.classDef(AI_LABELED_REELS).methods
@@ -46,7 +49,9 @@ class HideAiLabeledReelsHookTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (wanted in listOf(
             AI_PAGE_FILTER.substringAfter("->"),
+            AI_FEED_FILTER.substringAfter("->"),
             "media(Ljava/lang/Object;)Ljava/lang/Object;",
+            "feedPost(Ljava/lang/Object;)Ljava/lang/Object;",
             "labelInfo(Ljava/lang/Object;)Ljava/lang/Object;",
             "readsLabel(Ljava/lang/Object;)Ljava/lang/Boolean;",
             "labelText(Ljava/lang/Object;)Ljava/lang/String;",
@@ -74,6 +79,86 @@ class HideAiLabeledReelsHookTest {
         context.fillAiLabelStubs(page(), sites)
         assertStubsFilled("the stand-in", context, ITEM, "post", sites)
     }
+
+    /**
+     * The feed part fills feedPost to read the post field the item's factory from a post writes, and
+     * each item the parse helper answers goes through the feed filter. The other helper stays.
+     */
+    @Test
+    fun theFeedHelperAnswersThroughTheFeedFilter() {
+        val context = PatchContexts.of(FeedItemStandIns.classes(listOf("MEDIA"), postWrites = listOf("A0v")) + ExtensionDex.classDef(AI_LABELED_REELS))
+
+        context.hideAiLabeledFeedPosts()
+
+        val item = context.mutableClassDefBy(FeedItemStandIns.ITEM)
+        assertFilteredBeforeReturn("helper", item.methods.single { it.name == "A02" }, AI_FEED_FILTER)
+        assertEquals("the factory was touched", 3, item.methods.single { it.name == "A01" }.code().size)
+        assertEquals(
+            "feedPost",
+            listOf("check-cast ${FeedItemStandIns.ITEM}", "iget-object ${FeedItemStandIns.ITEM}->A0v:${FeedItemStandIns.MEDIA}", "return-object"),
+            feedPostBody(context),
+        )
+    }
+
+    /** A feed it can't read exactly changes nothing there and leaves the Reels part to apply. */
+    @Test
+    fun aFeedItCantReadLeavesTheFeedAsItIs() {
+        val cases = listOf(
+            FeedItemStandIns.classes(listOf("MEDIA"), helpers = 2, postWrites = listOf("A0v")),
+            FeedItemStandIns.classes(listOf("MEDIA"), postWrites = emptyList()),
+            FeedItemStandIns.classes(listOf("MEDIA"), postWrites = listOf("A0u", "A0v")),
+        )
+        for ((at, classes) in cases.withIndex()) {
+            val context = PatchContexts.of(classes + ExtensionDex.classDef(AI_LABELED_REELS))
+
+            context.hideAiLabeledFeedPosts()
+
+            val item = context.mutableClassDefBy(FeedItemStandIns.ITEM)
+            for (helper in item.methods.filter { it.name != "A01" }) {
+                assertEquals("case $at: ${helper.name} was touched", 5, helper.code().size)
+            }
+            assertEquals("case $at: feedPost", listOf("const/4", "return-object"), feedPostBody(context))
+        }
+    }
+
+    /**
+     * In each declared build the feed part reads the item's post from the field the parser fills
+     * from media_or_ad, a Media, and every return of the parse helper answers through the filter.
+     */
+    @Test
+    fun eachDeclaredBuildFiltersTheFeedsPosts() {
+        for (fixture in FeedItemStandIns.fixtures()) {
+            val name = fixture.bundle.name
+            val media = FixtureDex.models(fixture.bundle).media
+            val context = PatchContexts.of(fixture.classes + ExtensionDex.classDef(AI_LABELED_REELS))
+
+            context.hideAiLabeledFeedPosts()
+
+            val before = fixture.helper
+            val after = context.mutableClassDefBy(fixture.itemType).methods.single {
+                it.name == before.name && it.parameterTypes.map(Any::toString) == before.parameterTypes.map(Any::toString)
+            }
+            val returns = before.code().count { it.opcode == Opcode.RETURN_OBJECT }
+            assertEquals("$name: helper size", before.code().size + 3 * returns, after.code().size)
+            assertFilteredBeforeReturn(name, after, AI_FEED_FILTER)
+
+            val body = feedPostBody(context)
+            assertEquals("$name: feedPost", 3, body.size)
+            assertEquals("$name: feedPost cast", "check-cast ${fixture.itemType}", body[0])
+            val field = body[1].substringAfter("iget-object ")
+            assertTrue("$name: feedPost reads $field, not a Media of the item", field.startsWith("${fixture.itemType}->") && field.endsWith(":$media"))
+            val parser = fixture.classes.flatMap { it.methods }.single { method ->
+                method.returnType == OBJECT && method.parameterTypes.size == 1 &&
+                    method.code().any { it.string() == "media_or_ad" } && method.code().any { it.string() == "clips_netego" }
+            }
+            val filled = parser.code().filter { it.opcode == Opcode.IPUT_OBJECT }.mapNotNull { it.referenceText() }
+            assertTrue("$name: the parser doesn't fill $field among $filled", field in filled)
+        }
+    }
+
+    private fun feedPostBody(context: app.morphe.patcher.patch.BytecodePatchContext) =
+        context.mutableClassDefBy(AI_LABELED_REELS).methods.single { it.name == "feedPost" }.code()
+            .map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") }
 
     /** A build the finder can't read exactly fails at patch time, saying what it found, before anything is written. */
     @Test

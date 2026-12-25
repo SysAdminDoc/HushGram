@@ -4417,3 +4417,7 @@ Part missing	缺少部分
 Not in this build	不在此版本中
 # context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
 List restored.	已還原清單。
+# context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
+Hide AI-labeled posts on Home	在首頁隱藏標示為 AI 的貼文
+# context: the line under the Hide AI-labeled posts on Home switch
+Also leaves out posts with that label on Home and in the posts Explore opens.	也會略過首頁和探索開啟的貼文中帶有該標籤的貼文。

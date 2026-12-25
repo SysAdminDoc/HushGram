@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
+import app.hushgram.extension.instagram.feed.FeedSuggestions;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -36,6 +38,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * caption, label text or picture is read for meaning, and AI content Instagram didn't label still
  * shows.
  *
+ * <p>Hide AI-labeled posts on Home, under the same switch, takes the posts carrying that label out
+ * of Home and the chain of posts Explore opens, by the same test ({@link #feedItem}). Stories and
+ * Explore's grid don't go through that read, so their posts stay.
+ *
  * <p>A page where every reel would go keeps every item, so the viewer always has a reel to show,
  * and the report counts it. The viewer's data source adds those pages and inserts reels on its own,
  * so the same test runs there through {@link #added} and {@link #single}, keeping the reel the tab
@@ -51,6 +57,9 @@ public final class AiLabeledReels {
 
     /** The counter route of the reels the viewer's adapter inserts one at a time. */
     static final String INSERTED_ROUTE = "AI-labeled reels inserted";
+
+    /** The counter route of the posts the feed item helper reads, Home's and Explore's chain among them. */
+    static final String FEED_ROUTE = "AI-labeled posts";
 
     /** The reason, and kind, of an item whose post carries Instagram's AI label. */
     static final String LABELED = "AI label";
@@ -216,6 +225,49 @@ public final class AiLabeledReels {
     /** Whether the switch is on, read only once the settings are; false while paused. */
     static boolean switchedOn() {
         return Utils.settingsReady() && Settings.HIDE_AI_LABELED_REELS.get();
+    }
+
+    /**
+     * Injected at each return of Instagram's feed item parse helper, which reads Home's posts, the
+     * chain of posts Explore opens and the other feeds. Answers null for an item whose post carries
+     * Instagram's AI label, by the same test {@link #page} makes, while Hide AI-labeled reels and
+     * Hide AI-labeled posts on Home are both on, and [item] itself otherwise: an item with no post,
+     * a post without the label, the switches off or paused, or anything thrown. Home asks for its
+     * next page when a page comes out short ({@link app.hushgram.extension.instagram.feed.HomeNextPage}).
+     * Never throws.
+     */
+    public static Object feedItem(Object item) {
+        return feedItem(item, AiLabeledReels::feedPost, PATCHED, AiLabeledReels::postsSwitchedOn);
+    }
+
+    static Object feedItem(Object item, Function<Object, Object> postOf, Reader reader, BooleanSupplier on) {
+        if (item == null) return null;
+        try {
+            HookStatus.invoked(FamilyNames.AI_LABELED_REELS);
+            if (!on.getAsBoolean()) return item;
+            Object post = postOf.apply(item);
+            if (post == null || !labeled(post, reader)) return item;
+            FeedFilterCounters.removed(FEED_ROUTE, 1, LABELED);
+            FeedSuggestions.followingTook(LABELED);
+            Logger.printDebug(() -> "AI-labeled posts: took a post out of a feed");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AI_LABELED_REELS, "feed item", failure);
+            return item;
+        }
+    }
+
+    /** Whether both switches are on, read only once the settings are; false while paused. */
+    static boolean postsSwitchedOn() {
+        return switchedOn() && Settings.HIDE_AI_LABELED_POSTS.get();
+    }
+
+    /**
+     * The post a feed item carries, or null for an item with none. The patch writes the body, which
+     * reads the item's post field. Null as built.
+     */
+    public static Object feedPost(Object item) {
+        return null;
     }
 
     /**

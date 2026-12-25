@@ -4414,3 +4414,7 @@ Part missing	Bir kısmı eksik
 Not in this build	Bu sürümde yok
 # context: Settings: toast after Undo on the bar that shows once a history list (downloads, viewing, online, unfollowers) was cleared; the whole list is back. Short, it shows as a toast.
 List restored.	Liste geri yüklendi.
+# context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
+Hide AI-labeled posts on Home	Ana sayfada yapay zeka etiketli gönderileri gizle
+# context: the line under the Hide AI-labeled posts on Home switch
+Also leaves out posts with that label on Home and in the posts Explore opens.	Bu etiketi taşıyan gönderileri Ana sayfada ve Keşfet'in açtığı gönderilerde de dışarıda bırakır.
