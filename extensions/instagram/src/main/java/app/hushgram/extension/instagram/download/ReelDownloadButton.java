@@ -202,9 +202,13 @@ public final class ReelDownloadButton {
             return Collections.emptyList();
         }
 
-        /** Lists [offered] at [anchor]; the one tapped runs [save] at that quality, then [nothing] if it didn't start. */
-        default void pickQuality(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing) {
-            QualityPick.ask(anchor, offered, save, nothing);
+        /**
+         * Lists [offered] at [anchor]; the one tapped runs [save] at that quality, then [nothing] if it
+         * didn't start. Download cover goes last when [cover] isn't null, and runs it (#214).
+         */
+        default void pickQuality(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing,
+                                 @Nullable BooleanSupplier cover) {
+            QualityPick.ask(anchor, offered, save, nothing, cover);
         }
     }
 
@@ -645,7 +649,7 @@ public final class ReelDownloadButton {
      * reel with only itself to save isn't asked about. Each row saves through the menu's own row, so
      * the toasts and the file names are the menu's. On a press and hold ([held]) a video that comes in
      * more than one quality also gets Download quality, which lists them and saves the reel at the
-     * one tapped, this once (#1135).
+     * one tapped, this once (#1135), with Download cover under them for a reel with a cover (#214).
      */
     private static boolean ask(View anchor, Object media, @Nullable Activity activity, boolean held) {
         Context context = contextOf(anchor, activity);
@@ -668,8 +672,11 @@ public final class ReelDownloadButton {
         List<DownloadQuality> qualities = held ? actions.qualities(media) : Collections.emptyList();
         if (!qualities.isEmpty()) {
             labels.add(L10n.t(context, "Download quality"));
+            // The cover sits with the qualities too, as #214 asked, and saves as Download cover does.
+            BooleanSupplier cover = actions.cover(media)
+                    ? () -> actions.save(ReelDownload.COVER_OPTION, media, activity) : null;
             runs.add(() -> actions.pickQuality(anchor, qualities, () -> actions.save(null, media, activity),
-                    () -> actions.nothing(contextOf(anchor, activity))));
+                    () -> actions.nothing(contextOf(anchor, activity)), cover));
         }
         if (labels.size() < 2) return false;
         actions.pick(anchor, labels, runs);

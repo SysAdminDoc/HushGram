@@ -19,6 +19,7 @@ import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment;
+import app.hushgram.extension.shared.L10n;
 
 /**
  * Hold Download to pick the quality of one save (#1135). A press and hold on a Download button lists
@@ -138,13 +139,30 @@ public final class QualityPick {
      */
     @Nullable
     public static PopupMenu ask(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing) {
-        List<CharSequence> labels = new ArrayList<>(offered.size());
-        List<Runnable> runs = new ArrayList<>(offered.size());
+        return ask(anchor, offered, save, nothing, null);
+    }
+
+    /**
+     * As above, with Download cover last when [cover] isn't null, for a reel whose cover saves on its
+     * own (#214). Tapped, it runs [cover], and [nothing] when that save didn't start.
+     */
+    @Nullable
+    public static PopupMenu ask(View anchor, List<DownloadQuality> offered, BooleanSupplier save, Runnable nothing,
+            @Nullable BooleanSupplier cover) {
+        List<CharSequence> labels = new ArrayList<>(offered.size() + 1);
+        List<Runnable> runs = new ArrayList<>(offered.size() + 1);
         for (DownloadQuality quality : offered) {
             labels.add(HushgramPreferenceFragment.qualityLabel(quality));
             runs.add(() -> {
                 MediaSave.info(() -> "quality picked for one save: " + quality.fileValue);
                 if (!with(quality, save)) nothing.run();
+            });
+        }
+        if (cover != null) {
+            labels.add(L10n.t(anchor.getContext(), "Download cover"));
+            runs.add(() -> {
+                MediaSave.info(() -> "cover picked from the list of qualities");
+                if (!cover.getAsBoolean()) nothing.run();
             });
         }
         return shows.show(anchor, labels, runs);

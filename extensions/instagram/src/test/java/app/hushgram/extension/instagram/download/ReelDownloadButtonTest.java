@@ -157,6 +157,7 @@ public class ReelDownloadButtonTest {
         final Set<Object> sounds = new HashSet<>();
         final Set<Object> songs = new HashSet<>();
         final Map<Object, List<String>> pageIds = new HashMap<>();
+        final Map<Object, List<DownloadQuality>> qualities = new HashMap<>();
         Runnable video;
         Runnable photo;
         List<String> labels;
@@ -214,6 +215,10 @@ public class ReelDownloadButtonTest {
 
         @Override public List<String> pageIds(Object media) {
             return pageIds.get(media);
+        }
+
+        @Override public List<DownloadQuality> qualities(Object media) {
+            return qualities.containsKey(media) ? qualities.get(media) : Collections.<DownloadQuality>emptyList();
         }
     }
 
@@ -915,6 +920,47 @@ public class ReelDownloadButtonTest {
         recorder.calls.clear();
         bridge.click.invoke(new View(activity));
         assertEquals("a tap still saves the reel", Collections.singletonList("save null reel"), recorder.calls);
+    }
+
+    /**
+     * #214: the list of qualities a hold's Download quality opens ends with Download cover for a reel
+     * with a cover, which saves through the menu's cover row. A reel without one lists only qualities.
+     */
+    @Test
+    public void theListOfQualitiesEndsWithTheCover() {
+        List<String> shown = new ArrayList<>();
+        List<Runnable> rows = new ArrayList<>();
+        QualityPick.Shows originalShows = QualityPick.shows;
+        QualityPick.shows = (anchor, labels, runs) -> {
+            for (CharSequence label : labels) shown.add(String.valueOf(label));
+            rows.addAll(runs);
+            return null;
+        };
+        try {
+            for (String reel : new String[] {"reel", "plain"}) {
+                recorder.qualities.put(reel, Arrays.asList(DownloadQuality.BEST, DownloadQuality.P720));
+                if (reel.equals("reel")) recorder.covers.add(reel);
+                recorder.calls.clear();
+                shown.clear();
+                rows.clear();
+                ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, reel)), null, 120, 30);
+                assertEquals(Boolean.TRUE, bridge.hold.invoke(new View(activity)));
+                int quality = recorder.labels.indexOf("Download quality");
+                assertTrue(String.valueOf(recorder.labels), quality > 0);
+                recorder.runs.get(quality).run();
+                boolean cover = reel.equals("reel");
+                List<String> expected = new ArrayList<>(Arrays.asList("Best",
+                        app.hushgram.extension.shared.L10n.isolate("720p")));
+                if (cover) expected.add("Download cover");
+                assertEquals(expected, shown);
+                if (!cover) continue;
+                rows.get(2).run();
+                assertEquals(Arrays.asList("pick", "save " + ReelDownload.COVER_OPTION + " reel"), recorder.calls);
+                assertNull("the cover takes no quality", QualityPick.picked());
+            }
+        } finally {
+            QualityPick.shows = originalShows;
+        }
     }
 
     /**
