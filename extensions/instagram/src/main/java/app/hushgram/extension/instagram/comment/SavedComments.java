@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import kotlin.jvm.functions.Function0;
 
@@ -431,7 +432,7 @@ public final class SavedComments {
     }
 
     /** The post links Save comment writes: a post's address on Instagram's site, by its shortcode. */
-    static final String LINK_SHAPE = "https://www\\.instagram\\.com/p/[A-Za-z0-9_-]{1,64}/";
+    static final String LINK_SHAPE = Pattern.quote("https://www.instagram.com/p/") + "[A-Za-z0-9_-]{1,64}/";
 
     /**
      * What a tap on [saved] opens: the comment itself on its post when its id and post are known,
