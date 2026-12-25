@@ -215,23 +215,62 @@ public final class GlassTabBar {
      */
     static int screensAboveTheBar(ViewGroup content, int pager, int barHeight, int wanted,
             Map<View, Integer> reels) {
+        return screensAboveTheBar(content, pager, barHeight, 0, wanted, reels);
+    }
+
+    /** The most of a navigation bar it can't see that Instagram counts in its bar's height: its cap on the system's height. */
+    static final int UNSEEN_NAV_DP = 24;
+
+    /**
+     * How much shorter than Instagram's bar its swipe pager's margin can be while the window shows [shownNav] of
+     * a navigation bar at its foot (-1 where it can't say). The pager counts the bar as the window shows it, so
+     * none while Full screen Reels hides it, but the bar's own height counts the system's height for it then, up
+     * to {@link #UNSEEN_NAV_DP} (#1255, #989, #843). 0 while the window shows a bar or can't say.
+     */
+    static int unseenNavRoom(int shownNav, float density) {
+        return shownNav == 0 ? Math.round(UNSEEN_NAV_DP * density) : 0;
+    }
+
+    /** The navigation bar [view]'s window shows at its foot, 0 for none, or -1 where the window can't say. */
+    @SuppressWarnings("deprecation")
+    static int shownNavBar(View view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return -1;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+        return insets.getSystemWindowInsetBottom();
+    }
+
+    /**
+     * {@link #screensAboveTheBar(ViewGroup, int, int, int, Map)}, with the pager's margin also Instagram's when it falls
+     * short of [barHeight] by no more than [unseen] ({@link #unseenNavRoom}).
+     */
+    static int screensAboveTheBar(ViewGroup content, int pager, int barHeight, int unseen, int wanted,
+            Map<View, Integer> reels) {
         int changed = 0;
-        for (int i = 0; i < content.getChildCount(); i++) changed += aboveTheBar(content.getChildAt(i), barHeight, wanted, reels);
+        for (int i = 0; i < content.getChildCount(); i++) {
+            changed += aboveTheBar(content.getChildAt(i), barHeight, barHeight, wanted, reels);
+        }
         if (pager == 0 || !(content.getParent() instanceof ViewGroup)) return changed;
         ViewGroup holder = (ViewGroup) content.getParent();
+        int low = barHeight - Math.max(0, unseen);
         for (int i = 0; i < holder.getChildCount(); i++) {
             View sibling = holder.getChildAt(i);
-            if (sibling.getId() == pager) changed += aboveTheBar(sibling, barHeight, wanted, reels);
+            if (sibling.getId() == pager) changed += aboveTheBar(sibling, low, barHeight, wanted, reels);
         }
         return changed;
     }
 
-    private static int aboveTheBar(View screen, int barHeight, int wanted, Map<View, Integer> reels) {
+    /**
+     * Gives [screen] [wanted] for a bottom margin of Instagram's: from [low] up to [barHeight]. A margin already
+     * [wanted], or one the Reels viewers were given ([reels]), stays.
+     */
+    private static int aboveTheBar(View screen, int low, int barHeight, int wanted, Map<View, Integer> reels) {
         if (!(screen.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return 0;
         ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) screen.getLayoutParams();
-        if (margins.bottomMargin != barHeight) return 0;
+        int margin = margins.bottomMargin;
+        if (margin == wanted || margin > barHeight || margin < Math.max(1, low)) return 0;
         Integer given = reels.get(screen);
-        if (given != null && given == barHeight) return 0;
+        if (given != null && given == margin) return 0;
         margins.bottomMargin = wanted;
         screen.setLayoutParams(margins);
         return 1;
@@ -3849,13 +3888,20 @@ public final class GlassTabBar {
          * bottom of every other screen would run in under it. Any child of the content with exactly that
          * margin gets the pill's height instead, and none at all while the content runs behind the bar. A
          * margin of anything else, such as 0 while Instagram hides its bar, is left alone. Where the tabs
-         * swipe sideways, Home's pager is the content's sibling, beside the bar, and gets the same.
+         * swipe sideways, Home's pager is the content's sibling, beside the bar, and gets the same. On Reels with
+         * the navigation bar hidden (Full screen Reels), Instagram's solid bar counts up to 24 dp of the bar it
+         * can't see in its height while the pager counts none, so the pager's margin falls that much short and was
+         * left: a black band under the reel (#1255, #989, #843). There the pager's margin counts as Instagram's
+         * down to that much short.
          */
         private void keepScreensAboveTheBar(ViewGroup content, @Nullable ViewGroup.LayoutParams params) {
             if (originalBarHeight <= 0 || params == null || params.height <= 0) return;
             int wanted = floating ? 0 : params.height;
             if (wanted == originalBarHeight) return;
-            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), originalBarHeight, wanted, lifted);
+            // On Reels, Instagram's solid bar counts a navigation bar the window hides; its pager doesn't (#1255).
+            int unseen = onReelsTab() ? unseenNavRoom(shownNavBar(bar), density) : 0;
+            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), originalBarHeight, unseen,
+                    wanted, lifted);
             if (moved > 0) screensMoved = true;
             movedForReels("put the screens above the bar", moved, wanted);
         }
@@ -3950,6 +3996,12 @@ public final class GlassTabBar {
             diagnose(what + " failed", failure);
             if (tries.failed(SystemClock.uptimeMillis())) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_BLUR_RESTED);
             pill.retrySoon();
+        }
+
+        /** Whether Instagram marks the Reels tab selected. */
+        private boolean onReelsTab() {
+            View selected = selectedTab();
+            return selected != null && selected.getId() == id(bar.getContext(), REELS_TAB);
         }
 
         /** The tab Instagram marks selected, or null. */

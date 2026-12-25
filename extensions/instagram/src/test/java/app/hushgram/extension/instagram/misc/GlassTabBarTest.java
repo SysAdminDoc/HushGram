@@ -4177,6 +4177,52 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1255, #989, #843: with Full screen Reels hiding the navigation bar, Instagram's solid bar on Reels counts the
+     * system's height for the bar it can't see (S22: 56 dp tabs and 42 px, 200 px), while the swipe pager's margin
+     * counts the bar as the window shows it, none (158 px). Taken for no margin of Instagram's, the pager stopped
+     * 158 px above the screen's foot, a black band under the reel. Short of the bar's height by no more than
+     * Instagram counts for an unseen bar, it's Instagram's margin; with the bar shown, or a screen of the content's
+     * own, only the bar's height is.
+     */
+    @Test
+    public void aSwipePagerKeptShortOfAHiddenNavigationBarRunsBehindThePillToo() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout holder = new FrameLayout(context);
+        FrameLayout content = new FrameLayout(context);
+        View screen = withMargin(new View(context), 158);
+        content.addView(screen);
+        View pager = withMargin(new View(context), 158);
+        pager.setId(0x7f0b0001);
+        holder.addView(content);
+        holder.addView(pager);
+        float density = 2.8125f;
+        int unseen = GlassTabBar.unseenNavRoom(0, density);
+        assertEquals("24 dp, the most Instagram counts for a bar it can't see", 68, unseen);
+        assertEquals("a window showing its bar", 0, GlassTabBar.unseenNavRoom(135, density));
+        assertEquals("a window that can't say", 0, GlassTabBar.unseenNavRoom(-1, density));
+
+        assertEquals("the bar shown, the pager's margin isn't the bar's height", 0,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, 0, 0, new HashMap<>()));
+        assertEquals(158, margin(pager));
+        assertEquals("only the pager moved", 1,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, unseen, 0, new HashMap<>()));
+        assertEquals("floating, the pager runs to the foot", 0, margin(pager));
+        assertEquals("the content's own screens count the whole bar", 158, margin(screen));
+        assertEquals("settled", 0, GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, unseen, 0, new HashMap<>()));
+
+        withMargin(pager, 158);
+        assertEquals(1, GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, unseen, 230, new HashMap<>()));
+        assertEquals("docked, the pager stops at the pill's top", 230, margin(pager));
+        withMargin(pager, 120);
+        assertEquals("further short than an unseen bar is someone else's", 0,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, unseen, 0, new HashMap<>()));
+        assertEquals(120, margin(pager));
+        withMargin(pager, 190);
+        assertEquals("a docked pill already within reach is left there", 0,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, 200, unseen, 190, new HashMap<>()));
+    }
+
+    /**
      * #136 and #144: the glass finds each SurfaceView under the bar and the views on the way down to it, and
      * nothing else. A TextureView draws like any view, so it isn't one, and the bar's own branch isn't looked at.
      */
