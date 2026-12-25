@@ -84,6 +84,7 @@ Every HushGram release, newest first.
 * `Mute reaction notifications` is new under Notifications. No push when someone reacts to or likes your message in a chat. The reaction still shows in the chat, and other message notifications stay. Starts off. Asked for in #1248.
 * `Favorites on the Reels tab` is new under Tab bar. A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Starts off. Asked for in #643.
 * `Save comments` is new under Comments. It adds Save comment to a comment's menu, which keeps its text, author, post link and time on your phone. `Your saved comments` lists them to open, copy or remove. Starts off. Asked for in #1243.
+* `Open captions on the post` is new under Feed. Tapping "more" or a caption in your feed shows the whole caption right on the post, instead of opening the comments. Starts off. Asked for in discussion #1168.
 
 ### Bug Fixes
 
