@@ -80,7 +80,7 @@ public enum PatchFamily {
             Settings.START_STORIES_ON_SILENT),
     STORY_SWIPE_REPLY(FamilyNames.STORY_SWIPE_REPLY, "storySwipeReply", null, Settings.STOP_STORY_SWIPE_REPLY,
             Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_REEL_SHARE_PAUSE,
-            Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
+            Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS, Settings.STORY_FULL_REEL_MENU),
     STORY_REPLY_BOX(FamilyNames.STORY_REPLY_BOX, "storyReplyBox", null, Settings.HIDE_STORY_REPLY_BOX,
             Settings.HIDE_STORY_LIKE_BUTTON, Settings.HIDE_STORY_COMMENT_BUTTON, Settings.HIDE_STORY_SHARE_BUTTON,
             Settings.HIDE_STORY_COMMENTS, Settings.SLIM_STORY_REPLY_BAR),

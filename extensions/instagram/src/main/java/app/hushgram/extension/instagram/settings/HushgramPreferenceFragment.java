@@ -2239,6 +2239,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Show the whole story");
             case "HIGHLIGHT_COVER":
                 return L10n.t("View the cover");
+            case "FULL_REEL":
+                return L10n.t("Watch full reel");
             default:
                 return L10n.t("Playback");
         }

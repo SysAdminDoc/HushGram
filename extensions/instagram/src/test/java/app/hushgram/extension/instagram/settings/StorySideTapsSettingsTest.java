@@ -59,6 +59,7 @@ public class StorySideTapsSettingsTest {
         Settings.STORY_DOUBLE_TAP_SKIP.resetToDefault();
         Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.resetToDefault();
         Settings.STORY_MOVE_BUTTONS.resetToDefault();
+        Settings.STORY_FULL_REEL_MENU.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -83,7 +84,8 @@ public class StorySideTapsSettingsTest {
                 keys[Arrays.asList(keys).indexOf(Settings.STOP_STORY_SIDE_TAPS.key) - 1]);
         assertEquals("rides on the swipe reply patch", "Stop swipe up to reply", PatchFamily.STORY_SWIPE_REPLY.patchName);
         assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE,
-                Settings.STORY_REEL_SHARE_PAUSE, Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
+                Settings.STORY_REEL_SHARE_PAUSE, Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS,
+                Settings.STORY_FULL_REEL_MENU),
                 PatchFamily.STORY_SWIPE_REPLY.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STOP_STORY_SIDE_TAPS.key));
     }
@@ -132,6 +134,27 @@ public class StorySideTapsSettingsTest {
                 Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, Settings.STORY_MOVE_BUTTONS.key)) {
             assertTrue(key, ConfigurationBackup.eligible().containsKey(key));
         }
+    }
+    /**
+     * Watch full reel in the menu (#1067) needs the story menu of Download stories: with it the switch
+     * follows the tap switches, starts off and is kept in a backup, and without it there's no switch.
+     */
+    @Test public void watchFullReelInTheMenuNeedsTheStoryMenu() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_SWIPE_REPLY, PatchFamily.STORY_SEEK_BAR, PatchFamily.STORY_DOWNLOAD));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_FULL_REEL_MENU.key);
+        assertNotNull(row);
+        assertEquals("Watch full reel in the menu", row.getTitle().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.STORY_MOVE_BUTTONS.key,
+                keys[Arrays.asList(keys).indexOf(Settings.STORY_FULL_REEL_MENU.key) - 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_FULL_REEL_MENU.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.STORY_SWIPE_REPLY, PatchFamily.STORY_SEEK_BAR));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_FULL_REEL_MENU.key));
     }
     /** Without Seek bar on stories there's no player to pause or skip, so only Stop story side taps shows. */
     @Test public void withoutTheSeekBarOnlySideTapsShows() throws Exception {

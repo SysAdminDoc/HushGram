@@ -4165,3 +4165,11 @@ Couldn't save the usernames.	사용자 이름을 저장하지 못했어요.
 Usernames saved in the app's Download folder.	사용자 이름을 앱의 Download 폴더에 저장했어요.
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
 Usernames saved in Downloads/HushGram.	사용자 이름을 Download/HushGram에 저장했어요.
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	메뉴에 릴스 전체 보기
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	릴스를 공유한 스토리에서 릴스 전체 보기 줄을 없애고, 대신 스토리의 점 세 개 메뉴에 릴스 전체 보기를 넣습니다.
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	릴스 전체 보기
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	릴스를 열 수 없습니다

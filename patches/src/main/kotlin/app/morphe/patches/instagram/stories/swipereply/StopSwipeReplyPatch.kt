@@ -84,7 +84,10 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * in the viewer's tap forward and tap back handlers and fill StoryTapsReader's stubs to call them
  * (StorySideTaps.kt). Tap a shared reel to pause (#1067) asks [REEL_SHARE_TAP] right before the
  * story's sticker controller opens a reel shared in the story (ReelShareTap.kt), and a build where
- * that call can't be told apart only skips that switch. Everything is found before anything changes.
+ * that call can't be told apart only skips that switch. Watch full reel in the menu (#1067) hides the
+ * Watch full reel line of a story's header and keeps its listener for the story menu's row
+ * (FullReelMenu.kt), and a build where those lines can't be told apart only skips that switch.
+ * Everything is found before anything changes.
  */
 @Suppress("unused")
 val stopSwipeReplyPatch = bytecodePatch(
@@ -105,9 +108,11 @@ val stopSwipeReplyPatch = bytecodePatch(
         val swipe = findSwipeReply()
         val taps = findTapHandlers()
         val sharedReel = findReelShareTap()
+        val fullReel = findFullReelLines()
         hookSwipeReply(swipe)
         stopSideTaps(taps)
         sharedReel?.let { pauseOnSharedReelTap(it) }
+        fullReel?.let { moveFullReelLines(it) }
         enableStatus("storySwipeReply")
     }
 }

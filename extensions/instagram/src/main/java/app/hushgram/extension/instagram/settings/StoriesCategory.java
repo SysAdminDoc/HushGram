@@ -263,6 +263,12 @@ final class StoriesCategory {
                         L10n.t("Puts a button on the left and right edges of a story that moves to the story before "
                                 + "or after. They work with Stop story side taps on too.")));
             }
+            // The row goes in the story menu of Download stories (#1067).
+            if (build.contains(PatchFamily.STORY_DOWNLOAD)) {
+                stories.add(toggle(context, Settings.STORY_FULL_REEL_MENU, L10n.t("Watch full reel in the menu"),
+                        L10n.t("Takes the Watch full reel line off a story that shares a reel and puts Watch full "
+                                + "reel in the story's three-dot menu instead.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_REPLY_BOX)) {
             stories.add(onFlip(toggle(context, Settings.HIDE_STORY_REPLY_BOX, L10n.t("Hide the reply box on stories"),

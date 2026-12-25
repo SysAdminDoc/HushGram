@@ -4169,3 +4169,11 @@ Couldn't save the usernames.	无法保存用户名。
 Usernames saved in the app's Download folder.	用户名已存到应用程序的下载文件夹。
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
 Usernames saved in Downloads/HushGram.	用户名已存到下载/HushGram。
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	菜单中的“观看完整 Reels”
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	去掉分享 Reels 的快拍上的“观看完整 Reels”这一行，改为放进快拍的三点菜单。
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	观看完整 Reels
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	无法打开 Reels

@@ -4163,3 +4163,11 @@ Couldn't save the usernames.	บันทึกชื่อผู้ใช้ไ
 Usernames saved in the app's Download folder.	บันทึกชื่อผู้ใช้ในโฟลเดอร์ดาวน์โหลดของแอปแล้ว
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
 Usernames saved in Downloads/HushGram.	บันทึกชื่อผู้ใช้ใน Downloads/HushGram แล้ว
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	ดูรีลส์แบบเต็มในเมนู
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	นำบรรทัดดูรีลส์แบบเต็มออกจากสตอรี่ที่แชร์รีลส์ แล้วใส่ดูรีลส์แบบเต็มไว้ในเมนูสามจุดของสตอรี่แทน
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	ดูรีลส์แบบเต็ม
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	เปิดรีลส์ไม่ได้

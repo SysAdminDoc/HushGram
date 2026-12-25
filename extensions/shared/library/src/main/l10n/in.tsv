@@ -4166,3 +4166,11 @@ Couldn't save the usernames.	Nama pengguna tidak bisa disimpan.
 Usernames saved in the app's Download folder.	Nama pengguna disimpan di folder Download aplikasi.
 # context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
 Usernames saved in Downloads/HushGram.	Nama pengguna disimpan di Download/HushGram.
+# context: Stories settings: title of the switch that takes Watch full reel off a story sharing a reel and puts it in the story's three-dot menu (#1067). Use the label Instagram shows for Watch full reel in this language
+Watch full reel in the menu	Tonton reel lengkap di menu
+# context: Stories settings: help text for Watch full reel in the menu (#1067). Watch full reel is Instagram's own line under the name on a story with a shared reel; use its label in this language
+Takes the Watch full reel line off a story that shares a reel and puts Watch full reel in the story's three-dot menu instead.	Menghapus baris Tonton reel lengkap dari cerita yang membagikan reel dan menaruh Tonton reel lengkap di menu titik tiga cerita itu.
+# context: a row of a story's three-dot menu that opens the full reel the story shares (#1067), and its name in Items in the three-dot menus. Use the label Instagram shows for it in this language
+Watch full reel	Tonton reel lengkap
+# context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
+Couldn't open the reel	Tidak dapat membuka reel

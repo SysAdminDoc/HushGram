@@ -5754,6 +5754,16 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Lja
 # whatever the switch says; twice or elsewhere, it isn't the guard the patch wrote. StoryReelShareReader's
 # two stubs get no rule. ReelShareTapHookTest checks on the fixtures that the rule picks that one method.
 once-call Lapp/hushgram/extension/instagram/stories/StoryReelShare;->pausesInstead(Ljava/lang/Object;)Z in instance (Landroid/view/View;Lcom/instagram/model/reels/ReelItem;LX/*;Ljava/lang/String;FF)V pooled holding ig4a-instagram-schema
+# Watch full reel in the menu (#1067), a switch of Stop swipe up to reply, hands StoryFullReel.line each
+# listener the story header's subtitle component makes for a line, at the end of the listener's one
+# constructor taking (binding, component, int) (0Awe on 386614099), and asks StoryFullReel.bind first in the
+# component's bind, the one instance (x, x)V method of the class loading StoriesAdsSubtitleViewComponent
+# (0FnR.A0U). Left out, the Watch full reel line stays and the story menu gets no row; twice or elsewhere,
+# it isn't the hook the patch wrote. StoryFullReelReader's stub gets no rule. FullReelMenuHookTest checks
+# on the fixtures that the bind rule picks that one method.
+single-call Lapp/hushgram/extension/instagram/stories/StoryFullReel;->line(Landroid/view/View$OnClickListener;Ljava/lang/Object;Ljava/lang/Object;I)V in <init>
+start-call Lapp/hushgram/extension/instagram/stories/StoryFullReel;->bind(Ljava/lang/Object;)V in instance (LX/*;LX/*;)V pooled class-holding StoriesAdsSubtitleViewComponent
+once-call Lapp/hushgram/extension/instagram/stories/StoryFullReel;->bind(Ljava/lang/Object;)V in instance (LX/*;LX/*;)V pooled class-holding StoriesAdsSubtitleViewComponent
 # Start feed videos with sound asks FeedSound.startWithSound() once, in the feed video controller's video
 # start, the one instance (Media, x, y, z, int, int, int, boolean, boolean, boolean) void method of the class
 # that loads the volume key handler's crash string. On a yes the same hook turns the account's audio state on

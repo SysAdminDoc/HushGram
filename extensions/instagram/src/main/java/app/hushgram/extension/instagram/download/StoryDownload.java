@@ -28,6 +28,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryCopyText;
+import app.hushgram.extension.instagram.stories.StoryFullReel;
 import app.hushgram.extension.instagram.stories.StoryHighlight;
 import app.hushgram.extension.instagram.stories.StoryMentions;
 import app.hushgram.extension.instagram.stories.StorySeenButton;
@@ -168,8 +169,8 @@ public final class StoryDownload {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return MenuItems.orderStory(atTop(withCover(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
-                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu), menu);
+            return MenuItems.orderStory(atTop(withFullReel(withCover(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
+                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu), menu), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -229,6 +230,23 @@ public final class StoryDownload {
         String cover = StoryHighlight.menuLabel(menu);
         if (cover == null || MenuItems.hidesOwn("HIGHLIGHT_COVER") || hasCover(Arrays.asList(labels))) return labels;
         return plus(labels, cover);
+    }
+
+    /**
+     * [labels] with Watch full reel at the end when the story [menu] is open on shares a reel whose
+     * line Watch full reel in the menu took off the story (#1067).
+     */
+    private static CharSequence[] withFullReel(CharSequence[] labels, Object menu) {
+        String row = fullReelLabel(menu);
+        if (row == null || has(Arrays.asList(labels), row)) return labels;
+        return plus(labels, row);
+    }
+
+    /** Watch full reel for the story [menu] is open on, or null when its menu doesn't get the row. */
+    @Nullable
+    private static String fullReelLabel(Object menu) {
+        if (menu == null || MenuItems.hidesOwn("FULL_REEL")) return null;
+        return StoryFullReel.menuLabel(InstagramMedia.storyMedia(menu));
     }
 
     /** Whether [labels] has View the cover already. */
@@ -334,6 +352,8 @@ public final class StoryDownload {
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
             String cover = StoryHighlight.menuLabel(menu);
             if (cover != null && !MenuItems.hidesOwn("HIGHLIGHT_COVER") && !hasCover(labels)) labels.add(cover);
+            String fullReel = fullReelLabel(menu);
+            if (fullReel != null && !has(labels, fullReel)) labels.add(fullReel);
             labels.addAll(0, topRows(menu, labels));
             inMenuOrder(labels, menu);
         } catch (Throwable t) {
@@ -370,6 +390,7 @@ public final class StoryDownload {
         if (hasPriority(one)) return "PRIORITY";
         if (hasWhole(one)) return "STORY_WHOLE";
         if (hasCover(one)) return "HIGHLIGHT_COVER";
+        if (StoryFullReel.isMenuLabel(label)) return "FULL_REEL";
         Object media = menu == null ? null : InstagramMedia.storyMedia(menu);
         if (media != null && (StorySeenButton.isMenuLabel(label, media) || StoryMentions.isMenuLabel(label, media))) {
             return MenuItems.STAYS;
@@ -621,6 +642,7 @@ public final class StoryDownload {
                 return true;
             }
             if (StoryHighlight.isMenuLabel(label) && StoryHighlight.fromMenu(menu, media)) return true;
+            if (StoryFullReel.isMenuLabel(label) && StoryFullReel.fromMenu(media)) return true;
             if (!on()) return false;
             Choice choice = choice(label);
             if (choice == null) return false;

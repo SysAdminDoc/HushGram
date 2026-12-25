@@ -543,6 +543,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_reel_share_pause", FALSE);
 
     /**
+     * A story that shares a reel loses its Watch full reel line under the name, and its three-dot
+     * menu gets a Watch full reel row that opens the reel the same way
+     * ({@link app.hushgram.extension.instagram.stories.StoryFullReel}, #1067). Read at each bind of
+     * a story's header. Off to start.
+     */
+    public static final BooleanSetting STORY_FULL_REEL_MENU =
+            new BooleanSetting("hushgram_story_full_reel_menu", FALSE);
+
+    /**
      * A double tap on the left or right of a video story moves it back or ahead by
      * {@link #STORY_DOUBLE_TAP_SKIP_SECONDS} ({@link app.hushgram.extension.instagram.stories.StoryTaps},
      * #887). Read at each tap. Off to start.
