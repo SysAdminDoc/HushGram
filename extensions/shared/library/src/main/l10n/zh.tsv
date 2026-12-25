@@ -4153,3 +4153,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d 天
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	首页中的帖子最多可以是几天前的，超过就会移除。
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	在关注名单隐藏“发消息”
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	在你的关注名单，去掉每个你关注的账户后面的“发消息”按钮，让名称有空间。仍可从三个点取消关注。
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	导出用户名
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	将你的关注名单最近加载的用户名存成 CSV 文件，放在下载。先把名单滚到底才能拿到所有人。不会再向 Instagram 请求任何东西。
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	请先打开你的关注名单。
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	无法保存用户名。
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	用户名已存到应用程序的下载文件夹。
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	用户名已存到下载/HushGram。

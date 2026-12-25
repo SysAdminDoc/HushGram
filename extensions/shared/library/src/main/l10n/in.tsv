@@ -4150,3 +4150,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d hari
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	Berapa hari umur postingan di Beranda sebelum dihapus.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	Sembunyikan Kirim pesan di daftar Mengikuti
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	Menghilangkan tombol Kirim pesan di ujung setiap akun yang kamu ikuti di daftar Mengikuti milikmu sendiri, jadi namanya dapat ruang. Titik tiga tetap bisa berhenti mengikuti.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	Ekspor nama pengguna
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	Menyimpan nama pengguna yang terakhir dimuat daftar Mengikuti milikmu sebagai file CSV di Download. Gulir daftar sampai akhir dulu agar semua ikut. Tidak ada permintaan tambahan ke Instagram.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	Buka daftar Mengikuti dulu.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	Nama pengguna tidak bisa disimpan.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	Nama pengguna disimpan di folder Download aplikasi.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	Nama pengguna disimpan di Download/HushGram.

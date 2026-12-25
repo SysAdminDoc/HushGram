@@ -334,6 +334,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String CLEAR_STORY_VIEWERS = "hushgram_clear_story_viewers";
     static final String SAVED_PROFILES_ROW = "hushgram_saved_profiles_row";
     static final String CLEAR_UNFOLLOWERS = "hushgram_clear_unfollowers";
+    /** The row that saves the usernames your own Following list last loaded (#1254). */
+    static final String EXPORT_FOLLOWING = "hushgram_export_following";
     /** The row listing the follow requests still waiting, and the row that forgets them. */
     static final String SENT_REQUESTS_ROW = "hushgram_sent_requests_row";
     static final String CLEAR_SENT_REQUESTS = "hushgram_clear_sent_requests";

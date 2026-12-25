@@ -237,10 +237,13 @@ public final class FollowingList {
     /**
      * Injected right after a follow list's binder has filled in a row. Adds Doesn't follow you to the
      * name line when the row is on your own Following list and its account doesn't follow you back,
-     * or with the picture switch on, a check or a cross on its profile picture. Never throws.
+     * or with the picture switch on, a check or a cross on its profile picture. There too, Hide
+     * Message on your Following list takes the row's Message button off ({@link FollowingMessage}).
+     * Never throws.
      */
     public static void row(Object binder, int position, View row, Object user) {
         FollowListFilter.watch(row);
+        FollowingMessage.row(binder, row, user);
         row(binder, row, user, PATCHED, FollowingList::switchedOn, FollowingList::pictureSwitchedOn,
                 FollowDates.switchedOn() ? FollowDates::label : NO_DATES);
     }
@@ -355,6 +358,7 @@ public final class FollowingList {
      * group in Instagram's order, when it's your own Following list and the switch is on, and the list
      * itself otherwise. The answer is a copy and Instagram's list is never changed. Recent unfollowers
      * and the follow dates look at the same list first ({@link Unfollowers#seen}, {@link FollowDates#seen}),
+     * Export usernames keeps a copy of it ({@link FollowingExport#seen}),
      * and the public or private filter takes what's left last ({@link FollowListFilter#filtered}).
      * Never throws.
      */
@@ -363,6 +367,7 @@ public final class FollowingList {
             HookStatus.invoked(FamilyNames.FRIENDSHIP_STATUS);
             Unfollowers.seen(users, list);
             FollowDates.seen(users, list);
+            FollowingExport.seen(users, list);
             Object shown = orderSwitchedOn()
                     ? ordered(users, list, orderBinder(list), PATCHED, FollowingList::orderSwitchedOn)
                     : users;

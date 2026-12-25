@@ -4150,3 +4150,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d gün
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	Ana Sayfa'daki bir gönderinin kaldırılmadan önce kaç günlük olabileceği.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	Takip edilenler listende Mesaj'ı gizle
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	Kendi Takip edilenler listende takip ettiğin her hesabın sonundaki Mesaj düğmesini kaldırır, böylece isme yer kalır. Üç nokta ile takibi bırakmak yine olur.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	Kullanıcı adlarını dışa aktar
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	Kendi Takip edilenler listenin en son yüklediği kullanıcı adlarını İndirilenler'e CSV dosyası olarak kaydeder. Herkesi almak için önce listeyi sonuna kadar kaydır. Instagram'dan başka bir şey istenmez.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	Önce Takip edilenler listeni aç.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	Kullanıcı adları kaydedilemedi.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	Kullanıcı adları uygulamanın İndirme klasörüne kaydedildi.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	Kullanıcı adları İndirilenler/HushGram klasörüne kaydedildi.

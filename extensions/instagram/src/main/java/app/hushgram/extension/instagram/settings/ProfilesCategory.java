@@ -10,6 +10,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_PROFILE_HISTORY;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_SENT_REQUESTS;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_UNFOLLOWERS;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.EXPORT_FOLLOWING;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearOnlineHistory;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearProfileHistory;
@@ -36,6 +37,7 @@ import android.preference.PreferenceScreen;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.ProfileFollowCounts;
+import app.hushgram.extension.instagram.profile.FollowingExport;
 import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
 import app.hushgram.extension.shared.L10n;
 
@@ -170,6 +172,26 @@ final class ProfilesCategory {
                             L10n.t("Your own Followers and Following lists show since when each account follows you, or you "
                                     + "them. Dates start the first time you scroll a list to the end with this on, so "
                                     + "accounts already there get none.")));
+                }
+                if (PatchFamily.followingListMarkInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.HIDE_FOLLOWING_MESSAGE, L10n.t("Hide Message on your Following list"),
+                            L10n.t("Leaves out the Message button at the end of each account you follow on your own "
+                                    + "Following list, so the name gets the room. The three dots still unfollow.")));
+                }
+                if (PatchFamily.unfollowersInBuild()) {
+                    Row exportFollowing = new Row(context);
+                    exportFollowing.setKey(EXPORT_FOLLOWING);
+                    exportFollowing.setPersistent(false);
+                    exportFollowing.actsAtOnce = true;
+                    exportFollowing.setTitle(L10n.t("Export usernames"));
+                    exportFollowing.setSummary(L10n.t("Saves the usernames your own Following list last loaded as a CSV "
+                            + "file in Downloads. Scroll the list to the end first to get everyone. Nothing more is "
+                            + "asked of Instagram."));
+                    exportFollowing.setOnPreferenceClickListener(p -> {
+                        FollowingExport.export(p.getContext());
+                        return true;
+                    });
+                    profiles.addPreference(mark(exportFollowing, SettingsIcons.EXPORT));
                 }
             }
             if (build.contains(PatchFamily.ASK_BEFORE_FOLLOW)) {

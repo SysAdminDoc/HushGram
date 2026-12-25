@@ -4150,3 +4150,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d Tage
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	Wie viele Tage alt ein Beitrag auf der Startseite sein darf, bevor er verschwindet.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	Nachricht in deiner Gefolgt-Liste ausblenden
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	Lässt in deiner eigenen Gefolgt-Liste die Nachricht-Taste am Ende jedes Kontos weg, dem du folgst, damit der Name Platz hat. Über die drei Punkte entfolgst du weiterhin.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	Benutzernamen exportieren
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	Speichert die Benutzernamen, die deine eigene Gefolgt-Liste zuletzt geladen hat, als CSV-Datei in Downloads. Scroll die Liste zuerst bis zum Ende, damit alle dabei sind. Instagram wird nichts weiter gefragt.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	Öffne zuerst deine Gefolgt-Liste.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	Benutzernamen konnten nicht gespeichert werden.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	Benutzernamen im Download-Ordner der App gespeichert.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	Benutzernamen in Downloads/HushGram gespeichert.

@@ -29,7 +29,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Saves an exported chat (#247) as a text file in Downloads, in a HushGram folder. Android 10 and
  * newer put it in the public Download folder through MediaStore. Android 9 has no folder this app
  * may write to without a permission it never asks for, so the file goes in the app's own Download
- * folder instead.
+ * folder instead. Export usernames (#1254) saves its CSV file the same way.
  */
 public final class ChatExport {
     static final String FOLDER = "HushGram";
@@ -50,7 +50,7 @@ public final class ChatExport {
     }
 
     /** Whether this phone keeps the file in the app's own folder rather than the public Download folder. */
-    static boolean appFolderOnly() {
+    public static boolean appFolderOnly() {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q;
     }
 
@@ -59,24 +59,29 @@ public final class ChatExport {
      * with nothing left behind.
      */
     static boolean save(Context context, String name, String text) {
+        return save(context, name, text, MIME, FamilyNames.CHAT_HISTORY, "chat export");
+    }
+
+    /** As above for any text file of type [mime], with a failure logged under [family]'s [what]. */
+    public static boolean save(Context context, String name, String text, String mime, String family, String what) {
         try {
             // Spelled out rather than appFolderOnly() so lint sees the API 29 guard.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) saveInAppFolder(context, name, text);
-            else saveInDownloads(context, name, text);
+            else saveInDownloads(context, name, text, mime);
             return true;
         } catch (Throwable t) {
             if (t instanceof java.nio.channels.ClosedByInterruptException) Thread.currentThread().interrupt();
-            HookStatus.threw(FamilyNames.CHAT_HISTORY, "chat export", t);
+            HookStatus.threw(family, what, t);
             return false;
         }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static void saveInDownloads(Context context, String name, String text) throws IOException {
+    private static void saveInDownloads(Context context, String name, String text, String mime) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, MIME);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri item = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);

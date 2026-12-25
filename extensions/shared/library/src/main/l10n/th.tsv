@@ -4147,3 +4147,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d วัน
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	โพสต์ในหน้าหลักจะมีอายุได้กี่วันก่อนที่จะถูกนำออก
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	ซ่อนปุ่มข้อความในรายชื่อกำลังติดตาม
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	เอาปุ่มข้อความออกจากท้ายแต่ละบัญชีที่คุณติดตามในรายชื่อกำลังติดตามของคุณเอง ชื่อจึงมีที่มากขึ้น ยังเลิกติดตามได้จากจุดสามจุด
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	ส่งออกชื่อผู้ใช้
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	บันทึกชื่อผู้ใช้ที่รายชื่อกำลังติดตามของคุณโหลดไว้ล่าสุดเป็นไฟล์ CSV ใน Downloads เลื่อนรายชื่อไปจนสุดก่อนเพื่อให้ได้ครบทุกคน ไม่มีการขออะไรเพิ่มจาก Instagram
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	เปิดรายชื่อกำลังติดตามก่อน
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	บันทึกชื่อผู้ใช้ไม่ได้
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	บันทึกชื่อผู้ใช้ในโฟลเดอร์ดาวน์โหลดของแอปแล้ว
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	บันทึกชื่อผู้ใช้ใน Downloads/HushGram แล้ว

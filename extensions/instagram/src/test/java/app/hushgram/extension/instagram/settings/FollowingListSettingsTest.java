@@ -322,6 +322,42 @@ public class FollowingListSettingsTest {
         PatchFamily.unfollowersForTests = null;
     }
 
+    /**
+     * #1254: Hide Message on your Following list sits after the follow dates and starts off, and
+     * Export usernames under it goes with Recent unfollowers, whose usernames it reads.
+     */
+    @Test public void theMessageSwitchAndTheExportRowFollowTheDates() throws Exception {
+        open(true);
+        SwitchPreference dates = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOW_DATES.key);
+        SwitchPreference message = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOWING_MESSAGE.key);
+        android.preference.Preference export = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.EXPORT_FOLLOWING);
+        assertNotNull(message);
+        assertNotNull(export);
+        assertEquals("Hide Message on your Following list", message.getTitle().toString());
+        assertEquals("Export usernames", export.getTitle().toString());
+        assertFalse(message.isChecked());
+        assertFalse(Settings.HIDE_FOLLOWING_MESSAGE.get());
+        assertEquals(dates.getOrder() + 1, message.getOrder());
+        assertEquals(message.getOrder() + 1, export.getOrder());
+        assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.HIDE_FOLLOWING_MESSAGE));
+        page.searchSettings("Export usernames");
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals(export, page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.EXPORT_FOLLOWING));
+        page.searchSettings("");
+
+        controller.close();
+        PatchFamily.unfollowersForTests = false;
+        open(true);
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOWING_MESSAGE.key));
+        assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.EXPORT_FOLLOWING));
+
+        controller.close();
+        PatchFamily.followingListMarkForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOWING_MESSAGE.key));
+        PatchFamily.unfollowersForTests = null;
+    }
+
     @Test public void aBuildWithoutTheFollowersPagerLeavesUnfollowersOut() throws Exception {
         PatchFamily.unfollowersForTests = false;
         open(true);

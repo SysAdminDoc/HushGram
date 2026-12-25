@@ -4149,3 +4149,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d일
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	홈의 게시물이 사라지기 전까지 며칠 지나도 되는지 정합니다.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	내 팔로잉 목록에서 메시지 숨기기
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	내 팔로잉 목록에서 팔로우하는 각 계정 끝의 메시지 버튼을 빼서 이름에 공간을 줘요. 점 세 개 메뉴로 계속 언팔로우할 수 있어요.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	사용자 이름 내보내기
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	내 팔로잉 목록이 마지막으로 불러온 사용자 이름을 Download에 CSV 파일로 저장해요. 모두 담으려면 먼저 목록을 끝까지 스크롤하세요. Instagram에 추가로 요청하지 않아요.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	먼저 팔로잉 목록을 여세요.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	사용자 이름을 저장하지 못했어요.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	사용자 이름을 앱의 Download 폴더에 저장했어요.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	사용자 이름을 Download/HushGram에 저장했어요.

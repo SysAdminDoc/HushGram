@@ -3750,6 +3750,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_following_not_back_first", FALSE);
 
     /**
+     * Your own Following list without the Message button at the end of each account you follow
+     * (#1254, #826) ({@link app.hushgram.extension.instagram.profile.FollowingMessage}). Off to start.
+     * Read each time Instagram binds a row of a follow list.
+     */
+    public static final BooleanSetting HIDE_FOLLOWING_MESSAGE =
+            new BooleanSetting("hushgram_hide_following_message", FALSE);
+
+    /**
      * Recent unfollowers ({@link app.hushgram.extension.instagram.profile.Unfollowers}): your own
      * Followers list compared each time it has loaded to the end. Off to start. Read each time
      * Instagram rebuilds the rows of a follow list.

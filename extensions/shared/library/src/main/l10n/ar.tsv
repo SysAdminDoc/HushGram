@@ -3690,3 +3690,19 @@ Removes posts older than Oldest post from Home and Following. Ads stay as they a
 %1$d days	%1$d يوم
 # context: Help for the Oldest post slider under Hide older posts
 How many days old a post in Home can be before it goes.	كم يومًا يمكن أن يكون عمر المنشور في الرئيسية قبل أن يختفي.
+# context: Profiles settings: title of the switch that takes the Message button off each row of your own Following list (#1254)
+Hide Message on your Following list	إخفاء زر المراسلة في قائمة المتابَعين
+# context: Profiles settings: summary of the switch that takes the Message button off each row of your own Following list (#1254)
+Leaves out the Message button at the end of each account you follow on your own Following list, so the name gets the room. The three dots still unfollow.	يزيل زر المراسلة من نهاية كل حساب تتابعه في قائمة المتابَعين الخاصة بك، فيأخذ الاسم المساحة. تبقى النقاط الثلاث لإلغاء المتابعة.
+# context: Profiles settings: title of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Export usernames	تصدير أسماء المستخدمين
+# context: Profiles settings: summary of the row that saves the usernames of your own Following list as a CSV file (#1254)
+Saves the usernames your own Following list last loaded as a CSV file in Downloads. Scroll the list to the end first to get everyone. Nothing more is asked of Instagram.	يحفظ أسماء المستخدمين التي حمّلتها قائمة المتابَعين الخاصة بك آخر مرة كملف CSV في Downloads. مرّر القائمة إلى نهايتها أولًا لتشمل الجميع. لا يُطلب من Instagram أي شيء إضافي.
+# context: Toast after tapping Export usernames when no Following list of yours has been opened yet (#1254)
+Open your Following list first.	افتح قائمة المتابَعين أولًا.
+# context: Toast when the usernames file of Export usernames couldn't be written (#1254)
+Couldn't save the usernames.	تعذّر حفظ أسماء المستخدمين.
+# context: Toast after Export usernames saved its CSV file in the app's own Download folder, on Android 9 (#1254)
+Usernames saved in the app's Download folder.	حُفظت أسماء المستخدمين في مجلد Download في التطبيق.
+# context: Toast after Export usernames saved its CSV file in Downloads/HushGram (#1254)
+Usernames saved in Downloads/HushGram.	حُفظت أسماء المستخدمين في Downloads/HushGram.
