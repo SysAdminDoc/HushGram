@@ -3194,8 +3194,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         // The lock can close on its own clock, and a save can stop while the page is away: refold.
         // Only the list folds it. On its own page it never folds, so there is nothing to compare,
-        // and one refold settles it: a second pass would only spin.
-        if (!refolding && recovery instanceof Heading && recovery.getParent() != null && categoryPages()
+        // and one refold settles it: a second pass would only spin. Folded to a tile in grid mode,
+        // or outside the group the chips picked, it's off the list but still folded, so it counts.
+        if (!refolding && recovery instanceof Heading && categoryPages()
                 && shownPage() == null && searchQuery.trim().isEmpty()
                 && ((Heading) recovery).collapsible == recoveryHeldOpen()) {
             refolding = true;

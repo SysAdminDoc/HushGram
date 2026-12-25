@@ -58,6 +58,7 @@ public class PauseSectionTest {
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
+        Settings.CATEGORY_GRID.resetToDefault();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
         BaseSettings.PAUSED.resetToDefault();
         PauseForTests.resume();
@@ -155,6 +156,64 @@ public class PauseSectionTest {
         page.showLock();
         assertEquals(SettingsLock.State.LOCKED, SettingsLock.state());
         assertHeldOpen("locked again on its own clock");
+    }
+
+    /**
+     * A folded section is a tile in grid mode, and off the list outside the group the chips picked.
+     * The lock's refold only looked at one on the list, so locking again on its own clock left Pause
+     * and diagnostics folded off the screen until something else redrew the page.
+     */
+    @Test public void locksAgainFromATileAndOpensIt() throws Exception {
+        Settings.CATEGORY_GRID.save(true);
+        openWithTheLockOpen();
+        assertFalse("a tile while the settings are open", pauseOnList());
+        assertHeldOpenOnceItLocksAgain("locked again from a tile");
+    }
+
+    @Test public void locksAgainFromAnotherGroupAndOpensIt() throws Exception {
+        Settings.CATEGORY_GRID.save(false);
+        openWithTheLockOpen();
+        int pauseGroup = CategoryGroups.of(pause());
+        int other = -1;
+        PreferenceScreen screen = page.getPreferenceScreen();
+        for (int i = 0; i < screen.getPreferenceCount() && other < 0; i++) {
+            Preference item = screen.getPreference(i);
+            if (item instanceof HushgramPreferenceFragment.Heading
+                    && CategoryGroups.of((HushgramPreferenceFragment.Heading) item) != pauseGroup) {
+                other = CategoryGroups.of((HushgramPreferenceFragment.Heading) item);
+            }
+        }
+        assertTrue("a category in another group", other >= 0);
+        page.pickGroup(other);
+        ShadowLooper.idleMainLooper();
+        assertFalse("outside the picked group while the settings are open", pauseOnList());
+        assertHeldOpenOnceItLocksAgain("locked again from another group");
+    }
+
+    private void openWithTheLockOpen() throws Exception {
+        assertTrue(SettingsLock.lock(1));
+        assertTrue(SettingsLock.ask());
+        phone.pass(60 * MINUTE);
+        open();
+        assertEquals(SettingsLock.State.OPEN, SettingsLock.state());
+    }
+
+    /** The lock's minute tick once the open time is over: no tap, no other redraw. */
+    private void assertHeldOpenOnceItLocksAgain(String why) {
+        phone.pass(SettingsLock.OPEN_MS);
+        page.showLock();
+        assertEquals(SettingsLock.State.LOCKED, SettingsLock.state());
+        assertHeldOpen(why);
+    }
+
+    private boolean pauseOnList() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference item = screen.getPreference(i);
+            if (item instanceof HushgramPreferenceFragment.Heading
+                    && "Pause and diagnostics".contentEquals(item.getTitle())) return true;
+        }
+        return false;
     }
 
     @Test public void aLockSetFromTheFoldedSectionOpensIt() throws Exception {
