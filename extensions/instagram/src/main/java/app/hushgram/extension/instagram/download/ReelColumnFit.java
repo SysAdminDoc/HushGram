@@ -57,6 +57,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * on, just enough that the next columns fit as laid out, never under {@link #LEAST_SHARE}. That share
  * is kept in HushGram's own store and starts over at full size when the number of icons switched on
  * or their size changes.
+ *
+ * <p>It only ever went down (#1254). One odd column, such as an ad's raised over its link bar, taught
+ * a small share that every reel after it kept, through a restart too, so HushGram's icons sat small and
+ * out of line with Instagram's. Now a column with room to spare moves it back up by that room, never
+ * past full size, and a reel shrunk into less than half the window teaches nothing.
  */
 public final class ReelColumnFit {
     /** The reel's button column. */
@@ -229,19 +234,31 @@ public final class ReelColumnFit {
     }
 
     /**
-     * Lowers the share by what a column [over] pixels too tall needs, spread over the icons switched
-     * on, never under {@link #LEAST_SHARE}. Answers whether it changed.
+     * Moves the share by what the tallest column just laid out at it needs, spread over the icons
+     * switched on: down by what a column [over] pixels too tall needs, never under {@link #LEAST_SHARE},
+     * and back up by the room one with -[over] pixels to spare leaves past the slack, never over full
+     * size (#1254). So a share one odd reel taught, or one kept from an earlier start, goes back as
+     * soon as the next columns have the room. Answers whether it changed.
      */
     static boolean learn(Context context, int over) {
-        if (over <= 0) return false;
+        if (over == 0) return false;
         synchronized (lock) {
             load(context);
             int icons = shareIcons;
             int each = pitch;
-            if (icons <= 0 || each <= 0 || share <= LEAST_SHARE) return false;
+            if (icons <= 0 || each <= 0) return false;
             int slack = Math.round(SLACK_DP * context.getResources().getDisplayMetrics().density);
-            float next = Math.max(LEAST_SHARE, share - (over + slack) / (float) (icons * each));
-            if (next >= share) return false;
+            float next;
+            if (over > 0) {
+                if (share <= LEAST_SHARE) return false;
+                next = Math.max(LEAST_SHARE, share - (over + slack) / (float) (icons * each));
+                if (next >= share) return false;
+            } else {
+                int room = -over - slack;
+                if (share >= 1f || room <= 0) return false;
+                next = Math.min(1f, share + room / (float) (icons * each));
+                if (next <= share) return false;
+            }
             share = next;
             save(context);
             return true;
@@ -395,15 +412,21 @@ public final class ReelColumnFit {
         limit += Math.round(GAP_DP * owner.getResources().getDisplayMetrics().density);
         List<View> columns = new ArrayList<>();
         List<Integer> tops = new ArrayList<>();
+        List<View> full = new ArrayList<>();
+        List<Integer> fullTops = new ArrayList<>();
         int count = Math.min(pages.getChildCount(), MAX_PAGES);
         for (int i = 0; i < count; i++) {
             View page = pages.getChildAt(i);
             View column = page.findViewById(columnId);
             if (column == null || column == page || column.getVisibility() != View.VISIBLE || column.getHeight() <= 0) continue;
+            int top = pagesTop + settledTop(column, page);
             columns.add(column);
-            tops.add(pagesTop + settledTop(column, page));
+            tops.add(top);
+            if (page.getHeight() * 2L < decor.getHeight()) continue;
+            full.add(column);
+            fullTops.add(top);
         }
-        learnFrom(owner, columns, tops, limit);
+        learnFrom(owner, full, fullTops, limit);
         boolean changed = false;
         for (int i = 0; i < columns.size(); i++) {
             View column = columns.get(i);
@@ -414,12 +437,13 @@ public final class ReelColumnFit {
     }
 
     /**
-     * Lowers the share by what the tallest new column over [limit] needs. Every column there now was
-     * laid out at the share before, so each is noted with its height and read again only once it's
-     * laid out anew.
+     * Moves the share by what the tallest new column needs against [limit]: down when it reaches over,
+     * up when it has room (#1254). Every column there now was laid out at the share before, so each is
+     * noted with its height and read again only once it's laid out anew. A reel shrunk into less than
+     * half the window, as above a sheet, never gets here: its column is drawn smaller but teaches nothing.
      */
     private static void learnFrom(Context context, List<View> columns, List<Integer> tops, int limit) {
-        int most = 0;
+        int most = Integer.MIN_VALUE;
         synchronized (lock) {
             for (int i = 0; i < columns.size(); i++) {
                 View column = columns.get(i);
@@ -427,7 +451,7 @@ public final class ReelColumnFit {
                 if (height != null && height == column.getHeight()) continue;
                 most = Math.max(most, limit - tops.get(i));
             }
-            if (most <= 0) return;
+            if (most == Integer.MIN_VALUE) return;
             for (View column : columns) read.put(column, column.getHeight());
         }
         learn(context, most);

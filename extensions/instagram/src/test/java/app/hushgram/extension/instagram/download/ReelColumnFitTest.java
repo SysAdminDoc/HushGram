@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
@@ -490,5 +491,83 @@ public class ReelColumnFitTest {
 
         assertEquals("a new display size lays the icons out at full size again", 1f, ReelColumnFit.shareForTests(), 0f);
         assertEquals(px(320), sizes.size);
+    }
+
+    private SharedPreferences store() {
+        return activity.getSharedPreferences(ReelColumnFit.STORE, Context.MODE_PRIVATE);
+    }
+
+    /** What an earlier start left in HushGram's store: [share] learned for one icon of [size] pixels. */
+    private void keptShare(float share, int size) {
+        store().edit().putFloat(ReelColumnFit.KEY_SHARE, share).putInt(ReelColumnFit.KEY_ICONS, 1)
+                .putInt(ReelColumnFit.KEY_SIZE, size).commit();
+    }
+
+    /** Leaves one reel on screen, its column [tall] pixels high. */
+    private void onlyColumn(int tall) {
+        column.setLayoutParams(columnParams(tall));
+        nextPage.removeView(nextColumn);
+        layout();
+    }
+
+    /**
+     * #1254: a small share one odd column taught, kept through a restart, no longer keeps HushGram's
+     * icons small. The first column with the room puts them back at full size and empties the store.
+     */
+    @Test
+    public void aSmallShareKeptFromAnEarlierStartGoesBackOnceAColumnFits() {
+        Settings.FULL_SCREEN_BUTTON_ON_REELS.save(true);
+        keptShare(ReelColumnFit.LEAST_SHARE, 300);
+        icon(300, 200);
+        assertEquals("the kept share is read back", px(Math.round(300 * ReelColumnFit.LEAST_SHARE)), sizes.size);
+        onlyColumn(300);
+        ReelColumnFit.watch(activity);
+
+        frame();
+
+        assertEquals(1f, ReelColumnFit.shareForTests(), 0f);
+        icon(300, 200);
+        assertEquals("the next icons are laid out at full size", px(300), sizes.size);
+        assertEquals(px(200), sizes.margin);
+        assertEquals("the column on screen keeps its own size", 1f, column.getScaleY(), 0f);
+        ShadowLooper.idleMainLooper();
+        assertFalse("nothing is kept for the next start", store().contains(ReelColumnFit.KEY_SHARE));
+    }
+
+    /** #1254: a column with only a little room moves the share up by that room past the slack, no further. */
+    @Test
+    public void aColumnWithALittleRoomRaisesTheShareByJustThat() {
+        Settings.FULL_SCREEN_BUTTON_ON_REELS.save(true);
+        keptShare(ReelColumnFit.LEAST_SHARE, 300);
+        icon(300, 200);
+        onlyColumn(550);
+        assertTrue("the column fits with room", over(550) + slack() < 0);
+        ReelColumnFit.watch(activity);
+
+        frame();
+
+        float wanted = ReelColumnFit.LEAST_SHARE + (-over(550) - slack()) / 500f;
+        assertTrue(wanted < 1f);
+        assertEquals(wanted, ReelColumnFit.shareForTests(), EPSILON);
+        frame();
+        assertEquals("the same column doesn't raise it again", wanted, ReelColumnFit.shareForTests(), EPSILON);
+    }
+
+    /** #1254: a reel shrunk into less than half the window, as above a sheet, is drawn to fit but teaches no share. */
+    @Test
+    public void aReelShrunkAboveASheetTeachesNothing() {
+        Settings.FULL_SCREEN_BUTTON_ON_REELS.save(true);
+        icon(300, 200);
+        int shrunkTall = 180;
+        page.setLayoutParams(new FrameLayout.LayoutParams(WIDE, shrunkTall));
+        bar.setVisibility(View.GONE);
+        onlyColumn(shrunkTall - SEEK_ROOM);
+        assertTrue("the page is under half the window", page.getHeight() * 2 < activity.getWindow().getDecorView().getHeight());
+        ReelColumnFit.watch(activity);
+
+        frame();
+
+        assertTrue("its column is still drawn to fit: " + column.getScaleY(), column.getScaleY() < 1f);
+        assertEquals("the icons stay at full size", 1f, ReelColumnFit.shareForTests(), 0f);
     }
 }
