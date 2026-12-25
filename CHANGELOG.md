@@ -208,6 +208,8 @@ Every HushGram release, newest first.
 * `Install next to Instagram` no longer clashes with Meta's Instagram over the phone's account list. The second copy has an account type of its own, so it keeps its own sign-in while Meta's Instagram stays signed in.
 * `Start Home on Favorites` now shows Favorites with its arrow at the top of Home, as Instagram does when you pick Favorites, in place of Instagram's logo. Reported in #643.
 * With `Keep your place in Home` on, the Stories tray now stays at the top of Home when you come back to Instagram, instead of floating over the post you were on and pushing it down. Reported in #1163.
+* `Sort reels on profiles`: with Most viewed picked on a profile's Reels tab, the reels that have loaded now show by their own view counts, most first, so a newer reel with more views no longer sits below older ones. Reported in #1263.
+* Full screen reels opened from a profile's Reels tab on Most viewed now follow the grid's order instead of switching to Latest. Swiping stops at the last loaded reel. Scroll the grid to load more. Reported in #1263.
 
 ### Improvements
 
