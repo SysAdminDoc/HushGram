@@ -84,10 +84,17 @@ val sortProfileReelsPatch = bytecodePatch(
         requireStatusMethod("profileReelSort")
         requireStatusMethod(LOADED_ORDER_STATUS)
         requireStatusMethod(LOADED_SEARCH_STATUS)
+        requireStatusMethod(SAVED_SEARCH_STATUS)
         applyReelSort(findReelSort())
         enableStatus("profileReelSort")
         // Search loaded posts (#1095) rides on the order's list hooks, so it's found before they go in.
         val search = loadedSearch()
+        // Search in Saved (#1098) hooks Saved's grid itself. Saved's Reels ride on the two parts below.
+        val saved = savedSearch()
+        if (saved != null) {
+            saved()
+            enableStatus(SAVED_SEARCH_STATUS)
+        }
         // Order of loaded posts on profiles (#1096) is a part of its own: a build where a grid moved goes without it.
         if (addLoadedOrder()) {
             enableStatus(LOADED_ORDER_STATUS)

@@ -32,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -226,10 +227,15 @@ public final class LoadedSearch {
 
     /**
      * Injected first thing in a reels fetcher's fetch of its next page, with the fetcher. Answers 0 to
-     * skip it when it's the Reels tab's of the profile with a search on, else 1. Never throws.
+     * skip it when it's the Reels tab's of the profile with a search on, or Saved's Reels screen's
+     * with a search in Saved on ({@link SavedSearch#holdsFetch}), else 1. Never throws.
      */
     public static int mayFetchMore(Object fetcher) {
         try {
+            if (fetcher != null && SavedSearch.holdsFetch(fetcher)) {
+                HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, HELD);
+                return 0;
+            }
             if (fetcher == null || search == null || !on()) return 1;
             Object screen = searched();
             if (screen == null) return 1;
@@ -382,10 +388,19 @@ public final class LoadedSearch {
 
     /** The small text box asking for the words, which starts the search on [screen]. */
     private static void ask(Context context, Object screen) {
+        final WeakReference<Object> target = new WeakReference<>(screen);
+        box(context, L10n.t("Words or #hashtags"), typed -> searchFor(target, typed));
+    }
+
+    /**
+     * The small text box titled Search loaded posts, with [hint] in its field, which hands what was
+     * typed to [then] when Search is tapped. Search in Saved asks through it too ({@link SavedSearch}).
+     */
+    static void box(Context context, String hint, Consumer<String> then) {
         Activity activity = activity(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         final EditText field = new EditText(activity);
-        field.setHint(L10n.t("Words or #hashtags"));
+        field.setHint(hint);
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -394,17 +409,16 @@ public final class LoadedSearch {
         int side = Math.round(20 * activity.getResources().getDisplayMetrics().density);
         frame.setPadding(side, side / 2, side, 0);
         frame.addView(field);
-        final WeakReference<Object> target = new WeakReference<>(screen);
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(L10n.t("Search loaded posts"))
                 .setView(frame)
-                .setPositiveButton(L10n.t("Search"), (box, which) -> searchFor(target, field.getText().toString()))
+                .setPositiveButton(L10n.t("Search"), (box, which) -> then.accept(field.getText().toString()))
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .create();
         field.setOnEditorActionListener((view, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH || words(field.getText().toString()).length == 0) return false;
             dialog.dismiss();
-            searchFor(target, field.getText().toString());
+            then.accept(field.getText().toString());
             return true;
         });
         dialog.show();
@@ -441,7 +455,7 @@ public final class LoadedSearch {
     }
 
     @Nullable
-    private static Activity activity(Context context) {
+    static Activity activity(Context context) {
         for (Context at = context; at != null; at = at instanceof ContextWrapper ? ((ContextWrapper) at).getBaseContext() : null) {
             if (at instanceof Activity) return (Activity) at;
             if (!(at instanceof ContextWrapper)) break;

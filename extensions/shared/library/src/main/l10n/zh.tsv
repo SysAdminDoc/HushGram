@@ -4328,3 +4328,9 @@ Words or #hashtags	词语或 #话题标签
 Showing all loaded posts	正在显示所有已加载的帖子
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	没有可搜索的已加载帖子
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	在已保存中搜索
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	在“已保存”和每个珍藏分类的选项中添加“搜索已加载的帖子”。之后网格只显示说明、话题标签或 @用户名包含你输入词语的已加载帖子。清除搜索前不会再加载更多帖子。
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	词语、#话题标签或 @名称

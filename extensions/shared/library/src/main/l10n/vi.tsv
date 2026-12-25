@@ -4241,3 +4241,9 @@ Words or #hashtags	Từ hoặc #hashtag
 Showing all loaded posts	Đang hiện tất cả bài viết đã tải
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Không có bài viết đã tải để tìm
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Tìm trong Đã lưu
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Thêm Tìm trong bài viết đã tải vào tùy chọn của Đã lưu và của từng bộ sưu tập. Khi đó lưới chỉ hiện các bài viết đã tải có chú thích, hashtag hoặc @tên người dùng chứa từ của bạn. Không tải thêm bài viết cho đến khi bạn xóa tìm kiếm.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Từ, #hashtag hoặc @tên

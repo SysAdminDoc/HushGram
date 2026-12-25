@@ -4322,3 +4322,9 @@ Words or #hashtags	คำหรือ #แฮชแท็ก
 Showing all loaded posts	แสดงโพสต์ที่โหลดแล้วทั้งหมด
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	ไม่มีโพสต์ที่โหลดแล้วให้ค้นหา
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	ค้นหาในรายการที่บันทึกไว้
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	เพิ่ม ค้นหาในโพสต์ที่โหลดแล้ว ลงในตัวเลือกของรายการที่บันทึกไว้และของแต่ละคอลเลกชัน จากนั้นตารางจะแสดงเฉพาะโพสต์ที่โหลดแล้วซึ่งมีคำของคุณในคำบรรยาย แฮชแท็ก หรือ @ชื่อผู้ใช้ จะไม่โหลดโพสต์เพิ่มจนกว่าคุณจะล้างการค้นหา
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	คำ #แฮชแท็ก หรือ @ชื่อ

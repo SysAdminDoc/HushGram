@@ -130,13 +130,15 @@ public final class LoadedPosts {
     /**
      * Injected right after the Reels grid reads the reels it has loaded, before it builds its rows.
      * Answers [items] as they are unless the grid is a profile's Reels tab, else a copy in the order
-     * picked, holding only the reels that match while its profile has a search on (#1095). Never throws.
+     * picked, holding only the reels that match while its profile has a search on (#1095). A Saved Reels
+     * screen's grid shows only the reels that match while its collection has a search on (#1098). Never throws.
      */
     public static List<?> reels(List<?> items) {
         Object grid = reelsBuilding.get();
         reelsBuilding = new WeakReference<>(null);
         try {
             HookStatus.invoked(FamilyNames.PROFILE_REEL_SORT);
+            if (SavedSearch.on() && !profileReels(grid)) return SavedSearch.reels(grid, items, reads::reelMedia);
             LoadedOrder order = choice.get();
             boolean ordering = order != null && order != LoadedOrder.INSTAGRAM;
             if (!ordering && !LoadedSearch.active() || !profileReels(grid)) return items;

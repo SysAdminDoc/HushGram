@@ -375,6 +375,12 @@ final class ProfilesCategory {
                                     + "loaded posts and reels whose caption, hashtags or alt text have your words. "
                                     + "No more posts load until you clear it.")));
                 }
+                if (PatchFamily.savedSearchInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.SAVED_LOADED_SEARCH, L10n.t("Search in Saved"),
+                            L10n.t("Adds Search loaded posts to the options of Saved and of each collection. The grid "
+                                    + "then shows only the loaded posts whose caption, hashtags or @username have your "
+                                    + "words. No more posts load until you clear it.")));
+                }
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 profiles.addPreference(toggle(context, Settings.FULL_SCREEN_PROFILE, L10n.t("Full screen profile"),

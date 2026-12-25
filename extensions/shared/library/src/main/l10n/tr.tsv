@@ -4325,3 +4325,9 @@ Words or #hashtags	Kelimeler veya #hashtagler
 Showing all loaded posts	Yüklenen tüm gönderiler gösteriliyor
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Aranacak yüklenmiş gönderi yok
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Kaydedilenlerde ara
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Kaydedilenlerin ve her koleksiyonun seçeneklerine Yüklenen gönderilerde ara seçeneğini ekler. Izgara bundan sonra yalnızca açıklamasında, hashtaglerinde veya @kullanıcı adında kelimelerinizin geçtiği yüklenmiş gönderileri gösterir. Aramayı temizleyene kadar başka gönderi yüklenmez.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Kelimeler, #hashtagler veya @adlar

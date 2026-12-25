@@ -3865,3 +3865,9 @@ Words or #hashtags	كلمات أو #وسوم
 Showing all loaded posts	عرض كل المنشورات المحمّلة
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	لا توجد منشورات محمّلة للبحث فيها
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	البحث في المحفوظات
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	يضيف البحث في المنشورات المحمّلة إلى خيارات المحفوظات وكل مجموعة. بعدها تعرض الشبكة فقط المنشورات المحمّلة التي يحتوي وصفها أو وسومها أو @اسم المستخدم فيها على كلماتك. لن يتم تحميل المزيد من المنشورات حتى تمسح البحث.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	كلمات أو #وسوم أو @أسماء

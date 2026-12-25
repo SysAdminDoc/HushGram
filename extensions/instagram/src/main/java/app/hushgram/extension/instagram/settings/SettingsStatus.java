@@ -497,6 +497,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Search in Saved, the Sort reels on profiles patch's hooks in Saved's grid and options (#1098). */
+    public static boolean savedLoadedSearch() {
+        return false;
+    }
+
     public static boolean homeFeed() {
         return false;
     }

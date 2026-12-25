@@ -4191,6 +4191,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_profile_loaded_search", FALSE);
 
     /**
+     * Search in Saved (#1098): a row in the options of Saved and of each collection that shows only
+     * the loaded posts whose caption, hashtags or @username hold the words typed
+     * ({@link app.hushgram.extension.instagram.profile.SavedSearch}). Read when the options open and
+     * as the grid makes its rows, so no restart. Off to start.
+     */
+    public static final BooleanSetting SAVED_LOADED_SEARCH =
+            new BooleanSetting("hushgram_saved_loaded_search", FALSE);
+
+    /**
      * A sideways swipe on Home that would open the camera
      * ({@link app.hushgram.extension.instagram.feed.SwipeToCreate}). Read at each step of a swipe,
      * so a change shows on the next one. Off to start.

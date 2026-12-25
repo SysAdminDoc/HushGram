@@ -283,7 +283,7 @@ public enum PatchFamily {
     PROFILE_POSTS_LIST(FamilyNames.PROFILE_POSTS_LIST, "profilePostsList", null, Settings.PROFILE_POSTS_LIST),
     PROFILE_GRID_JUMP(FamilyNames.PROFILE_GRID_JUMP, "profileGridJump", null, Settings.PROFILE_GRID_JUMP),
     PROFILE_REEL_SORT(FamilyNames.PROFILE_REEL_SORT, "profileReelSort", null, Settings.PROFILE_REEL_SORT,
-            Settings.PROFILE_LOADED_SEARCH),
+            Settings.PROFILE_LOADED_SEARCH, Settings.SAVED_LOADED_SEARCH),
     PROFILE_FOLLOW_COUNTS(FamilyNames.PROFILE_FOLLOW_COUNTS, "profileFollowCounts", null,
             Settings.HIDE_PROFILE_FOLLOW_COUNTS, Settings.HIDE_PROFILE_FOLLOW_BUTTONS),
     ACTIVITY_SELECT_ALL(FamilyNames.ACTIVITY_SELECT_ALL, "activitySelectAll", null, Settings.ACTIVITY_SELECT_ALL),
@@ -1124,6 +1124,22 @@ public enum PatchFamily {
         return PROFILE_REEL_SORT.inBuild() && SettingsStatus.profileLoadedSearch() && PROFILE_PICTURE.inBuild();
     }
 
+    /** Whether a test says this build searches Saved, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean savedSearchForTests;
+
+    /**
+     * Whether this build can search Saved's loaded posts (#1098). Sort reels on profiles goes in
+     * without it when Saved's grid, its fetch or its options sheet has moved.
+     */
+    public static boolean savedSearchInBuild() {
+        Boolean forced = savedSearchForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_REEL_SORT);
+        return PROFILE_REEL_SORT.inBuild() && SettingsStatus.savedLoadedSearch();
+    }
+
     /** Whether a test says this build zooms view once photos, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean viewOnceZoomForTests;
@@ -1388,6 +1404,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_REEL_SORT && !loadedSearchInBuild()) {
                     lines.add("  Search loaded posts: not in this build (a profile's load more or the profile menu didn't match)");
+                }
+                if (family == PROFILE_REEL_SORT && !savedSearchInBuild()) {
+                    lines.add("  Search in Saved: not in this build (Saved's grid, its loads or its options didn't match)");
                 }
                 if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
                     lines.add("  Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");

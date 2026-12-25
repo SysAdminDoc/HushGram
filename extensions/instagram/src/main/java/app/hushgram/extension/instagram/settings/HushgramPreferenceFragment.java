@@ -1039,6 +1039,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
+                // Search in Saved sits under Profiles, so Saved's own words find it (#1098).
+                if (Settings.SAVED_LOADED_SEARCH.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark bookmarks find");
+                }
                 // Instagram's Likes page sits in Your activity (#1143).
                 if (Settings.SWIPE_LIKED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Likes")).append(" liked likes like heart activity");

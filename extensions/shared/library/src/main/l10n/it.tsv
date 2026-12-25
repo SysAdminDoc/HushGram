@@ -4325,3 +4325,9 @@ Words or #hashtags	Parole o #hashtag
 Showing all loaded posts	Mostro tutti i post caricati
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Nessun post caricato in cui cercare
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Cerca in Salvati
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Aggiunge Cerca nei post caricati alle opzioni di Salvati e di ogni raccolta. La griglia mostra poi solo i post caricati con le tue parole nella didascalia, negli hashtag o nel @nomeutente. Non vengono caricati altri post finché non cancelli la ricerca.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Parole, #hashtag o @nomi

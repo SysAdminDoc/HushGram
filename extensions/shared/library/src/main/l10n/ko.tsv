@@ -4324,3 +4324,9 @@ Words or #hashtags	단어 또는 #해시태그
 Showing all loaded posts	불러온 게시물을 모두 표시합니다
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	검색할 불러온 게시물이 없습니다
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	저장됨에서 검색
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	저장됨과 각 컬렉션의 옵션에 불러온 게시물 검색을 추가합니다. 그러면 그리드에 캡션, 해시태그 또는 @사용자 이름에 입력한 단어가 있는 불러온 게시물만 표시됩니다. 검색을 지울 때까지 게시물을 더 불러오지 않습니다.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	단어, #해시태그 또는 @이름

@@ -3474,3 +3474,9 @@ Words or #hashtags	Слова или #хэштеги
 Showing all loaded posts	Показаны все загруженные публикации
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Нет загруженных публикаций для поиска
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Поиск в сохранённом
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Добавляет «Поиск по загруженным публикациям» в параметры сохранённого и каждой подборки. Тогда сетка показывает только загруженные публикации, в подписи, хэштегах или @имени пользователя которых есть ваши слова. Новые публикации не загружаются, пока вы не очистите поиск.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Слова, #хэштеги или @имена

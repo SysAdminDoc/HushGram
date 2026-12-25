@@ -4325,3 +4325,9 @@ Words or #hashtags	Kata atau #tagar
 Showing all loaded posts	Menampilkan semua postingan yang dimuat
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Tidak ada postingan yang dimuat untuk dicari
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Cari di Tersimpan
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Menambahkan Cari di postingan yang dimuat ke opsi Tersimpan dan setiap koleksi. Grid lalu hanya menampilkan postingan yang dimuat yang keterangan, tagar, atau @nama penggunanya berisi kata Anda. Tidak ada postingan lain yang dimuat sampai Anda menghapus pencarian.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Kata, #tagar, atau @nama

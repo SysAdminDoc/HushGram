@@ -3484,3 +3484,9 @@ Words or #hashtags	Слова або #хештеги
 Showing all loaded posts	Показано всі завантажені дописи
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Немає завантажених дописів для пошуку
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	Пошук у збереженому
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Додає «Пошук у завантажених дописах» до параметрів збереженого та кожної добірки. Тоді сітка показує лише завантажені дописи, у підписі, хештегах або @імені користувача яких є ваші слова. Нові дописи не завантажуються, доки ви не очистите пошук.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Слова, #хештеги або @імена

@@ -4325,3 +4325,9 @@ Words or #hashtags	Wörter oder #Hashtags
 Showing all loaded posts	Alle geladenen Beiträge werden gezeigt
 # context: Profiles: toast when Search loaded posts is tapped before the profile's grid has loaded anything (#1095)
 No loaded posts to search	Keine geladenen Beiträge zum Durchsuchen
+# context: Profiles: switch that adds Search loaded posts to the options of Saved and of each Saved collection (#1098)
+Search in Saved	In Gespeichert suchen
+# context: Profiles: summary of the Search in Saved switch (#1098)
+Adds Search loaded posts to the options of Saved and of each collection. The grid then shows only the loaded posts whose caption, hashtags or @username have your words. No more posts load until you clear it.	Fügt „Geladene Beiträge durchsuchen“ zu den Optionen von Gespeichert und jeder Sammlung hinzu. Das Raster zeigt dann nur die geladenen Beiträge, deren Bildunterschrift, Hashtags oder @Benutzername deine Wörter enthalten. Es werden keine weiteren Beiträge geladen, bis du die Suche löschst.
+# context: Saved: hint in the Search loaded posts text box opened from the options of Saved or a collection, which also matches who posted (#1098)
+Words, #hashtags or @names	Wörter, #Hashtags oder @Namen
