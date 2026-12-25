@@ -97,6 +97,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, kèm thông 
 Gray out stories you've watched	Làm xám các tin bạn đã xem
 Hide ads	Ẩn quảng cáo
 How far a photo or video you're saving has got, with a button to cancel it	Tiến độ lưu ảnh hoặc video, kèm nút để hủy
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	HushGram đã lưu xong
+A photo or video you saved, to open with a tap	Ảnh hoặc video bạn đã lưu, chạm để mở
+Video saved	Đã lưu video
+Photo saved	Đã lưu ảnh
+Voice message saved	Đã lưu tin nhắn thoại
 HushGram %1$s on Instagram %2$s	HushGram %1$s trên Instagram %2$s
 HushGram is on	HushGram đang bật
 HushGram is paused	HushGram đang tạm dừng

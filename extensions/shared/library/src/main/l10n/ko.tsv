@@ -100,6 +100,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0 라이선스�
 Gray out stories you've watched	이미 본 스토리 회색으로 표시
 Hide ads	광고 숨기기
 How far a photo or video you're saving has got, with a button to cancel it	저장 중인 사진 또는 동영상의 진행 상황을 보여주며, 취소할 수 있는 버튼을 표시합니다
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	HushGram 저장 완료
+A photo or video you saved, to open with a tap	저장한 사진 또는 동영상을 탭하여 엽니다
+Video saved	동영상 저장됨
+Photo saved	사진 저장됨
+Voice message saved	음성 메시지 저장됨
 HushGram %1$s on Instagram %2$s	Instagram %2$s의 HushGram %1$s
 HushGram is on	HushGram 실행 중
 HushGram is paused	HushGram 일시 정지됨

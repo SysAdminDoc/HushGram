@@ -99,6 +99,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, com os aviso
 Gray out stories you've watched	Deixar em cinza os Stories que você já viu
 Hide ads	Ocultar anúncios
 How far a photo or video you're saving has got, with a button to cancel it	Indica o progresso do salvamento de uma foto ou vídeo, com um botão para cancelá-lo
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	Salvamentos concluídos do HushGram
+A photo or video you saved, to open with a tap	Uma foto ou vídeo que você salvou, para abrir com um toque
+Video saved	Vídeo salvo
+Photo saved	Foto salva
+Voice message saved	Mensagem de voz salva
 HushGram %1$s on Instagram %2$s	HushGram %1$s no Instagram %2$s
 HushGram is on	O HushGram está ativo
 HushGram is paused	O HushGram está pausado

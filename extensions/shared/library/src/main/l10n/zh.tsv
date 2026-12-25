@@ -104,6 +104,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0，以及本�
 Gray out stories you've watched	将已看过的快拍显示为灰色
 Hide ads	隐藏广告
 How far a photo or video you're saving has got, with a button to cancel it	显示照片或视频的保存进度，并提供取消按钮
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	HushGram 已完成的保存项目
+A photo or video you saved, to open with a tap	你保存的照片或视频，轻触即可打开
+Video saved	已保存视频
+Photo saved	已保存照片
+Voice message saved	已保存语音消息
 HushGram %1$s on Instagram %2$s	HushGram %1$s，Instagram %2$s
 HushGram is on	HushGram 已启用
 HushGram is paused	HushGram 已暂停

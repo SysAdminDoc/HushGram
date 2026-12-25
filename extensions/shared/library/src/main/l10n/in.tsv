@@ -99,6 +99,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, beserta pemb
 Gray out stories you've watched	Abu-abukan cerita yang sudah ditonton
 Hide ads	Sembunyikan iklan
 How far a photo or video you're saving has got, with a button to cancel it	Progres foto atau video yang sedang Anda simpan, dengan tombol untuk membatalkannya
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	Penyimpanan HushGram yang selesai
+A photo or video you saved, to open with a tap	Foto atau video yang Anda simpan, untuk dibuka dengan sekali ketuk
+Video saved	Video disimpan
+Photo saved	Foto disimpan
+Voice message saved	Pesan suara disimpan
 HushGram %1$s on Instagram %2$s	HushGram %1$s di Instagram %2$s
 HushGram is on	HushGram aktif
 HushGram is paused	HushGram dijeda

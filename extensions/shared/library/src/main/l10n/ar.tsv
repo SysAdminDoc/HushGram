@@ -1139,6 +1139,12 @@ Home header text	نص ترويسة الرئيسية
 Home, Reels and Explore open again when the countdown ends. Messages and your profile still work.	تُفتح الرئيسية وReels وExplore مجددًا عند انتهاء العد التنازلي. تظل الرسائل وملفك الشخصي تعمل.
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	تعمل الرئيسية وReels وبقية التبويبات خلف الشريط، ليصبح للزجاج محتوى حقيقي يمكن تمويهه.
 How far a photo or video you're saving has got, with a button to cancel it	مدى تقدم حفظ الصورة أو الفيديو، مع زر لإلغائه
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	عمليات حفظ HushGram المكتملة
+A photo or video you saved, to open with a tap	صورة أو فيديو حفظته، لفتحه بنقرة
+Video saved	تم حفظ الفيديو
+Photo saved	تم حفظ الصورة
+Voice message saved	تم حفظ الرسالة الصوتية
 How long until the story expires, like 18h 14m left. Older stories show the date and time.	الوقت المتبقي حتى انتهاء القصة، مثل 18h 14m متبقية. القصص الأقدم تعرض التاريخ والوقت.
 How the time shows	طريقة عرض الوقت
 How you open HushGram and lay out settings.	كيفية فتح HushGram وترتيب الإعدادات.

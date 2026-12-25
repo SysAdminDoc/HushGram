@@ -99,6 +99,12 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, üzerine kur
 Gray out stories you've watched	İzlediğin hikayeleri gri göster
 Hide ads	Reklamları gizle
 How far a photo or video you're saving has got, with a button to cancel it	Kaydettiğin fotoğraf veya videonun ilerleme durumu ve iptal etmek için bir düğme
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	Tamamlanan HushGram kaydetme işlemleri
+A photo or video you saved, to open with a tap	Kaydettiğin fotoğraf veya video, dokunarak açmak için
+Video saved	Video kaydedildi
+Photo saved	Fotoğraf kaydedildi
+Voice message saved	Sesli mesaj kaydedildi
 HushGram %1$s on Instagram %2$s	Instagram %2$s üzerinde HushGram %1$s
 HushGram is on	HushGram açık
 HushGram is paused	HushGram duraklatıldı

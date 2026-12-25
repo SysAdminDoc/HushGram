@@ -1990,6 +1990,11 @@ public final class MediaSave {
                         PostDate.apply(application, writer, known);
                     }
                     if (published != null) published(published, writer.publishedItem());
+                    // Its notification stays to open the file with a tap, but not with Save quietly on.
+                    if (!Feedback.quiet() && writer.publishedItem() != null) {
+                        save.saved(writer.publishedItem(), writer.savedMime(),
+                                savedText(application, known.owner, writer.savedLocation()));
+                    }
                 }
                 String why = result.ok() || cancelled ? null : failureText(application, result);
                 if (!cancelled) {

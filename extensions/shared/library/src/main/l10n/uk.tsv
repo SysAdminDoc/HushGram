@@ -1254,6 +1254,12 @@ Home, Reels and Explore open again when the countdown ends. Messages and your pr
 Home, Reels and the other tabs run down behind the pill, so the glass has real content to blur.	Головна, Reels та інші вкладки заходять під капсулу, тож скло має реальний вміст для розмиття.
 Home, Search and Explore blur softly at the top and bottom of the screen, and the search boxes in Search and Messages turn to glass. Needs Android 12 or newer for the blur.	Головна, Пошук і Цікаве м'яко розмиваються вгорі та внизу екрана, а поля пошуку в Пошуку та Повідомленнях стають скляними. Для розмиття потрібен Android 12 або новіший.
 How far a photo or video you're saving has got, with a button to cancel it	Скільки вже збережено з фото або відео, з кнопкою скасування
+# context: Downloads: the notification a save that went well leaves, which opens the saved file with a tap. Its channel's name and description in Android's notification settings, then its title for a video, a photo or a voice message
+HushGram finished saves	Завершені збереження HushGram
+A photo or video you saved, to open with a tap	Збережене фото або відео, яке відкривається дотиком
+Video saved	Відео збережено
+Photo saved	Фото збережено
+Voice message saved	Голосове повідомлення збережено
 How long until the story expires, like 18h 14m left. Older stories show the date and time.	Скільки часу залишилося до зникнення історії, наприклад «18г 14хв залиш.». Для старіших історій показуються дата й час.
 How the time shows	Як показувати час
 How you open HushGram and lay out settings.	Як відкривати HushGram і налаштувати оформлення.
