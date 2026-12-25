@@ -205,6 +205,7 @@ Every HushGram release, newest first.
 * `Chat background` shows in chats Instagram draws with its newer message list. The picture went on the hidden old list, so those chats looked plain. Reported in #1124.
 * With `Full screen Reels` on, a reel opened from a chat is no longer dimmed and takes taps again. Instagram took the hidden navigation bar for an open keyboard. Reported in #1155.
 * `Install next to Instagram` no longer clashes with Meta's Instagram over the phone's account list. The second copy has an account type of its own, so it keeps its own sign-in while Meta's Instagram stays signed in.
+* `Start Home on Favorites` now shows Favorites with its arrow at the top of Home, as Instagram does when you pick Favorites, in place of Instagram's logo. Reported in #643.
 
 ### Improvements
 
