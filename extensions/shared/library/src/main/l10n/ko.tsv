@@ -4274,8 +4274,6 @@ Tapping "more" or the caption on a post in your feed shows the whole caption rig
 Zoom view once photos	한 번만 볼 수 있는 사진 확대
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
 Two fingers zoom into a view once or replayable photo you opened. Drag with one finger to look around. A tap lets it go back. Nothing is saved or kept.	연 한 번만 보기 또는 다시 보기 허용 사진을 두 손가락으로 확대합니다. 한 손가락으로 끌어 둘러보세요. 한 번 탭하면 원래대로 돌아갑니다. 아무것도 저장되거나 보관되지 않습니다.
-# context: Hint at the top of the Saved comments page; a tap opens the comment's post, a long press offers Copy, Move to folder and Remove, and a long press on a folder's chip or name offers Rename folder and Remove folder (#1243)
-Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.	댓글을 탭하면 게시물이 열려요. 길게 누르면 복사하거나 다른 폴더로 옮기거나 목록에서 뺄 수 있어요. 폴더를 길게 누르면 이름을 바꾸거나 없앨 수 있어요.
 # context: Row in the long press menu on a comment on the Saved comments page, and title of the folder list it opens; a comment sits in one folder at most (#1243)
 Move to folder	폴더로 옮기기
 # context: Choice in the folder list Save comment and Move to folder open, and the name over the saved comments that are in no folder on the Saved comments page (#1243)
@@ -4292,3 +4290,5 @@ Saved comments added: %d.	저장한 댓글 %d개를 추가했습니다.
 Choose a file for your installed patches' settings, saved profiles and saved comments. Your login and history stay on this device.	설치된 패치의 설정과 저장한 프로필, 저장한 댓글이 들어 있는 파일을 선택하세요. 로그인 정보와 기록은 이 기기에 그대로 유지됩니다.
 # context: summary under Export HushGram settings in a build with Save comments but without Saved profiles; the file holds the settings and the saved comments, never the Instagram sign-in or any history (#1243)
 Choose a file for your installed patches' settings and saved comments. Your login and history stay on this device.	설치된 패치의 설정과 저장한 댓글이 들어 있는 파일을 선택하세요. 로그인 정보와 기록은 이 기기에 그대로 유지됩니다.
+# context: Hint at the top of the Saved comments page; a tap opens the post scrolled to the saved comment in its comments, a long press offers Copy, Move to folder and Remove, and a long press on a folder's chip or name offers Rename folder and Remove folder (#1243)
+Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.	댓글을 탭하면 게시물에서 그 댓글을 볼 수 있어요. 길게 누르면 복사하거나 다른 폴더로 옮기거나 목록에서 뺄 수 있어요. 폴더를 길게 누르면 이름을 바꾸거나 없앨 수 있어요.

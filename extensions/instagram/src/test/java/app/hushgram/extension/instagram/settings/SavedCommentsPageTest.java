@@ -13,6 +13,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.preference.Preference;
 import android.view.View;
 import android.widget.TextView;
@@ -25,6 +26,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
@@ -178,6 +180,34 @@ public class SavedCommentsPageTest {
             ShadowLooper.idleMainLooper();
             assertEquals("Already in your saved comments", ShadowToast.getTextOfLatestToast());
         }
+    }
+
+    /** A tap opens the comment at its place on the post, or the post for one saved without its id. */
+    @Test public void aTapOpensTheCommentOnItsPost() throws Exception {
+        // The list puts the comment saved last on top.
+        SavedCommentsRows.save(context, "", "no id", "zed", "https://www.instagram.com/p/XyZ/", 1_000L, "");
+        SavedCommentsRows.save(context, "17900000000000001", "with id", "amy",
+                "https://www.instagram.com/p/AbC_1-x/", 2_000L, "");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            SavedCommentsPage page = SavedCommentsPage.open(controller.get(), new Preference(controller.get()));
+            idle();
+            tap(page, 0);
+            Intent opened = Shadows.shadowOf(controller.get()).getNextStartedActivity();
+            assertEquals("https://www.instagram.com/p/AbC_1-x?comment_id=17900000000000001", String.valueOf(opened.getData()));
+            assertEquals(Intent.ACTION_VIEW, opened.getAction());
+            assertEquals(controller.get().getPackageName(), opened.getPackage());
+
+            page = SavedCommentsPage.open(controller.get(), new Preference(controller.get()));
+            idle();
+            tap(page, 1);
+            opened = Shadows.shadowOf(controller.get()).getNextStartedActivity();
+            assertEquals("https://www.instagram.com/p/XyZ/", String.valueOf(opened.getData()));
+        }
+    }
+
+    private static void tap(SavedCommentsPage page, int at) {
+        View row = page.list.getAdapter().getView(at, null, page.list);
+        page.list.performItemClick(row, at, page.list.getAdapter().getItemId(at));
     }
 
     private static SavedComments.Saved comment(SavedCommentsPage page, String text) {

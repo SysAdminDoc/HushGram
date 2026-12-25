@@ -58,7 +58,8 @@ import app.hushgram.extension.shared.ui.Dim;
 
 /**
  * The Saved comments page (#1243): a search box and the comments Save comment kept, the newest first,
- * each with who wrote it, when it went up and its text. Tapping one opens its post inside Instagram.
+ * each with who wrote it, when it went up and its text. Tapping one opens its post inside Instagram,
+ * at the comment when its id is known.
  * A long press copies the comment or its post's link, moves it to another folder, or takes it off
  * the list.
  *
@@ -114,7 +115,7 @@ public final class SavedCommentsPage {
         root.addView(bar);
 
         TextView hint = new TextView(context);
-        hint.setText(L10n.t(context, "Tap a comment to open its post. Hold it to copy it, move it to another folder or "
+        hint.setText(L10n.t(context, "Tap a comment to see it on its post. Hold it to copy it, move it to another folder or "
                 + "take it off the list. Hold a folder to rename or remove it."));
         hint.setTextColor(palette.summary);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -319,12 +320,15 @@ public final class SavedCommentsPage {
         menu.add(Menu.NONE, REMOVE, Menu.NONE, L10n.t("Remove from the list"));
     }
 
-    /** A tap opens [saved]'s post, or the long press menu for a comment whose post isn't known. */
+    /**
+     * A tap opens [saved]'s post at the comment, or just the post for a comment saved without its
+     * id, or the long press menu for a comment whose post isn't known.
+     */
     private void tapped(View row, SavedComments.Saved saved) {
         if (saved.link.isEmpty()) {
             options(row, saved);
         } else {
-            go(row.getContext(), Uri.parse(saved.link));
+            go(row.getContext(), Uri.parse(SavedComments.commentLink(saved)));
         }
     }
 

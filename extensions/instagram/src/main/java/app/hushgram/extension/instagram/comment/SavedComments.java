@@ -433,6 +433,17 @@ public final class SavedComments {
     /** The post links Save comment writes: a post's address on Instagram's site, by its shortcode. */
     static final String LINK_SHAPE = "https://www\\.instagram\\.com/p/[A-Za-z0-9_-]{1,64}/";
 
+    /**
+     * What a tap on [saved] opens: the comment itself on its post when its id and post are known,
+     * by the comment link Instagram's app opens at the comment, else its post's link, or empty when
+     * the post isn't known either. Nothing is asked of Instagram's servers to build it.
+     */
+    public static String commentLink(Saved saved) {
+        if (!saved.id.matches("[0-9]{1,30}") || !saved.link.matches(LINK_SHAPE)) return saved.link;
+        // Spelled as Instagram's own route for it is, with no slash before the question mark.
+        return saved.link.substring(0, saved.link.length() - 1) + "?comment_id=" + saved.id;
+    }
+
     /** [entry]'s text under [key], empty when it has none, or null when it's something else. */
     @Nullable
     private static String textOf(JSONObject entry, String key) {

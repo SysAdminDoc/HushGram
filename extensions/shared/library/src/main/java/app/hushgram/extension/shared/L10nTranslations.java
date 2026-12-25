@@ -5768,8 +5768,8 @@ public final class L10nTranslations {
                     "\u0637\u0648\u064a\u0644");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u0641\u0626\u0629 \u0644\u0625\u0638\u0647\u0627\u0631 \u0625\u0639\u062f\u0627\u062f\u0627\u062a\u0647\u0627 \u0623\u0648 \u0625\u062e\u0641\u0627\u0626\u0647\u0627 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u0627\u0646\u0642\u0631 \u062a\u0639\u0644\u064a\u0642\u064b\u0627 \u0644\u0641\u062a\u062d \u0645\u0646\u0634\u0648\u0631\u0647. \u0627\u0636\u063a\u0637 \u0639\u0644\u064a\u0647 \u0645\u0637\u0648\u0644\u064b\u0627 \u0644\u0646\u0633\u062e\u0647 \u0623\u0648 \u0646\u0642\u0644\u0647 \u0625\u0644\u0649 \u0645\u062c\u0644\u062f \u0622\u062e\u0631 \u0623\u0648 \u0625\u0632\u0627\u0644\u062a\u0647 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629. \u0627\u0636\u063a\u0637 \u0645\u0637\u0648\u0644\u064b\u0627 \u0639\u0644\u0649 \u0645\u062c\u0644\u062f \u0644\u0625\u0639\u0627\u062f\u0629 \u062a\u0633\u0645\u064a\u062a\u0647 \u0623\u0648 \u0625\u0632\u0627\u0644\u062a\u0647.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u0627\u0646\u0642\u0631 \u062a\u0639\u0644\u064a\u0642\u064b\u0627 \u0644\u0631\u0624\u064a\u062a\u0647 \u0641\u064a \u0645\u0646\u0634\u0648\u0631\u0647. \u0627\u0636\u063a\u0637 \u0639\u0644\u064a\u0647 \u0645\u0637\u0648\u0644\u064b\u0627 \u0644\u0646\u0633\u062e\u0647 \u0623\u0648 \u0646\u0642\u0644\u0647 \u0625\u0644\u0649 \u0645\u062c\u0644\u062f \u0622\u062e\u0631 \u0623\u0648 \u0625\u0632\u0627\u0644\u062a\u0647 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629. \u0627\u0636\u063a\u0637 \u0645\u0637\u0648\u0644\u064b\u0627 \u0639\u0644\u0649 \u0645\u062c\u0644\u062f \u0644\u0625\u0639\u0627\u062f\u0629 \u062a\u0633\u0645\u064a\u062a\u0647 \u0623\u0648 \u0625\u0632\u0627\u0644\u062a\u0647.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u062d\u0641\u0638 \u0641\u0627\u0634\u0644 \u0644\u0625\u0639\u0627\u062f\u0629 \u0645\u062d\u0627\u0648\u0644\u062a\u0647\u060c \u0623\u0648 \u0639\u0644\u0649 \u063a\u064a\u0631\u0647 \u0644\u0641\u062a\u062d \u0645\u0646\u0634\u0648\u0631\u0647.");
             table.put("Tap a feed video to pause it",
@@ -12522,8 +12522,8 @@ public final class L10nTranslations {
                     "Hoch");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Tippe auf eine Kategorie, um ihre Einstellungen auf dieser Seite ein- oder auszublenden.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Tippe auf einen Kommentar, um seinen Beitrag zu \u00f6ffnen. Halte ihn gedr\u00fcckt, um ihn zu kopieren, in einen anderen Ordner zu verschieben oder von der Liste zu nehmen. Halte einen Ordner gedr\u00fcckt, um ihn umzubenennen oder zu entfernen.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Tippe auf einen Kommentar, um ihn in seinem Beitrag zu sehen. Halte ihn gedr\u00fcckt, um ihn zu kopieren, in einen anderen Ordner zu verschieben oder von der Liste zu nehmen. Halte einen Ordner gedr\u00fcckt, um ihn umzubenennen oder zu entfernen.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Tippe auf einen fehlgeschlagenen Speichervorgang, um ihn erneut zu versuchen, oder auf einen anderen, um seinen Beitrag zu \u00f6ffnen.");
             table.put("Tap a feed video to pause it",
@@ -19276,8 +19276,8 @@ public final class L10nTranslations {
                     "Alta");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Toca una categor\u00eda para mostrar u ocultar sus ajustes en esta p\u00e1gina.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Toca un comentario para abrir su publicaci\u00f3n. Mantenlo pulsado para copiarlo, moverlo a otra carpeta o quitarlo de la lista. Mant\u00e9n pulsada una carpeta para cambiarle el nombre o quitarla.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Toca un comentario para verlo en su publicaci\u00f3n. Mantenlo pulsado para copiarlo, moverlo a otra carpeta o quitarlo de la lista. Mant\u00e9n pulsada una carpeta para cambiarle el nombre o quitarla.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Toca una descarga fallida para reintentarla, u otra para abrir su publicaci\u00f3n.");
             table.put("Tap a feed video to pause it",
@@ -26030,8 +26030,8 @@ public final class L10nTranslations {
                     "Tinggi");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Ketuk kategori untuk menampilkan atau menyembunyikan pengaturannya di halaman ini.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Ketuk komentar untuk membuka postingannya. Tahan untuk menyalinnya, memindahkannya ke folder lain, atau menghapusnya dari daftar. Tahan folder untuk mengganti nama atau menghapusnya.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Ketuk komentar untuk melihatnya di postingannya. Tahan untuk menyalinnya, memindahkannya ke folder lain, atau menghapusnya dari daftar. Tahan folder untuk mengganti nama atau menghapusnya.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Ketuk simpanan yang gagal untuk mencobanya lagi, atau yang lain untuk membuka postingannya.");
             table.put("Tap a feed video to pause it",
@@ -32784,8 +32784,8 @@ public final class L10nTranslations {
                     "Alta");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Tocca una categoria per mostrare o nascondere le sue impostazioni in questa pagina.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Tocca un commento per aprire il suo post. Tienilo premuto per copiarlo, spostarlo in un'altra cartella o toglierlo dall'elenco. Tieni premuta una cartella per rinominarla o rimuoverla.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Tocca un commento per vederlo nel suo post. Tienilo premuto per copiarlo, spostarlo in un'altra cartella o toglierlo dall'elenco. Tieni premuta una cartella per rinominarla o rimuoverla.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Tocca un salvataggio non riuscito per riprovarlo, o un altro per aprirne il post.");
             table.put("Tap a feed video to pause it",
@@ -39538,8 +39538,8 @@ public final class L10nTranslations {
                     "\ub192\uac8c");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\uce74\ud14c\uace0\ub9ac\ub97c \ud0ed\ud558\uba74 \uc774 \ud398\uc774\uc9c0\uc5d0\uc11c \ud574\ub2f9 \uc124\uc815\uc744 \ud3bc\uce58\uac70\ub098 \uc811\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\ub313\uae00\uc744 \ud0ed\ud558\uba74 \uac8c\uc2dc\ubb3c\uc774 \uc5f4\ub824\uc694. \uae38\uac8c \ub204\ub974\uba74 \ubcf5\uc0ac\ud558\uac70\ub098 \ub2e4\ub978 \ud3f4\ub354\ub85c \uc62e\uae30\uac70\ub098 \ubaa9\ub85d\uc5d0\uc11c \ube84 \uc218 \uc788\uc5b4\uc694. \ud3f4\ub354\ub97c \uae38\uac8c \ub204\ub974\uba74 \uc774\ub984\uc744 \ubc14\uafb8\uac70\ub098 \uc5c6\uc568 \uc218 \uc788\uc5b4\uc694.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\ub313\uae00\uc744 \ud0ed\ud558\uba74 \uac8c\uc2dc\ubb3c\uc5d0\uc11c \uadf8 \ub313\uae00\uc744 \ubcfc \uc218 \uc788\uc5b4\uc694. \uae38\uac8c \ub204\ub974\uba74 \ubcf5\uc0ac\ud558\uac70\ub098 \ub2e4\ub978 \ud3f4\ub354\ub85c \uc62e\uae30\uac70\ub098 \ubaa9\ub85d\uc5d0\uc11c \ube84 \uc218 \uc788\uc5b4\uc694. \ud3f4\ub354\ub97c \uae38\uac8c \ub204\ub974\uba74 \uc774\ub984\uc744 \ubc14\uafb8\uac70\ub098 \uc5c6\uc568 \uc218 \uc788\uc5b4\uc694.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\uc2e4\ud328\ud55c \ud56d\ubaa9\uc744 \ub204\ub974\uba74 \ub2e4\uc2dc \uc2dc\ub3c4\ud558\uace0, \ub2e4\ub978 \ud56d\ubaa9\uc744 \ub204\ub974\uba74 \uac8c\uc2dc\ubb3c\uc744 \uc5fd\ub2c8\ub2e4.");
             table.put("Tap a feed video to pause it",
@@ -46292,8 +46292,8 @@ public final class L10nTranslations {
                     "Alta");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Toque em uma categoria para mostrar ou ocultar suas configura\u00e7\u00f5es nesta p\u00e1gina.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Toque em um coment\u00e1rio para abrir a publica\u00e7\u00e3o. Mantenha pressionado para copi\u00e1-lo, mov\u00ea-lo para outra pasta ou tir\u00e1-lo da lista. Mantenha uma pasta pressionada para renome\u00e1-la ou remov\u00ea-la.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Toque em um coment\u00e1rio para v\u00ea-lo na publica\u00e7\u00e3o. Mantenha pressionado para copi\u00e1-lo, mov\u00ea-lo para outra pasta ou tir\u00e1-lo da lista. Mantenha uma pasta pressionada para renome\u00e1-la ou remov\u00ea-la.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Toque em um download que falhou para tentar de novo, ou em outro para abrir o post.");
             table.put("Tap a feed video to pause it",
@@ -53050,8 +53050,8 @@ public final class L10nTranslations {
                     "\u0412\u044b\u0441\u043e\u043a\u0438\u0439");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0438\u043b\u0438 \u0441\u043a\u0440\u044b\u0442\u044c \u0435\u0451 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0435\u0433\u043e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e. \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0435\u0433\u043e, \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u0432 \u0434\u0440\u0443\u0433\u0443\u044e \u043f\u0430\u043f\u043a\u0443 \u0438\u043b\u0438 \u0443\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u0441\u043f\u0438\u0441\u043a\u0430. \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u043f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u0438\u043b\u0438 \u0443\u0431\u0440\u0430\u0442\u044c \u0435\u0451.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u0435\u0433\u043e \u0432 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438. \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0435\u0433\u043e, \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u0432 \u0434\u0440\u0443\u0433\u0443\u044e \u043f\u0430\u043f\u043a\u0443 \u0438\u043b\u0438 \u0443\u0431\u0440\u0430\u0442\u044c \u0438\u0437 \u0441\u043f\u0438\u0441\u043a\u0430. \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u043f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c \u0438\u043b\u0438 \u0443\u0431\u0440\u0430\u0442\u044c \u0435\u0451.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043d\u0430 \u043d\u0435\u0443\u0434\u0430\u0447\u043d\u043e\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c \u0435\u0433\u043e, \u0438\u043b\u0438 \u043d\u0430 \u0434\u0440\u0443\u0433\u043e\u0435, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e.");
             table.put("Tap a feed video to pause it",
@@ -59804,8 +59804,8 @@ public final class L10nTranslations {
                     "\u0e2a\u0e39\u0e07");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u0e41\u0e15\u0e30\u0e2b\u0e21\u0e27\u0e14\u0e2b\u0e21\u0e39\u0e48\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e41\u0e2a\u0e14\u0e07\u0e2b\u0e23\u0e37\u0e2d\u0e0b\u0e48\u0e2d\u0e19\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e43\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e19\u0e35\u0e49");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u0e41\u0e15\u0e30\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e19\u0e31\u0e49\u0e19 \u0e01\u0e14\u0e04\u0e49\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e04\u0e31\u0e14\u0e25\u0e2d\u0e01 \u0e22\u0e49\u0e32\u0e22\u0e44\u0e1b\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e2d\u0e37\u0e48\u0e19 \u0e2b\u0e23\u0e37\u0e2d\u0e19\u0e33\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e01\u0e14\u0e04\u0e49\u0e32\u0e07\u0e17\u0e35\u0e48\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e23\u0e37\u0e2d\u0e19\u0e33\u0e2d\u0e2d\u0e01");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u0e41\u0e15\u0e30\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e19\u0e31\u0e49\u0e19\u0e43\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c \u0e01\u0e14\u0e04\u0e49\u0e32\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e04\u0e31\u0e14\u0e25\u0e2d\u0e01 \u0e22\u0e49\u0e32\u0e22\u0e44\u0e1b\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e2d\u0e37\u0e48\u0e19 \u0e2b\u0e23\u0e37\u0e2d\u0e19\u0e33\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e01\u0e14\u0e04\u0e49\u0e32\u0e07\u0e17\u0e35\u0e48\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e23\u0e37\u0e2d\u0e19\u0e33\u0e2d\u0e2d\u0e01");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u0e41\u0e15\u0e30\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e17\u0e35\u0e48\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e25\u0e2d\u0e07\u0e43\u0e2b\u0e21\u0e48 \u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e15\u0e30\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e2d\u0e37\u0e48\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e42\u0e1e\u0e2a\u0e15\u0e4c");
             table.put("Tap a feed video to pause it",
@@ -66558,8 +66558,8 @@ public final class L10nTranslations {
                     "Y\u00fcksek");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Bir kategorinin ayarlar\u0131n\u0131 bu sayfada g\u00f6stermek veya gizlemek i\u00e7in kategoriye dokunun.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "G\u00f6nderisini a\u00e7mak i\u00e7in bir yoruma dokun. Kopyalamak, ba\u015fka bir klas\u00f6re ta\u015f\u0131mak veya listeden \u00e7\u0131karmak i\u00e7in bas\u0131l\u0131 tut. Bir klas\u00f6r\u00fc yeniden adland\u0131rmak veya kald\u0131rmak i\u00e7in bas\u0131l\u0131 tut.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Bir yorumu g\u00f6nderisinde g\u00f6rmek i\u00e7in ona dokun. Kopyalamak, ba\u015fka bir klas\u00f6re ta\u015f\u0131mak veya listeden \u00e7\u0131karmak i\u00e7in bas\u0131l\u0131 tut. Bir klas\u00f6r\u00fc yeniden adland\u0131rmak veya kald\u0131rmak i\u00e7in bas\u0131l\u0131 tut.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Yeniden denemek i\u00e7in ba\u015far\u0131s\u0131z bir kayda, g\u00f6nderisini a\u00e7mak i\u00e7in ba\u015fka birine dokunun.");
             table.put("Tap a feed video to pause it",
@@ -73339,8 +73339,8 @@ public final class L10nTranslations {
                     "\u0412\u0438\u0441\u043e\u043a\u0430");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u041d\u0430\u0442\u0438\u0441\u043d\u0456\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0456\u044e, \u0449\u043e\u0431 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u0438 \u0430\u0431\u043e \u043f\u0440\u0438\u0445\u043e\u0432\u0430\u0442\u0438 \u0457\u0457 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u0422\u043e\u0440\u043a\u043d\u0456\u0442\u044c\u0441\u044f \u043a\u043e\u043c\u0435\u043d\u0442\u0430\u0440\u044f, \u0449\u043e\u0431 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u0439\u043e\u0433\u043e \u0434\u043e\u043f\u0438\u0441. \u0423\u0442\u0440\u0438\u043c\u0443\u0439\u0442\u0435, \u0449\u043e\u0431 \u0441\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0439\u043e\u0433\u043e, \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u0432 \u0456\u043d\u0448\u0443 \u043f\u0430\u043f\u043a\u0443 \u0430\u0431\u043e \u043f\u0440\u0438\u0431\u0440\u0430\u0442\u0438 \u0437\u0456 \u0441\u043f\u0438\u0441\u043a\u0443. \u0423\u0442\u0440\u0438\u043c\u0443\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443, \u0449\u043e\u0431 \u043f\u0435\u0440\u0435\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u0442\u0438 \u0447\u0438 \u043f\u0440\u0438\u0431\u0440\u0430\u0442\u0438 \u0457\u0457.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u0422\u043e\u0440\u043a\u043d\u0456\u0442\u044c\u0441\u044f \u043a\u043e\u043c\u0435\u043d\u0442\u0430\u0440\u044f, \u0449\u043e\u0431 \u043f\u043e\u0431\u0430\u0447\u0438\u0442\u0438 \u0439\u043e\u0433\u043e \u0432 \u0434\u043e\u043f\u0438\u0441\u0456. \u0423\u0442\u0440\u0438\u043c\u0443\u0439\u0442\u0435, \u0449\u043e\u0431 \u0441\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0439\u043e\u0433\u043e, \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u0432 \u0456\u043d\u0448\u0443 \u043f\u0430\u043f\u043a\u0443 \u0430\u0431\u043e \u043f\u0440\u0438\u0431\u0440\u0430\u0442\u0438 \u0437\u0456 \u0441\u043f\u0438\u0441\u043a\u0443. \u0423\u0442\u0440\u0438\u043c\u0443\u0439\u0442\u0435 \u043f\u0430\u043f\u043a\u0443, \u0449\u043e\u0431 \u043f\u0435\u0440\u0435\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u0442\u0438 \u0447\u0438 \u043f\u0440\u0438\u0431\u0440\u0430\u0442\u0438 \u0457\u0457.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u0422\u043e\u0440\u043a\u043d\u0456\u0442\u044c\u0441\u044f \u043d\u0435\u0432\u0434\u0430\u043b\u043e\u0433\u043e \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043d\u044f, \u0449\u043e\u0431 \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0438 \u0439\u043e\u0433\u043e, \u0430\u0431\u043e \u0456\u043d\u0448\u043e\u0433\u043e, \u0449\u043e\u0431 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u0434\u043e\u043f\u0438\u0441.");
             table.put("Tap a feed video to pause it",
@@ -80090,8 +80090,8 @@ public final class L10nTranslations {
                     "Cao");
             table.put("Tap a category to show or hide its settings on this page.",
                     "Nh\u1ea5n v\u00e0o m\u1ed9t danh m\u1ee5c \u0111\u1ec3 hi\u1ec7n ho\u1eb7c \u1ea9n c\u00e0i \u0111\u1eb7t c\u1ee7a n\u00f3 tr\u00ean trang n\u00e0y.");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "Nh\u1ea5n v\u00e0o b\u00ecnh lu\u1eadn \u0111\u1ec3 m\u1edf b\u00e0i vi\u1ebft c\u1ee7a n\u00f3. Gi\u1eef \u0111\u1ec3 sao ch\u00e9p, chuy\u1ec3n sang th\u01b0 m\u1ee5c kh\u00e1c ho\u1eb7c x\u00f3a kh\u1ecfi danh s\u00e1ch. Gi\u1eef m\u1ed9t th\u01b0 m\u1ee5c \u0111\u1ec3 \u0111\u1ed5i t\u00ean ho\u1eb7c x\u00f3a n\u00f3.");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "Nh\u1ea5n v\u00e0o b\u00ecnh lu\u1eadn \u0111\u1ec3 xem n\u00f3 tr\u00ean b\u00e0i vi\u1ebft. Gi\u1eef \u0111\u1ec3 sao ch\u00e9p, chuy\u1ec3n sang th\u01b0 m\u1ee5c kh\u00e1c ho\u1eb7c x\u00f3a kh\u1ecfi danh s\u00e1ch. Gi\u1eef m\u1ed9t th\u01b0 m\u1ee5c \u0111\u1ec3 \u0111\u1ed5i t\u00ean ho\u1eb7c x\u00f3a n\u00f3.");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "Nh\u1ea5n v\u00e0o l\u1ea7n l\u01b0u th\u1ea5t b\u1ea1i \u0111\u1ec3 th\u1eed l\u1ea1i, ho\u1eb7c l\u1ea7n kh\u00e1c \u0111\u1ec3 m\u1edf b\u00e0i vi\u1ebft.");
             table.put("Tap a feed video to pause it",
@@ -86844,8 +86844,8 @@ public final class L10nTranslations {
                     "\u52a0\u9ad8");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u70b9\u51fb\u5206\u7c7b\u5373\u53ef\u5728\u6b64\u9875\u9762\u663e\u793a\u6216\u9690\u85cf\u8be5\u5206\u7c7b\u7684\u8bbe\u7f6e\u3002");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u70b9\u6309\u8bc4\u8bba\u5373\u53ef\u6253\u5f00\u5b83\u7684\u5e16\u5b50\u3002\u957f\u6309\u53ef\u590d\u5236\u3001\u79fb\u5230\u5176\u4ed6\u6587\u4ef6\u5939\u6216\u4ece\u5217\u8868\u4e2d\u79fb\u9664\u3002\u957f\u6309\u6587\u4ef6\u5939\u53ef\u91cd\u547d\u540d\u6216\u79fb\u9664\u3002");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u70b9\u6309\u8bc4\u8bba\u5373\u53ef\u5728\u5e16\u5b50\u4e2d\u770b\u5230\u5b83\u3002\u957f\u6309\u53ef\u590d\u5236\u3001\u79fb\u5230\u5176\u4ed6\u6587\u4ef6\u5939\u6216\u4ece\u5217\u8868\u4e2d\u79fb\u9664\u3002\u957f\u6309\u6587\u4ef6\u5939\u53ef\u91cd\u547d\u540d\u6216\u79fb\u9664\u3002");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u70b9\u4e00\u4e0b\u5931\u8d25\u7684\u4fdd\u5b58\u5373\u53ef\u91cd\u8bd5\uff0c\u70b9\u5176\u4ed6\u7684\u5219\u4f1a\u6253\u5f00\u5e16\u5b50\u3002");
             table.put("Tap a feed video to pause it",
@@ -93598,8 +93598,8 @@ public final class L10nTranslations {
                     "\u52a0\u9ad8");
             table.put("Tap a category to show or hide its settings on this page.",
                     "\u9ede\u9078\u5206\u985e\u5373\u53ef\u5728\u6b64\u9801\u9762\u986f\u793a\u6216\u96b1\u85cf\u8a72\u5206\u985e\u7684\u8a2d\u5b9a\u3002");
-            table.put("Tap a comment to open its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
-                    "\u9ede\u4e00\u4e0b\u7559\u8a00\u5373\u53ef\u958b\u555f\u5b83\u7684\u8cbc\u6587\u3002\u9577\u6309\u53ef\u8907\u88fd\u3001\u79fb\u5230\u5176\u4ed6\u8cc7\u6599\u593e\u6216\u5f9e\u6e05\u55ae\u4e2d\u79fb\u9664\u3002\u9577\u6309\u8cc7\u6599\u593e\u53ef\u91cd\u65b0\u547d\u540d\u6216\u79fb\u9664\u3002");
+            table.put("Tap a comment to see it on its post. Hold it to copy it, move it to another folder or take it off the list. Hold a folder to rename or remove it.",
+                    "\u9ede\u4e00\u4e0b\u7559\u8a00\u5373\u53ef\u5728\u8cbc\u6587\u4e2d\u770b\u5230\u5b83\u3002\u9577\u6309\u53ef\u8907\u88fd\u3001\u79fb\u5230\u5176\u4ed6\u8cc7\u6599\u593e\u6216\u5f9e\u6e05\u55ae\u4e2d\u79fb\u9664\u3002\u9577\u6309\u8cc7\u6599\u593e\u53ef\u91cd\u65b0\u547d\u540d\u6216\u79fb\u9664\u3002");
             table.put("Tap a failed save to try it again, or another one to open its post.",
                     "\u9ede\u4e00\u4e0b\u5931\u6557\u7684\u5132\u5b58\u5373\u53ef\u91cd\u8a66\uff0c\u9ede\u5176\u4ed6\u7684\u5247\u6703\u958b\u555f\u8cbc\u6587\u3002");
             table.put("Tap a feed video to pause it",

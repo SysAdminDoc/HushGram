@@ -147,6 +147,25 @@ public class SavedCommentsTest {
     }
 
     /**
+     * A tap on the list opens the comment on its post through the link Instagram's app opens at a
+     * comment, when its id is known, and the post when it isn't (#1243).
+     */
+    @Test public void theListOpensTheCommentOnItsPostWhenItsIdIsKnown() {
+        String post = "https://www.instagram.com/p/AbC_1-x/";
+        assertEquals("https://www.instagram.com/p/AbC_1-x?comment_id=17900000000000001",
+                SavedComments.commentLink(new SavedComments.Saved("17900000000000001", "hi", "amy", post, 0, 1)));
+        assertEquals("no id, the post", post,
+                SavedComments.commentLink(new SavedComments.Saved("", "hi", "amy", post, 0, 1)));
+        assertEquals("an id Instagram doesn't give, the post", post,
+                SavedComments.commentLink(new SavedComments.Saved("c1", "hi", "amy", post, 0, 1)));
+        assertEquals("no post, nothing", "",
+                SavedComments.commentLink(new SavedComments.Saved("1", "hi", "amy", "", 0, 1)));
+        String other = "https://www.instagram.com/reel/AbC/";
+        assertEquals("a link of another shape, as it is", other,
+                SavedComments.commentLink(new SavedComments.Saved("1", "hi", "amy", other, 0, 1)));
+    }
+
+    /**
      * Folders (#1243): a comment sits in one, named by the user. Without a screen to ask on, Save puts
      * the next one where the newest went, a name in another case is that folder, and a move, a rename
      * or a folder taken away keeps every comment saved. The file keeps the folder.
