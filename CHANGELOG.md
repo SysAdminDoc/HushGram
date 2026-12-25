@@ -240,6 +240,7 @@ Every HushGram release, newest first.
 * The diagnostic report now says, when the Stories tray floats over Home, which looks at the top of Home were on and whether the floating tray's stories and pictures loaded. For #1163.
 * `If your account gets suspended` says to do a selfie or ID check in the official Instagram app or a browser, not in HushGram. piko's maintainers saw bans follow checks done in patched apps. Reported in discussions #1208 and #1252.
 * README's Help says why sign-in can fail on a patched Instagram while the official app works: most likely Instagram's Play Integrity and Keystore checks, which see the re-signed key. HushGram doesn't touch sign-in. Reported in #1237.
+* The `[TAB BAR]` diagnostics say whether the glass took your tab bar for Instagram's older bar or the newer pill, and what Instagram was last told for the navigation bar, keyboard included. Reported in #1024.
 
 ## 0.0.27 (2026-12-24)
 
