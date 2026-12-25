@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.video.RESTING_SPEED
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
 import app.morphe.patches.instagram.feed.seekbar.FEED_PROGRESS
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
@@ -20,6 +21,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -90,6 +92,36 @@ class HoldFeedVideoSpeedButtonHookTest {
             assertEquals("$what: one register", 1, (code[1] as RegisterRangeInstruction).registerCount)
             assertEquals("$what: once", 1, code.count { it.method()?.toString() == SPEED_PROGRESS })
         }
+    }
+
+    /**
+     * Download any video, which the patcher runs first, asks what speed to go back to between the reset's 1.0f and
+     * its call of the setter, as its Playback speed row writes it. The button finds the same sites past that question
+     * instead of going in without the button.
+     */
+    @Test
+    fun theButtonFindsTheSetterPastDownloadAnyVideosQuestion() {
+        val context = PatchContexts.of(classes(declaredBundles().first()))
+        val lock = lockOf(context)
+        val stock = context.findFeedSpeedButton(lock)
+        val reset = context.mutableClassDefBy(lock.reset.substringBefore("->")).methods.single {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == lock.reset
+        }
+        val at = reset.code().indexOfFirst { it.method()?.toString() == stock.setter.toString() }
+        val speed = (reset.code()[at] as FiveRegisterInstruction).registerD
+        reset.addInstructions(
+            at,
+            """
+                invoke-static { p0, v$speed }, $RESTING_SPEED
+                move-result v$speed
+            """,
+        )
+        val asked = context.findFeedSpeedButton(lock)
+        assertEquals(
+            "the player, its callback, the controller, the core and the setter",
+            listOf(stock.player, stock.progress, stock.controller.toString(), stock.core.toString(), stock.setter.toString()),
+            listOf(asked.player, asked.progress, asked.controller.toString(), asked.core.toString(), asked.setter.toString()),
+        )
     }
 
     /** A second run finds its own call and refuses instead of handing the callback over twice. */

@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.ads.adDetailsGetter
+import app.morphe.patches.instagram.download.video.RESTING_SPEED
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
 import app.morphe.patches.instagram.feed.seekbar.FEED_PROGRESS
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -37,11 +38,12 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * Speed button on feed videos (#976). On 460.0.0.45.74's arm64 build 386614099 the feed's 2x reset (03kW.A01, the
  * static method loading FeedVideo2xSpeed that the lock finds) puts the speed back by asking the controller's lambda for
  * the feed's video player, IgFeedVideoPlayer (03kF), and calling A0Z(1.0f) on its player core (03kF.A00, 05Wb, then
- * 05Wb.A0G, 05Xc). That setter takes any speed, so the speed button's pick goes through the same reads. The player's
- * progress callback (G8V, the one holding the cover report the seek bar finds it by) reads the current item, its video
- * holder's view (the cover, which shares the video's frame) and the post, as the seek bar's stubs read them. The patch
- * hands each callback to the extension, right after the seek bar's call when that patch went in first, so both
- * patches' hooks run whichever order they go in.
+ * 05Wb.A0G, 05Xc). That setter takes any speed, so the speed button's pick goes through the same reads. Download any
+ * video, which the patcher runs first as it goes by name, asks what speed to go back to between the 1.0f and that
+ * call, and the patch reads past its question to the 1.0f. The player's progress callback (G8V, the one holding the
+ * cover report the seek bar finds it by) reads the current item, its video holder's view (the cover, which shares the
+ * video's frame) and the post, as the seek bar's stubs read them. The patch hands each callback to the extension, right
+ * after the seek bar's call when that patch went in first, so both patches' hooks run whichever order they go in.
  */
 
 internal const val FEED_SPEED_BUTTON = "$EXTENSION_PACKAGE/feed/FeedSpeedButton;"
@@ -87,7 +89,8 @@ private fun refuseButton(detail: String): Nothing = throw PatchException("$BUTTO
 /**
  * Finds everything the speed button needs before anything changes:
  *
- * - in the [lock]'s speed reset, its one (float) void call, the setter, whose float is a constant 1.0f and whose
+ * - in the [lock]'s speed reset, its one (float) void call, the setter, whose float is a constant 1.0f (or what
+ *   Download any video's question of what speed to go back to answers, asked with that 1.0f) and whose
  *   receiver the reset read from a field of the player core's ([core]), read from a field of the player's
  *   ([controller]), on the object it cast to the player's class;
  * - in that class, the one instance (int, int, boolean) method holding [COVER_REPORT], the progress callback, not
@@ -112,10 +115,7 @@ internal fun BytecodePatchContext.findFeedSpeedButton(lock: FeedLock): FeedSpeed
     val setter = code[at].method()!!
     val (receiver, speed) = code[at].registers().takeIf { it.size == 2 }?.let { it[0] to it[1] }
         ?: refuseButton("${lock.reset} calls $setter on more than its receiver and float")
-    val one = code.writerBefore(speed, at)?.let { code[it] }
-    if (one !is NarrowLiteralInstruction || one.narrowLiteral != NORMAL_SPEED) {
-        refuseButton("${lock.reset} doesn't call $setter with 1.0f")
-    }
+    if (!code.holdsNormalSpeed(speed, at)) refuseButton("${lock.reset} doesn't call $setter with 1.0f")
     fun readInto(register: Int, before: Int, what: String): Int {
         val writer = code.writerBefore(register, before) ?: refuseButton("${lock.reset} doesn't read the $what it calls $setter on")
         if (code[writer].opcode != Opcode.IGET_OBJECT) refuseButton("${lock.reset} doesn't read the $what from a field")
@@ -297,6 +297,20 @@ private fun List<Instruction>.writerBefore(register: Int, before: Int): Int? {
         if (instruction.registerA == register || (instruction.opcode.setsWideRegister() && instruction.registerA + 1 == register)) return at
     }
     return null
+}
+
+/**
+ * Whether [register] holds 1.0f at [before]: the literal wrote it, or it is the answer of Download any video's
+ * question of what speed to go back to, asked with 1.0f.
+ */
+private fun List<Instruction>.holdsNormalSpeed(register: Int, before: Int): Boolean {
+    val writer = writerBefore(register, before) ?: return false
+    val written = this[writer]
+    if (written is NarrowLiteralInstruction) return written.narrowLiteral == NORMAL_SPEED
+    val asked = getOrNull(writer - 1)
+    if (written.opcode != Opcode.MOVE_RESULT || asked?.opcode != Opcode.INVOKE_STATIC) return false
+    if (asked.method()?.toString() != RESTING_SPEED) return false
+    return holdsNormalSpeed(asked.registers().last(), writer - 1)
 }
 
 private fun Instruction.registers(): List<Int> = when (this) {
