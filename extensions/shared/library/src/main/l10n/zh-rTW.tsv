@@ -789,6 +789,10 @@ Download audio	下載音訊
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	點擊 Reel、動態首頁貼文或限時動態的「下載」，會開啟包含連結的分享表單，以便傳送給 Seal 等下載器。「儲存全部」與其他儲存選項仍會在此儲存。
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	每次儲存時，會在儲存資料夾內建立以發文帳號命名的子資料夾。若無法取得發文帳號，則直接留在儲存資料夾中。
 Folder per account	按帳號分類資料夾
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	照片和影片放在同一相簿
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	將影片和照片一起儲存至 Pictures，讓圖庫只顯示一個相簿。關閉時，影片儲存至 Movies。
+Photos and videos go to %1$s.	照片和影片儲存至 %1$s。
 Freed %1$s.	已釋出 %1$s。
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	HDR 照片與 Reels 不再讓螢幕亮度高於其他內容，而是與 Instagram 其他部分維持相同亮度。
 Tells Instagram your phone is at %1$s.	向 Instagram 回報手機位於 %1$s。

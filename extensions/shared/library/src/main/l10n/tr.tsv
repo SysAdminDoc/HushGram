@@ -786,6 +786,10 @@ Download audio	Sesi indir
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	Bir reel, akış gönderisi veya hikayede İndir, bağlantısıyla paylaşım sayfasını Seal gibi bir indirme uygulaması için açar. Tümünü kaydet ve diğer kaydetme satırları yine buraya kaydeder.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	Her kayıt, kayıt klasörünün içinde onu paylaşan hesabın adını taşıyan bir klasöre gider. Kimin paylaştığı bilinmeyen kayıt, kayıt klasöründe kalır.
 Folder per account	Hesap başına klasör
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Fotoğraflar ve videolar için tek albüm
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Videoları fotoğraflarınla birlikte Pictures klasörüne kaydeder, böylece galerin ikisi için tek bir albüm gösterir. Kapalıyken videolar Movies klasörüne gider.
+Photos and videos go to %1$s.	Fotoğraflar ve videolar %1$s klasörüne kaydedilir.
 Freed %1$s.	%1$s boşaltıldı.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	HDR fotoğraflar ve reel'ler artık ekranı her şeyden daha parlak yapmaz. Instagram'ın geri kalanıyla aynı parlaklıkta görünürler.
 Tells Instagram your phone is at %1$s.	Instagram'a telefonunun %1$s konumunda olduğunu söyler.

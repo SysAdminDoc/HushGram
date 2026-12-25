@@ -83,6 +83,7 @@ public class DownloadSettingsTest {
         Settings.FILENAME_TEMPLATE.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
+        Settings.SAVE_ONE_ALBUM.resetToDefault();
         Settings.SAVE_NAME_BY_POST.resetToDefault();
         Settings.SAVE_POST_DATE.resetToDefault();
         Settings.SEND_DOWNLOADS_TO_APP.resetToDefault();
@@ -1225,6 +1226,40 @@ public class DownloadSettingsTest {
             }
             assertEquals(name + 1, account);
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+        }
+    }
+
+    /**
+     * One album for photos and videos sits right under Save folder, starts off, goes in a settings
+     * file, and the folder's row says where videos go once it's flipped either way.
+     */
+    @Test
+    public void oneAlbumSitsUnderTheFolderAndTheFolderRowFollowsIt() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, Settings.SAVE_ONE_ALBUM.key);
+            assertEquals("the switch isn't under Save folder", indexOfKey(rows, Settings.SAVE_FOLDER.key) + 1, at);
+            Preference row = rows.get(at);
+            assertTrue(row instanceof SwitchPreference);
+            assertEquals("One album for photos and videos", String.valueOf(row.getTitle()));
+            assertEquals("Saves videos to Pictures with your photos, so your gallery shows one album for both. "
+                    + "Off, videos go to Movies.", String.valueOf(row.getSummary()));
+            assertFalse(((SwitchPreference) row).isChecked());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SAVE_ONE_ALBUM.key));
+            Preference folder = rows.get(indexOfKey(rows, Settings.SAVE_FOLDER.key));
+            String split = L10n.f("Videos go to %1$s and photos to %2$s.", L10n.isolate("Movies/Instagram"),
+                    L10n.isolate("Pictures/Instagram"));
+            assertEquals(split, String.valueOf(folder.getSummary()));
+
+            ((SwitchPreference) row).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(Settings.SAVE_ONE_ALBUM.get());
+            assertEquals(L10n.f("Photos and videos go to %1$s.", L10n.isolate("Pictures/Instagram")),
+                    String.valueOf(folder.getSummary()));
+            ((SwitchPreference) row).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertEquals(split, String.valueOf(folder.getSummary()));
         }
     }
 

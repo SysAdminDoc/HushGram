@@ -71,6 +71,7 @@ public class SaveFolderTest {
     public void tearDown() {
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
+        Settings.SAVE_ONE_ALBUM.resetToDefault();
         Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         MediaSave.policyForTests = null;
         ShadowMediaExtractor.reset();
@@ -269,6 +270,44 @@ public class SaveFolderTest {
         assertEquals("Pictures/My_Clips", photo.savedLocation());
         video.abandon();
         photo.abandon();
+    }
+
+    /**
+     * One album for photos and videos puts a video under Pictures in the photos' folder, still as
+     * a video, so a gallery shows the two kinds as one album. Off, as it starts, a video goes under
+     * Movies again. The poster's folder comes along.
+     */
+    @Test
+    public void oneAlbumPutsVideosUnderPicturesWithThePhotos() throws IOException {
+        SaveProgressTest.Gallery gallery = gallery();
+        writable(gallery.videoUri(1));
+        writable(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 2));
+        writable(gallery.videoUri(3));
+        Settings.SAVE_FOLDER.save("Clips");
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        PostDetails poster = PostDetails.of("1_2", "some.one", null);
+        assertFalse("One album starts off", Settings.SAVE_ONE_ALBUM.get());
+        assertFalse(SaveFolder.oneAlbum());
+
+        Settings.SAVE_ONE_ALBUM.save(true);
+        assertTrue(SaveFolder.oneAlbum());
+        MediaStoreWriter video = new MediaStoreWriter(context, true, poster);
+        video.open("video/mp4").close();
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, poster);
+        photo.open("image/jpeg").close();
+        assertEquals("Pictures/Clips/some.one", pathOf(gallery.rows.get(1L)));
+        assertEquals("Pictures/Clips/some.one", video.savedLocation());
+        assertEquals("the video isn't a video in the gallery any more", gallery.videoUri(1), gallery.inserts.get(0));
+        assertEquals("video/mp4", gallery.rows.get(1L).getAsString(MediaStore.MediaColumns.MIME_TYPE));
+        assertEquals("Pictures/Clips/some.one", pathOf(gallery.rows.get(2L)));
+
+        Settings.SAVE_ONE_ALBUM.save(false);
+        MediaStoreWriter after = new MediaStoreWriter(context, true, poster);
+        after.open("video/mp4").close();
+        assertEquals("Movies/Clips/some.one", pathOf(gallery.rows.get(3L)));
+        video.abandon();
+        photo.abandon();
+        after.abandon();
     }
 
     /**

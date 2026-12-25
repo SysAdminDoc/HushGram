@@ -786,6 +786,10 @@ Download audio	Baixar áudio
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	Baixar em um reel, um post do feed ou um story abre a folha de compartilhamento com o link, para um app de download como o Seal. Salvar tudo e as outras linhas de salvar continuam salvando aqui.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	Cada item salvo vai para uma pasta com o nome da conta que o postou, dentro da pasta de destino. Um item sem autor conhecido fica na pasta de destino.
 Folder per account	Pasta por conta
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Um álbum para fotos e vídeos
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Salva os vídeos em Pictures junto com suas fotos, para a galeria mostrar um só álbum para os dois. Desligado, os vídeos vão para Movies.
+Photos and videos go to %1$s.	As fotos e os vídeos vão para %1$s.
 Freed %1$s.	%1$s liberados.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	Fotos e reels em HDR param de deixar a tela mais clara que todo o resto. Eles aparecem com o mesmo brilho do resto do Instagram.
 Tells Instagram your phone is at %1$s.	Diz ao Instagram que seu celular está em %1$s.

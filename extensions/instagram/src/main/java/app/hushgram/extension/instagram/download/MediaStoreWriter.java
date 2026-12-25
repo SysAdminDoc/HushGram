@@ -185,8 +185,10 @@ final class MediaStoreWriter implements Downloader.Sink {
         OutputStream into = own == null ? null : openPicked(own, SaveFolder.account(details), mime);
         if (into == null) into = openPicked(Settings.SAVE_TREE, SaveFolder.treePath(details), mime);
         if (into != null) return into;
+        // A gallery shows Movies/Instagram and Pictures/Instagram as two albums, so One album for
+        // photos and videos puts videos under Pictures too. MediaStore takes a video there.
         String directory = audio ? audioDirectory()
-            : video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
+            : video && !SaveFolder.oneAlbum() ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES;
         // One folder name for both kinds, so a story's photos and its videos land side by side.
         // It's read here, per file, and cleaned where it's read: a slash or a dot segment in the
         // setting can't turn this into a path of the setting's choosing.

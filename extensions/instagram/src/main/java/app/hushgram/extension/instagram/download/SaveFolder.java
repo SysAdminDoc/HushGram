@@ -13,7 +13,8 @@ import app.hushgram.extension.shared.Utils;
 
 /**
  * The folder a save lands in: one name, under Movies for a video and under Pictures for a photo,
- * so the two kinds sit side by side the way they always have.
+ * so the two kinds sit side by side the way they always have, or under Pictures for both with
+ * {@link #oneAlbum()}.
  *
  * <p>The name is typed by a person or read from a settings file, and MediaStore makes every folder
  * a relative path names. A slash in it would build folders nobody chose, a dot segment would climb
@@ -45,6 +46,19 @@ public final class SaveFolder {
             return sanitize(Settings.SAVE_FOLDER.get());
         } catch (Throwable t) {
             return DEFAULT;
+        }
+    }
+
+    /**
+     * Whether a video goes under Pictures with the photos, so a gallery shows one album where
+     * Movies and Pictures make two of the same name. Off, and before settings are ready, videos go
+     * under Movies as they always have. Never throws.
+     */
+    public static boolean oneAlbum() {
+        try {
+            return Utils.settingsReady() && Settings.SAVE_ONE_ALBUM.get();
+        } catch (Throwable t) {
+            return false;
         }
     }
 

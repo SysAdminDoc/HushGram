@@ -10558,6 +10558,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (preference instanceof FileNameRow) {
             // Name saves by account and post time leaves the template only the saves it can't name.
             preference.setSummary(fileNameSummary(FileNameTemplate.sanitize(((FileNameRow) preference).getText())));
+        } else if (preference instanceof FolderRow) {
+            // One album for photos and videos moves the videos, so the folder rows say where they go now.
+            ((FolderRow) preference).showWhere();
         } else if (preference instanceof SliderRow) {
             ((SliderRow) preference).showSummary(setting.isAvailable() ? null : sliderReason(setting));
         } else if (preference instanceof PlaybackQualityRow) {
@@ -11036,10 +11039,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 + "doesn't know who posted or when is named this way.") : names;
     }
 
-    /** "Videos go to Movies/Instagram and photos to Pictures/Instagram." for the folder [leaf]. */
+    /**
+     * "Videos go to Movies/Instagram and photos to Pictures/Instagram." for the folder [leaf], or
+     * "Photos and videos go to Pictures/Instagram." with One album for photos and videos on.
+     */
     static String folderSummary(String leaf) {
-        String videos = Environment.DIRECTORY_MOVIES + "/" + leaf;
         String photos = Environment.DIRECTORY_PICTURES + "/" + leaf;
+        if (Settings.SAVE_ONE_ALBUM.savedValue()) {
+            return L10n.f("Photos and videos go to %1$s.", L10n.isolate(photos));
+        }
+        String videos = Environment.DIRECTORY_MOVIES + "/" + leaf;
         return L10n.f("Videos go to %1$s and photos to %2$s.", L10n.isolate(videos), L10n.isolate(photos));
     }
 

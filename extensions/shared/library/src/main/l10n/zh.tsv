@@ -789,6 +789,10 @@ Download audio	下载音频
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	点击 Reel、动态首页帖子或快拍的“下载”，会打开包含链接的分享表单，以便发送给 Seal 等下载器。“保存全部”与其他保存选项仍会在此保存。
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	每次保存时，会在保存文件夹内置立以发帖账户命名的子文件夹。若无法取得发帖账户，则直接留在保存文件夹中。
 Folder per account	按账户分类文件夹
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	照片和视频放在同一相册
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	将视频和照片一起保存至 Pictures，让图库只显示一个相册。关闭时，视频保存至 Movies。
+Photos and videos go to %1$s.	照片和视频保存至 %1$s。
 Freed %1$s.	已释放 %1$s。
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	HDR 照片与 Reels 不再让屏幕亮度高于其他内容，而是与 Instagram 其他部分维持相同亮度。
 Tells Instagram your phone is at %1$s.	向 Instagram 上报手机位于 %1$s。

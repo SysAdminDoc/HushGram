@@ -517,6 +517,7 @@ public final class ConfigurationBackup {
             // Its row shows only with Save comment photo in the build (#959).
             if (PatchFamily.COMMENT_PHOTO.inBuild()) settings.put(Settings.COMMENT_SAVE_FOLDER.key, Settings.COMMENT_SAVE_FOLDER);
             settings.put(Settings.SAVE_FOLDER_PER_ACCOUNT.key, Settings.SAVE_FOLDER_PER_ACCOUNT);
+            settings.put(Settings.SAVE_ONE_ALBUM.key, Settings.SAVE_ONE_ALBUM);
             settings.put(Settings.SAVE_NAME_BY_POST.key, Settings.SAVE_NAME_BY_POST);
             settings.put(Settings.SAVE_POST_DATE.key, Settings.SAVE_POST_DATE);
             settings.put(Settings.SAVE_PHOTO_METADATA.key, Settings.SAVE_PHOTO_METADATA);

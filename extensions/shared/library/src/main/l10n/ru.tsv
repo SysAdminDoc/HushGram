@@ -834,6 +834,10 @@ Fingers	Пальцы
 Floating buttons on a long press	Плавающие кнопки при удержании
 Folder name	Имя папки
 Folder per account	Отдельная папка для аккаунта
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Один альбом для фото и видео
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Сохраняет видео в Pictures вместе с фото, чтобы галерея показывала один альбом для всего. Если выключено, видео сохраняются в Movies.
+Photos and videos go to %1$s.	Фото и видео сохраняются в %1$s.
 Folder set to %1$s.	Выбрана папка: %1$s.
 Folders: %s	Папки: %s
 Follow	Подписаться

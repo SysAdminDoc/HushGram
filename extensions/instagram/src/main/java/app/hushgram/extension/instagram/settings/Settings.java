@@ -7101,6 +7101,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_save_folder_per_account", FALSE);
 
     /**
+     * Videos go under Pictures with the photos, in {@link #SAVE_FOLDER}, so a gallery shows one
+     * album for both where Movies and Pictures make two of the same name. Starts off, so videos
+     * stay under Movies. A folder picked with {@link #SAVE_TREE} holds both kinds either way.
+     */
+    public static final BooleanSetting SAVE_ONE_ALBUM =
+            new BooleanSetting("hushgram_save_one_album", FALSE);
+
+    /**
      * The folder picked with Android's folder picker that every save goes to in place of Movies
      * and Pictures, as the picker's tree address, or empty for none (#333).
      * {@link app.hushgram.extension.instagram.download.SaveTree} keeps

@@ -786,6 +786,10 @@ Download audio	Unduh audio
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	Unduh pada reel, postingan feed, atau cerita membuka lembar berbagi dengan tautannya, untuk aplikasi pengunduh seperti Seal. Simpan semua dan baris simpan lainnya tetap menyimpan di sini.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	Setiap simpanan masuk ke folder bernama akun yang mempostingnya, di dalam folder simpan. Simpanan yang tidak diketahui pempostingnya tetap di folder simpan.
 Folder per account	Folder per akun
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Satu album untuk foto dan video
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Menyimpan video ke Pictures bersama fotomu, jadi galeri menampilkan satu album untuk keduanya. Jika mati, video disimpan ke Movies.
+Photos and videos go to %1$s.	Foto dan video disimpan ke %1$s.
 Freed %1$s.	%1$s dikosongkan.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	Foto dan reel HDR tidak lagi membuat layar lebih terang dari yang lain. Semuanya tampil dengan kecerahan yang sama seperti bagian Instagram lainnya.
 Tells Instagram your phone is at %1$s.	Memberi tahu Instagram bahwa ponselmu ada di %1$s.

@@ -786,6 +786,10 @@ Download audio	Tải âm thanh
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	Tải xuống trên reel, bài viết bảng feed hoặc tin sẽ mở bảng chia sẻ với liên kết của nó, dành cho ứng dụng tải xuống như Seal. Lưu tất cả và các hàng lưu khác vẫn lưu tại đây.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	Mỗi bản lưu vào thư mục đặt theo tên tài khoản đã đăng, bên trong thư mục lưu. Bản lưu không biết ai đăng thì ở trong thư mục lưu.
 Folder per account	Thư mục cho từng tài khoản
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	Một album cho ảnh và video
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	Lưu video vào Pictures cùng ảnh của bạn, để thư viện hiển thị một album cho cả hai. Khi tắt, video lưu vào Movies.
+Photos and videos go to %1$s.	Ảnh và video lưu vào %1$s.
 Freed %1$s.	Đã giải phóng %1$s.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	Ảnh và reel HDR ngừng làm màn hình sáng hơn mọi thứ khác. Chúng hiện cùng độ sáng với phần còn lại của Instagram.
 Tells Instagram your phone is at %1$s.	Báo cho Instagram biết điện thoại của bạn đang ở %1$s.

@@ -783,6 +783,10 @@ Download audio	ดาวน์โหลดเสียง
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	การดาวน์โหลดบนรีลส์ โพสต์ในฟีด หรือสตอรี่ จะเปิดเมนูแชร์พร้อมลิงก์ สำหรับแอปดาวน์โหลด เช่น Seal ทั้งนี้ "บันทึกทั้งหมด" และแถวการบันทึกอื่นๆ จะยังคงบันทึกที่นี่
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	การบันทึกแต่ละครั้งจะถูกเก็บไว้ในโฟลเดอร์ที่ตั้งชื่อตามบัญชีที่โพสต์ ซึ่งอยู่ภายในโฟลเดอร์สำหรับบันทึก การบันทึกที่ไม่ทราบผู้โพสต์จะยังคงอยู่ในโฟลเดอร์สำหรับบันทึก
 Folder per account	โฟลเดอร์แยกตามบัญชี
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	อัลบั้มเดียวสำหรับรูปภาพและวิดีโอ
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	บันทึกวิดีโอไว้ใน Pictures พร้อมกับรูปภาพของคุณ แกลเลอรีจึงแสดงเป็นอัลบั้มเดียว เมื่อปิด วิดีโอจะไปที่ Movies
+Photos and videos go to %1$s.	รูปภาพและวิดีโอจะถูกบันทึกไปที่ %1$s
 Freed %1$s.	เพิ่มพื้นที่ว่างได้ %1$s
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	รูปภาพและรีลส์แบบ HDR จะไม่เร่งความสว่างของหน้าจอสูงกว่าส่วนอื่นอีกต่อไป โดยจะแสดงที่ระดับความสว่างเดียวกับส่วนอื่นๆ ของ Instagram
 Tells Instagram your phone is at %1$s.	แจ้ง Instagram ว่าโทรศัพท์ของคุณอยู่ที่ %1$s

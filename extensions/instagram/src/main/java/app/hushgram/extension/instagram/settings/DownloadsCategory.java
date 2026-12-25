@@ -168,6 +168,10 @@ final class DownloadsCategory {
                             + "or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.")));
             downloads.addPreference(qualityRow(context));
             downloads.addPreference(folderRow(context));
+            // Under the folder it changes: galleries show Movies and Pictures as two albums of one name.
+            downloads.addPreference(toggle(context, Settings.SAVE_ONE_ALBUM, L10n.t("One album for photos and videos"),
+                    L10n.t("Saves videos to Pictures with your photos, so your gallery shows one album for both. "
+                            + "Off, videos go to Movies.")));
             downloads.addPreference(fileNameRow(context));
             // Under the save folder's two rows, for the photos and GIFs Save comment photo saves (#959).
             if (build.contains(PatchFamily.COMMENT_PHOTO)) {

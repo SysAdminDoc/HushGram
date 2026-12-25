@@ -797,6 +797,10 @@ Fingerprint or face only	بصمة الإصبع أو الوجه فقط
 Fingers	الأصابع
 Folder name	اسم المجلد
 Folder per account	مجلد لكل حساب
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	ألبوم واحد للصور والفيديوهات
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	يحفظ الفيديوهات في Pictures مع صورك، فيعرض المعرض ألبومًا واحدًا للاثنين. عند الإيقاف، تُرسل الفيديوهات إلى Movies.
+Photos and videos go to %1$s.	تُرسل الصور والفيديوهات إلى %1$s.
 Folder set to %1$s.	تم تعيين المجلد إلى %1$s.
 Follow	متابعة
 Follow @%1$s?	متابعة @%1$s؟

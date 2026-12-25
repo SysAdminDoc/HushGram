@@ -785,6 +785,10 @@ Download audio	오디오 다운로드
 Download on a reel, a feed post or a story opens the share sheet with its link, for a downloader app such as Seal. Save all and the other save rows still save here.	릴스, 피드 게시물, 스토리에서 다운로드를 누르면 링크와 함께 공유 시트가 열려 Seal 같은 다운로더 앱으로 보낼 수 있습니다. 모두 저장과 다른 저장 항목은 계속 여기에 저장합니다.
 Each save goes into a folder named for the account that posted it, inside the save folder. A save that doesn't know who posted stays in the save folder.	저장한 항목은 저장 폴더 안에서 게시한 계정 이름의 폴더로 들어갑니다. 게시자를 알 수 없는 항목은 저장 폴더에 그대로 있습니다.
 Folder per account	계정별 폴더
+# context: Downloads: a switch under Save folder that saves videos under Pictures with the photos, so a gallery shows one album; the Save folder row's summary while it's on (Pictures and Movies are folder names, keep them in English)
+One album for photos and videos	사진과 동영상을 한 앨범에
+Saves videos to Pictures with your photos, so your gallery shows one album for both. Off, videos go to Movies.	동영상을 사진과 함께 Pictures에 저장해 갤러리에 한 앨범으로 표시됩니다. 끄면 동영상은 Movies에 저장됩니다.
+Photos and videos go to %1$s.	사진과 동영상은 %1$s에 저장됩니다
 Freed %1$s.	%1$s 확보됨.
 HDR photos and reels stop brightening the screen above everything else. They show at the same brightness as the rest of Instagram.	HDR 사진과 릴스가 더 이상 다른 화면보다 밝게 표시되지 않습니다. Instagram의 나머지 부분과 같은 밝기로 표시됩니다.
 Tells Instagram your phone is at %1$s.	Instagram에 내 휴대폰이 %1$s에 있다고 알립니다.
