@@ -4177,3 +4177,7 @@ Takes the Watch full reel line off a story that shares a reel and puts Watch ful
 Watch full reel	观看完整 Reels
 # context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
 Couldn't open the reel	无法打开 Reels
+# context: Stories settings: title of a switch under Show a story's exact time that puts a story's time on its own line above the account name in the story's header (#1052)
+Time above the name	时间在名称上方
+# context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
+Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	将快拍的时间放在名称上方的单独一行，而不是名称旁边。请重新启动 Instagram 以应用变更。

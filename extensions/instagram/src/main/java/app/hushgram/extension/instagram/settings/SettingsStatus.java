@@ -81,6 +81,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Time above the name, Show a story's exact time's header hooks, which a build can lack (#1052). */
+    public static boolean storyTimeAboveName() {
+        return false;
+    }
+
     public static boolean storyMentions() {
         return false;
     }

@@ -3333,3 +3333,7 @@ Takes the Watch full reel line off a story that shares a reel and puts Watch ful
 Watch full reel	Дивитися Reels повністю
 # context: a short message when the Watch full reel row of a story's menu can't open the reel (#1067)
 Couldn't open the reel	Не вдалося відкрити Reels
+# context: Stories settings: title of a switch under Show a story's exact time that puts a story's time on its own line above the account name in the story's header (#1052)
+Time above the name	Час над ім'ям
+# context: Stories settings: help text for Time above the name (#1052). The time is the one in a story's header, next to the account name
+Puts a story's time on its own line above the name instead of beside it. Restart Instagram to see the change.	Показує час історії окремим рядком над ім'ям, а не поруч із ним. Перезапустіть Instagram, щоб побачити зміни.

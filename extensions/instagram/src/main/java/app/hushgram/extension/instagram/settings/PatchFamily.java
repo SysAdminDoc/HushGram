@@ -63,7 +63,7 @@ public enum PatchFamily {
             Settings.DONT_SEND_FEED_VIEW_HISTORY),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE),
-    STORY_TIME(FamilyNames.STORY_TIME, "storyTime", null, Settings.SHOW_STORY_TIME),
+    STORY_TIME(FamilyNames.STORY_TIME, "storyTime", null, Settings.SHOW_STORY_TIME, Settings.STORY_TIME_ABOVE_NAME),
     STORY_MENTIONS(FamilyNames.STORY_MENTIONS, "storyMentions", null,
             Settings.SHOW_STORY_MENTIONS, Settings.RED_STORY_MENTIONS),
     STORY_FOLLOW(FamilyNames.STORY_FOLLOW, "storyFollow", null, Settings.HIDE_STORY_FOLLOW,
@@ -1049,6 +1049,23 @@ public enum PatchFamily {
         return STORY_SPEED.inBuild() && SettingsStatus.storyHoldSpeed();
     }
 
+    /** Whether a test says this build can put a story's time above the name, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean storyTimeAboveNameForTests;
+
+    /**
+     * Whether this build can put a story's time above the name (#1052). Show a story's exact time goes
+     * in without it when the story header's views or its config have moved, so its switch isn't
+     * offered then.
+     */
+    public static boolean storyTimeAboveNameInBuild() {
+        Boolean forced = storyTimeAboveNameForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORY_TIME);
+        return STORY_TIME.inBuild() && SettingsStatus.storyTimeAboveName();
+    }
+
     /** Whether a test says this build reads a reel's muted flag, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean trayMutedForTests;
@@ -1235,6 +1252,9 @@ public enum PatchFamily {
                 }
                 if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
                     lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
+                }
+                if (family == STORY_TIME && !storyTimeAboveNameInBuild()) {
+                    lines.add("  Time above the name: not in this build (the story header's name and time didn't match)");
                 }
                 if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
                     lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");

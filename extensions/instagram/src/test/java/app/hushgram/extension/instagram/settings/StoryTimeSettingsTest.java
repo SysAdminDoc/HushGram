@@ -48,6 +48,7 @@ public class StoryTimeSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.SHOW_STORY_TIME.resetToDefault();
         Settings.STORY_TIME_MODE.resetToDefault();
+        Settings.STORY_TIME_ABOVE_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -57,8 +58,10 @@ public class StoryTimeSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.storyTimeAboveNameForTests = null;
         Settings.SHOW_STORY_TIME.resetToDefault();
         Settings.STORY_TIME_MODE.resetToDefault();
+        Settings.STORY_TIME_ABOVE_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -84,7 +87,7 @@ public class StoryTimeSettingsTest {
         assertEquals("Stories", String.valueOf(sectionOf(page.getPreferenceScreen(), row).getTitle()));
         assertFalse(row.isChecked());
         assertFalse(Settings.SHOW_STORY_TIME.get());
-        assertEquals(Collections.singletonList(Settings.SHOW_STORY_TIME), PatchFamily.STORY_TIME.switches);
+        assertEquals(Arrays.asList(Settings.SHOW_STORY_TIME, Settings.STORY_TIME_ABOVE_NAME), PatchFamily.STORY_TIME.switches);
         assertEquals("Show a story's exact time", PatchFamily.STORY_TIME.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHOW_STORY_TIME.key));
 
@@ -154,6 +157,59 @@ public class StoryTimeSettingsTest {
 
         // An exported configuration carries the choice with the switch.
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_TIME_MODE.key));
+    }
+
+    /**
+     * Time above the name (#1052): a switch right below the choice of how, off to start, which
+     * only means something with the exact time on, off while paused, and in exported configurations.
+     */
+    @Test public void timeAboveTheNameSitsBelowTheChoiceAndStartsOff() throws Exception {
+        Settings.SHOW_STORY_TIME.save(true);
+        open(true);
+        Preference found = page.getPreferenceScreen().findPreference(Settings.STORY_TIME_ABOVE_NAME.key);
+        assertTrue(String.valueOf(found), found instanceof SwitchPreference);
+        SwitchPreference row = (SwitchPreference) found;
+        assertEquals("Time above the name", String.valueOf(row.getTitle()));
+        assertEquals("Puts a story's time on its own line above the name instead of beside it. "
+                + "Restart Instagram to see the change.", String.valueOf(row.getSummary()));
+        PreferenceGroup section = sectionOf(page.getPreferenceScreen(), row);
+        assertEquals("Stories", String.valueOf(section.getTitle()));
+        int choiceAt = -1;
+        for (int i = 0; i < section.getPreferenceCount(); i++) {
+            if (Settings.STORY_TIME_MODE.key.equals(section.getPreference(i).getKey())) choiceAt = i;
+        }
+        assertEquals("right below the choice of how", row, section.getPreference(choiceAt + 1));
+        assertFalse(row.isChecked());
+        assertFalse(Settings.STORY_TIME_ABOVE_NAME.get());
+        assertTrue(Settings.STORY_TIME_ABOVE_NAME.isAvailable());
+
+        row.setChecked(true);
+        assertTrue(Settings.STORY_TIME_ABOVE_NAME.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_TIME_ABOVE_NAME.key));
+        Settings.SHOW_STORY_TIME.save(false);
+        assertFalse("it only means something with the exact time on", Settings.STORY_TIME_ABOVE_NAME.isAvailable());
+        Settings.SHOW_STORY_TIME.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("off while paused", Settings.STORY_TIME_ABOVE_NAME.get());
+        assertTrue(Settings.STORY_TIME_ABOVE_NAME.savedValue());
+    }
+
+    /** A build whose story header didn't match keeps the exact time and offers no switch that does nothing. */
+    @Test public void aBuildWithoutTheHeaderHooksHasNoAboveTheNameSwitchAndSaysSo() throws Exception {
+        PatchFamily.storyTimeAboveNameForTests = false;
+        open(true);
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.SHOW_STORY_TIME.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.STORY_TIME_MODE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_TIME_ABOVE_NAME.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.STORY_TIME), false);
+        assertTrue(report.toString(), report.contains(
+                "  Time above the name: not in this build (the story header's name and time didn't match)"));
+
+        PatchFamily.storyTimeAboveNameForTests = null;
+        for (String line : PatchFamily.reportLines(EnumSet.of(PatchFamily.STORY_TIME), false)) {
+            assertFalse(line, line.contains("not in this build ("));
+        }
     }
 
     /** The section a row sits in, found from the screen down, which works on API 28 too. */

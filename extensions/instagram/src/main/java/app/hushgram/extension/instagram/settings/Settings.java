@@ -354,6 +354,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_story_time_mode", StoryTimeMode.DATE_AND_TIME, parent(SHOW_STORY_TIME));
 
     /**
+     * Under {@link #SHOW_STORY_TIME}: the time goes on its own line above the name instead of beside
+     * it ({@link app.hushgram.extension.instagram.stories.StoryTime#placeTime}, #1052). Instagram picks
+     * how it draws the name and the time once a session, so it takes a restart to change. Off to start.
+     */
+    public static final BooleanSetting STORY_TIME_ABOVE_NAME =
+            new BooleanSetting("hushgram_story_time_above_name", FALSE, parent(SHOW_STORY_TIME));
+
+    /**
      * A story's header gets a pill under the name saying how many accounts the story mentions, and
      * a tap on it lists them ({@link app.hushgram.extension.instagram.stories.StoryMentions}). Read
      * at each story's bind. Off to start.

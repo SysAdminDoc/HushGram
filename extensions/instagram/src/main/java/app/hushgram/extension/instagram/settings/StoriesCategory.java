@@ -310,6 +310,12 @@ final class StoriesCategory {
                     L10n.t("A story's header shows its time the way the choice below says, instead of how long ago. "
                             + "It follows your phone's language and 12 or 24-hour setting.")));
             stories.add(storyTimeModeRow(context));
+            // The header hooks Show a story's exact time can go in without (#1052).
+            if (PatchFamily.storyTimeAboveNameInBuild()) {
+                stories.add(toggle(context, Settings.STORY_TIME_ABOVE_NAME, L10n.t("Time above the name"),
+                        L10n.t("Puts a story's time on its own line above the name instead of beside it. "
+                                + "Restart Instagram to see the change.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_MENTIONS)) {
             stories.add(toggle(context, Settings.SHOW_STORY_MENTIONS, L10n.t("See who a story mentions"),

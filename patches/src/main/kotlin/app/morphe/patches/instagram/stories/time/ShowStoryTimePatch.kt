@@ -76,9 +76,13 @@ val showStoryTimePatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storyTime")
+        requireStatusMethod(ABOVE_NAME_STATUS)
         val sites = findStoryTime()
-        showStoryTime(sites)
+        // Time above the name (#1052, StoryTimeAboveName.kt), which a build can go without.
+        val above = findAboveName()
+        showStoryTime(sites, above)
         enableStatus("storyTime")
+        if (above != null) enableStatus(ABOVE_NAME_STATUS)
     }
 }
 
@@ -160,9 +164,10 @@ internal fun BytecodePatchContext.findStoryTime(): StoryTimeSites {
 /**
  * Puts a call to [TIME_LABEL] in front of the conversion, handed the posted time: a label it
  * answers is returned there and then, and null goes on to the conversion and Instagram's own
- * formatting. Then the header's flag read is answered through [RELATIVE_HEADER].
+ * formatting. Then the header's flag read is answered through [RELATIVE_HEADER], and with [above]
+ * the Compose row's through [COMPOSE_ROW], in one pass, and the time binder asks [PLACE_TIME].
  */
-internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
+internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites, above: AboveNameSites? = null) {
     val label = mutableClassDefBy(STORY_ITEM).methods.single {
         it.name == sites.name && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
     }
@@ -176,7 +181,8 @@ internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
         """,
         ExternalLabel("instagram_label", label.getInstruction(sites.conversion)),
     )
-    answerFlagLoads(listOf(sites.header to RELATIVE_HEADER))
+    answerFlagLoads(listOfNotNull(sites.header to RELATIVE_HEADER, above?.let { it.flag to COMPOSE_ROW }))
+    above?.let { placeTimeAboveName(it) }
 }
 
 private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()

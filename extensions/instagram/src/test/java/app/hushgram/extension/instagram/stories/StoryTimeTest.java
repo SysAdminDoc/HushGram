@@ -14,6 +14,12 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.os.SystemClock;
 import android.text.format.DateUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.TextView;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -74,6 +80,8 @@ public class StoryTimeTest {
         TimeZone.setDefault(zone);
         Settings.SHOW_STORY_TIME.resetToDefault();
         Settings.STORY_TIME_MODE.resetToDefault();
+        Settings.STORY_TIME_ABOVE_NAME.resetToDefault();
+        StoryTime.resetForTests();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -297,6 +305,161 @@ public class StoryTimeTest {
             assertNotNull(mode.name() + " back on", StoryTime.label(posted));
         }
         assertTrue(HookStatus.missing(FamilyNames.STORY_TIME).toString(), HookStatus.missing(FamilyNames.STORY_TIME).isEmpty());
+    }
+
+    /**
+     * The header's Compose row flag (#1052) is Instagram's unless the time goes above the name: the
+     * exact time on with its choice of above the name. Paused or unready, it's Instagram's.
+     */
+    @Test
+    public void theComposeRowIsInstagramsUnlessTheTimeGoesAboveTheName() {
+        assertTrue("the choice starts off", StoryTime.composeRow(1));
+        assertFalse(StoryTime.composeRow(0));
+
+        Settings.STORY_TIME_ABOVE_NAME.save(true);
+        assertFalse("the name and time views, which can move", StoryTime.composeRow(1));
+        assertFalse(StoryTime.composeRow(0));
+
+        Settings.SHOW_STORY_TIME.save(false);
+        assertTrue("the choice is the exact time's", StoryTime.composeRow(1));
+        Settings.SHOW_STORY_TIME.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue(StoryTime.composeRow(1));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertTrue(StoryTime.composeRow(1)));
+        assertFalse("back on", StoryTime.composeRow(1));
+        assertTrue(HookStatus.missing(FamilyNames.STORY_TIME).toString(), HookStatus.missing(FamilyNames.STORY_TIME).isEmpty());
+    }
+
+    /**
+     * In a header whose name row sits in a column, the time goes from beside the name to a line of
+     * its own right above the row, without the padding that spaced it from the name, stays there
+     * through the next binds, and goes back to its place in the row once the choice is off.
+     */
+    @Test
+    public void theTimeGoesAboveTheNameInItsColumnAndBack() {
+        Context context = RuntimeEnvironment.getApplication();
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView name = new TextView(context);
+        TextView time = new TextView(context);
+        View badge = new View(context);
+        TextView subtitle = new TextView(context);
+        row.addView(name);
+        row.addView(time);
+        row.addView(badge);
+        LinearLayout.LayoutParams timeParams = (LinearLayout.LayoutParams) time.getLayoutParams();
+        box.addView(row);
+        box.addView(subtitle);
+        time.setPadding(12, 1, 2, 3);
+
+        StoryTime.placeTime(time);
+        assertSame("off to start", row, time.getParent());
+        assertEquals(12, time.getPaddingLeft());
+
+        Settings.STORY_TIME_ABOVE_NAME.save(true);
+        StoryTime.placeTime(time);
+        assertEquals(java.util.Arrays.asList(time, row, subtitle), children(box));
+        assertEquals(java.util.Arrays.asList(name, badge), children(row));
+        assertEquals("no gap before it now", 0, time.getPaddingLeft());
+        assertEquals(1, time.getPaddingTop());
+        assertEquals(2, time.getPaddingRight());
+        assertEquals(1, HookStatus.count(FamilyNames.STORY_TIME, StoryTime.ABOVE));
+
+        // The next story's bind pads it again, and it stays where it is.
+        time.setPadding(12, 1, 2, 3);
+        StoryTime.placeTime(time);
+        assertEquals(java.util.Arrays.asList(time, row, subtitle), children(box));
+        assertEquals(0, time.getPaddingLeft());
+        assertEquals("moved once", 1, HookStatus.count(FamilyNames.STORY_TIME, StoryTime.ABOVE));
+
+        Settings.STORY_TIME_ABOVE_NAME.save(false);
+        time.setPadding(12, 1, 2, 3);
+        StoryTime.placeTime(time);
+        assertEquals(java.util.Arrays.asList(row, subtitle), children(box));
+        assertEquals(java.util.Arrays.asList(name, time, badge), children(row));
+        assertSame("its own layout back", timeParams, time.getLayoutParams());
+        assertEquals(12, time.getPaddingLeft());
+        assertTrue(HookStatus.missing(FamilyNames.STORY_TIME).toString(), HookStatus.missing(FamilyNames.STORY_TIME).isEmpty());
+    }
+
+    /**
+     * In a header whose name row sits in a box that isn't a column, a column takes the row's place
+     * and layout, holding the time above the row, and the row gets its place back once the choice is off.
+     */
+    @Test
+    public void inAnotherBoxAColumnHoldsTheTimeAboveTheRowAndGoesAgain() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout box = new FrameLayout(context);
+        View before = new View(context);
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView name = new TextView(context);
+        TextView time = new TextView(context);
+        row.addView(name);
+        row.addView(time);
+        box.addView(before);
+        FrameLayout.LayoutParams rowParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 40);
+        rowParams.topMargin = 7;
+        box.addView(row, rowParams);
+        Settings.STORY_TIME_ABOVE_NAME.save(true);
+
+        StoryTime.placeTime(time);
+        assertEquals(2, box.getChildCount());
+        assertSame(before, box.getChildAt(0));
+        assertTrue(box.getChildAt(1) instanceof LinearLayout);
+        LinearLayout column = (LinearLayout) box.getChildAt(1);
+        assertEquals(LinearLayout.VERTICAL, column.getOrientation());
+        assertEquals(java.util.Arrays.asList(time, row), children(column));
+        assertSame("the row's place in the box", rowParams, column.getLayoutParams());
+        assertEquals("tall enough for both lines", ViewGroup.LayoutParams.WRAP_CONTENT, rowParams.height);
+        assertEquals(7, rowParams.topMargin);
+        assertEquals(java.util.Arrays.asList(name), children(row));
+
+        Settings.STORY_TIME_ABOVE_NAME.save(false);
+        StoryTime.placeTime(time);
+        assertEquals(java.util.Arrays.asList(before, row), children(box));
+        assertSame(rowParams, row.getLayoutParams());
+        assertEquals(40, rowParams.height);
+        assertEquals(java.util.Arrays.asList(name, time), children(row));
+    }
+
+    /** A box placing its lines by each other, or a time that isn't in a row, is left as it is. */
+    @Test
+    public void aHeaderLaidOutAnotherWayIsLeftAlone() {
+        Context context = RuntimeEnvironment.getApplication();
+        Settings.STORY_TIME_ABOVE_NAME.save(true);
+        RelativeLayout box = new RelativeLayout(context);
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        TextView time = new TextView(context);
+        row.addView(time);
+        box.addView(row);
+        StoryTime.placeTime(time);
+        assertSame(row, time.getParent());
+        assertSame(box, row.getParent());
+
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        TextView alone = new TextView(context);
+        column.addView(alone);
+        StoryTime.placeTime(alone);
+        assertSame(column, alone.getParent());
+        StoryTime.placeTime(null);
+        assertEquals(2, HookStatus.count(FamilyNames.STORY_TIME, StoryTime.MISSED));
+        assertEquals(0, HookStatus.count(FamilyNames.STORY_TIME, StoryTime.ABOVE));
+        assertTrue(HookStatus.missing(FamilyNames.STORY_TIME).toString(), HookStatus.missing(FamilyNames.STORY_TIME).isEmpty());
+    }
+
+    private static java.util.List<View> children(ViewGroup group) {
+        java.util.List<View> children = new java.util.ArrayList<>();
+        for (int i = 0; i < group.getChildCount(); i++) children.add(group.getChildAt(i));
+        return children;
     }
 
     private static String text(StoryTimeMode mode, long posted, long now) {

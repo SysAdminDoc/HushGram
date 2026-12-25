@@ -1182,6 +1182,14 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->label(J)Ljava/la
 # and the date pattern (452's 04D9.A01 was an instance method holding the header factory's trace
 # name instead), and it reads the flag once.
 once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->relativeHeader(I)Z in static (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;)L*; holding const:0x8112f200016d5e timestamp MMMM\sd
+# Time above the name (#1052) answers the header config's read of the flag that has the header draw
+# the name and the time as one Compose row through composeRow(). On 460 that read is a case of the
+# config's lazy lambda (0Jtj.invoke), the one method holding the flag. Left out, the time can't move.
+once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->composeRow(I)Z in instance ()Ljava/lang/Object; holding const:0x811214000967e3
+# And the header's time binder (029p.A00 on 460, static, taking the header state and its views) asks
+# placeTime() with the time view right before it returns. It holds no string, so the rule names its
+# one literal, a constant only it loads on 460 (-0x1d6c169c), and its setText.
+once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->placeTime(Landroid/view/View;)V in static (L*;L*;)V holding const:0xe293e964 Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 # See who a story mentions hands each story page and its story to StoryMentions.bind() right after
 # the viewer's item binder puts the story into the page, in both methods holding the binder's trace
 # name: the main viewer's static binder and the catch-up viewer's instance bridge, which asks a
