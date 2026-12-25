@@ -8,9 +8,13 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -35,6 +39,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * first thing in the build, and {@link #reels} asks about it. The posts grid's class is only the posts
  * tab's. Both run on the main thread.
  *
+ * <p>Most viewed on the Reels tab's own sort arrow asks Instagram's server for the reels by views, and
+ * the server's ranking can put a newer reel with more views below older ones (#1263). So while Sort
+ * reels on profiles is on and the tab is sorted by Most viewed, the reels it has loaded show by their
+ * own view count, most first. The patch hands the tab's grid and the sort picked to
+ * {@link #reelsSorted} each time the tab switches its sort. A reel that hasn't loaded can't be ranked.
+ * The order picked under Sort reels on profiles, when it isn't Instagram's, still comes first.
+ *
  * <p>With the choice on Instagram's order, HushGram paused, the settings not read yet or anything
  * thrown, the list is Instagram's own.
  */
@@ -42,9 +53,16 @@ public final class LoadedPosts {
     /** The steps a failure is reported under. */
     static final String ORDER = "order loaded posts";
     static final String REELS_GRID = "read the Reels grid";
+    static final String SORT = "read the Reels tab's sort";
 
     /** Counted for each grid put in another order. */
     static final String ORDERED = "put loaded posts in another order";
+
+    /** Counted for each Reels grid sorted by Most viewed whose loaded reels were put in order of views. */
+    static final String BY_VIEWS = "put loaded reels in order of views";
+
+    /** The name of the Reels tab's sort that asks for the most viewed reels, kept in Instagram's builds. */
+    static final String MOST_VIEWS = "SORT_BY_MOST_VIEWS";
 
     /** What a profile's Reels tab tells its grid it is, kept in one of the grid's text fields. */
     static final String REELS_TAB = "profile_tab_clips";
@@ -74,12 +92,33 @@ public final class LoadedPosts {
 
     static volatile Reads reads = NATIVE;
 
+    /** A reel's view counts, each one native call the patch writes. A test swaps them. */
+    interface Views {
+        Integer plays(Object media);
+        Integer igPlays(Object media);
+        Integer views(Object media);
+    }
+
+    static final Views NATIVE_VIEWS = new Views() {
+        public Integer plays(Object media) { return LoadedPosts.playCount(media); }
+        public Integer igPlays(Object media) { return LoadedPosts.igPlayCount(media); }
+        public Integer views(Object media) { return LoadedPosts.viewCount(media); }
+    };
+
+    static volatile Views views = NATIVE_VIEWS;
+
     /** The order picked now. A test swaps it. */
     static volatile Supplier<LoadedOrder> choice = LoadedPosts::chosen;
+
+    /** Whether Sort reels on profiles is on now. A test swaps it. */
+    static volatile BooleanSupplier sortOn = LoadedPosts::sortSwitchedOn;
 
     /** The posts grid and the Reels grid building their rows now, handed over first thing in each build. */
     private static volatile WeakReference<Object> postsBuilding = new WeakReference<>(null);
     private static volatile WeakReference<Object> reelsBuilding = new WeakReference<>(null);
+
+    /** The Reels grids whose tab is sorted by Most viewed now, held weakly. Main thread only. */
+    private static final Set<Object> MOST_VIEWED = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** Each Reels grid class's own text fields, read for {@link #REELS_TAB}. */
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new ConcurrentHashMap<>();
@@ -108,6 +147,29 @@ public final class LoadedPosts {
     }
 
     /**
+     * Injected first thing where a profile's Reels tab switches its sort, as it comes up and when a sort
+     * is picked from its arrow, with the tab's grid and the sort: an enum named {@link #MOST_VIEWS} for
+     * Most viewed. Never throws.
+     */
+    public static void reelsSorted(Object grid, Object sort) {
+        try {
+            if (grid == null) return;
+            if (sort instanceof Enum && MOST_VIEWS.equals(((Enum<?>) sort).name())) {
+                MOST_VIEWED.add(grid);
+            } else {
+                MOST_VIEWED.remove(grid);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, SORT, failure);
+        }
+    }
+
+    /** Whether [grid]'s tab was last sorted by Most viewed. */
+    static boolean mostViewed(Object grid) {
+        return grid != null && MOST_VIEWED.contains(grid);
+    }
+
+    /**
      * Injected right after the posts grid reads the posts it has loaded. Answers the list the grid
      * builds its rows from: [items] as Instagram has them, or a copy in the order picked, holding only
      * the posts that match while its profile has a search on (#1095). Never throws.
@@ -130,8 +192,10 @@ public final class LoadedPosts {
     /**
      * Injected right after the Reels grid reads the reels it has loaded, before it builds its rows.
      * Answers [items] as they are unless the grid is a profile's Reels tab, else a copy in the order
-     * picked, holding only the reels that match while its profile has a search on (#1095). A Saved Reels
-     * screen's grid shows only the reels that match while its collection has a search on (#1098). Never throws.
+     * picked, holding only the reels that match while its profile has a search on (#1095). With
+     * Instagram's order picked and the tab sorted by Most viewed while Sort reels on profiles is on, the
+     * copy is in order of views (#1263). A Saved Reels screen's grid shows only the reels that match while
+     * its collection has a search on (#1098). Never throws.
      */
     public static List<?> reels(List<?> items) {
         Object grid = reelsBuilding.get();
@@ -141,10 +205,12 @@ public final class LoadedPosts {
             if (SavedSearch.on() && !profileReels(grid)) return SavedSearch.reels(grid, items, reads::reelMedia);
             LoadedOrder order = choice.get();
             boolean ordering = order != null && order != LoadedOrder.INSTAGRAM;
-            if (!ordering && !LoadedSearch.active() || !profileReels(grid)) return items;
+            boolean viewed = !ordering && mostViewed(grid) && sortOn.getAsBoolean();
+            if (!ordering && !viewed && !LoadedSearch.active() || !profileReels(grid)) return items;
             Reads with = reads;
-            List<?> ordered = ordering ? ordered(items, order, with::reelMedia, with::reelPins, with) : items;
-            if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, ORDERED);
+            List<?> ordered = ordering ? ordered(items, order, with::reelMedia, with::reelPins, with)
+                    : viewed ? byViews(items, with::reelMedia, views) : items;
+            if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, ordering ? ORDERED : BY_VIEWS);
             return LoadedSearch.filter(grid, ordered, with::reelMedia, false);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, ORDER, failure);
@@ -165,6 +231,33 @@ public final class LoadedPosts {
      */
     static List<?> ordered(List<?> items, LoadedOrder order, Read post, Read pins, Reads with) {
         if (items == null || order == null || order == LoadedOrder.INSTAGRAM || items.size() < 2) return items;
+        return sorted(items, post, pins, media -> key(order, media, with));
+    }
+
+    /**
+     * [items] by each reel's view count, most first, as a new list, or [items] itself for a list too short
+     * to change (#1263). A reel's count is its play count, else its Instagram play count, else its view
+     * count, as the view counts on reels read it. Pinned reels get no place of their own: Most viewed
+     * ranks them with the rest. Two with the same count keep Instagram's order, and those whose count
+     * can't be read come last in Instagram's order.
+     */
+    static List<?> byViews(List<?> items, Read post, Views with) {
+        if (items == null || items.size() < 2) return items;
+        return sorted(items, post, media -> null, media -> {
+            Integer count = with.plays(media);
+            if (count == null) count = with.igPlays(media);
+            if (count == null) count = with.views(media);
+            return count == null ? null : -(long) count;
+        });
+    }
+
+    /** The number a post is put in order by, smallest first, or null when it can't be read. */
+    interface Key {
+        Long of(Object media);
+    }
+
+    /** [items] with the leading pinned ones first, then the rest by [key], steady, then those without one. */
+    private static List<?> sorted(List<?> items, Read post, Read pins, Key key) {
         int size = items.size();
         int pinned = 0;
         while (pinned < size) {
@@ -179,12 +272,12 @@ public final class LoadedPosts {
         for (int at = pinned; at < size; at++) {
             Object item = items.get(at);
             Object media = post.of(item);
-            Long key = media == null ? null : key(order, media, with);
-            if (key == null) {
+            Long number = media == null ? null : key.of(media);
+            if (number == null) {
                 unknown.add(item);
             } else {
                 known.add(item);
-                keys.add(key);
+                keys.add(number);
             }
         }
         Integer[] places = new Integer[known.size()];
@@ -246,6 +339,11 @@ public final class LoadedPosts {
         return Settings.PROFILE_LOADED_ORDER.get();
     }
 
+    /** Whether Sort reels on profiles is on, and no while the settings aren't read yet or HushGram is paused. */
+    static boolean sortSwitchedOn() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.PROFILE_REEL_SORT.get();
+    }
+
     /** The post a posts grid item holds. The patch writes the body, which reads the item's one post field. Null as built. */
     public static Object postMedia(Object item) {
         return null;
@@ -281,6 +379,21 @@ public final class LoadedPosts {
 
     /** Who pinned a reel to their Reels tab, its clips_tab_pinned_user_ids, which the patch fills in. Null as built. */
     public static List<?> reelPins(Object media) {
+        return null;
+    }
+
+    /** A reel's play count, its play_count, which the patch fills in. Null as built, and for a reel without it. */
+    public static Integer playCount(Object media) {
+        return null;
+    }
+
+    /** A reel's Instagram play count, its ig_play_count, which the patch fills in. Null as built, and for a reel without it. */
+    public static Integer igPlayCount(Object media) {
+        return null;
+    }
+
+    /** A reel's view count, its view_count, which the patch fills in. Null as built, and for a reel without it. */
+    public static Integer viewCount(Object media) {
         return null;
     }
 }

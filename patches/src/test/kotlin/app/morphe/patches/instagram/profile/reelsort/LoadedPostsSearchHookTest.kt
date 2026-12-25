@@ -163,7 +163,7 @@ class LoadedPostsSearchHookTest {
     private fun load(bundle: File): List<ClassDef> {
         val models = FixtureDex.models(bundle)
         val seeds = (FixtureDex.classesLoading(bundle, POSTS_UPDATE) + FixtureDex.classesLoading(bundle, USER_KEY) +
-            FixtureDex.classesLoading(bundle, PROFILE_LOAD_MORE)).distinctBy { it.type } +
+            FixtureDex.classesLoading(bundle, PROFILE_LOAD_MORE) + FixtureDex.classesLoading(bundle, MOST_VIEWS_SORT)).distinctBy { it.type } +
             FixtureDex.classes(bundle, setOf(models.media) + models.holders).values
         val first = PatchContexts.of(seeds)
         val postItem = first.postsGrid().itemType

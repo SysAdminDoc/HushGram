@@ -69,7 +69,8 @@ private fun BytecodePatchContext.loading(string: String): Method {
  * answer from one lazy field whenever the tab comes up or its title is tapped. The patch passes each
  * of those reads through the extension, which says yes while the switch is on. Picking a sort is
  * still Instagram's own request with its own sort_by_views flag, and what comes back is the server's
- * answer. In the default selection with its switch off.
+ * answer. With Most viewed picked, the reels that have loaded then show by their own view counts
+ * (#1263, in [reelsSortSwitch]). In the default selection with its switch off.
  */
 @Suppress("unused")
 val sortProfileReelsPatch = bytecodePatch(

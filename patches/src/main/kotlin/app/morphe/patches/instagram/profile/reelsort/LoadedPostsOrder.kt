@@ -15,6 +15,9 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.patches.instagram.reels.lowviews.IG_PLAY_COUNT_FIELD
+import app.morphe.patches.instagram.reels.lowviews.PLAY_COUNT_FIELD
+import app.morphe.patches.instagram.reels.lowviews.VIEW_COUNT_FIELD
 import app.morphe.patches.instagram.reels.origin.BUNDLE
 import app.morphe.patches.instagram.reels.origin.USER_KEY
 import app.morphe.patches.instagram.reels.partnership.fillStub
@@ -40,6 +43,10 @@ internal const val POSTS_REBUILDING = "$LOADED_POSTS->postsRebuilding(Ljava/lang
 internal const val POSTS_LOADED = "$LOADED_POSTS->posts(Ljava/util/List;)Ljava/util/List;"
 internal const val REELS_REBUILDING = "$LOADED_POSTS->reelsRebuilding(Ljava/lang/Object;)V"
 internal const val REELS_LOADED = "$LOADED_POSTS->reels(Ljava/util/List;)Ljava/util/List;"
+internal const val REELS_SORTED = "$LOADED_POSTS->reelsSorted(Ljava/lang/Object;Ljava/lang/Object;)V"
+
+/** The name of the Reels tab's sort asking for the most viewed reels, kept as its enum's name in Instagram's builds. */
+internal const val MOST_VIEWS_SORT = "SORT_BY_MOST_VIEWS"
 
 /** What the posts grid logs as it rebuilds its rows from the posts it has loaded, kept in Instagram's builds. */
 internal const val POSTS_UPDATE = "ProfileGridItemTabAdapter.updateItemsWithProfileFeedObjects"
@@ -69,8 +76,14 @@ internal const val REEL_PINS_KEY = "clips_tab_pinned_user_ids"
 internal class LoadedGrid(val owner: String, val method: Method, val read: Int, val register: Int, val itemType: String)
 
 /**
+ * Where a profile's Reels tab switches its sort: [method], the tab's one static (tab, sort)V method,
+ * with the tab's field holding its grid, [grid].
+ */
+internal class ReelsSortSwitch(val method: Method, val grid: Field)
+
+/**
  * What the order hooks: the posts grid and its item's post field, the Reels grid, its item's reel field
- * and that reel's post field, and the Media getters the stubs call.
+ * and that reel's post field, the Reels tab's sort switch, and the Media getters the stubs call.
  */
 internal class LoadedPostsSites(
     val posts: LoadedGrid,
@@ -79,6 +92,7 @@ internal class LoadedPostsSites(
     val reelClip: Field,
     val clipMedia: Field,
     val getters: Map<String, Method>,
+    val sortSwitch: ReelsSortSwitch,
 )
 
 private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_PATCH: $why")
@@ -96,19 +110,20 @@ internal fun BytecodePatchContext.addLoadedOrder(): Boolean = try {
 }
 
 /**
- * Finds both grids' builds and the Media getters, and proves the extension has its hooks and stubs,
- * before anything changes.
+ * Finds both grids' builds, the Reels tab's sort switch and the Media getters, and proves the
+ * extension has its hooks and stubs, before anything changes.
  *
  * The posts grid is the one method logging [POSTS_UPDATE]: the first List it reads off a field after
  * that is the posts it has loaded, which it walks with each item cast to its item type, whose one
  * Media field is the post. The Reels grid is what a profile's Reels tab (the class whose onCreate reads
  * [USER_KEY]) makes handing it [REELS_TAB_SOURCE]. Its static (grid)List build reads one List field of
  * the grid and walks it at once, each item cast to its item type, which holds one reel whose class
- * holds one Media field. Nothing may jump to where a hook goes.
+ * holds one Media field. The tab switches its sort in [reelsSortSwitch], so Most viewed can show the
+ * loaded reels by their own view counts (#1263). Nothing may jump to where a hook goes.
  */
 internal fun BytecodePatchContext.findLoadedPosts(): LoadedPostsSites {
     val extension = classDefByOrNull(LOADED_POSTS) ?: refuse("the extension has no $LOADED_POSTS")
-    for (hook in listOf(POSTS_REBUILDING, POSTS_LOADED, REELS_REBUILDING, REELS_LOADED)) {
+    for (hook in listOf(POSTS_REBUILDING, POSTS_LOADED, REELS_REBUILDING, REELS_LOADED, REELS_SORTED)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
             refuse("the extension has no public static $hook")
         }
@@ -119,8 +134,10 @@ internal fun BytecodePatchContext.findLoadedPosts(): LoadedPostsSites {
 
     val posts = postsGrid()
     val postMedia = mediaField(posts.itemType) ?: refuse("the posts grid's item ${posts.itemType} doesn't hold one $MEDIA")
-    val reels = reelsGrid()
+    val tab = reelsTabType()
+    val reels = reelsBuild(reelsGridType(tab))
     val (reelClip, clipMedia) = reelPath(reels.itemType)
+    val sortSwitch = reelsSortSwitch(tab, reels.owner)
     for (field in listOf(postMedia, reelClip, clipMedia)) {
         val owner = classDefByOrNull(field.definingClass) ?: refuse("this build has no ${field.definingClass}")
         if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(field.accessFlags)) {
@@ -134,16 +151,20 @@ internal fun BytecodePatchContext.findLoadedPosts(): LoadedPostsSites {
         "commentCount" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, COMMENT_COUNT_KEY, INTEGER),
         "gridPins" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, GRID_PINS_KEY, LIST),
         "reelPins" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, REEL_PINS_KEY, LIST),
+        "playCount" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, PLAY_COUNT_FIELD, INTEGER),
+        "igPlayCount" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, IG_PLAY_COUNT_FIELD, INTEGER),
+        "viewCount" to pandoGetter(LOADED_ORDER_PATCH, MEDIA, VIEW_COUNT_FIELD, INTEGER),
     )
     if (!AccessFlags.PUBLIC.isSet((classDefByOrNull(MEDIA) ?: refuse("this build has no $MEDIA")).accessFlags)) refuse("$MEDIA isn't public")
     getters.values.forEach { if (!AccessFlags.PUBLIC.isSet(it.accessFlags)) refuse("$MEDIA->${it.name} isn't public") }
-    return LoadedPostsSites(posts, postMedia, reels, reelClip, clipMedia, getters)
+    return LoadedPostsSites(posts, postMedia, reels, reelClip, clipMedia, getters, sortSwitch)
 }
 
 /** The stubs the patch fills, with what each answers. */
 private val STUBS = listOf(
     "postMedia" to OBJECT, "reelMedia" to OBJECT, "takenAt" to LONG, "likeCount" to INTEGER,
     "commentCount" to INTEGER, "gridPins" to LIST, "reelPins" to LIST,
+    "playCount" to INTEGER, "igPlayCount" to INTEGER, "viewCount" to INTEGER,
 )
 
 /** The posts grid's rebuild: the one instance method logging [POSTS_UPDATE], with nothing to take. */
@@ -161,19 +182,45 @@ internal fun BytecodePatchContext.postsGrid(): LoadedGrid {
     return checked(LoadedGrid(method.definingClass, method, read, register, itemType), "the posts grid")
 }
 
-/** The Reels grid's build, the static (grid)List method of what a profile's Reels tab makes with [REELS_TAB_SOURCE]. */
-private fun BytecodePatchContext.reelsGrid(): LoadedGrid = reelsBuild(reelsGridType())
-
-/** The type of grid a profile's Reels tab, the class whose onCreate(Bundle) reads [USER_KEY], makes with [REELS_TAB_SOURCE]. */
-internal fun BytecodePatchContext.reelsGridType(): String {
+/** A profile's Reels tab: the class whose onCreate(Bundle) reads [USER_KEY]. */
+internal fun BytecodePatchContext.reelsTabType(): String {
     val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, USER_KEY)
     }
     val create = creates.singleOrNull() ?: refuse("expected one onCreate(Bundle) reading $USER_KEY, found ${creates.size}")
-    val tab = classDefByOrNull(create.definingClass) ?: refuse("no Reels tab class")
-    val made = tab.methods.flatMap { madeWith(it, REELS_TAB_SOURCE) }.distinct()
+    return create.definingClass
+}
+
+/** The type of grid a profile's Reels tab, [tab] or the one [reelsTabType] finds, makes with [REELS_TAB_SOURCE]. */
+internal fun BytecodePatchContext.reelsGridType(tab: String = reelsTabType()): String {
+    val tabClass = classDefByOrNull(tab) ?: refuse("no Reels tab class")
+    val made = tabClass.methods.flatMap { madeWith(it, REELS_TAB_SOURCE) }.distinct()
     return made.singleOrNull() ?: refuse("expected the Reels tab to make one grid with $REELS_TAB_SOURCE, found ${made.size}")
+}
+
+/**
+ * Where the Reels tab [tab] switches its sort (#1263): its one static (tab, sort)V method, the sort
+ * being the enum naming [MOST_VIEWS_SORT] (0CVY, with SORT_BY_LATEST and FILTER_BY_TRIALS, on 460),
+ * which the tab calls as it comes up and when a sort is picked from the arrow (091H.A0C on 460). The
+ * tab keeps its grid of type [grid] in one field. The hook goes in first thing, reading the field into
+ * the method's first local, so the method needs one, its two parameters in reach of a 4-bit register,
+ * and nothing jumping to its first instruction.
+ */
+internal fun BytecodePatchContext.reelsSortSwitch(tab: String, grid: String): ReelsSortSwitch {
+    val sorts = classesLoadingString(MOST_VIEWS_SORT).filter { it.superclass == "Ljava/lang/Enum;" }.map { it.type }.distinct()
+    val sort = sorts.singleOrNull() ?: refuse("expected one enum naming $MOST_VIEWS_SORT, found ${sorts.size}")
+    val tabClass = classDefByOrNull(tab) ?: refuse("no Reels tab class")
+    val switches = tabClass.methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(tab, sort)
+    }
+    val switch = switches.singleOrNull() ?: refuse("expected the Reels tab to switch its sort in one static (tab, $sort)V method, found ${switches.size}")
+    val fields = tabClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == grid }
+    val field = fields.singleOrNull() ?: refuse("expected the Reels tab to keep its grid in one $grid field, found ${fields.size}")
+    val registers = switch.implementation?.registerCount ?: refuse("the Reels tab's sort switch has no code")
+    if (registers < 3 || registers - 1 > 15) refuse("the Reels tab's sort switch has no first local free or its parameters out of reach")
+    if (0 in switch.jumpTargets()) refuse("a jump or exception handler enters the Reels tab's sort switch at its first instruction")
+    return ReelsSortSwitch(switch, field)
 }
 
 /** [grid]'s build of its rows: its one static (grid)List method reading one List of its own and walking it at once. */
@@ -275,6 +322,19 @@ internal fun BytecodePatchContext.applyLoadedPosts(sites: LoadedPostsSites) {
         )
         method.addInstructions(0, "invoke-static/range { p0 .. p0 }, $rebuilding")
     }
+
+    val switch = sites.sortSwitch
+    val grid = switch.grid
+    mutableClassDefBy(switch.method.definingClass).methods.single {
+        it.name == switch.method.name && it.parameterTypes.map(Any::toString) == switch.method.parameterTypes.map(Any::toString) &&
+            it.returnType == switch.method.returnType
+    }.addInstructions(
+        0,
+        """
+            iget-object v0, p0, ${grid.definingClass}->${grid.name}:${grid.type}
+            invoke-static { v0, p1 }, $REELS_SORTED
+        """,
+    )
 
     val post = sites.postMedia
     fillStub(

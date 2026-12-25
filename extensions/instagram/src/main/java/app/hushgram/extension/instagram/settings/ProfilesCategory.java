@@ -366,7 +366,8 @@ final class ProfilesCategory {
             if (build.contains(PatchFamily.PROFILE_REEL_SORT)) {
                 profiles.addPreference(toggle(context, Settings.PROFILE_REEL_SORT, L10n.t("Sort reels on profiles"),
                         L10n.t("Puts the arrow next to Reels on every profile, so you can sort them by Latest or "
-                                + "Most viewed where Instagram took the choice away.")));
+                                + "Most viewed where Instagram took the choice away. Most viewed shows the loaded reels "
+                                + "with the most views first. Scroll down to load more.")));
                 // Its hooks can miss a build the rest of the patch fits (#1096).
                 if (PatchFamily.loadedOrderInBuild()) profiles.addPreference(loadedOrderRow(context));
                 if (PatchFamily.loadedSearchInBuild()) {
