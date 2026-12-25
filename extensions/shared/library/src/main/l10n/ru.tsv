@@ -135,6 +135,9 @@ A fainter bar and handle, so more of the video shows through.	Более про�
 A feed video that keeps playing at 2x shows a 2x label at the top until it goes back to normal speed.	Видео в ленте, продолжающее играть на скорости 2x, показывает значок «2x» вверху, пока скорость не вернётся к обычной.
 A feed video you hold for 2x keeps playing at 2x after you let go. Hold it again to go back to normal speed.	Видео в ленте, ускоренное удержанием до 2x, продолжит воспроизводиться на этой скорости после того, как вы отпустите палец. Удержите снова, чтобы вернуть обычную скорость.
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	Видео в ленте, которое вы пролистали, при возврате продолжит воспроизводиться с того же места, пока вы не закроете Instagram. Reels во вкладке Reels начинаются заново как обычно.
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	Запоминать место в Reels
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	Reels, который вы пролистали, продолжится с того же места, когда вы вернётесь к нему, пока вы не закроете Instagram.
 A file named %1$s in %2$s paused HushGram.	Файл %1$s в папке %2$s поставил HushGram на паузу.
 A finished story stays on screen until you tap or swipe. Turn this off for Instagram's timing.	Завершённая история остаётся на экране, пока вы не нажмёте или не смахнёте её. Выключите для стандартного переключения Instagram.
 A font file	Файл шрифта

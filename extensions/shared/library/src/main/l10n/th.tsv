@@ -318,6 +318,9 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	จำตำแหน่งในวิดีโอฟีด
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	วิดีโอในฟีดที่คุณเลื่อนผ่านไปจะเล่นต่อจากจุดเดิมเมื่อคุณเลื่อนกลับมา จนกว่าคุณจะปิด Instagram ส่วนรีลส์ในแท็บรีลส์จะเริ่มเล่นใหม่ตามปกติ
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	จำตำแหน่งในรีลส์
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	รีลส์ที่คุณปัดผ่านไปจะเล่นต่อจากจุดเดิมเมื่อคุณปัดกลับมา จนกว่าคุณจะปิด Instagram
 Default playback quality	คุณภาพการเล่นเริ่มต้น
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	วิดีโอ, รีลส์ และสตอรี่จะเล่นตามคุณภาพด้านล่าง โดยเริ่มจากรายการถัดไปที่คุณเปิด

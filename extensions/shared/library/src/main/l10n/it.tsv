@@ -321,6 +321,9 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	Ricorda il punto nei video del feed
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	Un video del feed da cui scorri via riprende da dove l'avevi lasciato quando torni indietro, finché non chiudi Instagram. I reel nella scheda Reel ripartono dall'inizio come al solito.
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	Ricorda il punto nei reel
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	Un reel da cui scorri via riprende da dove l'avevi lasciato quando torni indietro, finché non chiudi Instagram.
 Default playback quality	Qualità di riproduzione predefinita
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	I video, i reel e le storie vengono riprodotti alla qualità qui sotto, a partire dal prossimo che apri.

@@ -108,6 +108,9 @@ final class PlaybackCategory {
                 playback.addPreference(toggle(context, Settings.RESUME_FEED_VIDEOS, L10n.t("Keep your place in feed videos"),
                         L10n.t("A feed video you scroll away from picks up where you left it when you scroll back, "
                                 + "until you close Instagram. Reels in the Reels tab start over as usual.")));
+                playback.addPreference(toggle(context, Settings.RESUME_REELS, L10n.t("Keep your place in reels"),
+                        L10n.t("A reel you swipe away from picks up where you left it when you swipe back, "
+                                + "until you close Instagram.")));
                 page.clearPositions = new Row(context);
                 page.clearPositions.setKey("hushgram_clear_resume_points");
                 page.clearPositions.setPersistent(false);

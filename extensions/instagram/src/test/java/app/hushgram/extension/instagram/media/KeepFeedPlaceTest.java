@@ -63,6 +63,7 @@ public class KeepFeedPlaceTest {
         Utils.awaitBackgroundTasksForTests();
         PauseForTests.resume();
         Settings.RESUME_FEED_VIDEOS.resetToDefault();
+        Settings.RESUME_REELS.resetToDefault();
         Settings.RESUME_LONG_VIDEOS.resetToDefault();
         ResumePlaybackForTests.forget();
         HookStatus.clear();
@@ -199,6 +200,83 @@ public class KeepFeedPlaceTest {
         again.reelsViewer = 1;
         assertEquals(Collections.emptyList(), startedAgain(again).seeks);
         assertTrue(feedLine(), feedLine().contains(ResumePlayback.IN_REELS));
+    }
+
+    private static String reelsLine() {
+        for (String line : FeedFilterCounters.report()) {
+            if (line.startsWith(ResumePlayback.REELS_ROUTE + ":")) return line;
+        }
+        return "";
+    }
+
+    /** A reel in the Reels viewer, played from the start and swiped away from at [at]. */
+    private static Player swipedAwayAt(Video reel, int at) {
+        Player viewer = new Player(reel);
+        viewer.reelsViewer = 1;
+        ResumePlayback.started(viewer);
+        ResumePlaybackForTests.runLater();
+        SystemClock.sleep(at);
+        viewer.position = at;
+        ResumePlayback.stopped(viewer, "scroll");
+        return viewer;
+    }
+
+    @Test
+    public void theReelsSwitchStartsOff() {
+        assertFalse("a reel starts over until it's turned on", Settings.RESUME_REELS.get());
+    }
+
+    /**
+     * Keep your place in reels (#56): a reel swiped away from partway picks up where it was when it's
+     * swiped back to, on its own line of the report, with the feed's switch off. Its loop forgets the
+     * place, and a feed video stays as Instagram starts it.
+     */
+    @Test
+    public void aReelSwipedBackToPicksUpWhereItWasLeftWithTheReelsSwitch() {
+        Settings.RESUME_FEED_VIDEOS.save(false);
+        Settings.RESUME_REELS.save(true);
+        Video reel = clip("3712345678901234567");
+        reel.product = ProductType.CLIPS;
+        swipedAwayAt(reel, 6_500);
+
+        Player back = new Player(reel);
+        back.reelsViewer = 1;
+        assertEquals(Collections.singletonList(6_500), startedAgain(back).seeks);
+        String line = reelsLine();
+        assertTrue(line, line.contains(ResumePlayback.PLACE_KEPT + " 1") && line.contains(ResumePlayback.RESUMED + " 1"));
+        assertEquals("the feed's line stays out of it", "", feedLine());
+
+        // It loops: the place goes, so the next time it starts over.
+        ResumePlayback.ended(back);
+        assertEquals(0, ResumePlayback.placesKept());
+        Player third = new Player(reel);
+        third.reelsViewer = 1;
+        assertEquals(Collections.emptyList(), startedAgain(third).seeks);
+
+        Video video = clip("3712345678901234568");
+        scrolledAwayAt(video, 6_500);
+        assertEquals("a feed video keeps no place with only the reels' switch", 0, ResumePlayback.placesKept());
+        assertEquals(Collections.emptyList(), startedAgain(new Player(video)).seeks);
+    }
+
+    /** With both switches on, each place counts on its own line, and the reels' switch going off stops the reel's resume. */
+    @Test
+    public void bothSwitchesKeepTheirOwnPlaces() {
+        Settings.RESUME_REELS.save(true);
+        Video reel = clip("3712345678901234567");
+        reel.product = ProductType.CLIPS;
+        swipedAwayAt(reel, 6_500);
+        Video video = clip("3712345678901234568");
+        scrolledAwayAt(video, 4_000);
+        assertEquals(2, ResumePlayback.placesKept());
+        assertTrue(reelsLine(), reelsLine().contains(ResumePlayback.PLACE_KEPT + " 1"));
+        assertTrue(feedLine(), feedLine().contains(ResumePlayback.PLACE_KEPT + " 1"));
+        assertEquals(Collections.singletonList(4_000), startedAgain(new Player(video)).seeks);
+
+        Settings.RESUME_REELS.save(false);
+        Player back = new Player(reel);
+        back.reelsViewer = 1;
+        assertEquals("off, a reel starts over", Collections.emptyList(), startedAgain(back).seeks);
     }
 
     /** A reel shown in the feed plays in the feed's player, so it keeps its place like any feed video. */

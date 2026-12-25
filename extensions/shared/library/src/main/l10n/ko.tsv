@@ -322,6 +322,9 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	피드 동영상 위치 기억
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	스크롤해서 지나친 피드 동영상으로 돌아오면 멈춘 시점부터 이어서 재생됩니다. Instagram을 닫을 때까지 유지됩니다. 릴스 탭의 릴스는 기존과 동일하게 처음부터 재생됩니다.
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	릴스 위치 기억
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	넘겨서 지나친 릴스로 돌아오면 멈춘 시점부터 이어서 재생됩니다. Instagram을 닫을 때까지 유지됩니다.
 Default playback quality	기본 재생 화질
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	동영상, 릴스 및 스토리는 다음에 여는 콘텐츠부터 아래 설정된 화질로 재생됩니다.

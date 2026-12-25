@@ -77,6 +77,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * videos and ads. A reel shown in the feed plays in the feed's player, so it keeps its place. With
  * both switches on, a place from this visit wins over a saved point, since it's the newer one.
  *
+ * <p>Keep your place in reels (#56) does the same for a player made for the Reels viewer: a reel
+ * you swipe away from partway keeps its place in {@link Places} too, and its next first start seeks
+ * back there, so swiping back picks it up where it was. Its loop forgets the place, as a feed
+ * video's end does. Off, the Reels viewer starts a reel over as Instagram does.
+ *
  * <p>Off, paused, before the settings are ready, or when anything here throws, the player plays as
  * Instagram starts it: nothing is saved, nothing is looked up and nothing seeks. The report counts
  * what happened by kind, and Debug logging writes positions and durations, never which video.
@@ -131,12 +136,20 @@ public final class ResumePlayback {
     static final String IN_REELS = "in the Reels viewer";
     static final String NO_LENGTH = "length unknown";
 
+    /** Keep your place in reels' line in the report. It counts the same kinds as the feed's line. */
+    static final String REELS_ROUTE = "Keep your place in reels";
+
     /** What {@link #reelsViewer} answers until the patch fills it in. */
     static final int NOT_PATCHED_FLAG = -1;
 
-    /** The switches a hook acts for, as bits: Resume long videos and Keep your place in feed videos. */
+    /**
+     * The switches a hook acts for, as bits: Resume long videos, Keep your place in feed videos and
+     * Keep your place in reels.
+     */
     static final int LONG = 1;
     static final int FEED = 2;
+    static final int REELS = 4;
+    static final int PLACES_ON = FEED | REELS;
 
     /** Instagram's ProductType constants this leaves alone, by the names Instagram keeps. */
     static final String LIVE_PRODUCT = "LIVE";
@@ -497,9 +510,10 @@ public final class ResumePlayback {
             HookStatus.bound(FAMILY, "video end");
             Facts facts = access.facts(player);
             if (facts == null || facts == Facts.NOT_PATCHED) return;
-            if ((on & FEED) != 0 && PLACES.remove(facts.videoId)) {
-                countFeed(PLACE_CLEARED);
-                log(() -> FEED_ROUTE + ": forgot a place at the end of a video");
+            if ((on & PLACES_ON) != 0 && PLACES.remove(facts.videoId)) {
+                String route = lineFor(player, on);
+                FeedFilterCounters.sawKind(route, PLACE_CLEARED);
+                log(() -> route + ": forgot a place at the end of a video");
             }
             if ((on & LONG) == 0) return;
             ResumePoints store = points();
@@ -589,10 +603,18 @@ public final class ResumePlayback {
         return Utils.settingsReady() && Settings.RESUME_FEED_VIDEOS.get();
     }
 
-    /** The switches that are on, as {@link #LONG} and {@link #FEED} bits: 0 when neither is, paused or not ready. */
+    private static boolean reelsOn() {
+        return Utils.settingsReady() && Settings.RESUME_REELS.get();
+    }
+
+    /**
+     * The switches that are on, as {@link #LONG}, {@link #FEED} and {@link #REELS} bits: 0 when none
+     * is, paused or not ready.
+     */
     static int switches() {
         if (!Utils.settingsReady()) return 0;
-        return (Settings.RESUME_LONG_VIDEOS.get() ? LONG : 0) | (Settings.RESUME_FEED_VIDEOS.get() ? FEED : 0);
+        return (Settings.RESUME_LONG_VIDEOS.get() ? LONG : 0) | (Settings.RESUME_FEED_VIDEOS.get() ? FEED : 0)
+                | (Settings.RESUME_REELS.get() ? REELS : 0);
     }
 
     /**
@@ -606,7 +628,7 @@ public final class ResumePlayback {
         if (state == null) return;
 
         int length = readDuration(player);
-        if ((on & FEED) != 0 && startFromPlace(player, state, facts, length)) return;
+        if ((on & PLACES_ON) != 0 && startFromPlace(player, state, facts, length, on)) return;
         if ((on & LONG) == 0) return;
         FeedFilterCounters.sawList(ROUTE, 1);
         String skip = skipReason(facts, length);
@@ -633,33 +655,31 @@ public final class ResumePlayback {
     }
 
     /**
-     * Keep your place in feed videos' part of a first start: when [player] plays in the feed and its
-     * video has a place from this visit, the resume goes there. True when this start is settled, so
-     * the saved points aren't asked: it resumes, or something already put the player elsewhere.
+     * The places' part of a first start with the [on] switches: when the switch for where [player]
+     * plays is on and its video has a place from this visit, the resume goes there. True when this
+     * start is settled, so the saved points aren't asked: it resumes, or something already put the
+     * player elsewhere.
      */
-    private static boolean startFromPlace(Object player, State state, Facts facts, int length) {
-        String skip = feedSkipReason(player, facts);
-        if (skip != null) {
-            countFeed(skip);
-            return false;
-        }
-        FeedFilterCounters.sawList(FEED_ROUTE, 1);
+    private static boolean startFromPlace(Object player, State state, Facts facts, int length, int on) {
+        String route = placeRoute(player, facts, on, true);
+        if (route == null) return false;
+        FeedFilterCounters.sawList(route, 1);
         Integer place = PLACES.get(facts.videoId);
         if (place == null) {
-            countFeed(NO_PLACE);
+            FeedFilterCounters.sawKind(route, NO_PLACE);
             return false;
         }
         if (length <= 0) {
             // Its end isn't known, so a place near it could end the video at once. The place stays.
-            countFeed(NO_LENGTH);
+            FeedFilterCounters.sawKind(route, NO_LENGTH);
             return false;
         }
         if (place >= length - FEED_END_MARGIN_MS) {
-            if (PLACES.remove(facts.videoId)) countFeed(PLACE_CLEARED);
+            if (PLACES.remove(facts.videoId)) FeedFilterCounters.sawKind(route, PLACE_CLEARED);
             return false;
         }
-        if (!stillAtTheStart(player, state, FEED_ROUTE)) return true;
-        resumeLater(player, state, facts.videoId, place, length, FEED_ROUTE);
+        if (!stillAtTheStart(player, state, route)) return true;
+        resumeLater(player, state, facts.videoId, place, length, route);
         return true;
     }
 
@@ -696,7 +716,7 @@ public final class ResumePlayback {
         // Clear and the final seek are serialized, so a cleared queued restore cannot race through.
         synchronized (POINTS_LOCK) {
             try {
-                if (!(FEED_ROUTE.equals(route) ? feedOn() : on())) return;
+                if (!(FEED_ROUTE.equals(route) ? feedOn() : REELS_ROUTE.equals(route) ? reelsOn() : on())) return;
                 Facts facts = readFacts(player);
                 if (facts == null || !videoId.equals(facts.videoId) || !PLAYERS.isCurrent(player, state)) {
                     skipped(route, MOVED_ON);
@@ -734,12 +754,12 @@ public final class ResumePlayback {
             Facts facts = readFacts(player);
             if (facts == null) return;
             int length = readDuration(player);
-            boolean feed = (on & FEED) != 0 && feedSkipReason(player, facts) == null;
+            String route = (on & PLACES_ON) != 0 ? placeRoute(player, facts, on, false) : null;
             boolean saved = (on & LONG) != 0 && skipReason(facts, length) == null;
-            if (!feed && !saved) return;
+            if (route == null && !saved) return;
             int at = readPosition(player);
             if (at == NOT_PATCHED_TIME || at < 0) return;
-            if (feed) keepPlace(facts, at, length, why);
+            if (route != null) keepPlace(facts, at, length, why, route);
             if (!saved) return;
             ResumePoints store = points();
             if (store == null) return;
@@ -763,34 +783,54 @@ public final class ResumePlayback {
      * in its first second keeps the place it had: Instagram stops a player it's about to hand
      * another video, and a video you came back to and left again at once was left where it was.
      */
-    private static void keepPlace(Facts facts, int at, int length, String why) {
+    private static void keepPlace(Facts facts, int at, int length, String why, String route) {
         if (length <= 0) return;
         if (at >= length - FEED_END_MARGIN_MS) {
             if (PLACES.remove(facts.videoId)) {
-                countFeed(PLACE_CLEARED);
-                log(() -> FEED_ROUTE + ": forgot a place at the end of " + clock(length));
+                FeedFilterCounters.sawKind(route, PLACE_CLEARED);
+                log(() -> route + ": forgot a place at the end of " + clock(length));
             }
         } else if (at >= FEED_MIN_SAVED_MS) {
             PLACES.put(facts.videoId, at);
-            countFeed(PLACE_KEPT);
-            log(() -> FEED_ROUTE + ": kept " + clock(at) + " of " + clock(length) + " at " + why);
+            FeedFilterCounters.sawKind(route, PLACE_KEPT);
+            log(() -> route + ": kept " + clock(at) + " of " + clock(length) + " at " + why);
         }
     }
 
     /**
-     * Why Keep your place in feed videos leaves [player]'s video alone, or null when it keeps its
-     * place: a live video, an ad, a player made for the Reels viewer, or a patch that couldn't tell.
+     * The report line of the switch that keeps [player]'s video's place with the [on] switches, or
+     * null when none does: Keep your place in feed videos for a player anywhere but the Reels viewer,
+     * Keep your place in reels for one made for it. A live video, an ad and a player the patch
+     * couldn't place are left alone, and so is a Reels viewer player with only the feed's switch on,
+     * which [count] puts on the line of the switch that's on.
      */
     @Nullable
-    static String feedSkipReason(Object player, Facts facts) {
-        if (facts.live) return LIVE;
-        if (facts.ad) return AD;
-        int reels = access.reelsViewer(player);
-        if (reels == NOT_PATCHED_FLAG) {
-            HookStatus.missingMember(FAMILY, "field", "IgVideoPlayerImpl", "the video logger");
-            return IN_REELS;
+    static String placeRoute(Object player, Facts facts, int on, boolean count) {
+        String skip;
+        if (facts.live) {
+            skip = LIVE;
+        } else if (facts.ad) {
+            skip = AD;
+        } else {
+            int reels = access.reelsViewer(player);
+            if (reels == NOT_PATCHED_FLAG) {
+                HookStatus.missingMember(FAMILY, "field", "IgVideoPlayerImpl", "the video logger");
+                skip = IN_REELS;
+            } else if (reels != 0) {
+                if ((on & REELS) != 0) return REELS_ROUTE;
+                skip = IN_REELS;
+            } else {
+                return (on & FEED) != 0 ? FEED_ROUTE : null;
+            }
         }
-        return reels != 0 ? IN_REELS : null;
+        if (count && (on & PLACES_ON) != 0) FeedFilterCounters.sawKind((on & FEED) != 0 ? FEED_ROUTE : REELS_ROUTE, skip);
+        return null;
+    }
+
+    /** The line a place of [player]'s counts on with the [on] switches: the reels' line for a Reels viewer player, else the feed's. */
+    private static String lineFor(Object player, int on) {
+        if ((on & FEED) == 0) return REELS_ROUTE;
+        return (on & REELS) != 0 && access.reelsViewer(player) > 0 ? REELS_ROUTE : FEED_ROUTE;
     }
 
     /** Why a video [length] long is left alone, or null when it's one this resumes. */
@@ -930,10 +970,6 @@ public final class ResumePlayback {
 
     private static void count(String kind) {
         FeedFilterCounters.sawKind(ROUTE, kind);
-    }
-
-    private static void countFeed(String kind) {
-        FeedFilterCounters.sawKind(FEED_ROUTE, kind);
     }
 
     private static void skipped(String route, String why) {

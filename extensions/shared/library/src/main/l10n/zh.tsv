@@ -326,6 +326,9 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	记住动态视频的播放位置
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	你滑走的动态视频，滑回来时会从离开的位置继续播放，直到你关闭 Instagram。Reels 标签页中的 Reels 仍会照常从头播放。
+# context: a switch under Resume long videos (#56), beside Keep your place in feed videos. A reel in the Reels tab you swipe past and come back to keeps playing from where it was, only until Instagram closes.
+Keep your place in reels	记住 Reels 的播放位置
+A reel you swipe away from picks up where you left it when you swipe back, until you close Instagram.	你滑走的 Reels，滑回来时会从离开的位置继续播放，直到你关闭 Instagram。
 Default playback quality	默认播放画质
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	从下一部打开的视频开始，视频、Reels 和快拍会以下方画质播放。

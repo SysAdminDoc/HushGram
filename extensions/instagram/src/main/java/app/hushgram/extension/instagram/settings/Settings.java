@@ -6881,6 +6881,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_resume_feed_videos", FALSE);
 
     /**
+     * A reel you swipe away from in the Reels viewer picks up where you left it when you swipe back
+     * to it, while Instagram stays open ({@link app.hushgram.extension.instagram.media.ResumePlayback},
+     * #56). Its loop forgets the place. Live videos and ads start as Instagram starts them. The
+     * places stay in memory with the feed's and nothing is written. Read at each start. Off to start.
+     */
+    public static final BooleanSetting RESUME_REELS =
+            new BooleanSetting("hushgram_resume_reels", FALSE);
+
+    /**
      * HDR photos and reels don't brighten the screen: every headroom Instagram asks Android for is
      * none, HDR color mode is the default one, the screen's HDR/SDR ratio reads as none, the screen
      * reads as one without HDR outside the camera's recording helper, and Instagram's extended range
