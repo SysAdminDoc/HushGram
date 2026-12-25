@@ -245,6 +245,7 @@ Every HushGram release, newest first.
 * The `[TAB BAR]` diagnostics say whether the glass took your tab bar for Instagram's older bar or the newer pill, and what Instagram was last told for the navigation bar, keyboard included. Reported in #1024.
 * The diagnostic report lists your last five failed saves: when each ended, which Instagram file server it asked, how it failed and the error's kind. No address or path goes in, and nothing is kept past a restart. Reported in #1239.
 * The diagnostic report names your account's reels player, its pinch listener and Instagram's own zoom answer. When that player never passes HushGram a touch, `Pinch to zoom` and `Pinch for clear mode` under Reels say so. Reported in #1183, #1206 and #1234.
+* Saves ask Meta's servers for files the way Instagram does: with Instagram's own User-Agent, and DASH videos in the same segment-sized pieces its player requests.
 
 ## 0.0.27 (2026-12-24)
 
