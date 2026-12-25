@@ -487,8 +487,15 @@ public class Mp4JoinTest {
 
     // ---------------------------------------------------------------- FFmpeg, where it's installed
 
-    static final File FFMPEG = new File("C:\\Users\\--\\tools\\ffmpeg-9.0.1-full_build\\bin\\ffmpeg.exe");
-    static final File FFPROBE = new File("C:\\Users\\--\\tools\\ffmpeg-9.0.1-full_build\\bin\\ffprobe.exe");
+    /** The folder holding ffmpeg.exe and ffprobe.exe: HUSHGRAM_FFMPEG_DIR, or where the maintainer keeps them. */
+    static final File FFMPEG_BIN = ffmpegBin();
+    static final File FFMPEG = new File(FFMPEG_BIN, "ffmpeg.exe");
+    static final File FFPROBE = new File(FFMPEG_BIN, "ffprobe.exe");
+
+    private static File ffmpegBin() {
+        String dir = System.getenv("HUSHGRAM_FFMPEG_DIR");
+        return new File(dir == null || dir.isEmpty() ? "C:\\Users\\--\\tools\\ffmpeg-9.0.1-full_build\\bin" : dir);
+    }
 
     /**
      * Real VP9, AV1 and H.264 with B-frames, each beside real AAC, fragmented as a DASH packager
