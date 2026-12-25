@@ -4238,3 +4238,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	將心情回應通知設為靜音
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	有人在聊天中對你的訊息傳送心情回應或按讚時不會通知。心情回應仍會顯示在聊天中。其他訊息通知不受影響。
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	在 Reels 分頁開啟最愛
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	點一下 Reels 分頁會在首頁開啟你的最愛動態，取代 Reels。分頁仍使用 Reels 圖示。隱藏 Reels 分頁會移除這個分頁，所以請保持關閉。

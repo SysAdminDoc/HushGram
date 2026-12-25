@@ -76,6 +76,12 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.SHOW_REELS_TAB, L10n.t("Show the Reels tab"),
                         L10n.t("Puts Reels back on the tab bar if Instagram left it off yours. Hide the Reels tab wins if "
                                 + "both are on. Restart Instagram to see the change.")));
+                // The place Reels leaves for Favorites (#643), which needs Home's feed switch.
+                if (PatchFamily.favoritesFeedInBuild()) {
+                    glass.addPreference(toggle(context, Settings.FAVORITES_ON_REELS_TAB, L10n.t("Favorites on the Reels tab"),
+                            L10n.t("A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps "
+                                    + "its Reels icon. Hide the Reels tab takes the tab away, so leave it off.")));
+                }
                 glass.addPreference(toggle(context, Settings.HIDE_SEARCH_TAB, L10n.t("Hide the Search tab"),
                         L10n.t("Takes Search off the tab bar and closes up the gap. Restart Instagram to see the change.")));
                 glass.addPreference(toggle(context, Settings.HIDE_CREATE_TAB, L10n.t("Hide the Create tab"),

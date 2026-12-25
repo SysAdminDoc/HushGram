@@ -9,7 +9,9 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.hushgram.extension.instagram.feed.FavoritesFeed;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -50,6 +52,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * back stack land on it rather than on a Home the bar doesn't have. With the Start tab on Home, or
  * on a tab that isn't on the bar, Home stays and the reason is counted.
  *
+ * <p>Favorites on the Reels tab (#643) sends a switch to the Reels tab, while it's on the bar, to
+ * Home or the tab standing in for it, and has {@link FavoritesFeed#openFromReelsTab} open Favorites
+ * there once the switch is done. The tab keeps Reels' icon. Reels doesn't load for it.
+ *
  * <p>Reels themselves aren't touched. A reel in the feed, a shared reel and the Reels viewer open as
  * before. The list is built as Instagram starts, so a change to the switch shows after a restart.
  * Every tab goes through as it came while the switch is off, HushGram is paused or the settings
@@ -81,6 +87,9 @@ public final class ReelsTab {
 
     /** What a list given the Activity tab is counted under. */
     static final String ACTIVITY_ADDED = "Activity tab added";
+
+    /** What a switch to the Reels tab that opened Favorites on Home is counted under (#643). */
+    static final String FAVORITES_IN_PLACE = "Favorites opened in place of Reels";
 
     /** The diagnostic counter route: each tab list Instagram builds, and the tabs taken out of it. */
     static final String ROUTE = "Reels tab";
@@ -350,6 +359,13 @@ public final class ReelsTab {
                 HookStatus.counted(FamilyNames.REELS_TAB, HOME_REPLACED);
                 return standIn;
             }
+            if (REELS.equals(name) && !hiddenByName(REELS) && favoritesInPlace()) {
+                Object home = standIn != null ? standIn : home((Enum<?>) tab);
+                FavoritesFeed.openFromReelsTab();
+                HookStatus.counted(FamilyNames.REELS_TAB, FAVORITES_IN_PLACE);
+                Logger.printDebug(() -> "Reels tab: sent Home with Favorites in place of Reels");
+                return home;
+            }
             if (!REELS.equals(name) && !SEARCH.equals(name) && !PROFILE.equals(name)) return tab;
             if (!hiddenByName(name)) return tab;
             Object home = standIn != null ? standIn : home((Enum<?>) tab);
@@ -449,6 +465,11 @@ public final class ReelsTab {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object reelsOf(Enum<?> any) {
         return Enum.valueOf((Class) any.getDeclaringClass(), REELS);
+    }
+
+    /** Whether a switch to the Reels tab opens Favorites on Home: the switch on, in a build that hooked Home's feed switch. */
+    static boolean favoritesInPlace() {
+        return Utils.settingsReady() && Settings.FAVORITES_ON_REELS_TAB.get() && PatchFamily.favoritesFeedInBuild();
     }
 
     private static boolean showing() {

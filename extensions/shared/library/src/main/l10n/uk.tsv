@@ -3394,3 +3394,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	Вимкнути сповіщення про реакції
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Немає сповіщення, коли хтось реагує на ваше повідомлення в чаті або вподобає його. Реакція й далі видна в чаті. Інші сповіщення про повідомлення залишаються.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	«Вибране» на вкладці «Reels»
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	Дотик до вкладки «Reels» відкриває стрічку «Вибране» на Головній замість Reels. Вкладка зберігає значок Reels. «Приховати вкладку Reels» прибирає вкладку, тож залиште це вимкненим.

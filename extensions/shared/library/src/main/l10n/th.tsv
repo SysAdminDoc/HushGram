@@ -4232,3 +4232,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	ปิดเสียงการแจ้งเตือนรีแอคชัน
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	ไม่มีการแจ้งเตือนเมื่อมีคนแสดงรีแอคชันหรือกดถูกใจข้อความของคุณในแชท รีแอคชันยังแสดงในแชท การแจ้งเตือนข้อความอื่นยังอยู่
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	"รายการโปรด" บนแท็บรีลส์
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	แตะแท็บรีลส์เพื่อเปิดฟีด "รายการโปรด" ในหน้าหลักแทนรีลส์ แท็บยังใช้ไอคอนรีลส์ ซ่อนแท็บรีลส์จะเอาแท็บออก จึงควรปิดไว้

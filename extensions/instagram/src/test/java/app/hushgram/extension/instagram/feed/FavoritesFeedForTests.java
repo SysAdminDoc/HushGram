@@ -40,5 +40,6 @@ public final class FavoritesFeedForTests {
         FavoritesFeed.typesForTests = null;
         FavoritesFeed.showForTests = null;
         FavoritesFeed.switchReady(null);
+        FavoritesFeed.forgetReelsTabForTests();
     }
 }

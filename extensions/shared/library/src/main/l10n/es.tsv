@@ -4235,3 +4235,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	Silenciar notificaciones de reacciones
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Sin notificación cuando alguien reacciona a tu mensaje o le da Me gusta en un chat. La reacción sigue en el chat. Las demás notificaciones de mensajes se mantienen.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	Favoritos en la pestaña de Reels
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	Al tocar la pestaña de Reels se abre tu feed de Favoritos en Inicio en lugar de Reels. La pestaña conserva su icono de Reels. Ocultar la pestaña de Reels quita la pestaña, así que déjalo desactivado.

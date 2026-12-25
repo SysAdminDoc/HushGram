@@ -6,6 +6,9 @@ package app.hushgram.extension.instagram.feed;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
@@ -31,6 +34,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>A tab chosen in the settings opens Favorites on a long press through {@link #open}: it hands
  * the Favorites feed type to the feed switch Home's picker uses, which {@link #switchReady} keeps
  * as Instagram builds it.
+ *
+ * <p>With Favorites on the Reels tab on, a tap on the Reels tab switches to Home in its place and
+ * asks {@link #openFromReelsTab}, which opens Favorites on Home once that switch is done, or once
+ * Home has built its feed switch when it hadn't yet.
  */
 public final class FavoritesFeed {
     /** The Favorites feed type's constant name. */
@@ -49,7 +56,14 @@ public final class FavoritesFeed {
     /** What's counted each time the tab bar stayed on Favorites. */
     static final String BAR_KEPT = "Tab bar kept on Favorites";
 
+    /** What's counted each time a tap on the Reels tab opened Favorites. */
+    static final String REELS_TAB_OPENED = "Favorites opened from the Reels tab";
+
+    /** How long a tap on the Reels tab waits for Favorites to open, in milliseconds. */
+    static final long REELS_TAB_WAIT_MS = 5000;
+
     static final String WHAT_OPEN = "open Favorites";
+    static final String WHAT_REELS_TAB = "open Favorites from the Reels tab";
     static final String WHAT_ROOT = "keep the tab bar on Favorites";
 
     /** Home's feed switch, last built. It holds the activity it was built for. */
@@ -58,6 +72,9 @@ public final class FavoritesFeed {
     /** Stand in for the feed type and the feed switch's call, which only the patch writes. Tests only. */
     @Nullable static volatile Class<?> typesForTests;
     @Nullable static volatile Show showForTests;
+
+    /** When a tap on the Reels tab asked for Favorites that hasn't opened yet, by the uptime clock, or 0. */
+    private static volatile long reelsTabAsked;
 
     private static volatile boolean loggedOpen;
     private static volatile boolean loggedBar;
@@ -76,6 +93,52 @@ public final class FavoritesFeed {
     /** Injected as Instagram finishes building Home's feed switch. Never throws. */
     public static void switchReady(Object built) {
         feedSwitch = new WeakReference<>(built);
+        if (built != null && reelsTabAsked != 0) openAfterSwitch(built);
+    }
+
+    /**
+     * Asked by a tap on the Reels tab with Favorites on the Reels tab on (#643), as the tab bar
+     * switches to Home in its place. Favorites opens on Home once that switch is done, through the
+     * feed switch Home's picker uses, or as Home builds that switch when it hadn't yet, if that
+     * comes within {@link #REELS_TAB_WAIT_MS}. Never throws.
+     */
+    public static void openFromReelsTab() {
+        try {
+            reelsTabAsked = Math.max(1, SystemClock.uptimeMillis());
+            Object owner = feedSwitch.get();
+            if (owner != null) openAfterSwitch(owner);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, WHAT_REELS_TAB, failure);
+        }
+    }
+
+    /**
+     * Opens Favorites on [owner]'s activity once what the main thread has queued has run, and what
+     * that queued in turn, so the tab switch a tap queued is done first and Favorites opens on Home.
+     * An activity that has gone, or no switch for it, leaves the ask for the next switch Home builds.
+     */
+    private static void openAfterSwitch(Object owner) {
+        try {
+            Activity activity = activityOf(owner);
+            if (activity == null) return;
+            Handler main = new Handler(Looper.getMainLooper());
+            main.post(() -> main.post(() -> {
+                long asked = reelsTabAsked;
+                if (asked == 0) return;
+                if (SystemClock.uptimeMillis() - asked > REELS_TAB_WAIT_MS) {
+                    reelsTabAsked = 0;
+                    return;
+                }
+                if (open(activity, REELS_TAB_OPENED)) reelsTabAsked = 0;
+            }));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, WHAT_REELS_TAB, failure);
+        }
+    }
+
+    /** Forgets a tap on the Reels tab still waiting, for tests. */
+    static void forgetReelsTabForTests() {
+        reelsTabAsked = 0;
     }
 
     /**
@@ -84,13 +147,22 @@ public final class FavoritesFeed {
      * wrong. Main thread. Never throws.
      */
     public static boolean open(Activity activity) {
+        return open(activity, OPENED);
+    }
+
+    /** {@link #open(Activity)}, counting an open under [counted]. */
+    static boolean open(Activity activity, String counted) {
         Show stand = showForTests;
-        if (stand != null) return open(activity, feedSwitch.get(), typesForTests, stand);
-        return open(activity, feedSwitch.get(), FavoritesFeedTargets.feedTypes(), FavoritesFeedTargets::show);
+        if (stand != null) return open(activity, feedSwitch.get(), typesForTests, stand, counted);
+        return open(activity, feedSwitch.get(), FavoritesFeedTargets.feedTypes(), FavoritesFeedTargets::show, counted);
+    }
+
+    static boolean open(Activity activity, @Nullable Object owner, @Nullable Class<?> feedTypes, Show show) {
+        return open(activity, owner, feedTypes, show, OPENED);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static boolean open(Activity activity, @Nullable Object owner, @Nullable Class<?> feedTypes, Show show) {
+    static boolean open(Activity activity, @Nullable Object owner, @Nullable Class<?> feedTypes, Show show, String counted) {
         try {
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
             if (owner == null || feedTypes == null || !feedTypes.isEnum() || !builtFor(owner, activity)) {
@@ -98,16 +170,30 @@ public final class FavoritesFeed {
                 return false;
             }
             show.feed(owner, Enum.valueOf((Class) feedTypes, FAVORITES));
-            HookStatus.counted(FamilyNames.FOLLOWING_FEED, OPENED);
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, counted);
             if (!loggedOpen) {
                 loggedOpen = true;
-                Logger.printDebug(() -> "Favorites feed: opened from a tab long press");
+                Logger.printDebug(() -> "Favorites feed: " + counted);
             }
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, WHAT_OPEN, failure);
             return false;
         }
+    }
+
+    /** The activity in [owner]'s one activity field, or null when it has none or more than one. */
+    @Nullable
+    static Activity activityOf(Object owner) throws IllegalAccessException {
+        Field held = null;
+        for (Field field : owner.getClass().getDeclaredFields()) {
+            if (!Activity.class.isAssignableFrom(field.getType())) continue;
+            if (held != null) return null;
+            held = field;
+        }
+        if (held == null) return null;
+        held.setAccessible(true);
+        return (Activity) held.get(owner);
     }
 
     /** Whether [owner]'s one activity field holds [activity]: a switch built for an older activity can't open pages on this one. */

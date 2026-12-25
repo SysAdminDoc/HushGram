@@ -4151,3 +4151,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	Tắt tiếng thông báo bày tỏ cảm xúc
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	Không có thông báo khi ai đó bày tỏ cảm xúc hoặc thích tin nhắn của bạn trong đoạn chat. Cảm xúc vẫn hiện trong đoạn chat. Các thông báo tin nhắn khác vẫn giữ nguyên.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	Yêu thích trên tab Reels
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	Chạm vào tab Reels sẽ mở bảng feed Yêu thích ở trang chủ thay cho Reels. Tab vẫn giữ biểu tượng Reels. Ẩn tab Reels sẽ bỏ tab đi, nên hãy để tắt.

@@ -4234,3 +4234,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	반응 알림 무음
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	채팅에서 누군가 내 메시지에 반응하거나 좋아요를 눌러도 알림이 오지 않습니다. 반응은 채팅에 그대로 보입니다. 다른 메시지 알림은 그대로입니다.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	릴스 탭에 즐겨찾기
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	릴스 탭을 누르면 릴스 대신 홈에서 즐겨찾기 피드가 열립니다. 탭 아이콘은 릴스 그대로입니다. 릴스 탭 숨기기는 탭을 없애므로 꺼 두세요.

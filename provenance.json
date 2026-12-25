@@ -916,6 +916,7 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/ReactionPushesTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/notifications/ReactionPushes.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/misc/notifications/ReactionPushesHookTest.kt",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/FavoritesOnReelsTabTest.java",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",

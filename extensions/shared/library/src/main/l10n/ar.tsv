@@ -3775,3 +3775,7 @@ The comments already loaded go in order of their likes, pinned ones first. Repli
 Mute reaction notifications	كتم إشعارات التفاعلات
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)
 No notification when someone reacts to or likes your message in a chat. The reaction still shows in the chat. Other message notifications stay.	لا إشعار عندما يتفاعل أحد مع رسالتك أو يُعجب بها في دردشة. يبقى التفاعل ظاهرًا في الدردشة. تبقى إشعارات الرسائل الأخرى.
+# context: Tab bar settings, under Show the Reels tab; a tap on the Reels tab opens the Favorites feed on Home in place of Reels (#643)
+Favorites on the Reels tab	المفضلة في تبويب Reels
+# context: Tab bar settings > summary of Favorites on the Reels tab; the tab keeps the Reels icon, and the Hide the Reels tab switch removes the tab (#643)
+A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Hide the Reels tab takes the tab away, so leave it off.	النقر على تبويب Reels يفتح موجز المفضلة في الرئيسية بدلًا من Reels. يبقى للتبويب رمز Reels. إخفاء تبويب Reels يزيل التبويب، فاتركه متوقفًا.

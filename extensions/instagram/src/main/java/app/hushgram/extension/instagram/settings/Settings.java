@@ -5618,6 +5618,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_show_reels_tab", FALSE, true);
 
     /**
+     * A tap on the Reels tab opens Favorites on Home in place of Reels (#643), through Home's own feed
+     * switch ({@link app.hushgram.extension.instagram.feed.FavoritesFeed}). The tab keeps Reels' icon,
+     * and {@link #HIDE_REELS_TAB} takes the tab away. Read at each switch. Off to start.
+     */
+    public static final BooleanSetting FAVORITES_ON_REELS_TAB =
+            new BooleanSetting("hushgram_favorites_on_reels_tab", FALSE);
+
+    /**
      * Messages is put on the tab bar, before Profile, when Instagram's tab list leaves it out (#160).
      * Tab order can move it like any tab. The list is built as Instagram starts, so a change takes a
      * restart. Off to start.
