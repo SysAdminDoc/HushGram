@@ -16,6 +16,7 @@ import java.util.function.Function;
 
 import app.hushgram.extension.instagram.feed.FeedItemKinds;
 import app.hushgram.extension.instagram.feed.HiddenAccounts;
+import app.hushgram.extension.instagram.misc.FloatingTrayReport;
 import app.hushgram.extension.instagram.misc.HomeTopReport;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -256,9 +257,11 @@ public final class StoriesTray {
             if (!Utils.settingsReady()) return false;
             boolean keep = Settings.HIDE_STORIES_TRAY.get() || Settings.KEEP_TRAY_IN_FEED.get()
                     || Settings.KEEP_HOME_TOP_BAR.get() || (WARM_START.equals(reason) && Settings.KEEP_HOME_PLACE.get());
-            // Only some accounts get the floating tray, so the [HOME TOP] report says when it was asked (#1010).
+            // Only some accounts get the floating tray, so the [HOME TOP] report says when it was asked (#1010),
+            // and when it floats, which looks were on and what the floating tray showed a moment later (#1163).
             HomeTopReport.note("Stories tray", null, (keep ? "kept the tray out of its floating overlay over Home"
-                    : "let the tray float over Home") + " (" + reason + ")");
+                    : "let the tray float over Home") + " (" + reason + "), " + FloatingTrayReport.looks());
+            if (!keep) FloatingTrayReport.soon();
             return keep;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORIES_TRAY, "floating tray", failure);
