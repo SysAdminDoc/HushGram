@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.reels.ReelFill;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -740,7 +741,11 @@ public final class StoryButtonsRoom {
                 by = Math.max(by, drop(rowTop + footer.getHeight(), free, Math.min(page.getHeight(), bars)));
             }
             int down = place(toolbar, by);
-            StoryControlsSpacing spacing = off ? spacing() : StoryControlsSpacing.INSTAGRAM;
+            // A story Show the whole story or a shared reel laid out whole already sits clear of the header and
+            // the reply box (ReelFill), inside a card filling the page: shrinking or moving that card, or lifting
+            // the header off it, put the story under the reply box (#1076). The box still moves down.
+            boolean card = off && !ReelFill.holdsWholeFrame(media);
+            StoryControlsSpacing spacing = card ? spacing() : StoryControlsSpacing.INSTAGRAM;
             int gap = spacing.px(page.getResources().getDisplayMetrics().density);
             // With even gaps (#957) the card moves down to end a gap over the seek bar's time, or over
             // the reply box without the bar, and never up.
@@ -751,7 +756,7 @@ public final class StoryButtonsRoom {
             }
             // A card leaving too little room above it for the header shrinks about the middle of its top,
             // and moves down as far again to keep its bottom where it was going (#950, #957).
-            float wanted = off && storyTop != Integer.MIN_VALUE
+            float wanted = card && storyTop != Integer.MIN_VALUE
                     ? shrink(held, page, media, storyTop + media.getHeight() + shift, gap) : 1f;
             // With the row already at the page's bottom and still over the card, as on a short screen with
             // three-button navigation, the card shrinks into its top instead, until it ends where the row's
@@ -779,7 +784,7 @@ public final class StoryButtonsRoom {
                         ? "Keep story buttons below the story: shrank a story to " + percent + "% to keep its buttons off it"
                         : "Move story controls off the story: shrank a story to " + percent + "% to fit its header above it");
             }
-            int up = off && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap, scale) : 0;
+            int up = card && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap, scale) : 0;
             if (!logged && down > 0) {
                 logged = true;
                 Logger.printDebug(() -> "Keep story buttons below the story: moved a story's buttons down " + down + " px");
@@ -789,7 +794,7 @@ public final class StoryButtonsRoom {
                 Logger.printDebug(() -> "Move story controls off the story: moved a story's header up " + up + " px");
             }
             View header = held.header.get();
-            if (!off && header != null) {
+            if (!card && header != null) {
                 place(header, 0);
                 arrange(held, 0, 0);
             }

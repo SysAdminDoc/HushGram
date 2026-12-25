@@ -8,12 +8,14 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -490,6 +492,22 @@ public final class ReelFill {
         Object holder = StoryWhole.FRAMES.get(frame);
         Boolean bound = holder == null ? null : SHARED_REELS.get(holder);
         return bound != null ? bound : SHARED_FRAMES.containsKey(frame);
+    }
+
+    /**
+     * Whether [card], a story's card, holds a frame still laid out whole ({@link #keptWhole}): Show the whole
+     * story or a shared reel or post under Stories fill the screen, which {@link #belowHeader} already keeps
+     * clear of the header and the reply box (#1076). Main thread only, as the layouts are.
+     */
+    public static boolean holdsWholeFrame(View card) {
+        if (PLACERS.isEmpty()) return false;
+        for (View frame : new ArrayList<>(PLACERS.keySet())) {
+            if (frame == null || !keptWhole(frame)) continue;
+            for (ViewParent at = frame.getParent(); at instanceof View; at = at.getParent()) {
+                if (at == card) return true;
+            }
+        }
+        return false;
     }
 
     /** Has [view], a frame laid out whole, keep its layout up to each draw. */
