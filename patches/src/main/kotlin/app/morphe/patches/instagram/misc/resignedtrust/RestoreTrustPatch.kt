@@ -72,6 +72,9 @@ val restoreTrustPatch = bytecodePatch(
             mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         }
         val sameKey = launchFilter.sameKeyAnswer { comparesSigners(it) }
+        val spotifyLogins = spotifyAppLogins().map { found ->
+            mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
+        }
         method.answerOriginalSigners(packageInfo, signers)
         mutableClassDefBy(facebookLogin.definingClass).methods.single { it.toString() == facebookLogin.toString() }
             .lookUpFacebookAppThroughExtension()
@@ -83,6 +86,7 @@ val restoreTrustPatch = bytecodePatch(
             }.repairSameKeyProviderDecision(target)
         }
         launchFilter.askExtensionForSameKey(sameKey)
+        spotifyLogins.forEach { it.askExtensionWhetherSpotifyIsInstalled() }
 
         enableStatus("restoreTrust")
     }

@@ -1650,6 +1650,16 @@ once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->externalLa
 # build their service connection inline, and the split install builder alone calls the
 # connection's constructor taking the Context and the bind Intent, so calling tells it apart.
 sole-call Lapp/hushgram/extension/instagram/misc/PlayFeatureDownloads;->applicationInfo(Landroid/content/pm/PackageManager;Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; replacing Landroid/content/pm/PackageManager;->getApplicationInfo(Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; in instance ()Ljava/lang/Object; calling instance LX/*;-><init>(Landroid/content/Context;Landroid/content/Intent;L*;L*;)V pooled holding Phonesky\spackage\sis\snot\ssigned\s--\spossibly\sself-built\spackage.\sCould\snot\sverify.
+# It also hands the Spotify sign-ins' answer to whether the Spotify app is installed to
+# SpotifyAppLogin right after they read it (#1191). The Notes music link is the instance method
+# taking two objects and answering an Object that builds the Spotify SDK's sign-in request and
+# makes the Intent for Notes' own sign-in page (0a2S.Aql on 386614099). Meta's third party sign-in
+# helper is the instance method taking the activity, a callback, four Strings, the scopes and a flag
+# that builds the same request and makes the browser check's Uri (0sn4.A01). Left out, a re-signed
+# build signs in to Spotify through a Spotify app that turns it away; twice or elsewhere, it isn't
+# the call the patch wrote.
+once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (L*;L*;)Ljava/lang/Object; holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (Landroidx/fragment/app/FragmentActivity;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)V holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V Landroid/net/Uri;->fromParts(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;
 # Run without Play services (#767) asks FirebaseRpc in place of the one PendingIntent.getBroadcast
 # call in Firebase Instance ID's token request sender, the static method taking the request's
 # Bundle and the sender, answering a Bundle and naming the placeholder package its identity intent
