@@ -133,6 +133,43 @@ public class ChatReelsTest {
         assertTrue("back on", ChatReels.chain(0));
     }
 
+    /**
+     * D#1253: Instagram 460 can split a chat's chain by who sent the tapped reel. A reel you sent then opened
+     * alone or with your own reels only, which "Only received reels" took out too. With the switch on the chain
+     * stays the whole chat's, and the split is counted.
+     */
+    @Test
+    public void onTheChainStaysTheWholeChatsWhoeverSentTheTappedReel() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("received only", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
+        assertEquals("by the tapped reel", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        assertEquals("already whole", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_WHOLE));
+        assertEquals(2, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_KEPT_WHOLE));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
+        assertEquals("without Only received reels too", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /** Off, paused or before the settings are read, the split stays Instagram's. */
+    @Test
+    public void offPausedAndUnreadyKeepInstagramsSplit() {
+        Settings.SWIPE_CHAT_REELS.save(false);
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("off", ChatReels.CHAIN_BY_TAP, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        Settings.SWIPE_CHAT_REELS.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("no context", ChatReels.CHAIN_BY_TAP, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP)));
+        assertEquals("nothing counted", 0, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_KEPT_WHOLE));
+        assertEquals("back on", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+    }
+
     /** The stop starts off, so the viewer goes on to Instagram's suggested reels (#390). */
     @Test
     public void theStopStartsOff() {

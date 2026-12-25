@@ -911,6 +911,11 @@ class OnlyReceivedReelsTest {
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
+        val split = try {
+            findChainSplit(shut)
+        } catch (failure: PatchException) {
+            throw AssertionError("$name: ${failure.message}", failure)
+        }
         context.keepChatReelsShut(shut)
         val opened = shut.opener.implementation!!.instructions.toList()
         assertEquals("$name: added to the opener", stock.count { it.opcode != Opcode.NOP } + 4, opened.count { it.opcode != Opcode.NOP })
@@ -938,6 +943,28 @@ class OnlyReceivedReelsTest {
         assertTrue("$name: next to the trace", rebuilt.subList(asked, minOf(rebuilt.size, asked + 24)).any {
             (it as? ReferenceInstruction)?.reference?.toString() == "DirectInitialReshareChain.notificationControl"
         })
+
+        // Instagram's split of the chain by who sent the tapped reel goes to the extension right after
+        // the opener reads it, so the chain holds the whole chat and Only received does the leaving out (D#1253).
+        assertEquals("$name: the split's read is the opener's", Opcode.MOVE_RESULT_WIDE, stock[split.moveResult].opcode)
+        keepChainWhole(shut)
+        val whole = shut.opener.implementation!!.instructions.toList()
+        assertEquals("$name: added for the split", rebuilt.count { it.opcode != Opcode.NOP } + 2, whole.count { it.opcode != Opcode.NOP })
+        assertEquals("$name: the split is asked once", 1, whole.count { it.text() == CHAIN_DIRECTION })
+        val splitAsk = whole.indexOfFirst { it.text() == CHAIN_DIRECTION }
+        val splitRead = whole[splitAsk - 1]
+        assertEquals("$name: right after the read's answer", Opcode.MOVE_RESULT_WIDE, splitRead.opcode)
+        val pair = (splitRead as OneRegisterInstruction).registerA
+        val handed = whole[splitAsk] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+        assertEquals("$name: the answer is handed over", listOf(pair, 2), listOf(handed.startRegister, handed.registerCount))
+        assertEquals("$name: and replaced", Opcode.MOVE_RESULT_WIDE, whole[splitAsk + 1].opcode)
+        assertEquals("$name: in its own pair", pair, (whole[splitAsk + 1] as OneRegisterInstruction).registerA)
+        assertTrue("$name: the flag's id comes just before its read", whole.subList(maxOf(0, splitAsk - 5), splitAsk).any {
+            it.opcode == Opcode.CONST_WIDE && (it as com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction).wideLiteral == CHAIN_SPLIT_FLAG
+        })
+        val splitting = classes.keys.flatMap { type -> context.mutableClassDefBy(type).methods }
+            .count { m -> m.visualCode().any { it.text() == CHAIN_DIRECTION } }
+        assertEquals("$name: methods asking about the split", 1, splitting)
         assertEquals("$name: asked once", 1, opened.count { it.text() == MAY_OPEN })
         assertEquals("$name: right after the lookup", MAY_OPEN, opened[shut.index].text())
         assertEquals("$name: the lookup's answer", Opcode.MOVE_RESULT_OBJECT, opened[shut.index - 1].opcode)

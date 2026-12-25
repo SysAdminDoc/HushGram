@@ -75,6 +75,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * viewer's first page say what the chain held and what the viewer was given, and
  * {@link #viewerAsked(List)} whether the viewer asked for the chain at all, which Instagram's viewer
  * doesn't in a chat with disappearing messages on.
+ *
+ * <p>Instagram 460 can also split a chat's chain by who sent the tapped reel, behind a server test of its
+ * own. {@link #chainDirection(long)} keeps the chain the whole chat's while the switch is on, so "Only
+ * received reels" is what takes the reels you sent out (D#1253).
  */
 public final class ChatReels {
     /** The product type name Instagram gives a reel's media. */
@@ -90,6 +94,20 @@ public final class ChatReels {
     static final long OPENING_NOTE_MS = 2_000;
     /** What a repeat tap's note that the viewer is on its way is counted as in the diagnostic report. */
     static final String COUNT_STILL_OPENING = "said a chat's media is still opening";
+    /**
+     * Instagram's answer to its own test of splitting a chat's chain of reels by who sent the tapped one, for
+     * the whole chat: anything but {@link #CHAIN_RECEIVED_ONLY} and {@link #CHAIN_BY_TAP}.
+     */
+    static final long CHAIN_WHOLE = 0L;
+    /** That test's answer chaining a reel you received with the received ones only, and opening a reel you sent alone. */
+    static final long CHAIN_RECEIVED_ONLY = 1L;
+    /** That test's answer chaining a reel you sent with the sent ones only, and a reel you received with the received ones. */
+    static final long CHAIN_BY_TAP = 2L;
+    /** What a tap whose chain Instagram would have split by sender, kept whole, is counted as in the diagnostic report. */
+    static final String SPLIT_KEPT_WHOLE = "chain split by sender kept whole";
+
+    /** Instagram's last answer to its test of splitting a chat's chain by sender, for the debug log. */
+    private static volatile long instagramSplits = CHAIN_WHOLE;
 
     /** The message whose viewer is on its way, or null, and when it was tapped. */
     @Nullable private static volatile Object opening;
@@ -200,6 +218,34 @@ public final class ChatReels {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels flag", failure);
             return instagram;
+        }
+    }
+
+    /**
+     * Instagram's test of splitting a chat's chain of reels by who sent the tapped reel, which the opener of a
+     * reel shared in a chat reads as a number ([answer]): {@link #CHAIN_RECEIVED_ONLY} chains a reel you
+     * received with the received ones only and opens a reel you sent alone, {@link #CHAIN_BY_TAP} chains a reel
+     * you sent with the sent ones only, anything else the whole chat. While the switch is on the chain is the
+     * whole chat's, {@link #CHAIN_WHOLE}, as the switch says, and "Only received reels" takes the reels you sent
+     * out of it, all but the one tapped. Split, a reel you sent opened alone or with only your own reels, which
+     * "Only received reels" then took out too, so the chat's received reels were out of reach, and which ones
+     * were depended on the reel tapped (D#1253). Instagram's answer while the switch is off, HushGram is paused,
+     * before the settings are ready, for the viewer a shared comment's tap opens and on any failure. Never throws.
+     */
+    public static long chainDirection(long answer) {
+        try {
+            if (instagramSplits != answer) {
+                instagramSplits = answer;
+                Logger.printDebug(() -> "Instagram's own test of splitting a chat's reels by sender: " + answer);
+            }
+            HookStatus.invoked(FamilyNames.CHAT_REELS);
+            if (!Utils.settingsReady() || HushgramPause.isPaused()) return answer;
+            if (!Settings.SWIPE_CHAT_REELS.get() || onACommentsViewer()) return answer;
+            if (answer == CHAIN_RECEIVED_ONLY || answer == CHAIN_BY_TAP) HookStatus.counted(FamilyNames.CHAT_REELS, SPLIT_KEPT_WHOLE);
+            return CHAIN_WHOLE;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels chain split", failure);
+            return answer;
         }
     }
 

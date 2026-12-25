@@ -1470,6 +1470,12 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->mayOpen(Ljava/lan
 # for a reel you sent. Left out, such an open can land on the chain's first reel; twice or elsewhere,
 # chains get rebuilt at opens that don't need it.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->rebuilt(I)I in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
+# Swipe through a chat's reels (D#1253) has the same opener (0Ei1.A01 on 460's 386614099) hand its read
+# of 0x8213cd000c2104, Instagram's test of splitting a chat's chain by who sent the tapped reel, to
+# ChatReels.chainDirection right after the read, so the chain holds the whole chat and Only received
+# reels does the leaving out. Left out, a tap on a reel you sent opens it alone or among your own reels
+# only, then Only received empties that chain; twice or elsewhere, some other long setting gets answered.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chainDirection(J)J in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
 # Only received reels (#979) also has the chain's own filter of a chat's messages (07Go.A07 on 457's
 # 386314341, static, handed the message, the chain, whose reels to show, the media's product type name
 # and whether to test it) ask ChatReels.inChain first, with the message and the chain. The chain's lookup

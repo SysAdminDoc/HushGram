@@ -57,6 +57,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -248,6 +249,7 @@ val swipeChatReelsPatch = bytecodePatch(
         val carried = findReelMessageOrWarn(collector, replies)
         val opener = findChatReelOpener(read, collector)
         val rebuild = findChainRebuild(opener)
+        val split = findChainSplitOrWarn(opener)
         val chainFilter = findChainFilter(rebuild.definingClass, collector)
         val lookup = findChainLookupOrWarn(chainFilter, collector)
         val asks = lookup?.let { findViewerChainAsksOrWarn(it) }
@@ -268,6 +270,7 @@ val swipeChatReelsPatch = bytecodePatch(
         guardChatMediaTaps(tap)
         keepChatReelsShut(opener)
         rebuildChainForSentTaps(opener, rebuild)
+        split?.let { keepChainWhole(opener) }
         keepSentReelsOutOfTheChain(chainFilter)
         lookup?.let { readChainLookups(it) }
         asks?.let { tellViewerChainAsks(it) }
@@ -617,6 +620,88 @@ internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReferenc
         """
             invoke-static/range { v$answer .. v$answer }, $REBUILT
             move-result v$answer
+        """,
+    )
+}
+
+/**
+ * The server flag behind 460's split of a chat's chain of reels by who sent the tapped reel, a number the
+ * opener reads (LX/0Ei1;->A01 on 386614099): 1 chains a reel you received with the received ones only and
+ * opens a reel you sent alone, 2 chains a reel you sent with the sent ones only, anything else chains the
+ * whole chat (D#1253). The opener reads it once, in a static call taking the id last and answering a long.
+ */
+internal const val CHAIN_SPLIT_FLAG = 0x8213cd000c2104L
+internal const val CHAIN_DIRECTION = "$CHAT_REELS->chainDirection(J)J"
+
+/** How far after the flag's id its read may come. */
+private const val CHAIN_SPLIT_READ_WITHIN = 3
+
+/** The opener's read of [CHAIN_SPLIT_FLAG]: the index of its `move-result-wide` and the first register of its pair. */
+internal class ChainSplitRead(val moveResult: Int, val register: Int)
+
+/** Where [code] reads [CHAIN_SPLIT_FLAG] as a long, or null with why not in [why]. */
+private fun chainSplitRead(code: List<Instruction>, why: (String) -> Unit): ChainSplitRead? {
+    val loads = code.indices.filter { at ->
+        code[at].opcode == Opcode.CONST_WIDE && (code[at] as WideLiteralInstruction).wideLiteral == CHAIN_SPLIT_FLAG
+    }
+    val load = loads.singleOrNull() ?: return null.also { why("loads ${CHAIN_SPLIT_FLAG.toString(16)} ${loads.size} times, not once") }
+    val id = (code[load] as OneRegisterInstruction).registerA
+    val calls = { at: Int -> (code[at] as? ReferenceInstruction)?.reference as? MethodReference }
+    val callAt = (load + 1..minOf(load + CHAIN_SPLIT_READ_WITHIN, code.lastIndex)).firstOrNull { calls(it) != null }
+        ?: return null.also { why("calls nothing after loading ${CHAIN_SPLIT_FLAG.toString(16)}") }
+    val call = calls(callAt)!!
+    val passed = when (val invoke = code[callAt]) {
+        is FiveRegisterInstruction -> listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF, invoke.registerG)
+            .take(invoke.registerCount)
+        is RegisterRangeInstruction -> (invoke.startRegister until invoke.startRegister + invoke.registerCount).toList()
+        else -> emptyList()
+    }
+    if (passed.takeLast(2) != listOf(id, id + 1) || call.parameterTypes.lastOrNull()?.toString() != "J" || call.returnType != "J") {
+        return null.also { why("reads ${CHAIN_SPLIT_FLAG.toString(16)} through ${call.definingClass}->${call.name}, not as a long") }
+    }
+    val result = code.getOrNull(callAt + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT_WIDE) return null.also { why("drops its answer to ${CHAIN_SPLIT_FLAG.toString(16)}") }
+    return ChainSplitRead(callAt + 1, (result as OneRegisterInstruction).registerA)
+}
+
+/**
+ * Finds the opener's read of [CHAIN_SPLIT_FLAG] before anything changes. Fails when the opener has none, has
+ * more than one, reads it as anything but a long, or something jumps to the instruction after its answer.
+ */
+internal fun findChainSplit(opener: ChatReelOpener): ChainSplitRead {
+    val where = "${opener.opener.definingClass}->${opener.opener.name}"
+    val code = opener.opener.implementation?.instructions?.toList().orEmpty()
+    var reason = "doesn't read it"
+    val found = chainSplitRead(code) { reason = it } ?: refuse("$where $reason")
+    if (found.moveResult + 1 in opener.opener.jumpTargets()) refuse("something in $where jumps to just past its read of ${CHAIN_SPLIT_FLAG.toString(16)}")
+    return found
+}
+
+/** [findChainSplit], or null with a warning, so the rest of the patch goes in without it. */
+internal fun findChainSplitOrWarn(opener: ChatReelOpener): ChainSplitRead? = try {
+    findChainSplit(opener)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but a chat's chain can stay split by who sent the tapped reel.")
+    null
+}
+
+/**
+ * Has the opener hand its read of [CHAIN_SPLIT_FLAG] to [CHAIN_DIRECTION] right after it, so while the switch
+ * is on the chain holds the whole chat and "Only received reels" is what leaves the reels you sent out. Split,
+ * a tap on a reel you sent opened it alone or with your own reels only, which that switch then took out too
+ * (D#1253). Found again here, since the opener's other hooks went in first.
+ */
+internal fun keepChainWhole(opener: ChatReelOpener) {
+    val method = opener.opener
+    val found = chainSplitRead(method.implementation!!.instructions.toList()) {}
+        ?: refuse("the read of ${CHAIN_SPLIT_FLAG.toString(16)} moved before the hook went in")
+    if (found.moveResult + 1 in method.jumpTargets()) refuse("the opener's other hooks jump to just past its read of ${CHAIN_SPLIT_FLAG.toString(16)}")
+    val answer = found.register
+    method.addInstructions(
+        found.moveResult + 1,
+        """
+            invoke-static/range { v$answer .. v${answer + 1} }, $CHAIN_DIRECTION
+            move-result-wide v$answer
         """,
     )
 }
