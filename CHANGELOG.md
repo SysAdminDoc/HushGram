@@ -206,6 +206,7 @@ Every HushGram release, newest first.
 * With `Full screen Reels` on, a reel opened from a chat is no longer dimmed and takes taps again. Instagram took the hidden navigation bar for an open keyboard. Reported in #1155.
 * `Install next to Instagram` no longer clashes with Meta's Instagram over the phone's account list. The second copy has an account type of its own, so it keeps its own sign-in while Meta's Instagram stays signed in.
 * `Start Home on Favorites` now shows Favorites with its arrow at the top of Home, as Instagram does when you pick Favorites, in place of Instagram's logo. Reported in #643.
+* With `Keep your place in Home` on, the Stories tray now stays at the top of Home when you come back to Instagram, instead of floating over the post you were on and pushing it down. Reported in #1163.
 
 ### Improvements
 
@@ -226,6 +227,7 @@ Every HushGram release, newest first.
 * `Hide Suggested for you on follow lists` also leaves the Subscriptions tab off your own lists when you subscribe to no one, since it would be empty. Asked for in #826.
 * With `Icons in the accent color` on, the buttons on the reply bar under a reel, photo or video you open in a chat take your color too. The text stays white so it reads over the video. Asked for in #187.
 * A second tap on a reel or post in a chat that's still opening now says Opening..., so it's clear the first tap was heard. Reported in #1125.
+* The diagnostic report now says, when the Stories tray floats over Home, which looks at the top of Home were on and whether the floating tray's stories and pictures loaded. For #1163.
 
 ## 0.0.27 (2026-12-24)
 
