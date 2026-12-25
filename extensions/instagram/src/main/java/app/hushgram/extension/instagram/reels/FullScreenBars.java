@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.reels;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -152,6 +153,7 @@ public final class FullScreenBars {
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
     private static Teller teller = FullScreenBars::tellHeights;
     static final String COUNT_KEYBOARD = "kept the navigation bar's space for the keyboard";
+    static final String COUNT_NO_PHANTOM_KEYBOARD = "kept a hidden bar from reading as the keyboard";
     private static Keyboard keyboard = FullScreenBars::keyboardInFront;
     /** The camera cutout's height a test gave the window, or -1 for the window's own. */
     private static int cutoutTop = -1;
@@ -616,6 +618,27 @@ public final class FullScreenBars {
      */
     static boolean keyboardBelow(int system, int stable, int height) {
         return height > 0 && system - Math.max(0, stable) > height / 7;
+    }
+
+    /**
+     * Called by Instagram's older keyboard watcher with the keyboard height it's about to tell its screens
+     * (#1155). The watcher works the height out from the window's size less the bars it sees, and a bar
+     * HushGram hides isn't seen, so with no keyboard up it still told the reply bar of a reel opened from a
+     * chat that one was up. The reel then stayed dimmed under a shade that took every tap. A height of a
+     * seventh of the screen or less, while a bar is hidden and no keyboard shows, is told as 0. If anything
+     * throws, the height goes through as it came.
+     */
+    public static int keyboardHeight(int height) {
+        try {
+            if (height <= 0 || height > Resources.getSystem().getDisplayMetrics().heightPixels / 7) return height;
+            if (!anyHidden(false) && !anyHidden(true)) return height;
+            if (keyboard.shown()) return height;
+            HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_NO_PHANTOM_KEYBOARD);
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "keyboard height", failure);
+            return height;
+        }
     }
 
     /**

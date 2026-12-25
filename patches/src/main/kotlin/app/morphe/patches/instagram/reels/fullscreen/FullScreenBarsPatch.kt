@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -50,6 +51,7 @@ internal const val HEIGHTS_DROPPED = "$FULL_SCREEN_BARS->heightsDropped(Landroid
 internal const val TELL_HEIGHTS = "$FULL_SCREEN_BARS->tellHeights(Ljava/lang/Object;II)V"
 internal const val TAB_BAR_KEPT_HOOK = "$FULL_SCREEN_BARS->keepsTabBarThroughATell(I)Z"
 internal const val CHAT_THEME_STRIP = "$FULL_SCREEN_BARS->chatThemeStrip(I)I"
+internal const val KEYBOARD_HEIGHT_HOOK = "$FULL_SCREEN_BARS->keyboardHeight(I)I"
 internal const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainActivity;"
 
 /** What the main activity's layout for a new screen size logs as it moves the tab bar, held by that method alone. */
@@ -173,6 +175,7 @@ val fullScreenBarsPatch = bytecodePatch(
         fillStoryScreen()
         layStoriesOutAsTheyBind()
         closeChatThemeStrip()
+        keepHiddenBarsFromTheKeyboardWatcher()
         requireStatusMethod(LIGHT_BARS_STATUS)
         if (addReelsLightBars()) enableStatus(LIGHT_BARS_STATUS)
         enableStatus("fullScreenBars")
@@ -470,6 +473,65 @@ internal fun BytecodePatchContext.closeChatThemeStrip() {
         """
             invoke-static/range { v${site.height} .. v${site.height} }, $CHAT_THEME_STRIP
             move-result v${site.height}
+        """,
+    )
+}
+
+/** What Instagram's older keyboard watcher logs as it starts watching a window. */
+internal const val KEYBOARD_WATCHER_START = "KeyboardHeightChangeDetectorImpl::initialise"
+
+private val KEYBOARD_TELL_PARAMETERS = listOf("Ljava/lang/Iterable;", "I")
+
+/**
+ * Where Instagram's older keyboard watcher tells its screens a new keyboard height (#1155): in the class
+ * loading [KEYBOARD_WATCHER_START], the static V taking the watcher, its screens and the height, which
+ * hands each screen the height and a boolean (0Go6.A03 on 386614099). Both of the watcher's layout
+ * listeners tell through it. Null, with a warning, unless exactly one method has that shape or something
+ * jumps to its start; refuses without the extension's hook.
+ */
+internal fun BytecodePatchContext.findKeyboardHeightTell(): Method? {
+    val found = classesLoadingString(KEYBOARD_WATCHER_START).flatMap { it.methods }.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf(method.definingClass) + KEYBOARD_TELL_PARAMETERS &&
+            method.implementation?.instructions?.any { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_INTERFACE && call != null && call.returnType == "V" &&
+                    call.parameterTypes.map(Any::toString) == listOf("I", "Z")
+            } == true
+    }
+    val tell = found.singleOrNull()?.takeIf { 0 !in it.jumpTargets() } ?: run {
+        patchLog.warning(
+            "$FULL_SCREEN_BARS_PATCH: found ${found.size} places Instagram's older keyboard watcher tells a height " +
+                "with nothing jumping to their start, so a hidden bar can still read as the keyboard there",
+        )
+        return null
+    }
+    if (classDefByOrNull(FULL_SCREEN_BARS)?.methods?.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == KEYBOARD_HEIGHT_HOOK &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } != true
+    ) {
+        refuse("the extension has no public static $KEYBOARD_HEIGHT_HOOK")
+    }
+    return tell
+}
+
+/**
+ * Has Instagram's older keyboard watcher ask [KEYBOARD_HEIGHT_HOOK] about each height first, as its tell
+ * ([findKeyboardHeightTell]) starts (#1155). The watcher works the keyboard's height out from the window's
+ * size less the bars it sees, and a bar HushGram hides isn't seen, so with Full screen Reels on the reply
+ * bar of a reel opened from a chat took the hidden bar for a keyboard and laid a shade over the reel that
+ * took every tap. The height is the method's last register, read before anything else.
+ */
+internal fun BytecodePatchContext.keepHiddenBarsFromTheKeyboardWatcher() {
+    val tell = findKeyboardHeightTell() ?: return
+    val method = mutableClassDefBy(tell.definingClass).methods.single { it.sameMethodAs(tell) }
+    val height = method.implementation!!.registerCount - 1
+    method.addInstructions(
+        0,
+        """
+            invoke-static/range { v$height .. v$height }, $KEYBOARD_HEIGHT_HOOK
+            move-result v$height
         """,
     )
 }

@@ -6101,6 +6101,14 @@ once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->heightsDroppe
 # a themed chat keeps a dark band where the bar was under Full screen Messages. It's the method
 # chatBackground's rule picks. FullScreenBarsHookTest checks every build.
 once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->chatThemeStrip(I)I in instance (Landroid/view/View;IZ)V holding Landroid/graphics/drawable/LayerDrawable;->setLayerInset(IIIII)V LX/*;->*(Landroid/graphics/drawable/Drawable;Landroid/view/View;I)V
+# The older keyboard watcher's height (#1155): its tell, the static method taking the watcher, its
+# screens as an Iterable and the height (0Go6.A03 on 386614099), in the class whose start loads its
+# initialise trace line, hands each screen the height and a flag. FullScreenBars.keyboardHeight is
+# asked about the height first. Left out, a hidden bar reads as a keyboard, and a reel opened from a
+# chat stays dimmed under its reply bar's shade with Full screen Reels on. FullScreenBarsHookTest
+# checks every build.
+start-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->keyboardHeight(I)I in static (L*;Ljava/lang/Iterable;I)V calling instance LX/*;->*(IZ)V pooled class-holding KeyboardHeightChangeDetectorImpl::initialise
+once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->keyboardHeight(I)I in static (L*;Ljava/lang/Iterable;I)V calling instance LX/*;->*(IZ)V pooled class-holding KeyboardHeightChangeDetectorImpl::initialise
 # A chat's tab bar through a tell: the main activity's method that shows or hides its tab bar (A0X on
 # 456's 386214574, private, the one (IZ)V its layout for a new screen size calls on it) asks
 # FullScreenBars.keepsTabBarThroughATell first and returns on a yes. The activity's own heights

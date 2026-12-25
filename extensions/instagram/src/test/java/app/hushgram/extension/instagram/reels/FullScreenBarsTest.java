@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -1264,6 +1265,35 @@ public class FullScreenBarsTest {
 
         up[0] = false;
         assertEquals("the keyboard closed and the strip came back", 0, FullScreenBars.navBarHeight(63));
+    }
+
+    /**
+     * #1155: Instagram's older keyboard watcher works the keyboard out from the bars it sees, so it took a hidden
+     * bar for a keyboard, and a reel opened from a chat stayed dimmed under its reply bar's shade. With a bar
+     * hidden and no keyboard showing, a height up to a seventh of the screen is told as 0. A keyboard's own
+     * height, any height while one shows, and every height with the bars showing go through.
+     */
+    @Test public void aHiddenBarDoesntReadAsTheKeyboard() {
+        int screen = Resources.getSystem().getDisplayMetrics().heightPixels;
+        int bar = screen / 7;
+        boolean[] up = {false};
+        FullScreenBars.keyboardForTests(() -> up[0]);
+        HookStatus.clear();
+        assertEquals("the bars show", bar, FullScreenBars.keyboardHeight(bar));
+
+        Settings.FULL_SCREEN_REELS.save(true);
+        showViewer(W, H);
+        assertTrue(watch().isHidden());
+        assertEquals("a hidden bar read as the keyboard", 0, FullScreenBars.keyboardHeight(bar));
+        assertEquals("a keyboard's own height", screen / 3, FullScreenBars.keyboardHeight(screen / 3));
+        assertEquals("no keyboard stays none", 0, FullScreenBars.keyboardHeight(0));
+        assertEquals("a height below 0 changed", -1, FullScreenBars.keyboardHeight(-1));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(FullScreenBars.COUNT_NO_PHANTOM_KEYBOARD + " 1"));
+
+        up[0] = true;
+        assertEquals("a keyboard that shows keeps its height", bar, FullScreenBars.keyboardHeight(bar));
+        HookStatus.clear();
     }
 
     /**

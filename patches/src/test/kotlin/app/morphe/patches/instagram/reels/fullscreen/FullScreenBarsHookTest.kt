@@ -40,6 +40,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -63,6 +64,8 @@ class FullScreenBarsHookTest {
         val HAND_OFF = ImmutableMethodReference(
             "Lfixture/Apply;", "set", listOf("Landroid/graphics/drawable/Drawable;", "Landroid/view/View;", "I"), "V",
         )
+        const val WATCHER = "Lfixture/KeyboardWatcher;"
+        val SCREEN_TELL = ImmutableMethodReference("Lfixture/KeyboardScreen;", "onHeight", listOf("I", "Z"), "V")
     }
 
     @Test
@@ -70,7 +73,7 @@ class FullScreenBarsHookTest {
         val declared = ExtensionDex.classDef(FULL_SCREEN_BARS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(BAR_HEIGHT_HOOK, NAV_BAR_HEIGHT_HOOK, KEEP_STATUS_BAR_HEIGHT, KEEP_NAV_BAR_HEIGHT, HEIGHTS_ASKED, HEIGHTS_DROPPED, TELL_HEIGHTS, TAB_BAR_KEPT_HOOK, CHAT_THEME_STRIP)) {
+        for (hook in listOf(BAR_HEIGHT_HOOK, NAV_BAR_HEIGHT_HOOK, KEEP_STATUS_BAR_HEIGHT, KEEP_NAV_BAR_HEIGHT, HEIGHTS_ASKED, HEIGHTS_DROPPED, TELL_HEIGHTS, TAB_BAR_KEPT_HOOK, CHAT_THEME_STRIP, KEYBOARD_HEIGHT_HOOK)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -334,6 +337,101 @@ class FullScreenBarsHookTest {
             )
         }
         return ImmutableClassDef(CHAT, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, methods)
+    }
+
+    /**
+     * #1155: on every build the older keyboard watcher's tell asks keyboardHeight about the height before
+     * anything else, the answer goes on to each screen in the height's place, and nothing else changes.
+     */
+    @Test
+    fun everyBuildAsksAboutTheKeyboardWatchersHeight() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                asksAboutTheKeyboard(bundle, bundle.name)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        for (base in Fixtures.otherBuilds()) asksAboutTheKeyboard(base, base.parentFile.name)
+    }
+
+    private fun asksAboutTheKeyboard(bundle: File, label: String) {
+        val classes = FixtureDex.classesLoading(bundle, KEYBOARD_WATCHER_START).map { ImmutableClassDef.of(it) }
+        val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS)))
+        val tell = context.findKeyboardHeightTell()
+        assertNotNull("$label: the keyboard watcher's tell", tell)
+        val stock = tell!!
+        val height = stock.implementation!!.registerCount - 1
+        val screens = stock.code().filter { it.opcode == Opcode.INVOKE_INTERFACE && it.referenceText()?.endsWith("(IZ)V") == true }
+        assertEquals("$label: one call telling a screen", 1, screens.size)
+        assertEquals("$label: each screen is told the height as it came", height, (screens.single() as FiveRegisterInstruction).registerD)
+        val native = NeutralNativePath(stock)
+
+        context.keepHiddenBarsFromTheKeyboardWatcher()
+
+        val method = context.mutableClassDefBy(stock.definingClass).methods.single { it.descriptor() == stock.descriptor() }
+        val code = method.code()
+        assertEquals("$label: asks once, first", listOf(0), code.indices.filter { code[it].referenceText() == KEYBOARD_HEIGHT_HOOK })
+        assertEquals("$label: on the height", listOf(height, 1), (code[0] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[1].opcode)
+        assertEquals("$label: in the height's register", height, (code[1] as OneRegisterInstruction).registerA)
+        native.assertPreserved(label, method, setOf(0, 1))
+    }
+
+    /** A later build's tell with a jump to its start, a missing hook and a build without the watcher. */
+    @Test
+    fun aTellThatCantTakeTheAskIsLeftAlone() {
+        val extension = ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS))
+        val context = PatchContexts.of(listOf(keyboardWatcher(loops = false), extension))
+        assertEquals("tell", context.findKeyboardHeightTell()?.name)
+        context.keepHiddenBarsFromTheKeyboardWatcher()
+        val code = context.mutableClassDefBy(WATCHER).methods.single { it.name == "tell" }.code()
+        assertEquals("the ask", KEYBOARD_HEIGHT_HOOK, code[0].referenceText())
+        assertEquals("on the height", 4, (code[0] as RegisterRangeInstruction).startRegister)
+        assertEquals("the answer", 4, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("then the tell", Opcode.CONST_4, code[2].opcode)
+
+        val looping = PatchContexts.of(listOf(keyboardWatcher(loops = true), extension))
+        assertNull("a jump to the start would skip the ask", looping.findKeyboardHeightTell())
+        looping.keepHiddenBarsFromTheKeyboardWatcher()
+        assertTrue(looping.mutableClassDefBy(WATCHER).methods.single { it.name == "tell" }.code().none { it.referenceText() == KEYBOARD_HEIGHT_HOOK })
+
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(keyboardWatcher(loops = false))).findKeyboardHeightTell() }
+        assertTrue(failure.message, failure.message!!.startsWith(FULL_SCREEN_BARS_PATCH))
+        assertNull(PatchContexts.of(listOf(extension)).findKeyboardHeightTell())
+    }
+
+    /**
+     * A keyboard watcher whose start loads [KEYBOARD_WATCHER_START] and whose static tell takes it, its screens
+     * in v3 and the height in v4: `const/4 v0, 1; invoke-interface {v3, v4, v0} onHeight(IZ)V; return-void`, with
+     * [loops] an `if-eqz v0` back to the start before the return.
+     */
+    private fun keyboardWatcher(loops: Boolean): ClassDef {
+        val start = ImmutableMethod(
+            WATCHER, "start", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(
+                1,
+                listOf(
+                    ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(KEYBOARD_WATCHER_START)),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                null, null,
+            ),
+        )
+        val body = listOfNotNull(
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 3, 3, 4, 0, 0, 0, SCREEN_TELL),
+            if (loops) ImmutableInstruction21t(Opcode.IF_EQZ, 0, -4) else null,
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        )
+        val tell = ImmutableMethod(
+            WATCHER, "tell",
+            listOf(WATCHER, "Ljava/lang/Iterable;", "I").map { ImmutableMethodParameter(it, null, null) }, "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(5, body, null, null),
+        )
+        return ImmutableClassDef(WATCHER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(start, tell))
     }
 
     /** The index of the instruction the branch at [at] goes to. */
