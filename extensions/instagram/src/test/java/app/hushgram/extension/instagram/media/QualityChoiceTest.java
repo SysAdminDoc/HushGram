@@ -408,10 +408,57 @@ public class QualityChoiceTest {
         assertEquals("new videos start at the pick", "1080p", firstChoice(new Evaluator(REEL)));
         assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN));
 
-        // Once it plays, the ready reel is judged by its own choices like any other.
+        // One choice and then none is all a video waiting ahead shows too, so while the reel
+        // before it kept up that's no wait to start. Once it plays, its own choices judge it.
         eachChoice(next, 0, 0);
         later(6000);
-        assertEquals("asked for and six seconds without it", "720p", next.playing());
+        assertEquals("asked for once while the connection keeps up", "1080p", next.playing());
+        eachChoice(next, 1000, 700);
+        assertEquals("a second of video in six, so it stalls", "720p", next.playing());
+    }
+
+    /**
+     * #761 again on 460 with Drop quality to keep playing on: Instagram loads a video it made ready
+     * ahead only up to a budget before it plays, so the choice that asks for its first chunk, at
+     * 0:00 with nothing buffered, is its last until a swipe. Six seconds on, the start check took
+     * each one for a video that can't start, stepped it down and held every new video under it,
+     * so stories and reels stayed low on a fast connection. While the video judged last kept up,
+     * a video waiting like that keeps its rung. Once one judged falls behind, the wait counts
+     * again (#934). The playing reel's times are the #934 emulator check's fast start.
+     */
+    @Test
+    public void aVideoLoadedAheadToItsBudgetKeepsItsRung() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator playing = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(playing));
+        later(134);
+        eachChoice(playing, 0, 0);
+        later(1315);
+        Evaluator next = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(next));
+        later(120);
+        eachChoice(next, 0, 0);
+        later(1008);
+        eachChoice(playing, 2011, 2989);
+        later(2493);
+        eachChoice(playing, 4506, 5494);
+        later(6000);
+        assertEquals("waiting ahead, its first chunk in", "1080p", next.playing());
+        assertEquals("1080p", playing.playing());
+        assertEquals("new videos start at the pick", "1080p", firstChoice(new Evaluator(REEL)));
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN));
+
+        // The playing reel loads 3.4 seconds in six with under three buffered: behind, once.
+        eachChoice(playing, 10506, 2900);
+        assertEquals("one choice behind", "1080p", playing.playing());
+        Evaluator after = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(after));
+        later(120);
+        eachChoice(after, 0, 0);
+        later(6000);
+        assertEquals("asked for and six seconds without it", "720p", after.playing());
+        assertEquals("1080p", next.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
     }
 
     /**

@@ -49,8 +49,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * so on while it still can't keep up. A video that has never played, and still sits at its start
  * with little buffered {@link #FIRST_FRAMES_MS} after it started or a choice asked for its rung,
  * takes the rung below too, from a check on the main thread, since no choice comes while a chunk
- * loads (#934). One Instagram made ready ahead while another video loads, or after the last one
- * judged kept up, keeps its rung (#761). For {@link #HELD_DOWN_MS} after a step down, new videos start
+ * loads (#934). One Instagram made ready ahead while another video loads, or one waiting while
+ * the last video judged kept up, keeps its rung (#761). For {@link #HELD_DOWN_MS} after a step down, new videos start
  * no higher than the rung it took, so a slow connection stalls one video and not each one, and then
  * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself,
  * or keeps its buffer full while it plays on, climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
@@ -95,7 +95,8 @@ public final class QualityChoice {
      * to judge the video by, and a check on the main thread this long after the start, or after a
      * choice asked for the rung, looks instead. Instagram makes the next reels ready ahead while one
      * loads, and no choice comes for those until one plays, so a video with no choice since its
-     * start counts only while no other video had one either.
+     * start counts only while no other video had one either, and no wait counts while the last
+     * choice judged kept up (#761).
      */
     static final long FIRST_FRAMES_MS = 6_000L;
 
@@ -196,8 +197,8 @@ public final class QualityChoice {
 
     /**
      * Whether the last choice judged for any video showed its rung keeping up, with no step down
-     * since; false before any. A video no choice has come for since its start while that holds is
-     * one Instagram made ready ahead and the playing one already loaded, not one that can't start.
+     * since; false before any. A video that hasn't played and gets no choice while that holds is
+     * one Instagram made ready ahead, or loaded ahead to its budget, not one that can't start.
      */
     private static volatile boolean keptUp;
 
@@ -243,16 +244,17 @@ public final class QualityChoice {
          * less than {@link #LOW_BUFFER_US} is buffered, and {@link #FIRST_FRAMES_MS} went by since a
          * choice asked for the rung. A video no choice has asked about since its start counts from
          * the start, while no other video was asked about since either: Instagram makes the next
-         * reels ready ahead while one loads, and asks about those only once they play. Nor does it
-         * count while the last choice judged kept up: a reel that loaded whole, a photo or a paused
-         * video brings no choice either, and the one made ready ahead behind it waits only for a
-         * swipe (#761). A rung the check took waits for the next choice, which comes once the last
-         * rung's chunk is in.
+         * reels ready ahead while one loads, and asks about those only once they play. Neither
+         * counts while the last choice judged kept up (#761). A reel that loaded whole, a photo or
+         * a paused video brings no choice, and 460 loads a video it made ready ahead only up to a
+         * budget before it plays, then asks nothing more: the choice that asked for its first chunk
+         * is the last until a swipe, on a fast connection as on any. A rung the check took waits for
+         * the next choice, which comes once the last rung's chunk is in.
          */
         boolean waitingToStart(long nowMs) {
-            if (started || checkTook || bufferedUs >= LOW_BUFFER_US) return false;
+            if (started || checkTook || bufferedUs >= LOW_BUFFER_US || keptUp) return false;
             if (askedAtMs >= 0) return nowMs - askedAtMs >= FIRST_FRAMES_MS;
-            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs && !keptUp;
+            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs;
         }
 
         /** How long until a video that hasn't started, with little buffered, could be {@link #waitingToStart}; 0 for one not waiting, or due now. */
