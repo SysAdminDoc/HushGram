@@ -96,6 +96,7 @@ val hideProfileSuggestionsPatch = bytecodePatch(
         val sites = findProfileSuggestions()
         val followList = findFollowListSuggestions()
         val suggestedTab = findSuggestedTabOrWarn()
+        val subscribedTab = findSubscribedTabOrWarn(suggestedTab)
         val requestSuggestions = findRequestSuggestionsOrWarn()
         val requestSection = findRequestSectionOrWarn()
         val friendingRequests = findFriendingRequestsOrWarn()
@@ -112,6 +113,7 @@ val hideProfileSuggestionsPatch = bytecodePatch(
         hideProfileSuggestions(sites)
         hideFollowListSuggestions(followList)
         suggestedTab?.let { hideSuggestedTab(it) }
+        subscribedTab?.let { hideEmptySubscribedTab(it) }
         requestSuggestions?.let { hideRequestSuggestions(it) }
         requestSection?.let { hideRequestSection(it) }
         friendingRequests?.let { hideFriendingRequests(it) }

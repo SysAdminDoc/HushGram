@@ -61,6 +61,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * page to {@link #moreSuggestedSubscriptions}: an empty list and no next page draw no Suggested
  * subscriptions. The bar hands its check that the lists are yours to {@link #friendingButton}: a 0
  * ends it before the button, as on someone else's lists. The follow list switch takes these too.
+ * With Suggested subscriptions gone, the tab shows nothing when you're subscribed to no one, so the
+ * pager's count of your subscriptions goes to {@link #subscribedCount} and its answer on whether to add
+ * the tab right after to {@link #subscribedTab}: a 0 leaves the tab out (#1254).
  *
  * <p>Your own profile can also show Complete your profile's cards (Add bio, Find people to follow)
  * above its posts. Its posts ask one check whether to add them, and {@link #hideCompletionCards}
@@ -98,6 +101,7 @@ public final class ProfileSuggestions {
     static final String CHAINING_BUTTON = "discover people button";
     static final String FOLLOW_LIST = "follow list section";
     static final String SUGGESTED_TAB = "suggested tab on follow lists";
+    static final String SUBSCRIBED_TAB = "empty subscriptions tab";
     static final String FOLLOW_REQUESTS = "suggested people on follow requests";
     static final String REQUEST_SECTION = "suggested section under follow requests";
     static final String FRIENDING_REQUESTS = "suggested people on the follow requests page";
@@ -298,6 +302,36 @@ public final class ProfileSuggestions {
     static int suggestedTab(int add, BooleanSupplier on) {
         if (add == 0) return 0;
         return hides(SUGGESTED_TAB, on) ? 0 : add;
+    }
+
+    /** How many creators you're subscribed to, as the pager over your own lists last read it, or -1. */
+    private static volatile int subscribed = -1;
+
+    /**
+     * Injected right after the pager over your own follow lists reads how many creators you're
+     * subscribed to (#1254). Keeps it for {@link #subscribedTab}, which the pager reads next, and
+     * answers [count] as it came. Never throws.
+     */
+    public static int subscribedCount(int count) {
+        subscribed = count;
+        return count;
+    }
+
+    /**
+     * Injected right after the same pager reads whether to add the Subscriptions tab (#1254). Answers
+     * 0 while Hide Suggested for you on follow lists is on and the count read before it was 0, so a
+     * tab that would show nothing isn't added, and [add] otherwise, or when anything goes wrong. A 0
+     * coming in stays 0. Never throws.
+     */
+    public static int subscribedTab(int add) {
+        return subscribedTab(add, ProfileSuggestions::followListOn);
+    }
+
+    static int subscribedTab(int add, BooleanSupplier on) {
+        int count = subscribed;
+        subscribed = -1;
+        if (add == 0 || count != 0) return add;
+        return hides(SUBSCRIBED_TAB, on) ? 0 : add;
     }
 
     /**

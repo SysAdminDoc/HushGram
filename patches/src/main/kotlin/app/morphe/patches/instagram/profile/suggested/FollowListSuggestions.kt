@@ -29,6 +29,8 @@ private const val PATCH = "Hide suggested people on profiles"
 
 internal const val FOLLOW_LIST = "$PROFILE_SUGGESTIONS->followList(I)I"
 internal const val SUGGESTED_TAB = "$PROFILE_SUGGESTIONS->suggestedTab(I)I"
+internal const val SUBSCRIBED_COUNT = "$PROFILE_SUGGESTIONS->subscribedCount(I)I"
+internal const val SUBSCRIBED_TAB = "$PROFILE_SUGGESTIONS->subscribedTab(I)I"
 internal const val EXCLUDE_REQUEST_SUGGESTIONS = "$PROFILE_SUGGESTIONS->excludeRequestSuggestions(I)Z"
 internal const val REQUEST_SUGGESTIONS_EMPTY = "$PROFILE_SUGGESTIONS->requestSuggestionsEmpty(I)Z"
 internal const val SUGGESTED_SUBSCRIPTIONS = "$PROFILE_SUGGESTIONS->suggestedSubscriptions(Ljava/util/List;)Ljava/util/List;"
@@ -98,12 +100,27 @@ internal const val FOLLOWED_BY_CONFIG = "SocialContextFollowListFragment.Config"
  */
 internal const val HAS_SIMILAR_ACCOUNTS = "UnifiedFollowFragment.HAS_SIMILAR_ACCOUNTS"
 
+/**
+ * The arguments the same pager reads, on your own lists, for how many creators you're subscribed to
+ * and whether to add the Subscriptions tab (#1254). Instagram keeps both keys.
+ */
+internal const val SUBSCRIBED_COUNT_KEY = "UnifiedFollowFragment.EXTRA_SUBSCRIBED_COUNT"
+internal const val SHOW_SUBSCRIBED_TAB = "UnifiedFollowFragment.EXTRA_SHOW_SUBSCRIBED_TAB_IN_FOLLOWING"
+
 /** The reads of a boolean argument the follow lists make, either spelling of it, with a default or without. */
 private val GET_BOOLEAN = setOf(
     "Landroid/os/BaseBundle;->getBoolean(Ljava/lang/String;Z)Z",
     "Landroid/os/Bundle;->getBoolean(Ljava/lang/String;Z)Z",
     "Landroid/os/BaseBundle;->getBoolean(Ljava/lang/String;)Z",
     "Landroid/os/Bundle;->getBoolean(Ljava/lang/String;)Z",
+)
+
+/** The reads of an int argument, either spelling of it, with a default or without. */
+private val GET_INT = setOf(
+    "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;I)I",
+    "Landroid/os/Bundle;->getInt(Ljava/lang/String;I)I",
+    "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I",
+    "Landroid/os/Bundle;->getInt(Ljava/lang/String;)I",
 )
 
 /** A follow list's read of a boolean argument: its method, and the move-result holding the answer. */
@@ -143,12 +160,42 @@ internal fun BytecodePatchContext.findSuggestedTabOrWarn(): FollowListSite? = tr
     null
 }
 
-private fun BytecodePatchContext.findArgumentRead(argument: String): FollowListSite {
-    val reads = argumentReads(argument)
+private fun BytecodePatchContext.findArgumentRead(argument: String, calls: Set<String> = GET_BOOLEAN): FollowListSite {
+    val reads = argumentReads(argument, calls)
     return reads.singleOrNull()?.first ?: refuse("expected one read of the follow list's $argument, found ${reads.size}")
 }
 
-private fun BytecodePatchContext.argumentReads(argument: String): List<Pair<FollowListSite, Method>> {
+/** The pager's read of how many creators you're subscribed to, and its later read of whether to add their tab. */
+internal class SubscribedTabSites(val count: FollowListSite, val tab: FollowListSite)
+
+/**
+ * Finds the pager's one read of [SUBSCRIBED_COUNT_KEY] and its one read of [SHOW_SUBSCRIBED_TAB] the
+ * way [findSuggestedTab] finds its key: the count first, then the tab, in the same method. Both come
+ * before [suggestedTab]'s read when that's in the same method too, so the Suggested tab's hook going
+ * in first moves neither. Fails before anything changes otherwise.
+ */
+internal fun BytecodePatchContext.findSubscribedTab(suggestedTab: FollowListSite?): SubscribedTabSites {
+    val count = findArgumentRead(SUBSCRIBED_COUNT_KEY, GET_INT)
+    val tab = findArgumentRead(SHOW_SUBSCRIBED_TAB)
+    fun same(other: FollowListSite) = other.type == tab.type && other.name == tab.name && other.parameters == tab.parameters
+    if (!same(count) || count.result >= tab.result) {
+        refuse("${tab.type}->${tab.name} doesn't read $SUBSCRIBED_COUNT_KEY before $SHOW_SUBSCRIBED_TAB")
+    }
+    if (suggestedTab != null && same(suggestedTab) && suggestedTab.result < tab.result) {
+        refuse("${tab.type}->${tab.name} reads $SHOW_SUBSCRIBED_TAB after $HAS_SIMILAR_ACCOUNTS")
+    }
+    return SubscribedTabSites(count, tab)
+}
+
+/** [findSubscribedTab], or null with a warning, so the patch's other parts still go in. */
+internal fun BytecodePatchContext.findSubscribedTabOrWarn(suggestedTab: FollowListSite?): SubscribedTabSites? = try {
+    findSubscribedTab(suggestedTab)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in without leaving an empty Subscriptions tab off your own follow lists.")
+    null
+}
+
+private fun BytecodePatchContext.argumentReads(argument: String, calls: Set<String> = GET_BOOLEAN): List<Pair<FollowListSite, Method>> {
     val reads = mutableListOf<Pair<FollowListSite, Method>>()
     classesLoadingString(argument).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -156,7 +203,7 @@ private fun BytecodePatchContext.argumentReads(argument: String): List<Pair<Foll
             code.indices.filter { stringLoadedAt(code, it) == argument }.forEach { at ->
                 val key = keyRegister(code, at) ?: return@forEach
                 val call = (at + 1 until code.size).firstOrNull { code[it].methodReference() != null } ?: return@forEach
-                if (code[call].methodReference().toString() !in GET_BOOLEAN) return@forEach
+                if (code[call].methodReference().toString() !in calls) return@forEach
                 if ((code[call] as? FiveRegisterInstruction)?.registerD != key) return@forEach
                 val result = code.getOrNull(call + 1)
                 if (result?.opcode != Opcode.MOVE_RESULT) refuse("${classDef.type}->${method.name} reads $argument into nothing")
@@ -184,6 +231,17 @@ internal fun BytecodePatchContext.hideFollowListSuggestions(sites: List<FollowLi
  * tab it was asked for isn't there.
  */
 internal fun BytecodePatchContext.hideSuggestedTab(site: FollowListSite) = answer(site, SUGGESTED_TAB)
+
+/**
+ * Hands the pager's count of creators you're subscribed to [SUBSCRIBED_COUNT] and its answer on the
+ * Subscriptions tab to [SUBSCRIBED_TAB], each right after its move-result, the later one first so the
+ * earlier stays where it was found. A 0 for the tab means the pager never adds it (#1254), and a list
+ * opened on it starts on its first tab.
+ */
+internal fun BytecodePatchContext.hideEmptySubscribedTab(sites: SubscribedTabSites) {
+    answer(sites.tab, SUBSCRIBED_TAB)
+    answer(sites.count, SUBSCRIBED_COUNT)
+}
 
 private fun BytecodePatchContext.answer(site: FollowListSite, hook: String) {
     val method = mutableClassDefBy(site.type).methods.single {

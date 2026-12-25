@@ -50,7 +50,7 @@ class FollowListSuggestionsHookTest {
         val declared = ExtensionDex.classDef(FOLLOW_LIST.substringBefore("->")).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(FOLLOW_LIST, SUGGESTED_TAB, SUGGESTED_SUBSCRIPTIONS, MORE_SUGGESTED_SUBSCRIPTIONS, FRIENDING_BUTTON)) {
+        for (hook in listOf(FOLLOW_LIST, SUGGESTED_TAB, SUBSCRIBED_COUNT, SUBSCRIBED_TAB, SUGGESTED_SUBSCRIPTIONS, MORE_SUGGESTED_SUBSCRIPTIONS, FRIENDING_BUTTON)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -189,6 +189,69 @@ class FollowListSuggestionsHookTest {
                 holders.map { it.type }.distinct().sumOf { type -> context.mutableClassDefBy(type).methods.count { m -> m.code().any { it.referenceText() == SUGGESTED_TAB } } },
             )
         }
+    }
+
+    /**
+     * #1254: in each declared build the pager reads your subscriptions count and then whether to add
+     * the Subscriptions tab, both in the onCreate holding the Suggested tab's read and before it. With
+     * the Suggested tab's hook in first, as the patch does it, all three land right after their reads.
+     */
+    @Test
+    fun eachDeclaredBuildHandsOnTheSubscribedTab() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        val keys = setOf(HAS_SIMILAR_ACCOUNTS, SUBSCRIBED_COUNT_KEY, SHOW_SUBSCRIBED_TAB)
+        for (bundle in bundles) {
+            val holders = mutableListOf<ClassDef>()
+            FixtureDex.forEach(bundle) { dex ->
+                for (classDef in dex.classes) {
+                    if (classDef.methods.any { m -> m.code().any { it.string() in keys } }) holders += ImmutableClassDef.of(classDef)
+                }
+            }
+            val context = PatchContexts.of(holders)
+
+            val suggested = context.findSuggestedTab()
+            val sites = context.findSubscribedTab(suggested)
+            context.hideSuggestedTab(suggested)
+            context.hideEmptySubscribedTab(sites)
+
+            assertEquals("${bundle.name}: the pager", suggested.type, sites.tab.type)
+            assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${sites.tab.name}(${sites.tab.parameters.joinToString("")})V")
+            val patched = context.mutableClassDefBy(sites.tab.type).methods.single { it.name == sites.tab.name && it.parameterTypes.map(CharSequence::toString) == sites.tab.parameters }
+            assertAnswered(bundle.name, patched, SUBSCRIBED_COUNT_KEY, SUBSCRIBED_COUNT, "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I")
+            assertAnswered(bundle.name, patched, SHOW_SUBSCRIBED_TAB, SUBSCRIBED_TAB, getBooleanNoDefault)
+            assertAnswered(bundle.name, patched, HAS_SIMILAR_ACCOUNTS, SUGGESTED_TAB, getBooleanNoDefault)
+            for (hook in listOf(SUBSCRIBED_COUNT, SUBSCRIBED_TAB)) {
+                assertEquals(
+                    "${bundle.name}: methods calling $hook", 1,
+                    holders.map { it.type }.distinct().sumOf { type -> context.mutableClassDefBy(type).methods.count { m -> m.code().any { it.referenceText() == hook } } },
+                )
+            }
+        }
+    }
+
+    /** A pager reading the tab before the count, or after the Suggested tab, keeps its tab, with the patch's other parts. */
+    @Test
+    fun aPagerReadingTheTabFirstKeepsIt() {
+        fun pager(vararg keys: String): List<ClassDef> {
+            val body = keys.flatMapIndexed { at, key ->
+                val read = if (key == SUBSCRIBED_COUNT_KEY) "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I" else getBooleanNoDefault
+                listOf("const-string v0, \"$key\"", "invoke-virtual {p1, v0}, $read", "move-result v1", "iput v1, p0, $list->f$at:I")
+            }.plus("return-void").joinToString("\n")
+            return listOf(classDef(list, "Ljava/lang/Object;", listOf(method(list, "onCreate", listOf(arguments), "V", 2, AccessFlags.PUBLIC.value, body))))
+        }
+        val good = PatchContexts.of(pager(SUBSCRIBED_COUNT_KEY, SHOW_SUBSCRIBED_TAB, HAS_SIMILAR_ACCOUNTS))
+        val found = good.findSubscribedTab(good.findSuggestedTab())
+        assertTrue(found.count.result < found.tab.result)
+
+        val tabFirst = PatchContexts.of(pager(SHOW_SUBSCRIBED_TAB, SUBSCRIBED_COUNT_KEY))
+        assertThrows(PatchException::class.java) { tabFirst.findSubscribedTab(null) }
+        assertNull(tabFirst.findSubscribedTabOrWarn(null))
+
+        val afterSuggested = PatchContexts.of(pager(SUBSCRIBED_COUNT_KEY, HAS_SIMILAR_ACCOUNTS, SHOW_SUBSCRIBED_TAB))
+        assertNull(afterSuggested.findSubscribedTabOrWarn(afterSuggested.findSuggestedTab()))
+        assertTrue("found alone, it goes in", afterSuggested.findSubscribedTabOrWarn(null) != null)
     }
 
     /** #539: both Subscriptions tab replies have their creators answered, and the paged one its next page, each once. */

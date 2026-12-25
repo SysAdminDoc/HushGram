@@ -591,6 +591,43 @@ public class ProfileSuggestionsTest {
         assertSame("off", accounts, ProfileSuggestions.mutualSuggestions(accounts));
     }
 
+    /**
+     * #1254: with the follow list switch on, the Subscriptions tab of your own lists is left out when
+     * the count read just before it was 0. Subscribed to someone, no count read, off or paused, it stays.
+     */
+    @Test
+    public void anEmptySubscriptionsTabGoesWithTheFollowListSwitch() {
+        assertEquals(0, ProfileSuggestions.subscribedCount(0));
+        assertEquals("the profile switch alone", 1, ProfileSuggestions.subscribedTab(1));
+
+        Settings.HIDE_FOLLOW_LIST_SUGGESTIONS.save(true);
+        ProfileSuggestions.subscribedCount(0);
+        assertEquals(0, ProfileSuggestions.subscribedTab(1));
+        assertEquals("the count is read once", 1, ProfileSuggestions.subscribedTab(1));
+        assertEquals(3, ProfileSuggestions.subscribedCount(3));
+        assertEquals("subscribed to three", 1, ProfileSuggestions.subscribedTab(1));
+        ProfileSuggestions.subscribedCount(0);
+        assertEquals("no tab stays no tab", 0, ProfileSuggestions.subscribedTab(0));
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ProfileSuggestions.SUBSCRIBED_TAB));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ProfileSuggestions.subscribedCount(0);
+        assertEquals("paused", 1, ProfileSuggestions.subscribedTab(1));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        ProfileSuggestions.subscribedCount(0);
+        assertEquals(1, ProfileSuggestions.subscribedTab(1, THROWS));
+        String missing = HookStatus.missing(FamilyNames.PROFILE_SUGGESTIONS).toString();
+        assertTrue(missing, missing.contains("'" + ProfileSuggestions.SUBSCRIBED_TAB + "'"));
+
+        Settings.HIDE_FOLLOW_LIST_SUGGESTIONS.save(false);
+        ProfileSuggestions.subscribedCount(0);
+        assertEquals("off", 1, ProfileSuggestions.subscribedTab(1));
+    }
+
     /** A follow list switch that throws keeps the tab and the section, and says which hook threw. */
     @Test
     public void aThrowingSwitchKeepsTheSuggestedTabAndTheMutualSection() {

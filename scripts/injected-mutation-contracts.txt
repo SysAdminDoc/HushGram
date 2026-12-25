@@ -4300,6 +4300,16 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->followL
 # checks on every 452 build that the read is that one and where the hook lands.
 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->suggestedTab(I)I in instance (Landroid/os/Bundle;)V pooled holding UnifiedFollowFragment.HAS_SIMILAR_ACCOUNTS
 #
+# The same switch leaves an empty Subscriptions tab off your own follow lists (#1254). In the same
+# onCreate the pager's read of its UnifiedFollowFragment.EXTRA_SUBSCRIBED_COUNT argument goes to
+# ProfileSuggestions.subscribedCount, and its later read of
+# UnifiedFollowFragment.EXTRA_SHOW_SUBSCRIBED_TAB_IN_FOLLOWING to ProfileSuggestions.subscribedTab, each
+# right after its move-result. Left out, the tab comes back; twice or elsewhere, it isn't the hook the
+# patch wrote. FollowListSuggestionsHookTest checks on every 460 build that the reads are those and
+# where the hooks land beside the Suggested tab's.
+once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->subscribedCount(I)I in instance (Landroid/os/Bundle;)V pooled holding UnifiedFollowFragment.EXTRA_SUBSCRIBED_COUNT
+once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->subscribedTab(I)I in instance (Landroid/os/Bundle;)V pooled holding UnifiedFollowFragment.EXTRA_SHOW_SUBSCRIBED_TAB_IN_FOLLOWING
+#
 # The same switch takes the suggested people off the Follow requests screen (#441). The method that
 # builds that screen's request (FollowRequestsGraphQLDataSource.BJ2 on 453) copies its first boolean
 # parameter into the exclude_suggested_users variable, and its first instruction hands that parameter to
