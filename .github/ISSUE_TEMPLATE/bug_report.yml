@@ -67,7 +67,7 @@ body:
     id: selected_sources
     attributes:
       label: Which patch sources were enabled for Instagram?
-      description: List every selected source and its bundle version, including HushGram. Morphe Manager shows them under Sources. On desktop, include each selected bundle's name and version. If you ran the local source preflight, attach its source-diagnostic.json too. Don't include account details or sign-in tokens.
+      description: List every selected source and its bundle version, including HushGram. Morphe Manager shows them under Sources. On desktop, include each selected bundle's name and version. Another bundle can change what HushGram does, so if you used one, say whether the bug still happens with HushGram alone. The diagnostic report names any other bundle it finds in the app. If you ran the local source preflight, attach its source-diagnostic.json too. Don't include account details or sign-in tokens.
       placeholder: HushGram 0.0.27 only, or HushGram 0.0.27 with another named bundle and its version.
     validations:
       required: true

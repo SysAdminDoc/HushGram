@@ -49,6 +49,7 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticEvent;
 import app.hushgram.extension.shared.diagnostics.DiagnosticRedactor;
 import app.hushgram.extension.shared.diagnostics.ExitTraces;
+import app.hushgram.extension.shared.diagnostics.OtherBundles;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 
@@ -521,7 +522,10 @@ public final class LogBufferManager {
                 .append("android: ").append(androidLine()).append('\n')
                 .append("abi: ").append(abiLine()).append('\n')
                 .append("morphe: ").append(Utils.getPatchesReleaseVersion()).append('\n')
-                .append("source_build: ").append(Utils.getSourceBuildIdentity()).append('\n');
+                .append("source_build: ").append(Utils.getSourceBuildIdentity()).append('\n')
+                // Another bundle patched into the same app can break what HushGram does, and its
+                // bugs then arrive as HushGram's, so every report says whether one is there.
+                .append("other_bundles: ").append(DiagnosticRedactor.redact(OtherBundles.line())).append('\n');
         if (paused) {
             report.append("hushgram: paused (")
                     .append(HushgramPause.reason().name().toLowerCase(java.util.Locale.ROOT))
