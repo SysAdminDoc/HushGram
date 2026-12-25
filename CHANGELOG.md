@@ -71,6 +71,9 @@ Every HushGram release, newest first.
 * `Hide older posts` is new under Feed. Home and Following leave out posts older than `Oldest post`, from 1 to 30 days, a week to start. Ads stay as they are. Asked for in #1047.
 * `Hide Message on your Following list` is new under Profiles. Your own Following list leaves the Message button off each account, so names get the room. Asked for in #1254 and #826.
 * `Export usernames` is new under Profiles. It saves the usernames your Following list has loaded as a CSV in Downloads/HushGram, with nothing more loaded, so scroll to the end first. Asked for in #826.
+* `Watch full reel in the menu` is new under Stories. It takes the Watch full reel line off a story that shares a reel and puts it in the story's three-dot menu. Starts off. Asked for in #1067.
+* `Time above the name` is new under `Show a story's exact time`. It puts a story's time on its own line above the name. Starts off. Asked for in #1052.
+* `Hide the picture on shared posts` is new under Stories. It leaves the profile picture off the card of a post you share to your story, and the name stays where it was. Starts off. Asked for in #1064.
 
 ### Bug Fixes
 
@@ -174,6 +177,7 @@ Every HushGram release, newest first.
 * With `Full screen Reels` on, reels no longer stop short of the glass pill's slot with a black band under them, and with `Run Reels behind the tab bar` on they reach the bottom of the screen. Reported in #1255, #989 and #843.
 * The feed seek bar starts after a reposter's picture in the corner instead of under it. Reported in #891.
 * `Ask before a like` asks for a Like on a post you hold up from a grid too. Reported in #603.
+* `Hide Recent stories in Search` also clears the Recent row of story circles from the classic Search screen. Reported in #1014.
 
 ### Improvements
 
