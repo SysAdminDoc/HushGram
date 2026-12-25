@@ -644,9 +644,11 @@ public class WebManifestTest {
 
     /**
      * A save the website failed ends with its own toast and then one saying the VP9 request failed
-     * and the app's copy was saved. A save the website answered says nothing of it.
+     * and the app's copy was saved. A save the website answered says nothing of it. Android 9
+     * writes a save to a file path the test gallery doesn't stand in for, so this runs on 37 only.
      */
     @Test
+    @Config(sdk = 37)
     public void aSaveTheWebsiteFailedSaysItKeptTheAppsCopy() throws Exception {
         SaveProgressTest.Gallery gallery = Robolectric.setupContentProvider(SaveProgressTest.Gallery.class,
             MediaStore.AUTHORITY);
