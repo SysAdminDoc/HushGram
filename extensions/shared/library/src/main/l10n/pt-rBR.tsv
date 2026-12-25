@@ -1508,6 +1508,8 @@ Keeps the seek bar on a reel in clear mode, and you can still drag it, while the
 # context: Reels settings: a switch under Always show seek bar in clear mode (#744). A two-finger pinch on a reel turns Instagram's clear mode on and off; clear mode uses the same words as Keep clear mode on, and Pinch to zoom is the Reels switch of that name
 Pinch for clear mode	Pinçar para o modo limpo
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Faça um movimento de pinça com dois dedos em um reel para ativar o modo limpo, e faça de novo para sair. Com Pinçar para dar zoom ativado, dois dedos dão zoom.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	O player de reels desta conta não passou nenhum toque para o HushGram, então o movimento de pinça ainda não funciona aqui.
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	Ocultar o botão de sair no modo limpo
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Tira o botão redondo que um reel mostra no modo limpo, então você sai com a pinça. O botão fica com Pinçar para dar zoom ativado.

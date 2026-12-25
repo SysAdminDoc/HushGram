@@ -632,6 +632,7 @@ public final class ReelClearMode {
      * nothing waiting, Start every reel in clear mode gets its try.
      */
     public static void paged() {
+        ReelPinchReport.paged();
         try {
             HookStatus.invoked(FAMILY);
             long until = retryUntil;
@@ -663,6 +664,7 @@ public final class ReelClearMode {
      * next try may put that same reel back in clear mode, once Instagram is done with the change (#233).
      */
     public static void settled(@Nullable Object pager, @Nullable Object state) {
+        ReelPinchReport.pager(pager);
         long until = retryUntil;
         if (until == 0 || landed || pager == null || !atRest(state)) return;
         try {
@@ -1343,6 +1345,7 @@ public final class ReelClearMode {
         carrying = false;
         returning = false;
         outcome = NOTHING;
+        ReelPinchReport.clearForTests();
         reached = null;
         retryPosted = false;
         synchronized (BUILT_LOCK) {

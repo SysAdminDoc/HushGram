@@ -57,6 +57,7 @@ public final class ReelPinchClearMode {
      * ({@link ReelClearMode#pinched}). Otherwise, or when anything here fails, nothing changes.
      */
     public static void scaled(@Nullable Object item) {
+        ReelPinchReport.scaleEnded();
         try {
             if (item == null || !on() || zoomTakesPinch()) return;
             HookStatus.invoked(FAMILY);
@@ -115,6 +116,7 @@ public final class ReelPinchClearMode {
      * Any other event, or the switch off, changes nothing.
      */
     public static void touch(@Nullable View view, @Nullable MotionEvent event) {
+        ReelPinchReport.touched(view, event);
         try {
             if (view == null || event == null || event.getActionMasked() != MotionEvent.ACTION_POINTER_DOWN) return;
             if (!on() || zoomTakesPinch()) return;

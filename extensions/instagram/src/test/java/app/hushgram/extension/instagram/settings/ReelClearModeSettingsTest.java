@@ -20,6 +20,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import app.hushgram.extension.instagram.reels.ReelClearMode;
+import app.hushgram.extension.instagram.reels.ReelPinchReport;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -43,6 +45,7 @@ public class ReelClearModeSettingsTest {
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        ReelPinchReport.clearForTests();
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -56,6 +59,7 @@ public class ReelClearModeSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
+        ReelPinchReport.clearForTests();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -296,5 +300,21 @@ public class ReelClearModeSettingsTest {
         java.util.List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_ZOOM), false);
         assertTrue(report.toString(), report.contains(
                 "  Keep the zoom: not in this build (the zoom's touch handler didn't match)"));
+    }
+
+    /**
+     * #1234: once this account's reels viewer has landed on reels with no touch reaching the pinch listener,
+     * Pinch to zoom and Pinch for clear mode both say so under their own summary.
+     */
+    @Test public void bothPinchRowsSayWhenTheViewerNeverHandsTheListenerATouch() throws Exception {
+        String note = "This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.";
+        for (int i = 0; i < 3; i++) ReelClearMode.paged();
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER, PatchFamily.REEL_ZOOM));
+        Preference clear = page.getPreferenceScreen().findPreference(Settings.PINCH_CLEAR_MODE.key);
+        assertEquals("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While "
+                + "Pinch to zoom is on, two fingers zoom instead.\n" + note, clear.getSummary().toString());
+        Preference zoom = page.getPreferenceScreen().findPreference(Settings.PINCH_ZOOM_REELS.key);
+        assertEquals("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes back. "
+                + "Restart Instagram to see the change.\n" + note, zoom.getSummary().toString());
     }
 }

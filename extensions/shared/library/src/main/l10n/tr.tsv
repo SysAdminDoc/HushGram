@@ -1508,6 +1508,8 @@ Keeps the seek bar on a reel in clear mode, and you can still drag it, while the
 # context: Reels settings: a switch under Always show seek bar in clear mode (#744). A two-finger pinch on a reel turns Instagram's clear mode on and off; clear mode uses the same words as Keep clear mode on, and Pinch to zoom is the Reels switch of that name
 Pinch for clear mode	İki parmakla temiz mod
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Temiz modu açmak için bir reel'i iki parmakla sıkıştır, çıkmak için tekrar sıkıştır. İki parmakla yakınlaştır açıkken iki parmak yakınlaştırır.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	Bu hesabın reels oynatıcısı HushGram'e hiç dokunma iletmedi, bu yüzden iki parmakla sıkıştırma burada henüz çalışmıyor.
 # context: Reels settings: a switch under Pinch for clear mode (#744). It hides the round exit button a reel shows in clear mode, the button that leaves clear mode; Pinch to zoom is the Reels switch of that name
 Hide the exit button in clear mode	Temiz modda çıkış düğmesini gizle
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Bir reel'in temiz modda gösterdiği yuvarlak düğmeyi kaldırır, böylece iki parmakla sıkıştırarak çıkarsın. İki parmakla yakınlaştır açıkken düğme kalır.

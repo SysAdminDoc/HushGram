@@ -1699,6 +1699,8 @@ Picture in picture for reels	صورة داخل صورة لـ Reels
 Picture in picture for stories	صورة داخل صورة للقصص
 Pill look	مظهر الحبة
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	قرّص الريل بإصبعين لتفعيل الوضع الواضح، وقرّص مجدداً للخروج منه. مع تفعيل القرص للتكبير فإن إصبعين يقومان بالتكبير بدلاً من ذلك.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	مشغّل الريلز في هذا الحساب لم يمرّر أي لمسة إلى HushGram، لذا لا يعمل القرص بإصبعين هنا بعد.
 Pinch for clear mode	قرّص للوضع الواضح
 Pinch to zoom	قرّص للتكبير
 Pine	صنوبري

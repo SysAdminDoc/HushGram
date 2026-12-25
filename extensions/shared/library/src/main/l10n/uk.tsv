@@ -1879,6 +1879,8 @@ Picture in picture for stories	Картинка в картинці для іс�
 Picture: %1$s, %2$s, then %3$s	Зображення: %1$s, %2$s, потім %3$s
 Pill look	Вигляд капсули
 Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.	Зведіть або розведіть два пальці на Reels, щоб увімкнути чистий режим, і повторіть жест, щоб вийти з нього. Коли увімкнено «Зведення для масштабування», два пальці натомість масштабують відео.
+# context: a line under the two pinch rows on Reels when this account's reels viewer never handed a touch to HushGram
+This account's reels player didn't pass any touch to HushGram, so pinching can't work here yet.	Програвач Reels у цьому акаунті не передав HushGram жодного дотику, тому щипок двома пальцями тут поки не працює.
 Pinch for clear mode	Зведення пальців для чистого режиму
 Pinch to zoom	Зведення для масштабування
 Pine	Хвойний

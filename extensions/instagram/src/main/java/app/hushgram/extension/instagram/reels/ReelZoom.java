@@ -37,16 +37,20 @@ public final class ReelZoom {
      */
     public static boolean zoom(int answer) {
         boolean instagram = answer != 0;
+        boolean answered = instagram;
         try {
             HookStatus.invoked(FamilyNames.REEL_ZOOM);
-            if (!Utils.settingsReady()) return instagram;
-            if (Settings.PINCH_ZOOM_REELS.get()) return true;
-            if (pinchClearModeTakesPinch()) return false;
-            return instagram;
+            if (Utils.settingsReady()) {
+                if (Settings.PINCH_ZOOM_REELS.get()) answered = true;
+                else if (pinchClearModeTakesPinch()) answered = false;
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_ZOOM, "reel zoom flag", failure);
-            return instagram;
+            answered = instagram;
         }
+        // Instagram's own answer is what differs from one account to another (#1234).
+        ReelPinchReport.zoomAsked(instagram, answered);
+        return answered;
     }
 
     /** Whether Pinch for clear mode is on and in the build, so a pinch is meant for clear mode. */

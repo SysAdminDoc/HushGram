@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.HideCaptions;
+import app.hushgram.extension.instagram.reels.ReelPinchReport;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Reels category of HushGram settings. */
@@ -60,6 +61,15 @@ final class ReelsCategory {
     static String fillSummary() {
         return L10n.t("Reels that are nearly the screen's shape fill it, cut a little at the sides, instead of "
                 + "showing black bars above and below. Square and wide videos still fit.");
+    }
+
+    /**
+     * A pinch row's [summary], with a line under it when this account's reels viewer doesn't hand its
+     * pinch to the listener the patch found (#1234).
+     */
+    static String pinchNoted(String summary) {
+        String note = ReelPinchReport.rowNote();
+        return note == null ? summary : summary + "\n" + note;
     }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
@@ -326,8 +336,8 @@ final class ReelsCategory {
                     L10n.t("Keeps the seek bar on a reel in clear mode, and you can still drag it, while the other "
                             + "buttons stay hidden. Short reels get a bar too, in clear mode or not.")));
             reels.add(toggle(context, Settings.PINCH_CLEAR_MODE, L10n.t("Pinch for clear mode"),
-                    L10n.t("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While "
-                            + "Pinch to zoom is on, two fingers zoom instead.")));
+                    pinchNoted(L10n.t("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. "
+                            + "While Pinch to zoom is on, two fingers zoom instead."))));
             reels.add(toggle(context, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON, L10n.t("Hide the exit button in clear mode"),
                     L10n.t("Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. "
                             + "The button stays while Pinch to zoom is on.")));
@@ -482,8 +492,8 @@ final class ReelsCategory {
         }
         if (build.contains(PatchFamily.REEL_ZOOM)) {
             reels.add(toggle(context, Settings.PINCH_ZOOM_REELS, L10n.t("Pinch to zoom"),
-                    L10n.t("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes back. "
-                            + "Restart Instagram to see the change.")));
+                    pinchNoted(L10n.t("Two fingers zoom into a playing reel, the way a photo zooms. Lift them and it goes "
+                            + "back. Restart Instagram to see the change."))));
             // Its hooks can miss a build the rest of the patch fits (#1233).
             if (PatchFamily.reelZoomStaysInBuild()) {
                 reels.add(toggle(context, Settings.REEL_ZOOM_STAYS, L10n.t("Keep the zoom"),
