@@ -483,6 +483,18 @@ public class SettingPicturesTest {
         }
     }
 
+    /**
+     * Phone pass 15: three switches that change how the app looks opened their ? sheet with no picture. Each has one
+     * now, its own: Seek bar on stories isn't Scrub through stories' sketch.
+     */
+    @Test public void glassMenusSharedPostsAndTheStorySeekBarHavePictures() {
+        for (String key : new String[]{"hushgram_glass_menus", "hushgram_ios_shared_post_look", "hushgram_story_seek_bar"}) {
+            assertTrue(key + " has a picture", Sketches.keys().contains(key));
+        }
+        assertNotSame("the seek bar draws its own", Sketches.of("hushgram_story_scrubber").drawer,
+                Sketches.of("hushgram_story_seek_bar").drawer);
+    }
+
     /** The changed part is the accent, and everything around it takes the look's own colors. */
     @Test public void thePictureTakesTheLooksColors() {
         PicturePair.Palette dark = SettingPictures.palette(ScreenColors.DEFAULT);

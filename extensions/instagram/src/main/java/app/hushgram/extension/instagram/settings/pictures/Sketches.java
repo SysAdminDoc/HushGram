@@ -98,6 +98,7 @@ public final class Sketches {
         toggle("hushgram_see_through_home_top_bar", GlassSketches::seeThroughTopBar);
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
         toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
+        toggle("hushgram_glass_menus", Sketches::glassMenus);
         toggle("hushgram_glass_menu_rim", Sketches::brighterMenuRim);
         toggle("hushgram_glass_dialogs", Sketches::glassDialogs);
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
@@ -137,6 +138,8 @@ public final class Sketches {
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         toggle("hushgram_story_scrubber", Sketches::storyScrubber);
+        toggle("hushgram_story_seek_bar", Sketches::storySeekBar);
+        toggle("hushgram_ios_shared_post_look", Sketches::iosSharedPostLook);
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
@@ -350,6 +353,20 @@ public final class Sketches {
         p.glass(6, top, WIDTH - 6, top + 14, 7);
         if (on) p.outline(6, top, WIDTH - 6, top + 14, 7, 1.2f, p.accent);
         p.text(13, top + 7, 30, p.line);
+        p.statusBar(false);
+        p.navigationBar(false);
+    }
+
+    /** One of HushGram's menus open over the feed on a solid panel, then on a pane of glass with the feed soft behind it (#966). */
+    private static void glassMenus(Phone p, boolean on) {
+        p.home(HEIGHT - NAVIGATION);
+        float left = 30;
+        float top = 22;
+        float right = WIDTH - 6;
+        float bottom = top + 42;
+        if (on) p.glass(left, top, right, bottom, 6);
+        else p.rect(left, top, right, bottom, 2, p.bar);
+        for (int line = 0; line < 3; line++) p.text(left + 6, top + 8 + line * 13, 30, p.line);
         p.statusBar(false);
         p.navigationBar(false);
     }
@@ -850,6 +867,55 @@ public final class Sketches {
         p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
         p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
         p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * Someone's video story with its progress bar, the name and the reply box, then the same story with a seek bar
+     * over the reply box, a third played, its handle in the accent (#355). Photos get none.
+     */
+    private static void storySeekBar(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 3, p.block);
+        p.statusBar(false);
+        p.rect(4, STATUS + 3, WIDTH - 4, STATUS + 4, 0.5f, p.line);
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        // A play mark in the story's corner says it's a video in both.
+        p.circle(WIDTH - 9, STATUS + 11, 2.4f, p.line);
+        if (on) {
+            float track = bottom - 7;
+            p.rect(8, track - 1, WIDTH - 8, track + 1, 1, p.soft);
+            p.rect(8, track - 1, 30, track + 1, 1, p.accent);
+            p.circle(30, track, 3, p.accent);
+        }
+        p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+        p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
+        p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A post shared to a story being made, on Instagram's small card with the name in plain type, then on a bigger
+     * card with a soft shadow under it and a bolder name in the accent, the way an iPhone shows it.
+     */
+    private static void iosSharedPostLook(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        for (int button = 0; button < 4; button++) p.circle(WIDTH - 9 - button * 10, STATUS + 9, 3, p.line);
+        float wide = on ? 58 : 44;
+        float left = (WIDTH - wide) / 2f;
+        float right = left + wide;
+        float top = on ? 40 : 46;
+        float photo = top + 10;
+        float foot = photo + wide - 2;
+        if (on) p.rect(left - 1, top + 2, right + 1, foot + 4, 5, 0x55000000);
+        p.rect(left, top, right, foot, on ? 4 : 2, p.screen);
+        p.circle(left + 5, top + 5, 2.4f, p.line);
+        if (on) p.rect(left + 10, top + 3.6f, left + 34, top + 6.4f, 1.4f, p.accent);
+        else p.text(left + 10, top + 5, 18, p.line);
+        p.rect(left + 2, photo, right - 2, foot - 2, 1, p.bar);
         p.navigationBar(false);
     }
 
