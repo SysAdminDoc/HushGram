@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -55,6 +56,7 @@ public class ChatBackgroundTest {
     public static final String ME = "17841400000000001";
     private static final int ROOT_ID = 0x7f000001;
     private static final int LIST_ID = 0x7f000002;
+    private static final int LAZY_ID = 0x7f000003;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -180,6 +182,58 @@ public class ChatBackgroundTest {
         ChatBackground.Cover cover = (ChatBackground.Cover) list.getBackground();
         assertSame(every, cover.picture);
         assertSame("still Instagram's under it, never our own", theirs, cover.under);
+    }
+
+    /** Adds the Compose list Instagram 460 draws some chats' messages in, beside the old list, [visibility] at first. */
+    private FrameLayout composeList(int visibility, Drawable own) {
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(LAZY_ID);
+        lazy.setBackground(own);
+        lazy.setVisibility(visibility);
+        root.addView(lazy, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        GlassChat.idsForTests.put(GlassChat.LAZY_LIST, LAZY_ID);
+        return lazy;
+    }
+
+    /**
+     * #1124: a chat Instagram draws in its Compose list, with the old list hidden, gets the picture behind the
+     * Compose list, not on the hidden one, and the list's own background back when it's off.
+     */
+    @Test public void aChatDrawnInTheComposeListShowsThePictureThere() {
+        Drawable lazyOwn = new ColorDrawable(Color.WHITE);
+        FrameLayout lazy = composeList(View.VISIBLE, lazyOwn);
+        list.setVisibility(View.GONE);
+        Settings.CHAT_BACKGROUND_PICTURE.save("sky.gif");
+        ChatBackground.showForTests(ChatBackground.EVERY_CHAT, every);
+        ChatBackground.check(activity);
+        ChatBackground.Cover cover = (ChatBackground.Cover) lazy.getBackground();
+        assertSame(every, cover.picture);
+        assertSame("the Compose list's own background is kept under the picture", lazyOwn, cover.under);
+        assertSame("the hidden list is left alone", theirs, list.getBackground());
+
+        Settings.CHAT_BACKGROUND.save(false);
+        ChatBackground.check(activity);
+        assertSame("off gives the Compose list its own background back", lazyOwn, lazy.getBackground());
+    }
+
+    /** #1124: a chat that switches from the old list to the Compose list takes the picture along once it's looked for again. */
+    @Test public void thePictureFollowsTheChatIntoTheComposeList() {
+        Drawable lazyOwn = new ColorDrawable(Color.WHITE);
+        FrameLayout lazy = composeList(View.GONE, lazyOwn);
+        Settings.CHAT_BACKGROUND_PICTURE.save("sky.gif");
+        ChatBackground.showForTests(ChatBackground.EVERY_CHAT, every);
+        ChatBackground.check(activity);
+        assertTrue("the old list shows first", list.getBackground() instanceof ChatBackground.Cover);
+
+        list.setVisibility(View.GONE);
+        lazy.setVisibility(View.VISIBLE);
+        ChatBackground.check(activity);
+        assertSame("the hidden list gets its own background back", theirs, list.getBackground());
+        ShadowLooper.idleMainLooper(ChatBackground.SEARCH_EVERY_MS, TimeUnit.MILLISECONDS);
+        ChatBackground.check(activity);
+        ChatBackground.Cover cover = (ChatBackground.Cover) lazy.getBackground();
+        assertSame(every, cover.picture);
+        assertSame(lazyOwn, cover.under);
     }
 
     @Test public void aGifPlaysWhileItShowsAndStopsWhenItGoes() {
