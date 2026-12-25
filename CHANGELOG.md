@@ -99,6 +99,7 @@ Every HushGram release, newest first.
 * `Where favorite GIFs go` under `Favorite comment GIFs` can send a GIF you add from a comment to the favorites in Instagram's own GIF picker too, one GIF per tap, through the save Instagram uses for a GIF in a chat. Meta can see it, so it carries the red !. Starts on HushGram's list. Asked for in #1136.
 * The diagnostic report's `[PATCHES]` section opens with a line naming each red ! switch that's on. A new Account check or suspension form asks for it, what Instagram showed and where a selfie check was done. Asked for in #1149.
 * `GmsCore support` works with microG-RE 8, which moved to `app.morphe.android.gms` and installs beside 7. A patch option keeps MicroG 7 and older, and `Set when you patched` names the package your build asks. Reported in #748.
+* `Start tab` can open Instagram on Activity while `Show the Activity tab` puts it on the bar.
 
 ### Bug Fixes
 
@@ -221,6 +222,9 @@ Every HushGram release, newest first.
 * `Swipe through a chat's reels` keeps all of a chat's reels in line when Instagram splits them by who sent the reel you tapped, so `Only received reels` works the same in every chat. Reported in discussion #1253.
 * On Android 17, `Glass tab bar` blurs a reel's own video view, so HDR reels stay bright under the pill. `Ambient light`'s rows now say videos play without HDR while it's on. Reported in #1209.
 * On short screens, `Show the whole story` keeps the story above the reply box, `Keep story buttons below the story` shrinks a short story to clear them, and `Move story controls off the story` keeps the buttons off a whole story. Reported in #1076.
+* On Android 16 and later, Back on the story viewers page steps from a story to the viewers list, and Back brings a tab bar that slid away while scrolling into view before it goes back a screen.
+* With `Glass tab bar` on, switching Instagram's Dark mode turns the pill and its icons to match, without a restart.
+* With `Show content behind the tab bar` on, an empty profile's `Create your first post` button sits clear of the tab bar.
 
 ### Improvements
 
