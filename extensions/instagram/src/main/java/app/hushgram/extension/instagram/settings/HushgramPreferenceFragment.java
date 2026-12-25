@@ -259,6 +259,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String RESET_ROW_KEY = "hushgram_reset_page";
     /** Lock these settings (#301), right under Pause HushGram. */
     static final String LOCK_ROW_KEY = "hushgram_settings_lock_row";
+    /** Patch health, under Export diagnostic report: it only reads, so the lock leaves it open. */
+    static final String PATCH_HEALTH_ROW_KEY = "hushgram_patch_health_row";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
     /** The risk notice's key (Your account could get banned), which finds it on the screen. */
@@ -3219,14 +3221,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * Whether the lock greys [row] out. The lock's own row, both exports, Debug logging, clearing
-     * the diagnostic data and the About rows stay open: none of them changes how Instagram acts.
+     * Whether the lock greys [row] out. The lock's own row, both exports, Patch health, Debug logging,
+     * clearing the diagnostic data and the About rows stay open: none of them changes how Instagram acts.
      */
     private boolean lockable(Preference row) {
         if (row == settingsLock || row == exportConfiguration || row == exportDiagnostics
                 || row instanceof ClearRow || !row.isSelectable()) return false;
         String key = row.getKey();
-        if (BaseSettings.DEBUG.key.equals(key)) return false;
+        if (BaseSettings.DEBUG.key.equals(key) || PATCH_HEALTH_ROW_KEY.equals(key)) return false;
         // Switching Pause off only brings every switch back, so it stays open while paused.
         if (BaseSettings.PAUSED.key.equals(key) && BaseSettings.PAUSED.savedValue()) return false;
         List<Preference> aboutRows = about == null ? null : searchableRows.get(about);

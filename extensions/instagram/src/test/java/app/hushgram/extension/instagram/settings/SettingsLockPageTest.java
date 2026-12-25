@@ -145,6 +145,7 @@ public class SettingsLockPageTest {
             assertFalse("Pause would undo the lock", row(page, BaseSettings.PAUSED.key).isEnabled());
             assertFalse("a settings file would undo the lock", page.importConfiguration.isEnabled());
             assertTrue(row(page, BaseSettings.DEBUG.key).isEnabled());
+            assertTrue("Patch health only reads", row(page, HushgramPreferenceFragment.PATCH_HEALTH_ROW_KEY).isEnabled());
             assertTrue(page.exportConfiguration.isEnabled());
             assertTrue(lock.isEnabled());
             assertEquals("Ask to unlock", String.valueOf(lock.getTitle()));

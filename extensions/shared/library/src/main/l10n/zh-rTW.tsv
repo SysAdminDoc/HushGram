@@ -4409,3 +4409,9 @@ Voice messages go where they used to.	語音訊息會存回原本的位置。
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram 已無法存取 %1$s，因此從聊天室儲存的檔案會和其他儲存的檔案放在一起。請重新選擇資料夾。
 Speed button on feed videos	動態首頁影片速度按鈕
 Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	在動態首頁影片的聲音按鈕旁加入速度圖示。點一下即可選擇 0.5x 到 3x 的速度。下一部影片會以正常速度播放。
+Patch health	修補程式狀態
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	哪些修補程式已在這個 Instagram 生效，哪些缺少。複製清單以回報錯誤。
+Attached	已生效
+Missing	缺少
+Part missing	缺少部分
+Not in this build	不在此版本中

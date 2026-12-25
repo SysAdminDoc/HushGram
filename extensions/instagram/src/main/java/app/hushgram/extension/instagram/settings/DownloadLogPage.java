@@ -302,11 +302,11 @@ public final class DownloadLogPage {
         return text.toString();
     }
 
-    private static RippleDrawable ripple(ScreenColors palette) {
+    static RippleDrawable ripple(ScreenColors palette) {
         return new RippleDrawable(ColorStateList.valueOf(ScreenColors.half(palette.heading)), null, new ColorDrawable(Color.WHITE));
     }
 
-    private static ImageButton iconButton(Context context, ScreenColors palette, String icon, String label, View.OnClickListener tap) {
+    static ImageButton iconButton(Context context, ScreenColors palette, String icon, String label, View.OnClickListener tap) {
         ImageButton button = new ImageButton(context);
         Drawable drawable = SettingsIcons.icon(context, icon, palette.title);
         drawable.setBounds(0, 0, Dim.dp(24), Dim.dp(24));

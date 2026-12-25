@@ -4405,3 +4405,9 @@ Voice messages go where they used to.	음성 메시지가 다시 원래 위치�
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram이 더 이상 %1$s에 접근할 수 없어서 채팅에서 저장한 항목이 다른 저장 항목과 함께 저장됩니다. 폴더를 다시 선택하세요.
 Speed button on feed videos	피드 동영상 속도 버튼
 Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	피드 동영상의 소리 버튼 옆에 속도 아이콘을 추가합니다. 탭해서 0.5x에서 3x 사이의 속도를 고르세요. 다음 동영상은 보통 속도로 재생됩니다.
+Patch health	패치 상태
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	이 Instagram에 적용된 패치와 빠진 패치를 보여 줍니다. 버그 신고용으로 목록을 복사하세요.
+Attached	적용됨
+Missing	빠짐
+Part missing	일부 빠짐
+Not in this build	이 빌드에 없음

@@ -4406,3 +4406,9 @@ Voice messages go where they used to.	Los mensajes de voz vuelven a su lugar de 
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram ya no puede acceder a %1$s, así que lo que guardes de los chats va con lo demás. Vuelve a elegir la carpeta.
 Speed button on feed videos	Botón de velocidad en videos del feed
 Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	Pone un icono de velocidad junto al botón de sonido de un video del feed. Tócalo para elegir una velocidad de 0,5x a 3x. El siguiente video va a velocidad normal.
+Patch health	Estado de los parches
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	Qué parches se aplicaron en este Instagram y cuáles faltan. Copia la lista para un informe de error.
+Attached	Aplicado
+Missing	Falta
+Part missing	Falta una parte
+Not in this build	No está en esta versión

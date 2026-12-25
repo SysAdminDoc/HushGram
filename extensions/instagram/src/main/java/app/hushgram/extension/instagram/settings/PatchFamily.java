@@ -1321,161 +1321,7 @@ public enum PatchFamily {
         for (PatchFamily family : values()) {
             if (inBuild.contains(family)) {
                 lines.add(family.reportLine(paused));
-                if (family == FEED_SUGGESTIONS && !feedTypesInBuild()) {
-                    lines.add("  Hide videos, Hide photos, Hide carousels, Hide posts you've liked, Hide posts from business "
-                            + "and creator accounts and Hidden accounts: not in this build (Home's feed or a post's details didn't match)");
-                } else if (family == FEED_SUGGESTIONS) {
-                    if (!favoritesSourceInBuild()) {
-                        lines.add("  Keep hidden accounts in Favorites: not in this build (Home's requests didn't match)");
-                    }
-                    if (!professionalInBuild()) {
-                        lines.add("  Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
-                    }
-                    if (!homePostAgeInBuild()) {
-                        lines.add("  Hide older posts: not in this build (a post's date didn't match)");
-                    }
-                }
-                if (family == EXPAND_CAPTIONS && !captionInPlaceInBuild()) {
-                    lines.add("  Open captions on the post: not in this build (the caption tap didn't match)");
-                }
-                if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
-                    lines.add("  Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
-                }
-                if (family == COMMENT_COPY && !commentAuthorInBuild()) {
-                    lines.add("  Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");
-                    lines.add("  View the commenter's profile and Translate from a comment's menu: not in this build "
-                            + "(the comment menu's label or the comment's author didn't match)");
-                    lines.add("  Save comments: not in this build (the comment menu's label or the comment's author didn't match)");
-                } else if (family == COMMENT_COPY && !commentSendInBuild()) {
-                    lines.add("  Send a comment in a chat: not in this build (the comment menu's Share or the share sheet didn't match)");
-                }
-                if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
-                    lines.add("  Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
-                }
-                if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
-                    lines.add("  Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");
-                }
-                if (family == COMMENT_SEARCH && !commentSortInBuild()) {
-                    lines.add("  Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
-                    lines.add("  Hide Reply on comments: not in this build (the line under a comment didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentLikesInBuild()) {
-                    lines.add("  Hide likes on comments: not in this build (the comment row's heart didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentAiLabelInBuild()) {
-                    lines.add("  Hide AI labels on comments: not in this build (the AI label on a comment's name line didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentAboutButtonInBuild()) {
-                    lines.add("  Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)");
-                }
-                if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
-                    lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
-                }
-                if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
-                    lines.add("  Date button on search results: not in this build (the top bar of search results didn't match)");
-                }
-                if (family == STOP_LOOPING && !replayButtonInBuild()) {
-                    lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
-                }
-                if (family == FEED_HOLD_FAST && !feedSpeedButtonInBuild()) {
-                    lines.add("  Speed button on feed videos: not in this build (the feed player's speed setter or its video didn't match)");
-                }
-                if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
-                    lines.add("  Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
-                }
-                if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
-                    lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
-                }
-                if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
-                    lines.add("  Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");
-                }
-                if (family == FOLLOWING_FEED && !followingMixInBuild()) {
-                    lines.add("  Mix in Following: not in this build (Home's paging didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !savedOnAllInBuild()) {
-                    lines.add("  Open Saved on All: not in this build (the Saved link's screen didn't match), so the bookmark opens the collections grid");
-                }
-                if (family == SAVED_ON_PROFILE && !savedNewCollectionInBuild()) {
-                    lines.add("  Hide the New collection button: not in this build (neither Saved screen's top bar matched)");
-                }
-                if (family == SAVED_ON_PROFILE && !savedReelsTabInBuild()) {
-                    lines.add("  Hide the Reels tab in Saved: not in this build (Saved's tab list didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !exploreSavedInBuild()) {
-                    lines.add("  Hide Saved on the Search tab: not in this build (the Search tab's top bar didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
-                    lines.add("  Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
-                }
-                if (family == SAVED_ON_PROFILE && !savedTileUnsaveInBuild()) {
-                    lines.add("  Unsave button in Saved: not in this build (the save call or Saved's tile binds didn't match)");
-                }
-                if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
-                    lines.add("  Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");
-                }
-                if (family == SWIPE_TO_CREATE && !homeLeftSwipeInBuild()) {
-                    lines.add("  Swipe left for Messages: not in this build (the screens' touch dispatch didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifReplyInBuild()) {
-                    lines.add("  Reply with a comment's GIF: not in this build (the comment screen's Reply or GIF send didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifNameInBuild()) {
-                    lines.add("  Show a comment GIF's name: not in this build (the GIF's title or Copy username's row didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifPickInBuild()) {
-                    lines.add("  Send saved GIFs as GIFs: not in this build (the GIF send or the comment box's gallery pick didn't match)");
-                }
-                if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
-                    lines.add("  Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
-                } else if (family == COMMENT_PHOTO && !commentGifInstagramInBuild()) {
-                    lines.add("  Where favorite GIFs go: HushGram's list only in this build (Instagram's GIF favorite save or the GIF's id, username or sizes didn't match)");
-                }
-                if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
-                    lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
-                }
-                if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
-                    lines.add("  Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
-                }
-                if (family == PROFILE_REEL_SORT && !loadedOrderInBuild()) {
-                    lines.add("  Order of loaded posts on profiles: not in this build (a profile grid's list didn't match)");
-                }
-                if (family == PROFILE_REEL_SORT && !loadedSearchInBuild()) {
-                    lines.add("  Search loaded posts: not in this build (a profile's load more or the profile menu didn't match)");
-                }
-                if (family == PROFILE_REEL_SORT && !savedSearchInBuild()) {
-                    lines.add("  Search in Saved: not in this build (Saved's grid, its loads or its options didn't match)");
-                }
-                if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
-                    lines.add("  Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");
-                }
-                if (family == REEL_ZOOM && !reelZoomStaysInBuild()) {
-                    lines.add("  Keep the zoom: not in this build (the zoom's touch handler didn't match)");
-                }
-                if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
-                    lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
-                }
-                if (family == STORY_TIME && !storyTimeAboveNameInBuild()) {
-                    lines.add("  Time above the name: not in this build (the story header's name and time didn't match)");
-                }
-                if (family == SHARED_POST_LOOK && !sharedPostAvatarInBuild()) {
-                    lines.add("  Hide the picture on shared posts: not in this build (the sticker's picture didn't match)");
-                }
-                if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
-                    lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
-                }
-                if (family == STORIES_TRAY && !trayMutedInBuild()) {
-                    lines.add("  Hide stories you've muted: not in this build (the tray's muted flag didn't match)");
-                }
-                if (family == STORIES_TRAY && !trayPagesInBuild()) {
-                    lines.add("  Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)");
-                }
-                if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
-                    lines.add("  Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");
-                } else if (family == FRIENDSHIP_STATUS && !unfollowersInBuild()) {
-                    lines.add("  Recent unfollowers: not in this build (Instagram's follow list pager didn't match)");
-                }
+                for (String part : missingParts(family)) lines.add("  " + part);
                 if (family == VERSION_CODE) lines.add("  " + VersionCode.reportLine());
                 if (family == GMS_CORE_SUPPORT) lines.add("  " + MicroG.reportLine());
                 if (family == EMOJI_STYLE) lines.add("  " + EmojiFonts.reportLine());
@@ -1492,6 +1338,170 @@ public enum PatchFamily {
         }
         if (!absent.isEmpty()) lines.add("not in this build: " + String.join(", ", absent));
         return lines;
+    }
+
+    /**
+     * What of [family] went in without its anchor when you patched, a sentence each in English, as the
+     * report and Patch health's copy write them. Empty when all of it went in.
+     */
+    static List<String> missingParts(PatchFamily family) {
+        List<String> parts = new ArrayList<>();
+        if (family == FEED_SUGGESTIONS && !feedTypesInBuild()) {
+            parts.add("Hide videos, Hide photos, Hide carousels, Hide posts you've liked, Hide posts from business "
+                    + "and creator accounts and Hidden accounts: not in this build (Home's feed or a post's details didn't match)");
+        } else if (family == FEED_SUGGESTIONS) {
+            if (!favoritesSourceInBuild()) {
+                parts.add("Keep hidden accounts in Favorites: not in this build (Home's requests didn't match)");
+            }
+            if (!professionalInBuild()) {
+                parts.add("Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
+            }
+            if (!homePostAgeInBuild()) {
+                parts.add("Hide older posts: not in this build (a post's date didn't match)");
+            }
+        }
+        if (family == EXPAND_CAPTIONS && !captionInPlaceInBuild()) {
+            parts.add("Open captions on the post: not in this build (the caption tap didn't match)");
+        }
+        if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
+            parts.add("Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
+        }
+        if (family == COMMENT_COPY && !commentAuthorInBuild()) {
+            parts.add("Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");
+            parts.add("View the commenter's profile and Translate from a comment's menu: not in this build "
+                    + "(the comment menu's label or the comment's author didn't match)");
+            parts.add("Save comments: not in this build (the comment menu's label or the comment's author didn't match)");
+        } else if (family == COMMENT_COPY && !commentSendInBuild()) {
+            parts.add("Send a comment in a chat: not in this build (the comment menu's Share or the share sheet didn't match)");
+        }
+        if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
+            parts.add("Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+        }
+        if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
+            parts.add("Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");
+        }
+        if (family == COMMENT_SEARCH && !commentSortInBuild()) {
+            parts.add("Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
+            parts.add("Hide Reply on comments: not in this build (the line under a comment didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentLikesInBuild()) {
+            parts.add("Hide likes on comments: not in this build (the comment row's heart didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentAiLabelInBuild()) {
+            parts.add("Hide AI labels on comments: not in this build (the AI label on a comment's name line didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentAboutButtonInBuild()) {
+            parts.add("Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)");
+        }
+        if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
+            parts.add("Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
+        }
+        if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
+            parts.add("Date button on search results: not in this build (the top bar of search results didn't match)");
+        }
+        if (family == STOP_LOOPING && !replayButtonInBuild()) {
+            parts.add("Replay button at the end: not in this build (the player's end callback or its view didn't match)");
+        }
+        if (family == FEED_HOLD_FAST && !feedSpeedButtonInBuild()) {
+            parts.add("Speed button on feed videos: not in this build (the feed player's speed setter or its video didn't match)");
+        }
+        if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
+            parts.add("Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
+        }
+        if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
+            parts.add("Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
+        }
+        if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
+            parts.add("Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");
+        }
+        if (family == FOLLOWING_FEED && !followingMixInBuild()) {
+            parts.add("Mix in Following: not in this build (Home's paging didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedOnAllInBuild()) {
+            parts.add("Open Saved on All: not in this build (the Saved link's screen didn't match), so the bookmark opens the collections grid");
+        }
+        if (family == SAVED_ON_PROFILE && !savedNewCollectionInBuild()) {
+            parts.add("Hide the New collection button: not in this build (neither Saved screen's top bar matched)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedReelsTabInBuild()) {
+            parts.add("Hide the Reels tab in Saved: not in this build (Saved's tab list didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !exploreSavedInBuild()) {
+            parts.add("Hide Saved on the Search tab: not in this build (the Search tab's top bar didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
+            parts.add("Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !savedTileUnsaveInBuild()) {
+            parts.add("Unsave button in Saved: not in this build (the save call or Saved's tile binds didn't match)");
+        }
+        if (family == FOLLOWING_FEED && !favoritesFeedInBuild()) {
+            parts.add("Favorites from the tab bar: not in this build (Home's feed switch or the tab bar didn't match)");
+        }
+        if (family == SWIPE_TO_CREATE && !homeLeftSwipeInBuild()) {
+            parts.add("Swipe left for Messages: not in this build (the screens' touch dispatch didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifReplyInBuild()) {
+            parts.add("Reply with a comment's GIF: not in this build (the comment screen's Reply or GIF send didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifNameInBuild()) {
+            parts.add("Show a comment GIF's name: not in this build (the GIF's title or Copy username's row didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifPickInBuild()) {
+            parts.add("Send saved GIFs as GIFs: not in this build (the GIF send or the comment box's gallery pick didn't match)");
+        }
+        if (family == COMMENT_PHOTO && !commentGifFavoritesInBuild()) {
+            parts.add("Favorite comment GIFs: not in this build (the comment screen's Reply or GIF send, or Copy username's row, didn't match)");
+        } else if (family == COMMENT_PHOTO && !commentGifInstagramInBuild()) {
+            parts.add("Where favorite GIFs go: HushGram's list only in this build (Instagram's GIF favorite save or the GIF's id, username or sizes didn't match)");
+        }
+        if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
+            parts.add("Hide links: not in this build (the profile header's links row didn't match)");
+        }
+        if (family == FULL_SCREEN_BARS && !reelsLightBarsInBuild()) {
+            parts.add("Light bars on Reels: not in this build (Instagram's dark look for the window didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !loadedOrderInBuild()) {
+            parts.add("Order of loaded posts on profiles: not in this build (a profile grid's list didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !loadedSearchInBuild()) {
+            parts.add("Search loaded posts: not in this build (a profile's load more or the profile menu didn't match)");
+        }
+        if (family == PROFILE_REEL_SORT && !savedSearchInBuild()) {
+            parts.add("Search in Saved: not in this build (Saved's grid, its loads or its options didn't match)");
+        }
+        if (family == VIEW_ONCE_MARK && !viewOnceZoomInBuild()) {
+            parts.add("Zoom view once photos: not in this build (the activity's touch dispatch didn't match)");
+        }
+        if (family == REEL_ZOOM && !reelZoomStaysInBuild()) {
+            parts.add("Keep the zoom: not in this build (the zoom's touch handler didn't match)");
+        }
+        if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
+            parts.add("Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
+        }
+        if (family == STORY_TIME && !storyTimeAboveNameInBuild()) {
+            parts.add("Time above the name: not in this build (the story header's name and time didn't match)");
+        }
+        if (family == SHARED_POST_LOOK && !sharedPostAvatarInBuild()) {
+            parts.add("Hide the picture on shared posts: not in this build (the sticker's picture didn't match)");
+        }
+        if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
+            parts.add("Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
+        }
+        if (family == STORIES_TRAY && !trayMutedInBuild()) {
+            parts.add("Hide stories you've muted: not in this build (the tray's muted flag didn't match)");
+        }
+        if (family == STORIES_TRAY && !trayPagesInBuild()) {
+            parts.add("Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)");
+        }
+        if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
+            parts.add("Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");
+        } else if (family == FRIENDSHIP_STATUS && !unfollowersInBuild()) {
+            parts.add("Recent unfollowers: not in this build (Instagram's follow list pager didn't match)");
+        }
+        return parts;
     }
 
     /** Coverage metadata that read back whole: how many targets the patch found, and which it didn't. */

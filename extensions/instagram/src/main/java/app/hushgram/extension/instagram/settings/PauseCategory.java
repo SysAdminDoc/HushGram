@@ -59,6 +59,17 @@ final class PauseCategory {
                 + "details are left out. Check it for other private text before you share it.",
                 L10n.isolate(LogBufferManager.reportFolder(context))));
         hushgram.addPreference(mark(export, SettingsIcons.LICENSE));
+        // Which patches took hold and which hooks missed, with a copy for a bug report.
+        Row health = new Row(context);
+        health.setKey(HushgramPreferenceFragment.PATCH_HEALTH_ROW_KEY);
+        health.setPersistent(false);
+        health.setTitle(L10n.t("Patch health"));
+        health.setSummary(PatchHealthPage.summary(context));
+        health.setOnPreferenceClickListener(p -> {
+            PatchHealthPage.open(p.getContext());
+            return true;
+        });
+        hushgram.addPreference(mark(health, SettingsIcons.BUILD));
         ClearLogBufferPreference clear = new ClearRow(context);
         clear.setTitle(L10n.t("Clear diagnostic data"));
         clear.setClearAndUndoSummaries(L10n.t("Empties the activity log and any kept crash that a diagnostic report would include."),

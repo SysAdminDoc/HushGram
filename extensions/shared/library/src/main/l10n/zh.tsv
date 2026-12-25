@@ -4409,3 +4409,9 @@ Voice messages go where they used to.	语音消息会存回原来的位置。
 HushGram can't reach %1$s anymore, so chat saves go with your other saves. Pick the folder again.	HushGram 已无法访问 %1$s，因此从聊天保存的文件会和其他保存的文件放在一起。请重新选择文件夹。
 Speed button on feed videos	动态首页视频速度按钮
 Puts a speed icon next to the sound button on a feed video. Tap it to pick a speed from 0.5x to 3x. The next video plays at normal speed.	在动态首页视频的声音按钮旁加入速度图标。点一下即可选择 0.5x 到 3x 的速度。下一个视频会以正常速度播放。
+Patch health	补丁状态
+Which patches took hold in this Instagram and which ones are missing. Copy the list for a bug report.	哪些补丁已在这个 Instagram 中生效，哪些缺失。复制列表用于报告错误。
+Attached	已生效
+Missing	缺失
+Part missing	部分缺失
+Not in this build	不在此版本中

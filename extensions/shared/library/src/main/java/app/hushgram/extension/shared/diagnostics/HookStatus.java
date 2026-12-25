@@ -407,6 +407,13 @@ public final class HookStatus {
         }
     }
 
+    /** Every family heard from since the last clear, first heard first, misses or not. */
+    public static List<String> families() {
+        synchronized (STATE_LOCK) {
+            return new ArrayList<>(SEEN);
+        }
+    }
+
     /** True once any family has reported a miss, so a caller can say "all bound" cheaply. */
     public static boolean anyMissing() {
         synchronized (STATE_LOCK) {
