@@ -109,6 +109,7 @@ Every HushGram release, newest first.
 * `Ask before sending a voice message` is new under Messages. When you finish recording, it asks before the message goes. Cancel throws the recording away. Starts off.
 * A long press on Home's `Ghost mode` button turns it on for 1 hour, 8 hours or until tomorrow. It turns itself off then, even after a restart, and a toast says so.
 * `Daily limit` is new under `Take a scroll break`. Once the day's time on Home, Reels and Explore is used, they stay covered until midnight. Messages and your profile stay open, and changing the clock doesn't give time back.
+* `Patch health` is new under `Pause and diagnostics`. It lists each patch as attached, missing, part missing or not in this build, missing ones first, and Copy puts the list on the clipboard for a bug report.
 
 ### Bug Fixes
 
@@ -270,6 +271,7 @@ Every HushGram release, newest first.
 * When Instagram's website turns down the VP9 request behind `Ask for VP9 instead of AV1`, a second toast says the save kept AV1, and the diagnostic report lists the miss.
 * With `Tap to play` on, a tap anywhere on a waiting carousel video starts it, not only a tap on its play button. A double tap still likes.
 * The PIN dialogs no longer freeze while checking your PIN. Unlock and Save stay off until the check answers.
+* On Android 14 and newer, `Accent color` set to the wallpaper follows your phone's color roles, so its theme and contrast settings carry over. On Android 17 the glass tab bar uses the inverse colors for contrast. Asked for in #1223.
 
 ## 0.0.27 (2026-12-24)
 
