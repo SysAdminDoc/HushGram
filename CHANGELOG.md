@@ -74,6 +74,8 @@ Every HushGram release, newest first.
 * `Watch full reel in the menu` is new under Stories. It takes the Watch full reel line off a story that shares a reel and puts it in the story's three-dot menu. Starts off. Asked for in #1067.
 * `Time above the name` is new under `Show a story's exact time`. It puts a story's time on its own line above the name. Starts off. Asked for in #1052.
 * `Hide the picture on shared posts` is new under Stories. It leaves the profile picture off the card of a post you share to your story, and the name stays where it was. Starts off. Asked for in #1064.
+* `Slide onto the long press menu` is new under Reels. Keep holding after a long press opens a reel's menu, slide onto a row and let go to pick it. Starts off. Asked for in #1126.
+* `Captions when the sound is off` is new under Reels. Instagram's captions show on reels playing muted, and follow Instagram's own Captions switch with the sound on. Starts off. Asked for in #1185.
 
 ### Bug Fixes
 
@@ -178,6 +180,8 @@ Every HushGram release, newest first.
 * The feed seek bar starts after a reposter's picture in the corner instead of under it. Reported in #891.
 * `Ask before a like` asks for a Like on a post you hold up from a grid too. Reported in #603.
 * `Hide Recent stories in Search` also clears the Recent row of story circles from the classic Search screen. Reported in #1014.
+* Reels icons added by HushGram no longer stay small and out of line after one tall column or a reel shrunk above a sheet. Reported in #1254 and #1074.
+* `Keep the reel above other sheets` keeps the reel playing under the three-dot menu too. Reported in #1060.
 
 ### Improvements
 
