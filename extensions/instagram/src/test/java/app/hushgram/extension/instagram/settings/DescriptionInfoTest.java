@@ -150,6 +150,57 @@ public class DescriptionInfoTest {
         assertNotNull(ShadowAlertDialog.getLatestAlertDialog());
     }
 
+    /** A touch on [row] at [x], [y], as the list hands it over. Answers whether the row took it. */
+    private static boolean pressRow(View row, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        boolean taken = row.dispatchTouchEvent(down);
+        row.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        return taken;
+    }
+
+    private static boolean sheetShown() {
+        AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
+        if (shown == null || !shown.isShowing()) return false;
+        shown.dismiss();
+        return true;
+    }
+
+    /**
+     * The "?" takes at least a finger's 48 dp each way inside its row, at the usual text size and at
+     * twice it, and a tap a little beside that is still the row's, which flips the switch.
+     */
+    @Test public void theMarkTakesAFingersWidthEachWay() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        View view = bind(row(), null);
+        TextView title = view.findViewById(android.R.id.title);
+        float usual = title.getTextSize();
+        for (float scale : new float[]{1f, 2f}) {
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, usual * scale);
+            DescriptionInfo.bind(view, DESCRIPTION);
+            view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+            android.graphics.Rect area = DescriptionInfo.target((android.view.ViewGroup) view, title);
+            int least = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48,
+                    view.getResources().getDisplayMetrics()));
+            String at = scale + "x text, " + area + " in a row " + view.getWidth() + "x" + view.getHeight();
+            assertTrue(at, area.width() >= least);
+            assertTrue(at, area.height() >= least);
+            assertTrue(at, area.top >= 0 && area.bottom <= view.getHeight());
+
+            assertTrue(at, pressRow(view, area.left + 1, area.top + 1));
+            assertTrue("a tap at the area's corner shows the description, " + at, sheetShown());
+            assertTrue(at, pressRow(view, area.right - 1, area.bottom - 1));
+            assertTrue("and at the opposite corner, " + at, sheetShown());
+            assertFalse("a tap beside it is the row's, " + at, pressRow(view, area.left - 4, area.exactCenterY()));
+            assertFalse(at, sheetShown());
+        }
+    }
+
     @Test public void rightToLeftPutsTheMarkOnTheLeft() {
         controller.get().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);

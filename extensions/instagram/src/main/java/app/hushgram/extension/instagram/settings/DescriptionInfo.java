@@ -18,7 +18,10 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 
@@ -36,6 +39,8 @@ final class DescriptionInfo {
     static final String TAG = "hushgram_description_info";
     /** Set while a search is on: a row found by a word of its description shows that word. */
     static volatile boolean searching;
+    /** The least a finger's target is each way, Android's 48 dp. */
+    static final int TARGET_DP = 48;
 
     private DescriptionInfo() {
     }
@@ -90,6 +95,7 @@ final class DescriptionInfo {
             // Also on a reused row the new-row dot was just painted on: the tap it kept would show
             // the description of the row this view showed before.
             title.setOnTouchListener(null);
+            if (row.getTouchDelegate() instanceof Reach) row.setTouchDelegate(null);
             return;
         }
         // Android's own bind shows the summary again on the next bind, so hiding it here is undone
@@ -109,7 +115,7 @@ final class DescriptionInfo {
             title.setCompoundDrawablePadding(dp(title, 6));
             title.setTag(TAG);
         }
-        if (pictured && !title.isEnabled()) keepTappable(title);
+        if (pictured && !title.isEnabled()) keepTappable(row, title);
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -117,6 +123,8 @@ final class DescriptionInfo {
             }
             return true;
         });
+        // The title is one line of text high, so the row hands it a touch near the mark too.
+        if (row instanceof ViewGroup) row.setTouchDelegate(new Reach((ViewGroup) row, title));
     }
 
     /**
@@ -124,9 +132,11 @@ final class DescriptionInfo {
      * so its "?" would open nothing. The title alone takes touches again, keeping the greyed color it has;
      * a touch off the "?" still does nothing, as on the rest of the row. The row's next bind sets it back.
      */
-    private static void keepTappable(TextView title) {
+    private static void keepTappable(View row, TextView title) {
         title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
         title.setEnabled(true);
+        // A disabled row never asks its touch delegate either. The list still won't flip a greyed row.
+        row.setEnabled(true);
     }
 
     /**
@@ -166,6 +176,85 @@ final class DescriptionInfo {
                 : end.getBounds().width() + title.getCompoundDrawablePadding() + dp(title, 12);
         boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
+    }
+
+    /**
+     * Where a touch opens the "?" on [row]: the mark's own reach on [title], grown to at least
+     * {@link #TARGET_DP} each way around the mark, and never past the title's column into the switch.
+     * In [row]'s coordinates; empty with no mark or before the row is laid out.
+     */
+    static Rect target(ViewGroup row, TextView title) {
+        Rect area = new Rect();
+        Drawable end = title.getCompoundDrawablesRelative()[2];
+        if (end == null || title.getWidth() == 0 || title.getParent() == null) return area;
+        Drawable mark = end instanceof Beside ? ((Beside) end).second : end;
+        int reach = end instanceof Beside
+                ? ((Beside) end).second.getBounds().width() + ((Beside) end).gap + dp(title, 12)
+                : end.getBounds().width() + title.getCompoundDrawablePadding() + dp(title, 12);
+        boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int least = dp(title, TARGET_DP);
+        int side = mark.getBounds().width();
+        int middleX = rtl ? title.getPaddingLeft() + side / 2 : title.getWidth() - title.getPaddingRight() - side / 2;
+        int middleY = (title.getCompoundPaddingTop() + title.getHeight() - title.getCompoundPaddingBottom()) / 2;
+        if (rtl) area.set(title.getPaddingLeft(), 0, title.getPaddingLeft() + reach, title.getHeight());
+        else area.set(title.getWidth() - title.getPaddingRight() - reach, 0, title.getWidth() - title.getPaddingRight(), title.getHeight());
+        area.union(middleX - least / 2, middleY - least / 2, middleX + least - least / 2, middleY + least - least / 2);
+        row.offsetDescendantRectToMyCoords(title, area);
+        // The title's column ends where the switch starts: the area stays on this side of it, as wide.
+        View column = (View) title.getParent();
+        Rect columnArea = new Rect(0, 0, column.getWidth(), column.getHeight());
+        if (column != row) row.offsetDescendantRectToMyCoords(column, columnArea);
+        int wide = area.width();
+        if (!rtl && area.right > columnArea.right) area.set(columnArea.right - wide, area.top, columnArea.right, area.bottom);
+        if (rtl && area.left < columnArea.left) area.set(columnArea.left, area.top, columnArea.left + wide, area.bottom);
+        // A touch above or below the row is the next row's, so the area stays inside a row tall enough.
+        if (area.height() <= row.getHeight()) {
+            if (area.top < 0) area.offset(0, -area.top);
+            if (area.bottom > row.getHeight()) area.offset(0, row.getHeight() - area.bottom);
+        }
+        return area;
+    }
+
+    /**
+     * Hands a touch in {@link #target}'s area to the title as if the finger were on the mark, so a
+     * tap a little above, below or beside the "?" opens it too. A touch elsewhere stays the row's.
+     */
+    static final class Reach extends TouchDelegate {
+        private final ViewGroup row;
+        private final TextView title;
+        private final int slop;
+        private boolean held;
+
+        Reach(ViewGroup row, TextView title) {
+            super(new Rect(), title);
+            this.row = row;
+            this.title = title;
+            slop = ViewConfiguration.get(row.getContext()).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            Rect area = target(row, title);
+            int x = (int) event.getX(), y = (int) event.getY();
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) held = area.contains(x, y);
+            if (!held) return false;
+            area.inset(-slop, -slop);
+            boolean on = area.contains(x, y);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) held = false;
+            MotionEvent sent = MotionEvent.obtain(event);
+            Drawable end = title.getCompoundDrawablesRelative()[2];
+            Drawable mark = end instanceof Beside ? ((Beside) end).second : end;
+            int side = mark == null ? 0 : mark.getBounds().width();
+            boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            float markX = rtl ? title.getPaddingLeft() + side / 2f : title.getWidth() - title.getPaddingRight() - side / 2f;
+            // Off the area by now, the finger lands nowhere on the title, so nothing opens.
+            if (on) sent.setLocation(markX, title.getHeight() / 2f);
+            else sent.setLocation(-title.getWidth(), -title.getHeight());
+            title.dispatchTouchEvent(sent);
+            sent.recycle();
+            return true;
+        }
     }
 
     /** The description in the help sheet from the bottom of the screen (#970). */
