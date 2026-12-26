@@ -83,7 +83,7 @@ import java.util.Set;
  * changes are there as well: a renamed feed unit class answering ShowcaseFeedUnit, whose accessor
  * the {@code ShowcaseType} stub calls, and a pre-EOF injector holding its adapter's name, with the
  * call to {@code FeedFilter.hidePreEofReels} first. So is a shortcut publisher making each of the
- * five calls the settings patch sends to {@code SettingsEntry}, which makes the real ones, and
+ * calls the settings patch sends to {@code SettingsEntry}, which makes the real ones, and
  * Facebook's Follow check for a reel's author row, holding its two surface names, with Clean up
  * Reels' call to {@code ReelDeclutter.hideFollowButton} first. And the top bar's method building
  * the Facebook logo, holding its two trace sections, where the settings patch sends the logo's
