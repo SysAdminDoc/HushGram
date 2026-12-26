@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -216,6 +217,36 @@ class CopyCommentHookTest {
             checked += version
         }
         assertEquals("declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * What scripts/injected-mutation-contracts.txt picks the share sheet's builder by, on every declared
+     * build: the one instance ()DirectShareSheetFragment method holding fragmentBuilder and
+     * direct_forwarding_sheet, a string pool's answer counted (098 and 100 ask one for the sheet's name),
+     * is the builder the patch hooks, the one making the sheet.
+     */
+    @Test
+    fun theBuilderRulePicksTheHookedBuilderAlone() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+        assertTrue("no declared build has a fixture", bundles.isNotEmpty())
+        for (bundle in bundles) {
+            val holders = FixtureDex.classesHolding(bundle, "fragmentBuilder")
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
+            val shaped = holders.flatMap { type ->
+                type.methods.filter { method ->
+                    !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
+                        method.returnType == SHARE_SHEET_FRAGMENT
+                }
+            }
+            val picked = shaped.filter { context.loadsString(it, "fragmentBuilder") && context.loadsString(it, "direct_forwarding_sheet") }
+            val makers = shaped.filter { method ->
+                method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass == SHARE_SHEET_FRAGMENT } == true }
+            }
+            assertEquals("${bundle.name}: the builder's rule", makers.map { "${it.definingClass}->${it.name}" },
+                picked.map { "${it.definingClass}->${it.name}" })
+            assertEquals("${bundle.name}: one builder", 1, picked.size)
+        }
     }
 
     @Test

@@ -4333,9 +4333,10 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentAuthor;->label(Landro
 # comment; and the sheet's one read of its pre-fill passes through CommentSend.prefill on its way to
 # the message box. Left out, the row opens nothing or the sheet shares the comment as Instagram's
 # Share does; twice or elsewhere, it isn't the call the patch wrote. CopyCommentHookTest checks
-# where each lands on the 460 fixtures. The builder and the sheet hold their strings themselves.
+# where each lands on the 460 fixtures. The builder holds fragmentBuilder itself and, on 098 and 100,
+# asks a string pool for direct_forwarding_sheet; the sheet holds its strings itself.
 once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->menu(Ljava/lang/Object;)V in instance (L*;L*;L*;Ljava/util/List;F)V class-holding select_comment_screen_comment_unselect_tap_
-once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->sheet(Landroid/os/Bundle;)V in instance ()Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment; holding fragmentBuilder direct_forwarding_sheet
+once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->sheet(Landroid/os/Bundle;)V in instance ()Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment; pooled holding fragmentBuilder direct_forwarding_sheet
 once-call Lapp/hushgram/extension/instagram/comment/CommentSend;->prefill(Ljava/lang/String;)Ljava/lang/String; in instance ()V calling instance Landroid/view/View;->requestFocus()Z holding prefillReshareText
 
 # Save comment photo's Reply with a comment's GIF (#402) hands CommentGifReply the comment screen,
@@ -6709,8 +6710,10 @@ once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardShadow(
 # its draw and twice in its private sibling (0CXh.draw and 0CXh.A04 on 386614099), and one style rings
 # it with a drawCircle in draw. Each of those calls is SharedPostLook.avatar or avatarRing in its place,
 # from Instagram's registers. Left out, the picture stays; the card's other drawBitmap stays Instagram's.
+# Both methods hold profilePicBitmap, so each rule names a call only its own makes: draw asks a paint
+# for its shader, and the sibling scales the canvas.
 once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatar(Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; sites 2 pooled holding profilePicBitmap
-once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatar(Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V sites 2 pooled holding profilePicBitmap
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatar(Landroid/graphics/Canvas;Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/RectF;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Canvas;->scale(FF)V sites 2 pooled holding profilePicBitmap
 once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->avatarRing(Landroid/graphics/Canvas;FFFLandroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; pooled holding profilePicBitmap
 
 # Feed Subscribe has a native eligibility branch inside the header, without a Subscribe view id.

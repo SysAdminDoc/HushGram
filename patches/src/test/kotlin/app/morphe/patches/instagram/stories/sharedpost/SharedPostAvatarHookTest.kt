@@ -46,6 +46,7 @@ class SharedPostAvatarHookTest {
     private val drawCircle = "Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V"
     private val drawPath = "Landroid/graphics/Canvas;->drawPath(Landroid/graphics/Path;Landroid/graphics/Paint;)V"
     private val shaderAsk = "Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader;"
+    private val canvasScale = "Landroid/graphics/Canvas;->scale(FF)V"
 
     /** Both hooks are in the SharedPostLook the bundle ships, public and static, and the status is there to rewrite. */
     @Test
@@ -133,7 +134,8 @@ class SharedPostAvatarHookTest {
             })
 
         // What scripts/injected-mutation-contracts.txt picks the hooks' methods by: the (Canvas) void
-        // instance methods holding profilePicBitmap are the two hooked, and only draw asks a paint for its shader.
+        // instance methods holding profilePicBitmap are the two hooked, only draw asks a paint for its shader,
+        // and only its sibling scales the canvas, so each of the two rules has one method.
         val holding = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
         val picked = holders.flatMap { c ->
             c.methods.filter { m ->
@@ -143,6 +145,8 @@ class SharedPostAvatarHookTest {
         }
         assertEquals("$label: the rules' methods", byMethod.keys.map { "$stickerType->$it" }.toSet(), picked.map { "${it.definingClass}->${it.key()}" }.toSet())
         assertEquals("$label: only draw asks for a shader", listOf("draw"), picked.filter { m -> m.code().any { it.call()?.toString() == shaderAsk } }.map { it.name })
+        assertEquals("$label: only the sibling scales the canvas", byMethod.keys - drawKey,
+            picked.filter { m -> m.code().any { it.call()?.toString() == canvasScale } }.map { it.key() }.toSet())
 
         context.hideSharedPostAvatar(sites)
 
