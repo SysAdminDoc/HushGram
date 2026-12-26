@@ -32,6 +32,7 @@ import java.util.function.BooleanSupplier;
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.download.PictureFetch;
 import app.hushgram.extension.instagram.feed.HiddenAccounts;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -491,6 +492,62 @@ public final class SentRequests {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SENT_FOLLOW_REQUESTS, "sent requests clear", failure);
+            return false;
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping the list in memory so Undo can put it back. Null when it couldn't be
+     * read or wasn't cleared, and then nothing changed or the clear is final. Not on the main
+     * thread. Never throws.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo() {
+        try {
+            synchronized (FILE_LOCK) {
+                File file = storage.file();
+                if (file == null) return null;
+                ClearedFiles held;
+                try {
+                    // A change not written yet is what Undo brings back too.
+                    if (readIn()) {
+                        List<Request> all;
+                        synchronized (LOCK) {
+                            all = kept == null ? null : new ArrayList<>(kept.values());
+                        }
+                        if (all != null && (!all.isEmpty() || file.exists())) write(file, all);
+                    }
+                    held = ClearedFiles.of(file);
+                } catch (IOException | RuntimeException failure) {
+                    HookStatus.threw(FamilyNames.SENT_FOLLOW_REQUESTS, "sent requests clear", failure);
+                    return null;
+                }
+                return clear() ? held : null;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SENT_FOLLOW_REQUESTS, "sent requests clear", failure);
+            return null;
+        }
+    }
+
+    /**
+     * Undo after {@link #clearForUndo}: the list as it was at the clear, read in again the next time
+     * it's asked for. Answers whether it's all back. Not on the main thread. Never throws.
+     */
+    public static boolean putBack(ClearedFiles held) {
+        try {
+            synchronized (FILE_LOCK) {
+                boolean back = held.putBack();
+                // A write still waiting finds nothing to write, and the next read takes what's on disk.
+                synchronized (LOCK) {
+                    kept = null;
+                    pending.clear();
+                    loading.set(false);
+                }
+                return back;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SENT_FOLLOW_REQUESTS, "sent requests undo", failure);
             return false;
         }
     }

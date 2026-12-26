@@ -7801,11 +7801,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Forgets the story viewers off the main thread, says so, and empties [list]. */
     static void clearStoryViewers(Preference row, Preference list) {
-        clearStoryViewers(row, list, null);
+        clearStoryViewers(row, list, null, null);
     }
 
-    /** {@link #clearStoryViewers(Preference, Preference)}, running [after] once they're gone. */
-    static void clearStoryViewers(Preference row, Preference list, @Nullable Runnable after) {
+    /**
+     * {@link #clearStoryViewers(Preference, Preference)}, running [after] once they're gone and again
+     * after Undo, which shows on [bar] when the list's own page has one, else under the settings.
+     */
+    static void clearStoryViewers(Preference row, Preference list, @Nullable Runnable after, @Nullable UndoBar bar) {
         if (!allowMutation(row, true)) return;
         Context context = row.getContext();
         if (!Utils.runOnBackgroundThread(() -> {
@@ -7813,12 +7816,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = StoryViewers.clear(context);
+            ClearedFiles cleared = StoryViewers.clearForUndo(context);
             Utils.runOnMainThread(() -> {
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Story viewers cleared."));
+                if (cleared != null) {
                     list.setSummary(storyViewersSummary(context, StoryViewers.summary(context, 0, java.util.Collections.emptyMap())));
                     if (after != null) after.run();
+                    offerUndo(row, bar, L10n.t("Story viewers cleared."), cleared, StoryViewers::putBack, () -> {
+                        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                        readSummary(list, () -> storyViewersSummary(application,
+                                StoryViewers.summary(application, 0, java.util.Collections.emptyMap())));
+                        if (after != null) after.run();
+                    });
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the story viewers. Try again."));
                 }
@@ -7993,11 +8001,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = SentRequests.clear();
+            ClearedFiles cleared = SentRequests.clearForUndo();
             Utils.runOnMainThread(() -> {
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Sent requests cleared."));
+                if (cleared != null) {
                     list.setSummary(sentRequestsSummary(java.util.Collections.emptyList()));
+                    offerUndo(row, null, L10n.t("Sent requests cleared."), cleared,
+                            (context, held) -> SentRequests.putBack(held), () -> readSentRequests(list));
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the sent requests. Try again."));
                 }
@@ -8009,11 +8018,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** Forgets the profile history off the main thread, says so, and empties [list]. */
     static void clearProfileHistory(Preference row, Preference list) {
-        clearProfileHistory(row, list, null);
+        clearProfileHistory(row, list, null, null);
     }
 
-    /** {@link #clearProfileHistory(Preference, Preference)}, running [after] once it's gone. */
-    static void clearProfileHistory(Preference row, Preference list, @Nullable Runnable after) {
+    /**
+     * {@link #clearProfileHistory(Preference, Preference)}, running [after] once it's gone and again
+     * after Undo, which shows on [bar] when the list's own page has one, else under the settings.
+     */
+    static void clearProfileHistory(Preference row, Preference list, @Nullable Runnable after, @Nullable UndoBar bar) {
         if (!allowMutation(row, true)) return;
         Context context = row.getContext();
         if (!Utils.runOnBackgroundThread(() -> {
@@ -8021,13 +8033,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastLong(heldMessage());
                 return;
             }
-            boolean cleared = ProfileHistory.clear(context);
+            ClearedFiles cleared = ProfileHistory.clearForUndo(context);
             Utils.runOnMainThread(() -> {
                 ProfileHistoryPage.forgetPictures();
-                if (cleared) {
-                    Utils.showToastShort(L10n.t("Profile history cleared."));
+                if (cleared != null) {
                     list.setSummary(profileHistorySummary(java.util.Collections.emptyList(), System.currentTimeMillis()));
                     if (after != null) after.run();
+                    offerUndo(row, bar, L10n.t("Profile history cleared."), cleared, ProfileHistory::putBack, () -> {
+                        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                        readSummary(list, () -> profileHistorySummary(ProfileHistory.past(application), System.currentTimeMillis()));
+                        if (after != null) after.run();
+                    });
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't clear the profile history. Try again."));
                 }

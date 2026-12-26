@@ -47,7 +47,13 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import app.hushgram.extension.instagram.download.ProfileHistory;
+import app.hushgram.extension.instagram.download.ProfileHistoryRows;
 import app.hushgram.extension.instagram.download.ViewingHistoryRows;
+import app.hushgram.extension.instagram.profile.SentRequests;
+import app.hushgram.extension.instagram.profile.SentRequestsRows;
+import app.hushgram.extension.instagram.stories.StoryViewers;
+import app.hushgram.extension.instagram.stories.StoryViewersRows;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -664,6 +670,98 @@ public class SettingsRedesignTest {
         } finally {
             app.hushgram.extension.instagram.download.ViewingHistory.clear(context);
             app.hushgram.extension.instagram.download.ViewingHistory.forgetForTests();
+        }
+    }
+
+    /** Clear story viewers has the same Undo under the page, and leaving makes the next clear final. */
+    @Test public void clearStoryViewersHasUndoAndLeavingMakesItFinal() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        StoryViewersRows.forget();
+        StoryViewers.clear(context);
+        try {
+            long now = System.currentTimeMillis();
+            StoryViewersRows.keep(context, "101", now - 86_400_000L, 1, now, "11", "someone");
+            StoryViewersRows.keep(context, "102", now - 3_600_000L, 1, now, "12", "another");
+            clearHasUndoAndLeavingMakesItFinal("Stories", HushgramPreferenceFragment.CLEAR_STORY_VIEWERS,
+                    "Story viewers cleared.", () -> StoryViewers.count(context), StoryViewersRows::forget);
+        } finally {
+            StoryViewers.clear(context);
+            StoryViewersRows.forget();
+        }
+    }
+
+    /** Clear sent requests has the same Undo under the page, and leaving makes the next clear final. */
+    @Test public void clearSentRequestsHasUndoAndLeavingMakesItFinal() throws Exception {
+        SentRequestsRows.clear();
+        try {
+            SentRequestsRows.request("me", "1", "amy", "", "", 1_000L);
+            SentRequestsRows.request("other", "2", "zed", "", "", 2_000L);
+            clearHasUndoAndLeavingMakesItFinal("Profiles", HushgramPreferenceFragment.CLEAR_SENT_REQUESTS,
+                    "Sent requests cleared.", () -> SentRequests.all(null).size(), SentRequestsRows::forget);
+        } finally {
+            SentRequestsRows.clear();
+        }
+    }
+
+    /** Clear profile history has the same Undo under the page, and leaving makes the next clear final. */
+    @Test public void clearProfileHistoryHasUndoAndLeavingMakesItFinal() throws Exception {
+        android.content.Context context = RuntimeEnvironment.getApplication();
+        ProfileHistoryRows.forget();
+        ProfileHistory.clear(context);
+        try {
+            long now = System.currentTimeMillis();
+            ProfileHistoryRows.visit(context, "1", "someone", "a bio", "", now - 2_000L);
+            ProfileHistoryRows.visit(context, "1", "someone.else", "a bio", "", now - 1_000L);
+            clearHasUndoAndLeavingMakesItFinal("Profiles", HushgramPreferenceFragment.CLEAR_PROFILE_HISTORY,
+                    "Profile history cleared.", () -> ProfileHistory.past(context).size(), ProfileHistoryRows::forget);
+        } finally {
+            ProfileHistory.clear(context);
+            ProfileHistoryRows.forget();
+        }
+    }
+
+    /**
+     * [clearKey] on [title]'s page empties the list at once with [message] and Undo under the page,
+     * no question first. Undo puts every one of [count] back, on disk too once [forget] drops what's
+     * in memory. A second clear then a leave makes it final.
+     */
+    private void clearHasUndoAndLeavingMakesItFinal(String title, String clearKey, String message,
+                                                    java.util.function.IntSupplier count, Runnable forget) throws Exception {
+        int kept = count.getAsInt();
+        assertTrue(title + ": something to clear", kept > 0);
+        openDialog();
+        openPage(title);
+        Preference clear = page.getPreferenceScreen().findPreference(clearKey);
+        assertNotNull(clearKey + " on " + title, clear);
+        tap(clear);
+        settle();
+        assertEquals(0, count.getAsInt());
+        assertNull("no question first", ShadowAlertDialog.getLatestAlertDialog());
+        assertTrue("Undo under the page", dialog.undoShown());
+        LinearLayout undoBar = dialog.getView().findViewById(SettingsDialog.UNDO_ID);
+        assertEquals(message, ((TextView) undoBar.getChildAt(0)).getText().toString());
+
+        assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+        settle();
+        assertFalse(dialog.undoShown());
+        assertEquals("List restored.", ShadowToast.getTextOfLatestToast());
+        assertEquals("Undo puts them all back", kept, count.getAsInt());
+        forget.run();
+        assertEquals("back on disk too", kept, count.getAsInt());
+
+        tap(clear);
+        settle();
+        assertTrue(dialog.undoShown());
+        leavePage();
+        assertFalse("another page lets the Undo go", dialog.undoShown());
+        forget.run();
+        assertEquals("the clear is final", 0, count.getAsInt());
+    }
+
+    private static void settle() throws Exception {
+        for (int pass = 0; pass < 2; pass++) {
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
         }
     }
 

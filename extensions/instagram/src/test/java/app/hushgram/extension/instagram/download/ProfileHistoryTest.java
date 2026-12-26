@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.download;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -46,6 +47,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushgram.extension.instagram.download.ProfileHistory.Field;
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
@@ -444,6 +446,47 @@ public class ProfileHistoryTest {
         assertEquals(0, ProfileHistory.count(context));
         ProfileHistory.forgetForTests();
         assertEquals(0, ProfileHistory.count(context));
+    }
+
+    /**
+     * Undo on Clear profile history puts every change and its kept pictures back; once it's dropped
+     * by a leave, or Instagram stopped before either, the clear is final.
+     */
+    @Test public void aClearKeptForUndoComesBackWholeOrGoesForGood() throws Exception {
+        ProfileHistory.record(context, "8", "hal", "a", "https://cdn.example/h1.jpg", 1_000L);
+        ProfileHistory.record(context, "8", "hal", "b", "https://cdn.example/h2.jpg", 2_000L);
+        File folder = ProfileHistory.pictures(context);
+        File aside = new File(folder.getParentFile(), folder.getName() + ".cleared");
+        assertEquals(2, folder.listFiles().length);
+
+        ClearedFiles held = ProfileHistory.clearForUndo(context);
+        assertNotNull(held);
+        assertEquals(0, ProfileHistory.count(context));
+        assertTrue("the pictures wait aside", aside.isDirectory());
+        assertTrue(ProfileHistory.putBack(context, held));
+        assertEquals(2, ProfileHistory.past(context).size());
+        assertEquals("its pictures came back", 2, folder.listFiles().length);
+        assertFalse(aside.exists());
+        assertFalse("an Undo is used once", ProfileHistory.putBack(context, held));
+        ProfileHistory.forgetForTests();
+        assertEquals("back on disk too", 2, ProfileHistory.past(context).size());
+
+        // Clear, then leave the page.
+        held = ProfileHistory.clearForUndo(context);
+        assertNotNull(held);
+        held.drop();
+        assertFalse(ProfileHistory.putBack(context, held));
+        assertEquals(0, ProfileHistory.count(context));
+        assertFalse(aside.exists());
+        File[] left = folder.listFiles();
+        assertEquals(0, left == null ? 0 : left.length);
+
+        // What a run that stopped before Undo or a leave set aside goes at the next start.
+        assertTrue(aside.mkdirs());
+        Files.write(new File(aside, "8-h1.jpg").toPath(), new byte[]{1});
+        ProfileHistory.forgetForTests();
+        assertEquals(0, ProfileHistory.count(context));
+        assertFalse(aside.exists());
     }
 
     /**

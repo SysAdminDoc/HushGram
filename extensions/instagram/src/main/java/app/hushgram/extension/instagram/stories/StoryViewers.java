@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.settings.ClearedFiles;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -565,6 +566,40 @@ public final class StoryViewers {
                 HookStatus.threw(FAMILY, "story viewers clear", failure);
                 return false;
             }
+        }
+    }
+
+    /**
+     * {@link #clear}, keeping the file in memory so Undo can put the lists back. Null when it
+     * couldn't be read or wasn't cleared, and then nothing changed or the clear is final.
+     */
+    @Nullable
+    public static ClearedFiles clearForUndo(Context context) {
+        if (context == null) return null;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            ClearedFiles held;
+            try {
+                held = ClearedFiles.of(file(application));
+            } catch (IOException | RuntimeException failure) {
+                HookStatus.threw(FAMILY, "story viewers clear", failure);
+                return null;
+            }
+            return clear(application) ? held : null;
+        }
+    }
+
+    /** Undo after {@link #clearForUndo}: the lists as they were at the clear. Answers whether they're all back. */
+    public static boolean putBack(Context context, ClearedFiles held) {
+        if (context == null) return false;
+        synchronized (LOCK) {
+            boolean back = held.putBack();
+            // Read again from what's on disk now.
+            STORIES.clear();
+            NAMES.clear();
+            since = 0;
+            loadedFrom = null;
+            return back;
         }
     }
 

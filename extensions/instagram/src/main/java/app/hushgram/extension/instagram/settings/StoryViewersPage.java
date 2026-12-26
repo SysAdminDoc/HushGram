@@ -141,6 +141,8 @@ final class StoryViewersPage {
     final TextView overview;
     final LinearLayout periods;
     final LinearLayout views;
+    /** Undo after Clear. Closing the page makes the clear final. */
+    final UndoBar undo;
     private final ScreenColors palette = ScreenColors.current();
     private final Rows rows;
     private final Drawable nothingYet;
@@ -162,6 +164,8 @@ final class StoryViewersPage {
     /** [row] is the settings row the page opened from, null from Instagram's viewer list, which has no Clear. */
     private StoryViewersPage(Context context, @Nullable Preference row) {
         dialog = new Dialog(context, palette.theme());
+        undo = new UndoBar(context, palette);
+        dialog.setOnDismissListener(gone -> undo.hide());
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(palette.background);
@@ -181,7 +185,7 @@ final class StoryViewersPage {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (row != null) {
             bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear story viewers"), v ->
-                    HushgramPreferenceFragment.clearStoryViewers(row, row, this::read)),
+                    HushgramPreferenceFragment.clearStoryViewers(row, row, this::read, undo)),
                     new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         }
         root.addView(bar);
@@ -235,6 +239,11 @@ final class StoryViewersPage {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         list.setEmptyView(empty);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Undo after Clear, under the list as it is under the settings.
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {
