@@ -316,7 +316,7 @@ public enum PatchFamily {
     COMMENT_TRANSLATE(FamilyNames.COMMENT_TRANSLATE, "autoTranslateComments", null, Settings.AUTO_TRANSLATE_COMMENTS),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
     COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE,
-            Settings.COMMENT_SORT_LIKES),
+            Settings.COMMENT_SORT_LIKES, Settings.COMMENT_GIVEAWAY_ODDS),
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),
     EDITS_LABEL(FamilyNames.EDITS_LABEL, "editsLabel", null, Settings.HIDE_EDITS_LABEL),
     FEED_HEADER_LINE(FamilyNames.FEED_HEADER_LINE, "feedHeaderLine", null, Settings.HIDE_FEED_HEADER_LINE,
@@ -743,6 +743,17 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_SEARCH);
         return COMMENT_SEARCH.inBuild() && SettingsStatus.commentSort();
+    }
+
+    /**
+     * Whether this build can count your share of a sheet's loaded comments (#1053). Search comments
+     * goes in without it when the sort's places, a comment's writer, the comments screens' session or
+     * the posts Instagram keeps have moved, so that switch isn't offered then.
+     */
+    public static boolean commentOddsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(COMMENT_SEARCH);
+        return COMMENT_SEARCH.inBuild() && SettingsStatus.commentOdds();
     }
 
     /**
@@ -1393,6 +1404,9 @@ public enum PatchFamily {
         }
         if (family == COMMENT_SEARCH && !commentSortInBuild()) {
             parts.add("Sort comments by likes: not in this build (the comment rows or the comments list didn't match)");
+        }
+        if (family == COMMENT_SEARCH && !commentOddsInBuild()) {
+            parts.add("Giveaway odds: not in this build (the comment rows, the comment's writer or the post's count didn't match)");
         }
         if (family == HIDE_COMMENTS && !commentReplyInBuild()) {
             parts.add("Hide Reply on comments: not in this build (the line under a comment didn't match)");

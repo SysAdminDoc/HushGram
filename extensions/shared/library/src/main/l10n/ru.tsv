@@ -3451,6 +3451,16 @@ Shows Instagram's captions on reels and feed videos that play with the sound off
 Sort comments by likes	Сортировать комментарии по отметкам «Нравится»
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	Уже загруженные комментарии идут по числу отметок «Нравится», закреплённые первыми. Ответы остаются под своим комментарием. Дополнительные комментарии для этого не загружаются.
+# context: Comments settings, under Sort comments by likes; a line over a post's comments counts your comments among the ones loaded, for giveaways that pick a winner from the comments (#1053)
+Giveaway odds	Шансы в розыгрыше
+# context: Comments settings > summary of Giveaway odds; a share is a percentage, replies are answers under a comment, an entry is one chance in the giveaway (#1053)
+A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.	Строка над комментариями к публикации показывает, сколько из загруженных комментариев ваши, в процентах, и сколько комментариев у публикации. Ответы не считаются участием. Прокрутите, чтобы загрузить ещё.
+# context: Giveaway odds line over a post's comments while the sheet has no comments loaded (#1053)
+No comments loaded yet.	Комментарии ещё не загружены.
+# context: Giveaway odds line over a post's comments; %1$s is how many loaded comments are yours, %2$s how many comments are loaded, %3$s that share as a percentage such as 12.5% (#1053)
+Your comments: %1$s of the %2$s loaded (%3$s).	Ваши комментарии: %1$s из %2$s загруженных (%3$s).
+# context: Giveaway odds line, after the sentence above; %1$s is the post's comment count from Instagram, replies included (#1053)
+Comments on the post: %1$s.	Комментариев к публикации: %1$s.
 # context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
 Mute reaction notifications	Отключить уведомления о реакциях
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)

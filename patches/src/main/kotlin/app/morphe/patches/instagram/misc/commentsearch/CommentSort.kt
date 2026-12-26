@@ -69,7 +69,8 @@ private val SORT_FIELDS = listOf(
  * Where Sort comments by likes (#994) goes in: the method making a comment's row ([builder], static,
  * taking the session first and the comment second), the comment's interface [comment] with its
  * getters by the extension stub that reads each, the rows' common class [row] and its key [key], the
- * sheet state's list of rows [rows], and the view model's method [writer] building that list.
+ * sheet state's list of rows [rows], and the view model's method [writer] building that list. [tree]
+ * is the comment's tree-backed class, whose getters Giveaway odds (#1053) finds its own reads by.
  */
 internal class CommentSortSites(
     val builder: MethodReference,
@@ -79,6 +80,7 @@ internal class CommentSortSites(
     val key: FieldReference,
     val rows: FieldReference,
     val writer: MethodReference,
+    val tree: String,
 )
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -148,7 +150,7 @@ internal fun findCommentSort(): CommentSortSites {
     }
     val writer = writers.singleOrNull()
         ?: refuse("expected one method of $COMMENT_LIST_VIEW_MODEL building the sheet's rows, found ${writers.size}")
-    return CommentSortSites(builder.reference(), commentType, getters, base.type, key.reference(), rows, writer.reference())
+    return CommentSortSites(builder.reference(), commentType, getters, base.type, key.reference(), rows, writer.reference(), tree)
 }
 
 /** [findCommentSort], or null with a note, so Search comments goes in without the sort. */

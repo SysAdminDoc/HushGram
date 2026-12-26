@@ -176,6 +176,10 @@ final class CommentsCategory {
                     comments.addPreference(toggle(context, Settings.COMMENT_SORT_LIKES, L10n.t("Sort comments by likes"),
                             L10n.t("The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.")));
                 }
+                if (PatchFamily.commentOddsInBuild()) {
+                    comments.addPreference(toggle(context, Settings.COMMENT_GIVEAWAY_ODDS, L10n.t("Giveaway odds"),
+                            L10n.t("A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.")));
+                }
             }
         }
     }

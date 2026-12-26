@@ -4307,6 +4307,16 @@ Shows Instagram's captions on reels and feed videos that play with the sound off
 Sort comments by likes	依讚數排序留言
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	已載入的留言會依讚數排序，置頂留言排在最前。回覆會留在原留言下方。不會為此載入更多留言。
+# context: Comments settings, under Sort comments by likes; a line over a post's comments counts your comments among the ones loaded, for giveaways that pick a winner from the comments (#1053)
+Giveaway odds	抽獎機率
+# context: Comments settings > summary of Giveaway odds; a share is a percentage, replies are answers under a comment, an entry is one chance in the giveaway (#1053)
+A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.	貼文留言上方會有一行，顯示已載入的留言中有幾則是你的及所佔比例，以及這則貼文共有幾則留言。回覆不算參加。捲動即可載入更多。
+# context: Giveaway odds line over a post's comments while the sheet has no comments loaded (#1053)
+No comments loaded yet.	尚未載入任何留言。
+# context: Giveaway odds line over a post's comments; %1$s is how many loaded comments are yours, %2$s how many comments are loaded, %3$s that share as a percentage such as 12.5% (#1053)
+Your comments: %1$s of the %2$s loaded (%3$s).	你的留言：已載入 %2$s 則中的 %1$s 則（%3$s）。
+# context: Giveaway odds line, after the sentence above; %1$s is the post's comment count from Instagram, replies included (#1053)
+Comments on the post: %1$s.	貼文留言數：%1$s。
 # context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
 Mute reaction notifications	將心情回應通知設為靜音
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)

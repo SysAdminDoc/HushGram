@@ -4303,6 +4303,16 @@ Shows Instagram's captions on reels and feed videos that play with the sound off
 Sort comments by likes	좋아요 순으로 댓글 정렬
 # context: Comments settings > summary of Sort comments by likes; pinned comments are the ones the post's owner pinned to the top (#994)
 The comments already loaded go in order of their likes, pinned ones first. Replies stay under their comment. No more comments are loaded for it.	이미 불러온 댓글을 좋아요 순으로 정렬하고, 고정된 댓글이 먼저 나와요. 답글은 해당 댓글 아래에 그대로 있어요. 이를 위해 댓글을 더 불러오지 않아요.
+# context: Comments settings, under Sort comments by likes; a line over a post's comments counts your comments among the ones loaded, for giveaways that pick a winner from the comments (#1053)
+Giveaway odds	경품 추첨 확률
+# context: Comments settings > summary of Giveaway odds; a share is a percentage, replies are answers under a comment, an entry is one chance in the giveaway (#1053)
+A line over a post's comments says how many of the comments loaded are yours, as a share, and how many the post has. Replies don't count as entries. Scroll to load more.	게시물 댓글 위에 한 줄로, 불러온 댓글 중 내 댓글이 몇 개인지 비율과 함께 보여 주고 게시물의 전체 댓글 수도 알려 줘요. 답글은 응모로 치지 않아요. 스크롤하면 더 불러와요.
+# context: Giveaway odds line over a post's comments while the sheet has no comments loaded (#1053)
+No comments loaded yet.	아직 불러온 댓글이 없어요.
+# context: Giveaway odds line over a post's comments; %1$s is how many loaded comments are yours, %2$s how many comments are loaded, %3$s that share as a percentage such as 12.5% (#1053)
+Your comments: %1$s of the %2$s loaded (%3$s).	내 댓글: 불러온 %2$s개 중 %1$s개 (%3$s).
+# context: Giveaway odds line, after the sentence above; %1$s is the post's comment count from Instagram, replies included (#1053)
+Comments on the post: %1$s.	게시물 댓글 수: %1$s개.
 # context: Notifications settings, under Mute notification types; keeps the push for a reaction or a like on your chat message out of the notification shade (#1248)
 Mute reaction notifications	반응 알림 무음
 # context: Notifications settings > summary of Mute reaction notifications; the reaction is an emoji or a like someone puts on your message in a chat (#1248)

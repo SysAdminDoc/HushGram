@@ -33,6 +33,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * starts with the comment's id. Rows that are none of these, the caption or a header among them,
  * stay where they are, and the threads between two of them are sorted among themselves. The sort
  * is stable, so comments with as many likes keep Instagram's order.
+ *
+ * <p>Giveaway odds (#1053) rides on the same two calls: each comment and each list of rows goes
+ * to {@link CommentOdds} as well, which counts them while its own switch is on.
  */
 public final class CommentSort {
     private static final String HOOK = "comment order";
@@ -96,7 +99,9 @@ public final class CommentSort {
     /** Handed each comment as Instagram makes its row in a comments list. Never throws. */
     public static void comment(Object comment) {
         try {
-            if (comment != null && on()) remember(comment, NATIVE);
+            if (comment == null) return;
+            if (on()) remember(comment, NATIVE);
+            CommentOdds.comment(comment);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
         }
@@ -106,6 +111,7 @@ public final class CommentSort {
     public static List<?> rows(List<?> rows) {
         try {
             HookStatus.invoked(FamilyNames.COMMENT_SEARCH);
+            CommentOdds.rows(rows);
             if (rows == null || rows.size() < 2 || !on()) return rows;
             return sorted(rows, NATIVE);
         } catch (Throwable failure) {

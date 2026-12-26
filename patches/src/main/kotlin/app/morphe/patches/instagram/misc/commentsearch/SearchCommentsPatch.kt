@@ -40,7 +40,10 @@ internal const val COMMENT_SEARCH_SHOWN = "$EXTENSION_PACKAGE/comment/CommentSea
  * screen and the view are read from `this` and the first parameter, so the patch refuses a screen
  * whose code writes over either before a return. Sort comments by likes (#994) rides along as an
  * optional part ([findCommentSort]): when the comment rows or the sheet's list of them don't match,
- * the patch goes in without it and settings leave its switch out.
+ * the patch goes in without it and settings leave its switch out. Giveaway odds (#1053) rides on
+ * the sort's calls and this one ([findCommentOdds]): a line under the box says how many of the
+ * comments loaded are yours and how many the post has. Without the sort, or when the comment's
+ * writer, the screens' session or the posts cache don't match, it stays out the same way.
  */
 @Suppress("unused")
 val searchCommentsPatch = patch(
@@ -48,8 +51,9 @@ val searchCommentsPatch = patch(
     description = "Adds a search box above a post's comments. Type a word or a name and the comments scroll to " +
         "the next one that has it, loading more as they go. The arrows step forward and back through the " +
         "matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's " +
-        "comments where you left off, and a third puts the comments already loaded in order of their likes. All " +
-        "start off. Turn them on in HushGram settings > Comments.",
+        "comments where you left off, a third puts the comments already loaded in order of their likes, and a " +
+        "fourth shows how many of the comments loaded are yours and how many the post has. All start off. Turn " +
+        "them on in HushGram settings > Comments.",
     default = true,
 ) {
     category("Comments")
@@ -58,11 +62,15 @@ val searchCommentsPatch = patch(
     execute {
         requireStatusMethod(COMMENT_SEARCH_STATUS)
         requireStatusMethod(COMMENT_SORT_STATUS)
+        requireStatusMethod(COMMENT_ODDS_STATUS)
         val screens = findCommentsScreens(PATCH)
         val sort = findCommentSortOrWarn()
+        val odds = sort?.let { findCommentOddsOrWarn(it, screens) }
         addCommentSearch(screens)
         sort?.let { applyCommentSort(it) }
+        odds?.let { applyCommentOdds(it) }
         if (sort != null) enableStatus(COMMENT_SORT_STATUS)
+        if (odds != null) enableStatus(COMMENT_ODDS_STATUS)
         enableStatus(COMMENT_SEARCH_STATUS)
     }
 }

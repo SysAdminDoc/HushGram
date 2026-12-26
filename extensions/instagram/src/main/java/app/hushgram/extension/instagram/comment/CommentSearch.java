@@ -45,7 +45,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * are searched, so replies still folded under View replies aren't.
  *
  * <p>The patch calls {@link #contentShown} as each comments sheet screen finishes making its view.
- * With the switch off, or paused, nothing is added. No hook here throws.
+ * With the switch off, or paused, nothing is added. Giveaway odds (#1053) puts its line under the
+ * box, or where the box would be when only it is on. No hook here throws.
  */
 public final class CommentSearch {
     static final String HOOK = "comment search";
@@ -76,8 +77,8 @@ public final class CommentSearch {
 
     /**
      * Injected before each return of the comments sheet screens' onViewCreated. Puts the search box
-     * right above the comments list, and with Keep your place in comments on (#895) hands the screen
-     * to {@link CommentPlace} too. Never throws.
+     * right above the comments list, with Giveaway odds on (#1053) its line too, and with Keep your
+     * place in comments on (#895) hands the screen to {@link CommentPlace}. Never throws.
      *
      * @param screen the comments fragment
      * @param view the screen's root view
@@ -86,17 +87,27 @@ public final class CommentSearch {
         try {
             HookStatus.invoked(FamilyNames.COMMENT_SEARCH);
             if (!(view instanceof ViewGroup)) return;
-            if (on()) add((ViewGroup) view);
+            boolean search = on();
+            boolean odds = CommentOdds.on();
+            if (search || odds) add((ViewGroup) view, search, odds ? screen : null);
             if (CommentPlace.on()) CommentPlace.shown(screen, (ViewGroup) view);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
         }
     }
 
-    /** Puts the box above [root]'s comments list; false when there's no list it can go above. */
-    static boolean add(ViewGroup root) {
+    /**
+     * Puts the box, the odds line for [oddsScreen] or both above [root]'s comments list; false when
+     * there's no list they can go above.
+     */
+    static boolean add(ViewGroup root, boolean search, @Nullable Object oddsScreen) {
         View container = byName(root, LIST_CONTAINER);
-        return container != null && place(container);
+        return container != null && place(container, search, oddsScreen);
+    }
+
+    /** Puts the search box alone over the column holding [container], as {@link #place(View, boolean, Object)} does. */
+    static boolean place(View container) {
+        return place(container, true, null);
     }
 
     /**
@@ -105,9 +116,11 @@ public final class CommentSearch {
      * margin as deep as an action bar, which is past the row's own height. A box between the two
      * had the list drawn over it. So the box goes in the column's frame, above the column, and the
      * column keeps a top padding as tall as the box, clipped, so what slides up goes under the box.
-     * With no frame around the column, the box goes in the column right above the list.
+     * With no frame around the column, the box goes in the column right above the list. The odds
+     * line for [oddsScreen] goes under the box, or in its place when [search] is off. A view made
+     * again keeps what it has, its odds line now counting for the screen making it.
      */
-    static boolean place(View container) {
+    static boolean place(View container, boolean search, @Nullable Object oddsScreen) {
         if (!(container.getParent() instanceof LinearLayout)
                 || ((LinearLayout) container.getParent()).getOrientation() != LinearLayout.VERTICAL) {
             HookStatus.counted(FamilyNames.COMMENT_SEARCH, COUNT_NO_LIST);
@@ -115,8 +128,13 @@ public final class CommentSearch {
         }
         LinearLayout column = (LinearLayout) container.getParent();
         ViewGroup frame = column.getParent() instanceof FrameLayout ? (ViewGroup) column.getParent() : column;
-        if (frame.findViewWithTag(TAG) != null) return true;
-        View box = box(column.getContext(), container);
+        if (frame.findViewWithTag(TAG) != null) {
+            View odds = frame.findViewWithTag(CommentOdds.TAG);
+            if (oddsScreen != null && odds instanceof TextView) CommentOdds.attach((TextView) odds, oddsScreen);
+            return true;
+        }
+        View box = header(column.getContext(), container, search, oddsScreen);
+        if (box == null) return false;
         if (frame == column) {
             column.addView(box, column.indexOfChild(container),
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -130,8 +148,33 @@ public final class CommentSearch {
             frame.addView(box, frame.indexOfChild(column) + 1, where);
             keepRoom(column, box);
         }
-        HookStatus.counted(FamilyNames.COMMENT_SEARCH, COUNT_BAR);
+        if (search) HookStatus.counted(FamilyNames.COMMENT_SEARCH, COUNT_BAR);
         return true;
+    }
+
+    /**
+     * What goes over the list: the search box when [search] is on, the odds line for [oddsScreen]
+     * when there's one, and both in a column, the box first, when both are, marked with {@link #TAG}.
+     */
+    @Nullable
+    static View header(Context context, View container, boolean search, @Nullable Object oddsScreen) {
+        View bar = search ? box(context, container) : null;
+        if (oddsScreen == null) return bar;
+        View odds = CommentOdds.line(context, oddsScreen, ink(context));
+        if (bar == null) {
+            LinearLayout alone = new LinearLayout(context);
+            alone.setOrientation(LinearLayout.VERTICAL);
+            alone.setTag(TAG);
+            alone.addView(odds, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return alone;
+        }
+        bar.setTag(null);
+        LinearLayout both = new LinearLayout(context);
+        both.setOrientation(LinearLayout.VERTICAL);
+        both.setTag(TAG);
+        both.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        both.addView(odds, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return both;
     }
 
     /** Keeps [column]'s top padding [box]'s height more than it was, from the first frame on. */

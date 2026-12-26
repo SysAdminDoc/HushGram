@@ -663,6 +663,14 @@ public final class SettingsStatus {
         return false;
     }
 
+    /**
+     * Rewritten by Search comments when, on top of the sort's places, a comment's writer, the comments
+     * screens' session and the posts Instagram keeps were found too (#1053).
+     */
+    public static boolean commentOdds() {
+        return false;
+    }
+
     public static boolean commentKeyboard() {
         return false;
     }

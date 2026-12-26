@@ -4885,6 +4885,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_sort_likes", FALSE);
 
     /**
+     * A line under a post's comments search box saying how many of the comments loaded are yours,
+     * out of how many, and how many the post has, as rough giveaway odds
+     * ({@link app.hushgram.extension.instagram.comment.CommentOdds}). Replies don't count. Nothing
+     * more is loaded. Read as each comments sheet opens and each time its list changes. Off to start (#1053).
+     */
+    public static final BooleanSetting COMMENT_GIVEAWAY_ODDS =
+            new BooleanSetting("hushgram_comment_giveaway_odds", FALSE);
+
+    /**
      * The comment sheet opens without bringing the keyboard up on its own
      * ({@link app.hushgram.extension.instagram.feed.CommentKeyboard}). A tap in the box still brings
      * it up. Read each time a sheet opens, so it needs no restart. Off to start.
