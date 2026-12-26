@@ -271,6 +271,7 @@ Every HushGram release, newest first.
 * Seek bar on photos with music: while you drag the bar, the time on the right now shows the song's length instead of 0:00, and letting go plays from where your finger stopped. Asked for in #10.
 * Floating buttons on a long press: where Instagram plays a reel at 2x wherever you hold it, a hold in the middle third of the screen opens the buttons again, and holding a side still plays 2x. Reported in #1267.
 * `Phone layout on big screens` keeps reels across a foldable's whole inner screen again, so `Fill the screen` fills them instead of leaving black bars at the sides on Instagram 460. Reported in #1266.
+* `Keep stories playing while zooming` now keeps a story playing when you spread two fingers slowly or start with them close together. A story you hold still before adding a second finger still stays paused. Reported in #1012.
 
 ### Improvements
 
