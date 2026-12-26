@@ -33,7 +33,7 @@ import java.util.Set;
 
 import app.hushgram.extension.instagram.misc.GlassPreview;
 import app.hushgram.extension.instagram.misc.SurfaceBlur;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.SliderRow;
+import app.hushgram.extension.instagram.settings.SettingsListCore.SliderRow;
 import app.hushgram.extension.shared.L10n;
 
 /**

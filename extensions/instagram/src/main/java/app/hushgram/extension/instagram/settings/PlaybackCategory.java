@@ -19,7 +19,7 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Playback category of HushGram settings. */

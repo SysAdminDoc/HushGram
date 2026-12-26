@@ -26,7 +26,7 @@ import android.text.style.TypefaceSpan;
 
 import java.util.Set;
 
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;

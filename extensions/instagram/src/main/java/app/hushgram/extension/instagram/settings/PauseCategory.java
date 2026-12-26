@@ -18,9 +18,9 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.ClearRow;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.ExportRow;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.ClearRow;
+import app.hushgram.extension.instagram.settings.SettingsListCore.ExportRow;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.preference.ClearLogBufferPreference;

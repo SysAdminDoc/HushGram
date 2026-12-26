@@ -39,7 +39,7 @@ import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.ProfileFollowCounts;
 import app.hushgram.extension.instagram.profile.FollowingExport;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
+import app.hushgram.extension.instagram.settings.SettingsRowBasics.Row;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Profiles category of HushGram settings. */

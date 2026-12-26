@@ -64,6 +64,8 @@ public class L10nCatalogTest {
 
     /** How a category builder reaches those helpers, so its rows are read like the fragment's. */
     private static final String ROW_HELPER_IMPORT = "import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.";
+    /** HushgramPreferenceFragment.java and the files of the classes it extends in its folder, where the row helpers live. */
+    private static Set<String> fragmentFiles;
 
     private static final Pattern L10N_CALL = Pattern.compile("\\bL10n\\s*\\.\\s*(?:t|f|quantity)\\s*\\(");
 
@@ -385,7 +387,7 @@ public class L10nCatalogTest {
             for (int index = l10n.start(); index <= close && index >= 0; index++) outside[index] = WRAPPED;
         }
         int calls = 0;
-        Matcher shows = (name.equals("HushgramPreferenceFragment.java") || text.contains(ROW_HELPER_IMPORT)
+        Matcher shows = (fragmentFiles().contains(name) || text.contains(ROW_HELPER_IMPORT)
                 ? Pattern.compile(SHOWS.pattern() + "|" + ROW_HELPERS.pattern()) : SHOWS).matcher(text);
         while (shows.find()) {
             if (kind[shows.start()] != CODE) continue;
@@ -398,6 +400,25 @@ public class L10nCatalogTest {
             }
         }
         return calls;
+    }
+
+    static synchronized Set<String> fragmentFiles() {
+        if (fragmentFiles == null) {
+            Set<String> names = new TreeSet<>();
+            File folder = new File(root(), "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings");
+            Pattern parent = Pattern.compile("\\bclass \\w+ extends (\\w+)");
+            try {
+                for (File file = new File(folder, "HushgramPreferenceFragment.java"); file.isFile(); ) {
+                    names.add(file.getName());
+                    Matcher found = parent.matcher(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+                    file = new File(folder, (found.find() ? found.group(1) : "") + ".java");
+                }
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            fragmentFiles = names;
+        }
+        return fragmentFiles;
     }
 
     /** Words for a reader: a word of three letters or more, and not a name or an address that stays as it is. */
