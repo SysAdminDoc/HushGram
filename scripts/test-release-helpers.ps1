@@ -289,6 +289,7 @@ try {
     # WARNING on stderr, and writes a report with every patch applied, one failed on the other build,
     # and nothing at all on 439 (the run breaks). With --verify-with-sdk it logs the SDK and what a
     # clean check logs, or, with HUSHGRAM_HELPERS_SDK_FAIL set, fails the rebuild on a new problem.
+    # With HUSHGRAM_HELPERS_MISALIGNED set, the APK it writes is one zipalign finds misaligned.
     # aapt2 prints the APK, which is a manifest dump.
     $tools = Join-Path $scratch 'tools'
     $javaStub = Join-Path $tools 'java-stub.ps1'
@@ -323,7 +324,9 @@ for ($i = 0; $i -lt $args.Count - 1; $i++) { if ($args[$i] -eq '-e') { $names +=
 $failed = @()
 if ($apkIn -like '*OTHER_CODE*') { $failed = @(@{ name = $names[0]; error = "Could not find the target.`r`nat stand-in" }); $names = @($names | Select-Object -Skip 1) }
 Set-Content -LiteralPath $values['-r'] -Value (@{ appliedPatches = @($names | ForEach-Object { @{ name = $_ } }); failedPatches = $failed } | ConvertTo-Json -Depth 5)
-Set-Content -LiteralPath $values['-o'] -Value 'patched'
+# The CLI makes its working folder, which holds the output, as it starts.
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $values['-o']) | Out-Null
+Set-Content -LiteralPath $values['-o'] -Value $(if ($env:HUSHGRAM_HELPERS_MISALIGNED) { 'patched misaligned' } else { 'patched' })
 exit 0
 '@).Replace('OTHER_CODE', $otherCode)
     $java = Join-Path $tools 'java.cmd'
@@ -333,10 +336,23 @@ exit 0
         ":run`r`ntype `"%APK%`"`r`nexit /b %errorlevel%`r`n")
     $desktop = Join-Path $tools 'morphe-desktop-stand-in.jar'
     Write-Text $desktop 'jar'
-    # An SDK as --verify-with-sdk needs it: build-tools carrying d8 and dexdump.
+    # An SDK as --verify-with-sdk needs it: build-tools carrying d8 and dexdump, and a zipalign that
+    # logs each APK it checks and fails on one the stand-in CLI wrote misaligned.
     $sdkDir = Join-Path $tools 'android-sdk'
     Write-Text (Join-Path $sdkDir 'build-tools/36.0.0/d8.bat') ''
     Write-Text (Join-Path $sdkDir 'build-tools/36.0.0/dexdump.exe') ''
+    Write-Text (Join-Path $sdkDir 'build-tools/36.0.0/zipalign.cmd') ((@(
+        '@echo off',
+        '>>"%HUSHGRAM_HELPERS_LOG%" echo zipalign %1 %2 %3 %~nx4',
+        'findstr /c:"misaligned" "%~4" >nul',
+        'if errorlevel 1 goto aligned',
+        'echo Verifying alignment of %~4 (4)...',
+        'echo       60 res/raw/a.bin (BAD - 2)',
+        'echo Verification FAILED',
+        'exit /b 1',
+        ':aligned',
+        'echo Verification successful',
+        'exit /b 0') -join "`r`n") + "`r`n")
     $bundle = Join-Path $tools 'patches-0.0.1.mpp'
     Write-Text $bundle 'bundle'
     $queue = Join-Path $tools 'queue.ps1'
@@ -414,6 +430,13 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
         $declaredEntry.sdkVerification.ignoredHierarchyIssues -eq 4 -and (@($declaredEntry.sdkVerification.uncheckedByD8) -join ',') -ceq 'classes2.dex' -and
         $olderEntry.sdkVerification.passed -eq $false -and $run.Output -like "*Android SDK check passed on 3 DEX files*") `
         "The summary doesn't record what the Android SDK check found: $($summary.builds.sdkVerification | ConvertTo-Json -Compress)"
+    # The CLI's own zipalign check never runs, since apksigner refuses the unsigned APK first, so
+    # each APK the CLI wrote is checked with the SDK's zipalign, and the summary says it's aligned.
+    $alignRuns = @(Read-Log | Where-Object { $_ -like 'zipalign *' })
+    Assert-True ($alignRuns.Count -eq 2 -and @($alignRuns | Where-Object { $_ -ceq 'zipalign -c -v 4 patched.apk' }).Count -eq 2 -and
+        $declaredEntry.sdkVerification.aligned -eq $true -and $splitEntry.sdkVerification.aligned -eq $true -and
+        $olderEntry.sdkVerification.aligned -eq $false -and $run.Output -like '*Android SDK check passed on 3 DEX files, APK aligned*') `
+        "Each patched APK wasn't checked with the SDK's zipalign, or the summary doesn't say so: $($alignRuns -join '; ') $($summary.builds.sdkVerification | ConvertTo-Json -Compress)"
     Assert-True ($declaredEntry.ok -and $declaredEntry.applied -eq $patchNames.Count -and -not $declaredEntry.forced -and
         $declaredEntry.kind -eq 'bundle' -and @($declaredEntry.warnings).Count -eq 2 -and $declaredEntry.warnings[0] -like 'WARNING: a stand-in warning*' -and
         $declaredEntry.warnings[1] -like 'WARN: a stand-in patcher warning*') `
@@ -439,6 +462,18 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
     Assert-True ($run.Exit -eq 1 -and $entry.broken -and $entry.sdkVerification.passed -eq $false -and
         @($entry.failed | Where-Object { $_.name -eq '(Android SDK check)' -and $_.reason -like '*Found 1 use(s) of a method or field*' }).Count -eq 1 -and
         $run.Output -like "*refused: $declared-${otherCode} did not finish*") "A failed Android SDK check didn't fail the run: $($run.Output)"
+    # So does a patched APK zipalign finds misaligned, naming the entry.
+    $env:HUSHGRAM_HELPERS_MISALIGNED = '1'
+    try {
+        $run = Invoke-AllBuilds @('-Only', $otherCode)
+    } finally {
+        Remove-Item Env:\HUSHGRAM_HELPERS_MISALIGNED
+    }
+    $entry = @((Read-Summary).builds)[0]
+    Assert-True ($run.Exit -eq 1 -and $entry.broken -and $entry.sdkVerification.passed -eq $false -and $entry.sdkVerification.aligned -eq $false -and
+        @($entry.failed | Where-Object { $_.name -eq '(Android SDK check)' -and
+            $_.reason -like "*patched APK isn't aligned: zipalign found 60 res/raw/a.bin (BAD - 2)*" }).Count -eq 1 -and
+        $run.Output -like "*refused: $declared-${otherCode} did not finish*") "A misaligned patched APK didn't fail the run: $($run.Output)"
     # A forced build missing a patch is reported without failing the run, unless -RequireAll.
     $run = Invoke-AllBuilds @('-Only', "${declaredCode},${otherCode}")
     Assert-True ($run.Exit -eq 0 -and $run.Output -like '*1 of 2 builds took every patch*') "A forced build's missing patch failed the run: $($run.Output)"
@@ -471,7 +506,8 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
     $entry = @((Read-Summary).builds)[0]
     Assert-True ($run.Exit -eq 0 -and @(Read-Log | Where-Object { $_ -like 'patch *' }).Count -eq 0 -and $entry.ok -and
         $entry.source -eq "the gate's run of $($repoHead.Substring(0, 12))" -and $entry.sdkVerification.passed -eq $true -and
-        $entry.sdkVerification.dexFiles -eq 3) "The gate's kept run of the declared build wasn't read: $($run.Output)"
+        $entry.sdkVerification.dexFiles -eq 3 -and $entry.sdkVerification.aligned -eq $true -and
+        (Read-Log) -ccontains 'zipalign -c -v 4 patched.apk') "The gate's kept run of the declared build wasn't read and aligned: $($run.Output)"
     # A kept run stamped before the Android SDK check is patched again.
     $stampPath = Join-Path $gateDir "fixtures/$declared/kept/stamp.json"
     $stampText = [IO.File]::ReadAllText($stampPath)
@@ -488,7 +524,7 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
     $otherDesktop = Join-Path $tools 'morphe-desktop-other.jar'
     Write-Text $otherDesktop 'another jar'
     $run = Invoke-Script $allBuilds (@('-FixtureDir', $fixtures, '-Root', $repo, '-Bundle', $bundle, '-DesktopJar', $otherDesktop, '-Java', $java,
-        '-Aapt2', $aapt2, '-OutDir', $out, '-Only', $declaredCode, '-FromGate'))
+        '-Aapt2', $aapt2, '-AndroidSdk', $sdkDir, '-OutDir', $out, '-Only', $declaredCode, '-FromGate'))
     Assert-True ($run.Exit -eq 0 -and $run.Output -like '*made with another CLI, so it is patched here*' -and
         (Read-Log) -contains "patch work/$declared-$declaredCode-merged.apk forced=0") "A kept run made with another CLI was read: $($run.Output)"
     Remove-Item Env:\BUILD_QUEUE_SCRIPT, Env:\HUSHGRAM_ALLOW_RELEASE, Env:\HUSHGRAM_GATE_CACHE

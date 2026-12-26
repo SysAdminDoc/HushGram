@@ -22,7 +22,8 @@
     -AndroidSdk, local.properties or ANDROID_HOME (Resolve-AndroidSdk): the CLI checks the dex it
     wrote with the SDK's dexdump and d8 and the class hierarchy across every DEX file, and fails on
     a problem the original APK doesn't have. A run whose log shows no such check fails too
-    (Get-SdkVerification). A clean run reads the manifests of the merge and the patched APK
+    (Get-SdkVerification), and so does a patched APK that SDK's zipalign finds misaligned
+    (Add-ZipalignCheck), the check the CLI never reaches. A clean run reads the manifests of the merge and the patched APK
     with aapt2 and prints what patching changed: permissions asked for or dropped, components
     exported or no longer. A change scripts/manifest-delta-allowlist.txt doesn't approve stops
     the run there. It then holds the patched APK's resource table to the merge's with
@@ -130,6 +131,7 @@ $stockApk = Get-BaseApk -Apk $Apk -Destination (Resolve-WithinRoot -Path (Join-P
 . (Join-Path $PSScriptRoot 'apk-facts.ps1')
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
 $AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $root
+$zipalign = Resolve-Zipalign -AndroidSdk $AndroidSdk
 $stock = Get-ApkManifestFacts -Apk $stockApk -Aapt2 $Aapt2
 if ($stock.package -ne $expectedTarget.PackageName) {
     throw "$(Split-Path -Leaf $Apk) is $($stock.package), not the catalog's target $($expectedTarget.PackageName)."
@@ -209,8 +211,9 @@ try {
         $validation = [pscustomobject]@{ Valid = $false; Reason = ("the inline assembler left $($dropped.Count) " +
             "instruction(s) out, and ART would reject the class: $($dropped -join '; ')") }
     }
-    $sdkVerification = Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode
-    Write-Host ("[verify] Android SDK check: $(if ($sdkVerification.passed) { 'passed' } else { $sdkVerification.problem }); " +
+    $sdkVerification = Add-ZipalignCheck -Verification (Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode) `
+        -Apk $out -Zipalign $zipalign
+    Write-Host ("[verify] Android SDK check: $(if ($sdkVerification.passed) { 'passed, APK aligned' } else { $sdkVerification.problem }); " +
         "$($sdkVerification.dexFiles) DEX files, $($sdkVerification.ignoredHierarchyIssues) class hierarchy issues the original " +
         "already has, d8 can't check $(if ($sdkVerification.uncheckedByD8.Count) { $sdkVerification.uncheckedByD8 -join ', ' } else { 'none' })")
     if (-not $sdkVerification.passed -and $validation.Valid) {
@@ -354,7 +357,8 @@ try {
             -AllowedDependencyNames @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $secondAppNames) `
             -OutputPath $secondOut -ExpectedPackageName $expectedTarget.PackageName -ExpectedPackageVersion $expectedVersion
         $secondLabel = $secondAppNames -join ', '
-        $secondSdk = Get-SdkVerification -Lines $secondOutput -CliExitCode $secondExitCode
+        $secondSdk = Add-ZipalignCheck -Verification (Get-SdkVerification -Lines $secondOutput -CliExitCode $secondExitCode) `
+            -Apk $secondOut -Zipalign $zipalign
         if ($secondValidation.Valid -and -not $secondSdk.passed) {
             $secondValidation = [pscustomobject]@{ Valid = $false; Reason = $secondSdk.problem }
         }

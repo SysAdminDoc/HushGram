@@ -420,7 +420,7 @@ try {
             patches = @([ordered]@{ name = 'Alpha'; applied = $true; reason = $null },
                         [ordered]@{ name = 'Beta'; applied = $true; reason = $null })
             coverage = @(); coverageReviewed = $true; minSdkVersion = 28
-            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681 }
+            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681; aligned = $true }
             manifestDelta = [ordered]@{ permissionsAdded = @(); permissionsRemoved = @()
                 exportedComponentsAdded = @(); exportedComponentsRemoved = @(); versionCodeChanged = @() }
         }, [ordered]@{
@@ -430,7 +430,7 @@ try {
             patches = @([ordered]@{ name = 'Alpha'; applied = $true; reason = $null },
                         [ordered]@{ name = 'Beta'; applied = $true; reason = $null })
             coverage = @(); coverageReviewed = $true; minSdkVersion = 28
-            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681 }
+            sdkVerification = [ordered]@{ passed = $true; dexFiles = 39; uncheckedByD8 = @('classes.dex'); ignoredHierarchyIssues = 681; aligned = $true }
             manifestDelta = [ordered]@{ permissionsAdded = @(); permissionsRemoved = @()
                 exportedComponentsAdded = @(); exportedComponentsRemoved = @(); versionCodeChanged = @() }
         })
@@ -539,6 +539,9 @@ try {
         'a failed Android SDK check'           = { param($r) $r.targets[0].sdkVerification.passed = $false }
         'an untyped Android SDK verdict'       = { param($r) $r.targets[0].sdkVerification.passed = 'true' }
         'an Android SDK check of no DEX file'  = { param($r) $r.targets[0].sdkVerification.dexFiles = 0 }
+        'no zipalign check'                    = { param($r) $r.targets[1].sdkVerification.PSObject.Properties.Remove('aligned') }
+        'a misaligned patched APK'             = { param($r) $r.targets[0].sdkVerification.aligned = $false }
+        'an untyped zipalign verdict'          = { param($r) $r.targets[0].sdkVerification.aligned = 'true' }
     }
     foreach ($description in $mutations.Keys) {
         $result = Test-TestReceipt -Receipt (New-TestReceipt -Mutate $mutations[$description])
@@ -3205,7 +3208,7 @@ try {
                 patches       = @($releaseNames | ForEach-Object { [ordered]@{ name = $_; applied = $true; reason = $null } })
                 coverage      = $releaseCoverage
                 coverageReviewed = $Builds[$i] -ceq $declaredBuild -and $code -ceq $declaredCode
-                sdkVerification = [ordered]@{ passed = $true; dexFiles = 3; uncheckedByD8 = @(); ignoredHierarchyIssues = 0 }
+                sdkVerification = [ordered]@{ passed = $true; dexFiles = 3; uncheckedByD8 = @(); ignoredHierarchyIssues = 0; aligned = $true }
                 minSdkVersion = 28
                 manifestDelta = $approvedDelta
             }
@@ -3275,9 +3278,21 @@ try {
     $mergeLog = Join-Path $tools 'merge.log'
     $sdkLog = Join-Path $tools 'sdk.log'
     # An SDK as --verify-with-sdk needs it: build-tools carrying d8 and dexdump. The stand-in CLI runs neither.
+    # Its zipalign logs each APK it checks, and finds one misaligned while zipalign-fails.txt is there.
     $stubSdk = Join-Path $tools 'android-sdk'
+    $zipalignLog = Join-Path $tools 'zipalign.log'
     New-Item -ItemType Directory -Path (Join-Path $stubSdk 'build-tools/36.0.0') -Force | Out-Null
     foreach ($tool in 'd8.bat', 'dexdump.exe') { Set-Content -LiteralPath (Join-Path $stubSdk "build-tools/36.0.0/$tool") -Value '' }
+    [System.IO.File]::WriteAllText((Join-Path $stubSdk 'build-tools/36.0.0/zipalign.cmd'), ((@(
+        '@echo off',
+        '>>"%~dp0..\..\..\zipalign.log" echo zipalign %1 %2 %3 %~nx4',
+        'if exist "%~dp0..\..\..\zipalign-fails.txt" goto bad',
+        'echo Verification successful',
+        'exit /b 0',
+        ':bad',
+        'echo       60 res/raw/a.bin (BAD - 2)',
+        'echo Verification FAILED',
+        'exit /b 1') -join "`r`n") + "`r`n"), [System.Text.Encoding]::ASCII)
     [System.IO.File]::WriteAllText($stubJava, ((@(
         '@echo off',
         'setlocal EnableExtensions EnableDelayedExpansion',
@@ -3511,7 +3526,7 @@ try {
     function Invoke-ReceiptBuilder([string[]]$Fixtures, [string]$Bundle,
             [string]$WorkDir = (Join-Path $releaseRoot 'work'), [string]$DesktopJar = $stubJar, [switch]$SkipAdvisoryCheck,
             [switch]$FromGate) {
-        Remove-Item -LiteralPath $javaLog, $mergeLog, $sdkLog -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $javaLog, $mergeLog, $sdkLog, $zipalignLog -Force -ErrorAction SilentlyContinue
         $saved = @{}
         foreach ($variable in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) {
             $saved[$variable.Name] = $variable.Value
@@ -3580,6 +3595,20 @@ try {
     Assert-True (@(Get-Content -LiteralPath $sdkLog).Count -eq $builtBuilds.Count -and
         @($builtTargets | Where-Object { $_.sdkVerification.passed -eq $true -and $_.sdkVerification.dexFiles -eq 3 }).Count -eq $builtBuilds.Count) `
         "A fixture was patched without --verify-with-sdk, or its target records no passing check: $($builtTargets.sdkVerification | ConvertTo-Json -Compress)"
+    # The CLI's zipalign check never runs, apksigner refusing the unsigned APK first, so each
+    # patched APK is checked with the SDK's zipalign, and each target records it aligned.
+    $alignRuns = @(Get-Content -LiteralPath $zipalignLog)
+    Assert-True ($alignRuns.Count -eq $builtBuilds.Count -and @($alignRuns | Where-Object { $_ -ceq 'zipalign -c -v 4 patched.apk' }).Count -eq $builtBuilds.Count -and
+        @($builtTargets | Where-Object { $_.sdkVerification.aligned -eq $true }).Count -eq $builtBuilds.Count) `
+        "A patched APK wasn't checked with the SDK's zipalign, or its target doesn't say so: $($alignRuns -join '; ') $($builtTargets.sdkVerification | ConvertTo-Json -Compress)"
+    # A misaligned patched APK stops the receipt and names the entry.
+    Set-Content -LiteralPath (Join-Path $tools 'zipalign-fails.txt') -Value 'fail'
+    try {
+        Assert-Throws { Invoke-ReceiptBuilder -Fixtures $allFixtures } "*failed the Android SDK check: the patched APK isn't aligned: zipalign found 60 res/raw/a.bin (BAD - 2)*" `
+            'build-release-receipt.ps1 went ahead past a misaligned patched APK.'
+    } finally {
+        Remove-Item -LiteralPath (Join-Path $tools 'zipalign-fails.txt') -Force
+    }
     # A new problem the check finds stops the receipt and says what it found.
     Set-Content -LiteralPath (Join-Path $tools 'sdk-check-fails.txt') -Value 'fail'
     try {

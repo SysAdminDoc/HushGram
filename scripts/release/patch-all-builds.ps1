@@ -13,9 +13,12 @@
 
     --verify-with-sdk has the CLI check the dex it wrote with the Android SDK's dexdump and d8 and
     check the class hierarchy across every DEX file, and fail on a problem the original APK
-    doesn't have. The SDK is -AndroidSdk, or the one local.properties or ANDROID_HOME names. A
-    build whose check fails, or whose log shows no check, fails the run, forced or not, and
-    summary.json records what the check found for each build. It costs about two and a half
+    doesn't have. The SDK is -AndroidSdk, or the one local.properties or ANDROID_HOME names. The
+    CLI's own zipalign check of the APK never runs, because apksigner refuses the unsigned APK
+    first, so each patched APK, a gate's kept one too, is checked with that SDK's zipalign here
+    (Add-ZipalignCheck). A build whose check fails, whose log shows no check, or whose APK isn't
+    aligned fails the run, forced or not, and summary.json records what the check found for each
+    build, aligned among it. It costs about two and a half
     minutes a build: patching 460.0.0.45.74 with all 217 patches took 180 s with it and 26 s
     without (2026-12-25).
 
@@ -141,6 +144,7 @@ if ($ListOnly) { exit 0 }
 $Java = Resolve-Java -Explicit $Java
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $Root
 $AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $Root
+$zipalign = Resolve-Zipalign -AndroidSdk $AndroidSdk
 $DesktopJar = Resolve-DesktopCli -Explicit $DesktopJar -Root $Root -Required
 if (-not $Bundle) { $Bundle = Get-ReleaseBundlePath -Root $Root -Version (Get-BundleVersion -Root $Root) }
 $gateRun = $null
@@ -189,7 +193,7 @@ foreach ($build in $builds) {
             Copy-Item -LiteralPath $kept.Result -Destination $result -Force
             $entry.source = "the gate's run of $($gateRun.Commit.Substring(0, 12))"
             $entry.cliExit = 0
-            $entry.sdkVerification = $kept.Stamp.sdkVerification
+            $entry.sdkVerification = Add-ZipalignCheck -Verification $kept.Stamp.sdkVerification -Apk $kept.PatchedApk -Zipalign $zipalign
         } else {
             $arguments = @('patch', '--exclusive', '--continue-on-error', '--unsigned', (Get-SdkVerifyArgument -AndroidSdk $AndroidSdk),
                 '-p', $Bundle, '-o', (Join-Path $work 'patched.apk'), '-t', (Join-Path $work 'tmp'), '-r', $result)
@@ -217,7 +221,8 @@ foreach ($build in $builds) {
                     $_ -match '\b(WARN|WARNING|ERROR|SEVERE)\b' -and
                     $_ -notmatch 'd8 cannot check \S+, because it also fails on the original|SDK DEX Verification warning: apksigner failed on '
                 } | ForEach-Object { $_.Trim() })
-            $entry.sdkVerification = Get-SdkVerification -Lines @(Get-Content -LiteralPath $log) -CliExitCode $entry.cliExit
+            $entry.sdkVerification = Add-ZipalignCheck -Verification (Get-SdkVerification -Lines @(Get-Content -LiteralPath $log) -CliExitCode $entry.cliExit) `
+                -Apk (Join-Path $work 'patched.apk') -Zipalign $zipalign
         }
         if (Test-Path -LiteralPath $result -PathType Leaf) {
             $report = ConvertFrom-PatchJson (Get-Content -LiteralPath $result -Raw)
@@ -260,7 +265,7 @@ foreach ($build in $builds) {
     $note = if ($build.Kind -eq 'base split') { ', from its base split alone' } else { '' }
     $forcedNote = if ($entry.forced) { ', forced' } else { '' }
     $sdkNote = if ($entry.sdkVerification -and $entry.sdkVerification.passed) {
-        ", Android SDK check passed on $($entry.sdkVerification.dexFiles) DEX files"
+        ", Android SDK check passed on $($entry.sdkVerification.dexFiles) DEX files, APK aligned"
     } else { ', no passing Android SDK check' }
     Write-Host ("[all-builds] $($build.Label) ($($entry.versionName) $($entry.versionCode)$forcedNote$note): " +
         "$($entry.applied)/$($names.Count) applied, $($entry.failed.Count) failed, $($entry.warnings.Count) WARNING lines$sdkNote, $($entry.source)")

@@ -52,7 +52,8 @@ function Get-ReleaseReceiptSchemaVersion {
         2 added sbom: the file name, SHA-256 and component count of the release SBOM.
         3 added input-derived per-target coverage and exact-fixture coverage review.
         4 added the canonical production identity and verifies its exact extension payload bytes.
-        5 adds each target's Android SDK check of the patched dex (--verify-with-sdk).
+        5 adds each target's Android SDK check of the patched dex (--verify-with-sdk) and the
+          zipalign check of its patched APK (aligned).
     #>
     return 5
 }
@@ -1227,6 +1228,9 @@ function Test-ReleaseReceipt {
             if ($null -eq $sdk -or $sdk.passed -isnot [bool] -or -not $sdk.passed -or
                 ($sdk.dexFiles -isnot [int] -and $sdk.dexFiles -isnot [long]) -or $sdk.dexFiles -lt 1) {
                 return Fail "The receipt records no passing Android SDK check of the patched dex for $label."
+            }
+            if ($sdk.aligned -isnot [bool] -or -not $sdk.aligned) {
+                return Fail "The receipt records no passing zipalign check of the patched APK for $label."
             }
         }
         foreach ($entry in ConvertTo-ManifestDeltaEntries -Delta $target.manifestDelta) {

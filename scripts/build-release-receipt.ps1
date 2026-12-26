@@ -14,8 +14,11 @@
     patched one, and the one the patches started from. The CLI runs with --verify-with-sdk, which
     checks the dex it wrote with the Android SDK's dexdump and d8 and the class hierarchy across
     every DEX file and fails on a problem the original APK doesn't have; the SDK is -AndroidSdk,
-    or the one local.properties or ANDROID_HOME names. Each target records what that check found,
-    and a fixture whose check fails, or whose log shows none, gets no receipt. A split bundle is merged into one APK first
+    or the one local.properties or ANDROID_HOME names. The CLI's zipalign check of the APK never
+    runs, because apksigner refuses the unsigned APK first, so each patched APK is checked with
+    that SDK's zipalign here (Add-ZipalignCheck). Each target records what that check found,
+    aligned among it, and a fixture whose check fails, whose log shows none, or whose APK isn't
+    aligned gets no receipt. A split bundle is merged into one APK first
     with the CLI's own merger (Get-MergedApk), the CLI patches that merge, and its manifest is the
     baseline, since the merge rewrites the manifest before any patch runs. A
     patch that fails on any fixture stops the run with its name and no receipt is written: the
@@ -125,6 +128,7 @@ if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Java = Resolve-Java -Explicit $Java
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $Root
 $AndroidSdk = Resolve-AndroidSdk -Explicit $AndroidSdk -Root $Root
+$zipalign = Resolve-Zipalign -AndroidSdk $AndroidSdk
 # The receipt records real patch verdicts, so it has to actually patch each fixture.
 $DesktopJar = Resolve-DesktopCli -Explicit $DesktopJar -Root $Root -Required
 
@@ -402,7 +406,7 @@ foreach ($apk in $Fixture) {
             $resultPath = $keptRun.Result
             $patchInput = if ($keptRun.MergedApk) { $keptRun.MergedApk } else { $apk }
             $cliExitCode = 0
-            $sdkVerification = $keptRun.Stamp.sdkVerification
+            $sdkVerification = Add-ZipalignCheck -Verification $keptRun.Stamp.sdkVerification -Apk $out -Zipalign $zipalign
         } else {
             $out = Resolve-WithinRoot -Path (Join-Path $runDir 'patched.apk') -Root $workRoot
             $temp = Resolve-WithinRoot -Path (Join-Path $runDir 'tmp') -Root $workRoot
@@ -431,7 +435,8 @@ foreach ($apk in $Fixture) {
             } finally {
                 $ErrorActionPreference = $preference
             }
-            $sdkVerification = Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode
+            $sdkVerification = Add-ZipalignCheck -Verification (Get-SdkVerification -Lines $cliOutput -CliExitCode $cliExitCode) `
+                -Apk $out -Zipalign $zipalign
         }
         # A check that started and failed says more than the failed step it leaves in the report.
         if (-not $sdkVerification.passed -and [int]$sdkVerification.dexFiles -gt 0) {
@@ -488,6 +493,7 @@ foreach ($apk in $Fixture) {
                 dexFiles               = [int]$sdkVerification.dexFiles
                 uncheckedByD8          = @($sdkVerification.uncheckedByD8 | ForEach-Object { [string]$_ })
                 ignoredHierarchyIssues = [int]$sdkVerification.ignoredHierarchyIssues
+                aligned                = [bool]$sdkVerification.aligned
             }
             minSdkVersion = $patched.minSdkVersion
             manifestDelta = [ordered]@{

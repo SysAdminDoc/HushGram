@@ -309,7 +309,8 @@ function Get-SdkVerification {
         fails on the original one too, is named in the log and doesn't fail the run. The check of
         the rebuilt APK after that runs aapt2 and then apksigner, which always refuses that APK
         because nothing has signed it yet, so the CLI only warns there; any other warning from that
-        check is a problem.
+        check is a problem. The zipalign check the CLI runs after apksigner never comes, so the
+        scripts run it themselves (Add-ZipalignCheck).
 
         Answers passed, dexFiles (how many it checked), uncheckedByD8 (the files d8 couldn't
         check), ignoredHierarchyIssues (issues the original app already has) and problem ($null,
@@ -353,6 +354,61 @@ function Get-SdkVerification {
         ignoredHierarchyIssues = if ($null -ne $ignored) { [int]$ignored } else { 0 }
         problem                = $problem
     }
+}
+
+function Add-ZipalignCheck {
+    <#
+    .SYNOPSIS
+        What Get-SdkVerification read, with a zipalign check of the patched APK folded in.
+    .DESCRIPTION
+        Morphe Desktop 2.8.0 checks the rebuilt APK with aapt2, apksigner and then zipalign, and
+        apksigner refuses the unsigned APK first, so the CLI's zipalign check never runs. This runs
+        it on -Apk, the APK the CLI wrote, as the CLI would (zipalign -c -v 4, -Zipalign from
+        Resolve-Zipalign), and answers -Verification as a new ordered table with aligned set. A
+        check that passed and an APK that is missing or isn't aligned fails it, with the first entry
+        zipalign names. A check that already failed keeps its problem.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]$Verification,
+        [string]$Apk,
+        [Parameter(Mandatory = $true)][string]$Zipalign
+    )
+    $checked = [ordered]@{}
+    if ($Verification -is [System.Collections.IDictionary]) {
+        foreach ($key in $Verification.Keys) { $checked[[string]$key] = $Verification[$key] }
+    } else {
+        foreach ($property in $Verification.PSObject.Properties) { $checked[$property.Name] = $property.Value }
+    }
+    $output = @()
+    $exit = $null
+    $present = $Apk -and (Test-Path -LiteralPath $Apk -PathType Leaf)
+    if ($present) {
+        $preference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            $global:LASTEXITCODE = -1
+            $output = @(& $Zipalign '-c' '-v' '4' $Apk 2>&1 | ForEach-Object { "$_" })
+            $exit = $LASTEXITCODE
+        } catch {
+            $output = @("zipalign did not run: $($_.Exception.Message)")
+            $exit = $null
+        } finally {
+            $ErrorActionPreference = $preference
+        }
+    }
+    $checked['aligned'] = $exit -eq 0
+    if (-not $checked['aligned'] -and $checked['passed'] -eq $true) {
+        $why = if (-not $present) { 'the CLI wrote no patched APK to check' }
+        else {
+            $bad = @($output | Where-Object { $_ -match '\(BAD' } | Select-Object -First 1)
+            if ($bad.Count -gt 0) { "zipalign found $($bad[0].Trim())" }
+            elseif ($null -eq $exit) { $output[0] }
+            else { "zipalign -c exited $exit" }
+        }
+        $checked['passed'] = $false
+        $checked['problem'] = "the patched APK isn't aligned: $why"
+    }
+    return $checked
 }
 
 function Test-TrueBoolean {

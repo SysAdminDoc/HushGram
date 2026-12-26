@@ -105,6 +105,31 @@ function Resolve-AndroidSdk {
     return [System.IO.Path]::GetFullPath($sdk)
 }
 
+function Resolve-Zipalign {
+    <#
+    .SYNOPSIS
+        The zipalign in the newest build-tools of -AndroidSdk, which Add-ZipalignCheck runs on a
+        patched APK, or a throw naming the folder that lacks one.
+    .DESCRIPTION
+        The same folder --verify-with-sdk runs its tools from (Resolve-AndroidSdk), so the
+        alignment check is the one the CLI would have made.
+    #>
+    param([Parameter(Mandatory = $true)][string]$AndroidSdk)
+    $buildTools = Join-Path $AndroidSdk 'build-tools'
+    $newest = $null
+    if (Test-Path -LiteralPath $buildTools -PathType Container) {
+        $newest = Get-ChildItem -LiteralPath $buildTools -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+    }
+    if (-not $newest) { throw "The Android SDK at $AndroidSdk has no versioned build-tools to run zipalign from." }
+    $zipalign = @(Get-ChildItem -LiteralPath $newest.FullName -File | Where-Object { $_.BaseName -ceq 'zipalign' } |
+        Sort-Object { if ($_.Extension -eq '.exe' -or $_.Extension -eq '') { 0 } else { 1 } } | Select-Object -First 1)
+    if ($zipalign.Count -eq 0) { throw "build-tools $($newest.Name) in $AndroidSdk carries no zipalign to check the patched APK with." }
+    return $zipalign[0].FullName
+}
+
 function ConvertFrom-XmlTreeValue {
     <#
     .SYNOPSIS
