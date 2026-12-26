@@ -165,7 +165,7 @@ Every HushGram release, newest first.
 * Following keeps loading when your filters hide whole pages of it, until a screen's worth of posts is kept. Reported in #1197.
 * With `See-through top bar` on, Home's posts stay where they were when you come back from a profile, a story or Activity. They used to sit too high by the status bar's height. Reported in #1106.
 * Caption lines and hidden Like and Save buttons apply to every feed post, including the ones Instagram draws its newer way. Reported in #1138.
-* Reel comments no longer slide when `Hide search suggestions` takes a suggestion out of the comment sheet. Reported in #1170.
+* Reel comments no longer slide when `Hide search suggestions in comments` takes a suggestion out of the comment sheet. Reported in #1170.
 * `Hide AI labels under names` now takes Translated with AI off the line under a reel's name again, and `What to hide under names` on reels tells a song, a place or a suggestion apart again when it's the only label. Reported in #787.
 * `Date button on search results` now also shows when your results have the search box at the bottom, a layout Instagram is trying on some accounts. The calendar sits in that bottom bar, next to its other buttons. Reported in #898.
 * The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.
