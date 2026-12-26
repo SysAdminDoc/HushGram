@@ -315,6 +315,7 @@ Every HushGram release, newest first.
 * Import HushGram settings says when the file you picked holds Instagram's flags, and changes nothing. HushGram leaves Instagram's flags alone for the ban risk. Asked for in #825.
 * `Swipe through a chat's photos and posts`: a shared album now opens on its first photo, and swiping up goes through each of its photos before the next message. Asked for in #350.
 * **Tooling:** The release walk stops at once with the reason when its emulator dies, instead of waiting about 50 minutes on a dead ADB call. Every ADB call it makes now has a time limit.
+* **Tooling:** The translation tables are generated as one class per language, split further past 1 MB, instead of one 12.8 MB file. Lint reads every file at its default size limit again.
 
 ## 0.0.27 (2026-12-24)
 
