@@ -555,6 +555,27 @@ public final class LinkCleaner {
         }
     }
 
+    /**
+     * {@code url}, a link a story's link sticker opens, as Links in the story menu lists it: the page
+     * every link shim it's wrapped in forwards to, without Instagram's tracking keys when it's
+     * Instagram's, and without Meta's click id and the utm_ keys on any site, whatever the switch
+     * says. Null when it isn't a web address with a host, before or after, and for a shim that
+     * forwards to no web page, which would only reach the click tracker. Offline. Never throws.
+     */
+    public static String storyLink(String url) {
+        if (url == null || url.trim().isEmpty()) return null;
+        try {
+            Uri given = Uri.parse(url.trim());
+            if (!Utils.isWebLink(given)) return null;
+            Uri target = unwrapShims(given);
+            if (SHIM_HOSTS.contains(target.getHost().toLowerCase(Locale.ROOT))) return null;
+            String link = withoutKeys(cleaned(target.toString()), pair -> isAdKey(keyOf(pair)), false);
+            return Utils.isWebLink(Uri.parse(link)) ? link : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static String cleaned(String url) {
         return withoutKeys(url, pair -> TRACKING.contains(keyOf(pair)) || isRotatingShareId(pair), true);
     }

@@ -573,6 +573,11 @@ Copy text	Копировать текст
 Copy text button on reels	Кнопка копирования текста в Reels
 Copy text button on stories	Кнопка копирования текста в историях
 Copy text in the story menu	Копировать текст в меню истории
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Ссылки в меню истории
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Добавляет «Ссылки» в меню трёх точек истории, если в истории есть стикер со ссылкой. Показывает каждую ссылку без меток отслеживания. Нажмите на ссылку, чтобы открыть её, или удерживайте, чтобы скопировать.
+Links	Ссылки
+Links in this story	Ссылки в этой истории
 Copy text with	Копировать текст с помощью
 Copy the commenter's username	Копировать имя автора комментария
 Copy username	Копировать имя пользователя

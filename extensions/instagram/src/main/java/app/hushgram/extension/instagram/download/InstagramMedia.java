@@ -119,6 +119,25 @@ public final class InstagramMedia {
     }
 
     /**
+     * A Media's {@code story_link_stickers}: the link stickers a story carries. Written by the
+     * Download any story patch for Links in the story menu, and left unwritten on a build where the
+     * getter or the sticker's type can't be told.
+     */
+    public static List<?> storyLinkStickers(Object media) {
+        return null;
+    }
+
+    /** A link sticker's {@code story_link}: the link it opens. Written with {@link #storyLinkStickers}. */
+    public static Object storyLinkInfo(Object sticker) {
+        return null;
+    }
+
+    /** A sticker's link's {@code url}, the address it opens. Written with {@link #storyLinkStickers}. */
+    public static String storyLinkUrl(Object link) {
+        return null;
+    }
+
+    /**
      * A Media's {@code media_type}: 1 for a photo, 2 for a video, 8 for a carousel. Written by the
      * Find the reel you came from patch, which looks for a photo reel in a profile's posts grid, and
      * by the patches that tell a video from a photo (the reel's icons, background play, the Explore grid,

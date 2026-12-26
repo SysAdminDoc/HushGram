@@ -32,6 +32,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	將簡要報告複製到剪貼簿。
 Copy quick report	複製簡要報告
 Copy text in the story menu	限時動態選單中的複製文字
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	限時動態選單中的連結
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	當限時動態有連結貼圖時，在三個點開啟的選單中加入「連結」。它會列出每個已移除追蹤標記的連結。點一下即可開啟，長按即可複製。
+Links	連結
+Links in this story	這則限時動態中的連結
 Copying to the gallery	正在複製到相簿
 Couldn't find this chat's messages.	找不到這個聊天的訊息。
 Couldn't put back the diagnostic data. Try again.	無法還原診斷資料，請再試一次。

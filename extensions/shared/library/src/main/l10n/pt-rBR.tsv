@@ -27,6 +27,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	Copie um relatório curto para a área de transferência.
 Copy quick report	Copiar relatório rápido
 Copy text in the story menu	Copiar texto no menu do story
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Links no menu do story
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Adiciona Links ao menu que os três pontos de um story abrem quando o story tem uma figurinha de link. Ele mostra cada link sem as tags de rastreamento. Toque em um para abrir ou toque e segure para copiar.
+Links	Links
+Links in this story	Links neste story
 Copying to the gallery	Copiando para a galeria
 Couldn't find this chat's messages.	Mensagens não encontradas.
 Couldn't put back the diagnostic data. Try again.	Erro ao restaurar o diagnóstico. Tente de novo.

@@ -30,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import app.morphe.patches.instagram.misc.extension.isLiveTreeCreate
@@ -388,6 +389,41 @@ internal fun BytecodePatchContext.storyMusicBridges(patch: String): () -> Unit {
 internal fun BytecodePatchContext.altTextBridge(patch: String): () -> Unit {
     val altText = pandoGetter(patch, MEDIA, "accessibility_caption", "Ljava/lang/String;")
     return bridgeWriter(patch, listOf(Bridge("accessibilityCaption", MEDIA, virtual(altText))))
+}
+
+/** What a story's link sticker opens, a schema whose getter of the address keeps its name. */
+internal const val STORY_LINK_INFO = "Lcom/instagram/api/schemas/StoryLinkInfoDictIntf;"
+
+/**
+ * The same for the links a story carries, for Links in the story menu: Media's `story_link_stickers`,
+ * each sticker's link and that link's address. The sticker's type is the one the getter names with
+ * a const-class (from 458, the case of Media's refresh that fills the list), and it implements one
+ * public interface with one getter answering [STORY_LINK_INFO], which both the tree-backed and the
+ * parsed sticker answer. The link's `getUrl` keeps its name.
+ */
+internal fun BytecodePatchContext.storyLinkBridges(patch: String): () -> Unit {
+    val stickers = pandoGetter(patch, MEDIA, "story_link_stickers", "Ljava/util/List;")
+    val held = heldField(MEDIA, "story_link_stickers")?.takeIf { stickers.name.startsWith(HELD_GETTER_PREFIX) }
+    val naming = held?.let { it.refresh.implementation!!.instructions.toList().subList(it.keyIndex, it.writeIndex) }
+        ?: stickers.implementation?.instructions?.toList().orEmpty()
+    val types = naming.filter { it.opcode == Opcode.CONST_CLASS }
+        .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
+    val sticker = types.singleOrNull()
+        ?: throw PatchException("$patch: expected $MEDIA->${stickers.name} to name one type of link sticker, found ${types.size}")
+    val holders = classDefBy(sticker).interfaces.mapNotNull { name ->
+        val declared = classDefByOrNull(name)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@mapNotNull null
+        declared.methods.filter {
+            it.parameterTypes.isEmpty() && it.returnType == STORY_LINK_INFO && AccessFlags.ABSTRACT.isSet(it.accessFlags)
+        }.singleOrNull()?.let { declared to it }
+    }
+    val (shared, link) = holders.singleOrNull()
+        ?: throw PatchException("$patch: expected one interface of $sticker with one getter of its link, found ${holders.size}")
+    if (!AccessFlags.PUBLIC.isSet(shared.accessFlags)) throw PatchException("$patch: ${shared.type} isn't public")
+    return bridgeWriter(patch, listOf(
+        Bridge("storyLinkStickers", MEDIA, virtual(stickers)),
+        Bridge("storyLinkInfo", shared.type, "invoke-interface {p0}, ${shared.type}->${link.name}()$STORY_LINK_INFO"),
+        Bridge("storyLinkUrl", STORY_LINK_INFO, kept(patch, STORY_LINK_INFO, "getUrl", "Ljava/lang/String;")),
+    ))
 }
 
 /**

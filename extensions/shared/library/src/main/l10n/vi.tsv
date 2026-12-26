@@ -27,6 +27,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	Sao chép báo cáo ngắn vào bộ nhớ tạm.
 Copy quick report	Sao chép báo cáo nhanh
 Copy text in the story menu	Chép văn bản trong menu tin
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Liên kết trong menu tin
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Thêm Liên kết vào menu mở ra từ ba dấu chấm của tin khi tin có nhãn dán liên kết. Mục này liệt kê từng liên kết đã bỏ thẻ theo dõi. Chạm vào một liên kết để mở, hoặc nhấn giữ để sao chép.
+Links	Liên kết
+Links in this story	Liên kết trong tin này
 Copying to the gallery	Đang chép vào thư viện ảnh
 Couldn't find this chat's messages.	Không tìm thấy tin nhắn của cuộc trò chuyện này.
 Couldn't put back the diagnostic data. Try again.	Không khôi phục được dữ liệu chẩn đoán. Hãy thử lại.

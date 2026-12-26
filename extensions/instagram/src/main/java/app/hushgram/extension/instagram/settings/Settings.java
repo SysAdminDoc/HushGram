@@ -6475,6 +6475,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_copy_text_in_menu", FALSE);
 
     /**
+     * Links in the menu a story's three dots open
+     * ({@link app.hushgram.extension.instagram.stories.StoryLinks}): on a story with a link sticker,
+     * it lists each link with its tracking keys taken off, to open with a tap or copy with a press
+     * and hold. The row rides on Download any story's menu hooks. Off to start.
+     */
+    public static final BooleanSetting STORY_LINKS_IN_MENU =
+            new BooleanSetting("hushgram_story_links_in_menu", FALSE);
+
+    /**
      * Story buttons at the bottom, the switch that put the Mark as seen and Download buttons in the
      * row with Like and Share (#647) before {@link #STORY_BUTTONS_PLACE} was a choice. Nothing reads
      * it but the carry-over below and a backup file from before the choice

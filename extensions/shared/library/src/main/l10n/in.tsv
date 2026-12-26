@@ -27,6 +27,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	Salin laporan singkat ke papan klip.
 Copy quick report	Salin laporan singkat
 Copy text in the story menu	Salin teks di menu cerita
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Tautan di menu cerita
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Menambahkan Tautan ke menu yang dibuka tiga titik cerita saat cerita punya stiker tautan. Ini menampilkan setiap tautan tanpa tag pelacakannya. Ketuk salah satu untuk membukanya, atau tekan lama untuk menyalinnya.
+Links	Tautan
+Links in this story	Tautan di cerita ini
 Copying to the gallery	Menyalin ke galeri
 Couldn't find this chat's messages.	Pesan obrolan tak ditemukan.
 Couldn't put back the diagnostic data. Try again.	Data diagnostik tidak dapat dikembalikan. Coba lagi.

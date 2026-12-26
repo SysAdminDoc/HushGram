@@ -383,6 +383,10 @@ final class StoriesCategory {
                     L10n.t("Adds Copy text to the menu a story's three dots open. It copies the words Instagram "
                             + "found in the picture, and when it found none, Google Lens opens on the story so you "
                             + "can copy them there.")));
+            stories.add(toggle(context, Settings.STORY_LINKS_IN_MENU, L10n.t("Links in the story menu"),
+                    L10n.t("Adds Links to the menu a story's three dots open when the story has a link sticker. It "
+                            + "lists each link with its tracking tags taken off. Tap one to open it, or press and hold "
+                            + "to copy it.")));
         }
         if (build.contains(PatchFamily.STORY_SEEN) || build.contains(PatchFamily.STORY_DOWNLOAD)) {
             stories.add(storyButtonsPlaceRow(context));

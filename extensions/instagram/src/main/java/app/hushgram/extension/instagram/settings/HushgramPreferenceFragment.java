@@ -2328,6 +2328,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Copy username");
             case "COPY_TEXT":
                 return L10n.t("Copy text");
+            case "STORY_LINKS":
+                return L10n.t("Links");
             case "STORY_WHOLE":
                 return L10n.t("Show the whole story");
             case "HIGHLIGHT_COVER":

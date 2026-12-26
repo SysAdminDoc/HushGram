@@ -34,6 +34,7 @@ import app.hushgram.extension.instagram.stories.StoryMentions;
 import app.hushgram.extension.instagram.stories.StorySeenButton;
 import app.hushgram.extension.instagram.stories.StoryListHold;
 import app.hushgram.extension.instagram.reels.StoryWhole;
+import app.hushgram.extension.instagram.stories.StoryLinks;
 import app.hushgram.extension.instagram.stories.StoryLoop;
 import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.instagram.stories.StorySpeed;
@@ -74,6 +75,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>With Copy text in the story menu on, the menu of a story whose Media it can read gets Copy text
  * after that, whatever the Download switch says, and a tap on it copies the words Instagram read in
  * the story, or opens Google Lens on it, through {@link StoryCopyText} (#789).
+ *
+ * <p>With Links in the story menu on, the menu of a story with a link sticker gets Links after
+ * that, whatever the Download switch says, and a tap on it lists the story's links through {@link
+ * StoryLinks}. The story stays paused until that list closes.
  *
  * <p>With Details in a post's menu on, the menu of a story whose account it can read gets Copy
  * username after that, whatever the Download switch says, and a tap puts the poster's username on
@@ -169,8 +174,8 @@ public final class StoryDownload {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return MenuItems.orderStory(atTop(withFullReel(withCover(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
-                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu), menu), menu);
+            return MenuItems.orderStory(atTop(withFullReel(withCover(withWhole(withPriority(withUsername(withLinks(withCopyText(withSpeed(withLoop(
+                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu), menu)), menu), menu), menu), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -196,6 +201,20 @@ public final class StoryDownload {
         String copy = copyTextLabel(menu);
         if (copy == null || MenuItems.hidesOwn("COPY_TEXT") || hasCopyText(Arrays.asList(labels))) return labels;
         return plus(labels, copy);
+    }
+
+    /** [labels] with Links at the end when the story [menu] is open on has a link sticker. */
+    private static CharSequence[] withLinks(CharSequence[] labels, Object menu) {
+        String links = linksLabel(menu);
+        if (links == null || has(Arrays.asList(labels), links)) return labels;
+        return plus(labels, links);
+    }
+
+    /** Links for the story [menu] is open on, or null when its menu doesn't get the row. */
+    @Nullable
+    private static String linksLabel(Object menu) {
+        if (menu == null || MenuItems.hidesOwn("STORY_LINKS")) return null;
+        return StoryLinks.menuLabel(InstagramMedia.storyMedia(menu));
     }
 
     /** [labels] with Copy username at the end when the story [menu] is open on gets it (#839). */
@@ -348,6 +367,8 @@ public final class StoryDownload {
             if (speed != null && !MenuItems.hidesOwn("PLAYBACK_SPEED") && !hasSpeed(labels)) labels.add(speed);
             String copy = copyTextLabel(menu);
             if (copy != null && !MenuItems.hidesOwn("COPY_TEXT") && !hasCopyText(labels)) labels.add(copy);
+            String links = linksLabel(menu);
+            if (links != null && !has(labels, links)) labels.add(links);
             String whole = StoryWhole.menuLabel(Utils.getActivity());
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
             String cover = StoryHighlight.menuLabel(menu);
@@ -386,6 +407,7 @@ public final class StoryDownload {
         if (hasLoop(one)) return "STORY_LOOP";
         if (hasSpeed(one)) return "PLAYBACK_SPEED";
         if (hasCopyText(one)) return "COPY_TEXT";
+        if (StoryLinks.isMenuLabel(label)) return "STORY_LINKS";
         if (hasUsername(one)) return "COPY_USERNAME";
         if (hasPriority(one)) return "PRIORITY";
         if (hasWhole(one)) return "STORY_WHOLE";
@@ -633,6 +655,7 @@ public final class StoryDownload {
                 StoryCopyText.copy(InstagramMedia.storyMedia(menu));
                 return true;
             }
+            if (StoryLinks.isMenuLabel(label) && StoryLinks.fromMenu(media)) return true;
             if (StoryWhole.offersRow() && StoryWhole.isMenuLabel(label)) {
                 StoryWhole.toggle(Utils.getActivity());
                 return true;
@@ -669,13 +692,14 @@ public final class StoryDownload {
             DialogInterface.OnDismissListener dismiss = (DialogInterface.OnDismissListener) listener;
             if (StorySpeed.afterList(() -> dismissed(dismiss))) return;
             if (StoryMentions.afterList(() -> dismissed(dismiss))) return;
+            if (StoryLinks.afterList(() -> dismissed(dismiss))) return;
             dismiss.onDismiss(null);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu closed", t);
         }
     }
 
-    /** Runs [dismiss] after the speed list, or the mentions list, closed. Never throws. */
+    /** Runs [dismiss] after the speed list, the mentions list or the links list closed. Never throws. */
     private static void dismissed(DialogInterface.OnDismissListener dismiss) {
         try {
             dismiss.onDismiss(null);

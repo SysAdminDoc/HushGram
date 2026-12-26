@@ -757,6 +757,8 @@
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/linktabbar/ReelLinkTabBarPatchTest.kt",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/stories/StoryCopyText.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/stories/StoryCopyTextTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/stories/StoryLinks.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/stories/StoryLinksTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/stories/StoryNameRoom.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/stories/StoryNameRoomTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/share/QuickSend.java",

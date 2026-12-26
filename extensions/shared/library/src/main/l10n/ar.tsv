@@ -577,6 +577,11 @@ Copy text	نسخ النص
 Copy text button on reels	زر نسخ النص على Reels
 Copy text button on stories	زر نسخ النص على القصص
 Copy text in the story menu	نسخ النص في قائمة القصة
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	الروابط في قائمة القصة
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	يضيف الروابط إلى القائمة التي تفتحها النقاط الثلاث في القصة عندما تحتوي القصة على ملصق رابط. يعرض كل رابط بعد إزالة علامات التتبع منه. انقر على رابط لفتحه، أو اضغط مطولًا لنسخه.
+Links	الروابط
+Links in this story	الروابط في هذه القصة
 Copy text with	نسخ النص باستخدام
 Copy the commenter's username	نسخ اسم مستخدم كاتب التعليق
 Copy username	نسخ اسم المستخدم

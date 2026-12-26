@@ -32,6 +32,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	将简要报告复制到剪贴板。
 Copy quick report	复制简要报告
 Copy text in the story menu	快拍菜单中的复制文字
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	快拍菜单中的链接
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	当快拍有链接贴纸时，在三个点打开的菜单中加入“链接”。它会列出每个已移除追踪标记的链接。点一下即可打开，长按即可复制。
+Links	链接
+Links in this story	这条快拍中的链接
 Copying to the gallery	正在复制到相册
 Couldn't find this chat's messages.	找不到这个聊天的消息。
 Couldn't put back the diagnostic data. Try again.	无法还原诊断数据，请再试一次。

@@ -27,6 +27,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	Kısa raporu panoya kopyalar.
 Copy quick report	Hızlı raporu kopyala
 Copy text in the story menu	Hikaye menüsünde metni kopyala
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	Hikaye menüsünde bağlantılar
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	Hikayede bağlantı çıkartması varsa, hikayenin üç noktasının açtığı menüye Bağlantılar ekler. Her bağlantıyı izleme etiketleri çıkarılmış olarak listeler. Açmak için birine dokun, kopyalamak için basılı tut.
+Links	Bağlantılar
+Links in this story	Bu hikayedeki bağlantılar
 Copying to the gallery	Galeriye kopyalanıyor
 Couldn't find this chat's messages.	Sohbet mesajları bulunamadı.
 Couldn't put back the diagnostic data. Try again.	Tanılama verileri geri getirilemedi. Tekrar dene.

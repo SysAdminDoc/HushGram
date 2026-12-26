@@ -28,6 +28,11 @@ Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-i
 Copy a short report to the clipboard.	간단한 진단 보고서를 클립보드에 복사합니다
 Copy quick report	빠른 보고서 복사
 Copy text in the story menu	스토리 메뉴에 텍스트 복사 추가
+# context: Stories > title and summary of Links in the story menu, the switch after Copy text in the story menu; Links is the row it adds to a story's three-dot menu and the name of that row in the menu items list, and Links in this story titles the list the row opens
+Links in the story menu	스토리 메뉴에 링크 추가
+Adds Links to the menu a story's three dots open when the story has a link sticker. It lists each link with its tracking tags taken off. Tap one to open it, or press and hold to copy it.	스토리에 링크 스티커가 있으면 스토리의 점 세 개를 누르면 열리는 메뉴에 링크를 추가합니다. 각 링크를 추적 태그를 뺀 채로 보여 줍니다. 링크를 누르면 열리고, 길게 누르면 복사됩니다.
+Links	링크
+Links in this story	이 스토리의 링크
 Copying to the gallery	갤러리에 복사하는 중
 Couldn't find this chat's messages.	채팅 메시지를 찾지 못했어요.
 Couldn't put back the diagnostic data. Try again.	진단 데이터를 복원할 수 없습니다. 다시 시도하세요
