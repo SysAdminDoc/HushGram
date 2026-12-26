@@ -264,6 +264,8 @@ Every HushGram release, newest first.
 * A reel or video you open from a Home post keeps the floating glass pill, laid out like the Reels tab, instead of the pill going away. Reported in #1063 and #1210.
 * The frost under Search's bar now follows `Frosted edges on Home and Search` only, so it stays off when that switch is off. `See-through top bar` still frosts under Messages and profiles. Reported in #1000.
 * `Keep in chat` now keeps a view once photo that comes in Instagram's older format, like any other. Before, such a photo could still vanish after you opened it. Photos you send keep Instagram's own bubble. Reported in #871.
+* Find the reel you came from no longer prints You just watched over Instagram's own Just watched label on the found reel. The tile keeps its dim and accent edge, and the words are left to Instagram's label.
+* Turning Instagram's own Auto scroll off now also turns off Move on when a reel ends, so auto scroll stays off after a restart, even after the reel menu's Turn on auto scroll. Keep auto scroll on stays as you set it. Reported in #180.
 
 ### Improvements
 
