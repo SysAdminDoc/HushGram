@@ -5480,6 +5480,55 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1063, #1210: a reel or video opened from a Home post plays in the Reels viewer Instagram puts on Home, and
+     * the floating pill now stays there ({@link app.hushgram.extension.instagram.reels.HomeReelPill}). With Home
+     * selected and the bar showing, that viewer gets the Reels tab's layout: with Run Reels behind the tab bar on
+     * it fills the screen behind the pill and only its caption, buttons and seek bar clear the slot; off, it stops
+     * at the slot. Before, the bar went away and the viewer ran to the bottom with nothing over it.
+     */
+    @Test
+    public void aHomePostsReelUnderTheKeptPillIsLaidOutAsOnTheReelsTab() {
+        Context context = RuntimeEnvironment.getApplication();
+        int reelsTab = 0x7f0b0c68;
+        int viewerId = 0x7f0b0010;
+        FrameLayout holder = new FrameLayout(context);
+        FrameLayout content = new FrameLayout(context);
+        View viewer = withMargin(new FrameLayout(context), 0);
+        viewer.setId(viewerId);
+        content.addView(viewer);
+        FrameLayout bar = new FrameLayout(context);
+        View home = new View(context);
+        home.setId(0x7f0b17ff);
+        View reels = new View(context);
+        reels.setId(reelsTab);
+        bar.addView(home);
+        bar.addView(reels);
+        home.setSelected(true);
+        holder.addView(content);
+        holder.addView(bar);
+        Map<View, Integer> given = new HashMap<>();
+        int slot = 126;
+        int nav = 63;
+        int gap = 21;
+
+        boolean keep = GlassTabBar.reelsKeepTheSlot(bar, reelsTab);
+        assertTrue("the kept pill holds its slot over Home", keep);
+        assertEquals("behind the pill the viewer keeps no margin", 0, GlassTabBar.reelsViewerMargin(keep, true, slot));
+        GlassTabBar.reelsAboveTheBar(holder, bar, viewerId, GlassTabBar.reelsViewerMargin(keep, true, slot), given);
+        assertEquals("the reel fills the screen behind the pill", 0, margin(viewer));
+        assertEquals("its controls clear the pill", slot + gap, GlassTabBar.reelsBandLift(keep, true, slot, nav, gap));
+
+        assertEquals(1, GlassTabBar.reelsAboveTheBar(holder, bar, viewerId, GlassTabBar.reelsViewerMargin(keep, false, slot), given));
+        assertEquals("with the switch off the viewer stops at the slot, as on the Reels tab", slot, margin(viewer));
+        assertEquals(gap, GlassTabBar.reelsBandLift(keep, false, slot, nav, gap));
+
+        bar.setVisibility(View.GONE);
+        boolean hidden = GlassTabBar.reelsKeepTheSlot(bar, reelsTab);
+        assertFalse("with the bar gone, as before, no slot is kept", hidden);
+        assertEquals("and the controls only clear the navigation bar", nav, GlassTabBar.reelsBandLift(hidden, true, slot, nav, gap));
+    }
+
+    /**
      * #372: with the switch on, the viewer fills the screen behind the pill and its caption, buttons and
      * seek bar are raised by the slot; off, today's layout. A slot not kept (bar hidden) has the viewer
      * run to the window's bottom, so only the navigation bar's height is cleared (#450). Over a kept slot

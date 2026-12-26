@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.function.Predicate;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -231,6 +232,14 @@ public final class ReelLinkTabBar {
      * that hide it for anything pushed on a tab (#385).
      */
     static boolean isSearchReel(@Nullable Object screen) throws ReflectiveOperationException {
+        return isReelFrom(screen, ReelLinkTabBar::isSearchSource);
+    }
+
+    /**
+     * Whether [screen] is a reel whose arguments hold a viewer config naming a source [sources] takes.
+     * {@link HomeReelPill} asks it about a reel opened from a Home post too (#1063).
+     */
+    static boolean isReelFrom(@Nullable Object screen, Predicate<String> sources) throws ReflectiveOperationException {
         if (screen == null) return false;
         Method arguments;
         try {
@@ -245,7 +254,7 @@ public final class ReelLinkTabBar {
             @SuppressWarnings("deprecation") Object value = values.get(key);
             if (value == null || !isViewerConfig(value.getClass().getName())) continue;
             String source = sourceOf(value);
-            if (source != null && isSearchSource(source)) return true;
+            if (source != null && sources.test(source)) return true;
         }
         return false;
     }
