@@ -113,6 +113,7 @@ Every HushGram release, newest first.
 * `Hide AI-labeled posts on Home` is new under `Hide AI-labeled reels`. It also leaves out posts with Instagram's AI label on Home and in the posts Explore opens. Starts off. Asked for in #174.
 * `Block button on follow lists` puts a Block button on each account in Followers and Following lists. A tap opens Instagram's own block screen, and nothing is blocked until you confirm there. Starts off. Asked for in #613 and #723.
 * `Captions when the sound is off` covers Home videos too: one that starts muted shows Instagram's captions until you turn its sound on. Asked for in #1185.
+* `Links in the story menu` (Stories, off to start) adds a Links row to the menu of a story with a link sticker, listing each link without tracking tags. Tap one to open it, press and hold to copy it.
 
 ### Bug Fixes
 
@@ -246,6 +247,7 @@ Every HushGram release, newest first.
 * Profile history, Saved profiles and Sent requests load each picture once, instead of fetching it again for a second view of the same row.
 * `Sanitize sharing links` turns Instagram's newer /share/ links for posts and reels into the plain post or reel link, so the link no longer says who shared it. Reported in #1178.
 * With `Captions when the sound is off` on, a Home video no longer gets captions because the last reel you watched was muted.
+* `See who a story mentions` opens a profile inside the story's own screen, the way tapping a mention does, so Back brings the story back with its list open, even for a story opened from an instagram.com link. Reported in #403.
 
 ### Improvements
 
