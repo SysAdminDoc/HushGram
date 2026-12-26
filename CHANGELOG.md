@@ -114,6 +114,7 @@ Every HushGram release, newest first.
 * `Block button on follow lists` puts a Block button on each account in Followers and Following lists. A tap opens Instagram's own block screen, and nothing is blocked until you confirm there. Starts off. Asked for in #613 and #723.
 * `Captions when the sound is off` covers Home videos too: one that starts muted shows Instagram's captions until you turn its sound on. Asked for in #1185.
 * `Links in the story menu` (Stories, off to start) adds a Links row to the menu of a story with a link sticker, listing each link without tracking tags. Tap one to open it, press and hold to copy it.
+* `Ask before answering a sticker` (Stories, off to start): a tap on a poll, quiz or slider sticker on a story or reel asks first. Send sends your answer, Cancel sends nothing.
 
 ### Bug Fixes
 
