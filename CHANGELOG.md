@@ -116,6 +116,7 @@ Every HushGram release, newest first.
 * `Links in the story menu` (Stories, off to start) adds a Links row to the menu of a story with a link sticker, listing each link without tracking tags. Tap one to open it, press and hold to copy it.
 * `Ask before answering a sticker` (Stories, off to start): a tap on a poll, quiz or slider sticker on a story or reel asks first. Send sends your answer, Cancel sends nothing.
 * `Hide AI-labeled posts on Home` also leaves out stories carrying Instagram's AI label, and the AI-labeled tiles in Explore's grid, which close up so their rows stay full. Asked for in #174.
+* The HushGram settings come in French. Asked for in #1265.
 
 ### Bug Fixes
 
