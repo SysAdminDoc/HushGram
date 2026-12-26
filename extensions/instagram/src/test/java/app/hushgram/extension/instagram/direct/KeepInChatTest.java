@@ -82,6 +82,14 @@ public class KeepInChatTest {
         final Set<Object> noPicture = new HashSet<>();
         /** Whether reading a reply's quote throws. */
         boolean throwsOnQuote;
+        /** The view mode its visual media came with from the older raven_media format, before anything set one. */
+        String olderMode;
+
+        @Override
+        public String viewModeOf(Object media) {
+            if (modes.containsKey(media)) return modes.get(media);
+            return media == visual ? olderMode : null;
+        }
 
         @Override
         public boolean linkExpired(Object media) {
@@ -499,6 +507,149 @@ public class KeepInChatTest {
         assertTrue(unreadable.modes.isEmpty());
         String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
         assertTrue(missing, missing.contains("'" + KeepInChat.QUOTE + "'"));
+    }
+
+    private static final BooleanSupplier ON = () -> true;
+    private static final BooleanSupplier OFF = () -> false;
+
+    /**
+     * #871: a view once or replayable photo that comes in Instagram's older raven_media format gets
+     * its media from Instagram's post-processing, past the media parser. It's kept in the chat as it
+     * arrives, counted, and goes to the cache with the mode it came with, as one the parser read does.
+     */
+    @Test
+    public void aPhotoInTheOlderFormatIsKeptAsItArrives() {
+        FakeMessage once = new FakeMessage();
+        once.sender = "7";
+        once.olderMode = "once";
+        KeepInChat.migrated(once, "42", once, ON);
+        assertEquals("permanent", once.modes.get(once.visual));
+        assertTrue(KeepInChat.keptInChat(once, once));
+        assertEquals("the cache gets the mode it came with", "once", KeepInChat.storedViewMode("permanent", once.visual));
+
+        FakeMessage replay = new FakeMessage();
+        replay.olderMode = "replayable";
+        KeepInChat.migrated(replay, "42", replay, ON);
+        assertEquals("no sender read: kept", "permanent", replay.modes.get(replay.visual));
+        assertEquals("replayable", KeepInChat.storedViewMode("permanent", replay.visual));
+
+        // Read again in the same pass: already kept, nothing more.
+        once.modes.clear();
+        KeepInChat.migrated(once, "42", once, ON);
+        assertTrue(once.modes.isEmpty());
+
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.OLDER + " 2"));
+        assertTrue(HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString(), HookStatus.missing(FamilyNames.KEEP_IN_CHAT).isEmpty());
+    }
+
+    /**
+     * #871: one you sent in the older format keeps Instagram's own bubble, by its is_sent_by_viewer
+     * or by its user_id matching the account the post-processing is for (#114). Someone else's stays kept.
+     */
+    @Test
+    public void aPhotoYouSentInTheOlderFormatKeepsItsOwnBubble() {
+        FakeMessage flagged = new FakeMessage();
+        flagged.sent = true;
+        flagged.olderMode = "once";
+        KeepInChat.migrated(flagged, "42", flagged, ON);
+        assertTrue(flagged.modes.isEmpty());
+        assertFalse(KeepInChat.keptInChat(flagged, flagged));
+
+        FakeMessage bySender = new FakeMessage();
+        bySender.sender = "42";
+        bySender.olderMode = "replayable";
+        KeepInChat.migrated(bySender, "42", bySender, ON);
+        assertTrue(bySender.modes.isEmpty());
+        assertFalse(KeepInChat.keptMedia(bySender.visual));
+
+        FakeMessage theirs = new FakeMessage();
+        theirs.sender = "7";
+        theirs.olderMode = "once";
+        KeepInChat.migrated(theirs, "42", theirs, ON);
+        assertEquals("permanent", theirs.modes.get(theirs.visual));
+
+        // With no account handed over, it goes by the one account seen, as the parser's check does.
+        FakeMessage noAccount = new FakeMessage();
+        noAccount.sender = "42";
+        noAccount.olderMode = "once";
+        KeepInChat.migrated(noAccount, null, noAccount, ON);
+        assertTrue("the account seen is 42", noAccount.modes.isEmpty());
+
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.OLDER + " 1"));
+        assertFalse(report, report.contains(KeepInChat.NO_VIEWER));
+    }
+
+    /** With the switch off, or a mode Keep in chat leaves alone, the older format's photo keeps the mode it came with. */
+    @Test
+    public void withTheSwitchOffAPhotoInTheOlderFormatIsLeftAlone() {
+        FakeMessage off = new FakeMessage();
+        off.sender = "7";
+        off.olderMode = "once";
+        KeepInChat.migrated(off, "42", off, OFF);
+        assertTrue(off.modes.isEmpty());
+        assertFalse(KeepInChat.keptInChat(off, off));
+
+        FakeMessage permanent = new FakeMessage();
+        permanent.sender = "7";
+        permanent.olderMode = "permanent";
+        KeepInChat.migrated(permanent, "42", permanent, ON);
+        assertTrue(permanent.modes.isEmpty());
+
+        FakeMessage none = new FakeMessage();
+        none.sender = "7";
+        KeepInChat.migrated(none, "42", none, ON);
+        assertTrue(none.modes.isEmpty());
+        KeepInChat.migrated(null, "42", none, ON);
+
+        // Unpatched, the stubs read nothing, and the hooks change nothing.
+        KeepInChat.processing(new Object());
+        KeepInChat.migrated(new Object());
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(KeepInChat.OLDER));
+        assertTrue(HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString(), HookStatus.missing(FamilyNames.KEEP_IN_CHAT).isEmpty());
+    }
+
+    /** #1041 for the older format: a photo whose link ran out, or that came with no picture, gets Instagram's own bubble. */
+    @Test
+    public void aPhotoInTheOlderFormatThatCantShowGetsInstagramsOwnBubble() {
+        FakeMessage ranOut = new FakeMessage();
+        ranOut.sender = "7";
+        ranOut.olderMode = "once";
+        ranOut.expired.add(ranOut.visual);
+        KeepInChat.migrated(ranOut, "42", ranOut, ON);
+        assertEquals("once", ranOut.modes.get(ranOut.visual));
+        assertFalse(KeepInChat.keptInChat(ranOut, ranOut));
+
+        FakeMessage blank = new FakeMessage();
+        blank.sender = "7";
+        blank.olderMode = "replayable";
+        blank.noPicture.add(blank.visual);
+        KeepInChat.migrated(blank, "42", blank, ON);
+        assertEquals("replayable", blank.modes.get(blank.visual));
+
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.EXPIRED + " 1"));
+        assertTrue(report, report.contains(KeepInChat.BLANK + " 1"));
+    }
+
+    /** A message in the older format that can't be read, or a switch that throws, is reported and left as it came. */
+    @Test
+    public void aMessageInTheOlderFormatThatCantBeReadIsReported() {
+        FakeMessage other = new FakeMessage();
+        other.throwsOnMedia = true;
+        KeepInChat.migrated(other, "42", other, ON);
+        assertTrue(other.modes.isEmpty());
+
+        FakeMessage throwing = new FakeMessage();
+        throwing.sender = "7";
+        throwing.olderMode = "once";
+        KeepInChat.migrated(throwing, "42", throwing, THROWS);
+        assertTrue(throwing.modes.isEmpty());
+        assertFalse(KeepInChat.keptMedia(throwing.visual));
+
+        String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
+        assertTrue(missing, missing.contains("'" + KeepInChat.MIGRATED + "'"));
     }
 
     @Test

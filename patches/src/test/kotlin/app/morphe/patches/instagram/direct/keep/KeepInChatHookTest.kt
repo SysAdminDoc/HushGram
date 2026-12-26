@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.feed.FeedItemStandIns.instructions
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -40,6 +41,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -49,6 +51,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Keep in chat: the parser of a photo or video message's media hands the view mode it read to the
@@ -67,10 +70,13 @@ class KeepInChatHookTest {
         assertTrue("messageRead is not in the extension: $declared", MESSAGE_HOOK.substringAfter("->") in declared)
         assertTrue("storedViewMode is not in the extension: $declared", SAVE_HOOK.substringAfter("->") in declared)
         assertTrue("quoteRead is not in the extension: $declared", QUOTE_HOOK.substringAfter("->") in declared)
+        assertTrue("processing is not in the extension: $declared", PROCESSING_HOOK.substringAfter("->") in declared)
+        assertTrue("migrated is not in the extension: $declared", MIGRATED_HOOK.substringAfter("->") in declared)
         for (stub in listOf("sentByYou(Ljava/lang/Object;)Z", "senderId(Ljava/lang/Object;)Ljava/lang/String;",
             "viewerId(Ljava/lang/Object;)Ljava/lang/String;", "visualMedia(Ljava/lang/Object;)Ljava/lang/Object;",
             "itemMedia(Ljava/lang/Object;)Ljava/lang/Object;", "setViewMode(Ljava/lang/Object;Ljava/lang/String;)V",
-            "linkExpired(Ljava/lang/Object;)Z", "picture(Ljava/lang/Object;)Ljava/lang/Object;", "quotedMedia(Ljava/lang/Object;I)Ljava/lang/Object;")) {
+            "linkExpired(Ljava/lang/Object;)Z", "picture(Ljava/lang/Object;)Ljava/lang/Object;", "quotedMedia(Ljava/lang/Object;I)Ljava/lang/Object;",
+            "viewModeOf(Ljava/lang/Object;)Ljava/lang/String;", "accountId(Ljava/lang/Object;)Ljava/lang/String;")) {
             assertTrue("$stub is not in the extension: $declared", stub in declared)
         }
     }
@@ -233,7 +239,8 @@ class KeepInChatHookTest {
     /**
      * In each declared build: the message parser's four stores, a call with the message and the
      * reader after each, the stubs filled from its fields, and the media writer's read through the
-     * extension.
+     * extension. And the post-processing pass hands the extension its account as it starts and the
+     * message after it stores a media made from the older raven_media format into it (#871).
      */
     @Test
     fun eachDeclaredBuildKeepsSentMediaAsSent() {
@@ -245,9 +252,11 @@ class KeepInChatHookTest {
             for (bundle in bundles) {
                 // 452 asks a string pool for is_sent_by_viewer, so the pool and the classes asking it come too.
                 // 458 pools one of the media parser's keys, so the pools the kept classes ask come too.
+                // #871: the maker of a photo or video media from the older raven_media format comes too.
                 val kept = FixtureDex.withStringPools(bundle, (FixtureDex.classesHolding(bundle, "url_expire_at_secs") +
                     FixtureDex.classesLoading(bundle, "seen_user_ids") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +
-                    FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY) + FixtureDex.classes(bundle, setOf(USER_SESSION)).values)
+                    FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY) + FixtureDex.classes(bundle, setOf(USER_SESSION)).values +
+                    FixtureDex.classesLoading(bundle, MIGRATE_TRACE))
                     .distinctBy { it.type }).toMutableList()
                 fun holds(m: Method, key: String) =
                     m.implementation?.instructions?.any { i -> (i as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == key } } == true
@@ -297,10 +306,20 @@ class KeepInChatHookTest {
                 val (writer, read) = context.findViewModeWrite(parse, store)
                 val picture = context.findKeptPicture(parse, sent.mediaClass)
                 val quote = context.findQuoteReader(sent.parse, sent.mediaClass)
+                val migrated = context.findMigratedMedia(sent)
                 keepViewModeInChat(parse, store)
                 context.keepSentMediaAsSent(sent)
                 keepServerViewModeInCache(writer, read)
                 context.giveBackWhatCantShow(picture, quote)
+                context.keepMigratedMediaInChat(sent, migrated)
+                assertMigratedHooked(bundle.name, context, sent, migrated)
+                // The contract rules pick the pass as the one instance (account, object) method answering an
+                // object that holds its trace, held itself rather than asked of a pool.
+                val rulePicks = FixtureDex.classesLoading(bundle, POSTPROCESS).flatMap { it.methods }.filter { m ->
+                    !AccessFlags.STATIC.isSet(m.accessFlags) && m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == USER_SESSION &&
+                        m.parameterTypes[1].toString().startsWith("LX/") && m.returnType.startsWith("LX/") && holds(m, POSTPROCESS)
+                }.map { "${it.definingClass}->${it.name}" }
+                assertEquals("${bundle.name}: the contract rules' pick", listOf("${migrated.pass.definingClass}->${migrated.pass.name}"), rulePicks)
                 assertMessageHooked(bundle.name, context, sent.parse.definingClass, sent)
                 assertStubs(bundle.name, context, sent)
                 assertSaved(bundle.name, context, parse.definingClass)
@@ -344,6 +363,181 @@ class KeepInChatHookTest {
         refusesQuote("holds 1 photo or video media, not two", quoteStandIns(quoteMedia = 1))
         refusesQuote("doesn't load \"replied_to_message\" once", quoteStandIns(quoteKey = false))
         refusesQuote("quote before its store, found 0", quoteStandIns(quoteRead = false))
+    }
+
+    /**
+     * #871: a photo or video in the older raven_media format gets its media from the post-processing
+     * pass, past the media parser. The pass hands the extension its account as it starts, from the
+     * account's own register or a copy right before when that's past v15, and the message right
+     * after it stores the media it made into the message's visual_media. The stubs read the media's
+     * view mode and the account's user id.
+     */
+    @Test
+    fun aPhotoInTheOlderFormatGoesToTheExtension() {
+        for (locals in listOf(4, 16)) {
+            val context = PatchContexts.of(migrateStandIns(locals = locals))
+            val (parse, store) = context.findViewModeStore()
+            val sent = context.findSentMessage(parse, store)
+            val migrated = context.findMigratedMedia(sent)
+            assertEquals("$locals locals: the pass", "postProcess", migrated.pass.name)
+            assertEquals("$locals locals: the account's register", locals + 1, migrated.session)
+            assertEquals("$locals locals: copied only past v15", locals > 15, migrated.sessionCopy != null)
+            context.keepMigratedMediaInChat(sent, migrated)
+            assertMigratedHooked("$locals locals", context, sent, migrated)
+        }
+    }
+
+    @Test
+    fun aPassItCantTellApartFailsThePatch() {
+        refusesMigrated("found none", migrateStandIns(makers = emptyList()))
+        refusesMigrated("found none", migrateStandIns(makers = listOf(maker(trace = false))))
+        refusesMigrated("found none", migrateStandIns(makers = listOf(maker(returns = "Lfixture/Other;"))))
+        refusesMigrated("$OTHER_MAKER->make", migrateStandIns(makers = listOf(maker(), maker(type = OTHER_MAKER))))
+        refusesMigrated("in 0 methods, not one", migrateStandIns(passes = emptyList()))
+        refusesMigrated("in 2 methods, not one", migrateStandIns(passes = listOf(pass(), pass(name = "postProcessAgain"))))
+        refusesMigrated("doesn't take the account first", migrateStandIns(passes = listOf(pass(static = true))))
+        refusesMigrated("doesn't take the account first", migrateStandIns(passes = listOf(pass(accountFirst = false))))
+        refusesMigrated("doesn't take the media it makes", migrateStandIns(passes = listOf(pass(takeResult = false))))
+        refusesMigrated("right away", migrateStandIns(passes = listOf(pass(between = true))))
+        refusesMigrated("jumps to the instruction after the store", migrateStandIns(passes = listOf(pass(jumpAfter = true))))
+        refusesMigrated("jumps to the first instruction", migrateStandIns(passes = listOf(pass(jumpFirst = true))))
+    }
+
+    /** Both of the pass's calls have their rule, so a patched APK without them, or with them elsewhere, fails the release check. */
+    @Test
+    fun theOlderFormatsCallsHaveContractRules() {
+        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val lines = contracts.readLines().map { it.trim() }
+        for (hook in listOf(PROCESSING_HOOK, MIGRATED_HOOK)) {
+            val rule = "once-call $hook in instance ($USER_SESSION" + "LX/*;)LX/*; holding $POSTPROCESS"
+            assertTrue("no rule: $rule", rule in lines)
+        }
+    }
+
+    /** The patch refuses the pass for the reason given, and the message class and the extension's hooks are as they were. */
+    private fun refusesMigrated(reason: String, classes: List<ClassDef>) {
+        val context = PatchContexts.of(classes)
+        val (parse, store) = context.findViewModeStore()
+        val sent = context.findSentMessage(parse, store)
+        val before = context.mutableClassDefBy(MESSAGE).methods.map { method -> method.instructions().map(::text) }
+        val refusal = assertThrows(PatchException::class.java) {
+            val migrated = context.findMigratedMedia(sent)
+            context.keepMigratedMediaInChat(sent, migrated)
+        }
+        assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
+        assertTrue("not the patch's refusal: ${refusal.message}", refusal.message.orEmpty().startsWith("$KEEP_IN_CHAT_PATCH: "))
+        val after = context.mutableClassDefBy(MESSAGE).methods.map { method -> method.instructions().map(::text) }
+        assertEquals("the message class changed", before, after)
+    }
+
+    /**
+     * One call with the account in front of the pass's first instruction, a copy of it right before
+     * when it's past v15, and one call with the message right after the store of the media the maker
+     * made into visual_media. No other method of the message class calls either. The stubs read the
+     * media's view mode and the account's user id, a missing account answering null on its own path.
+     */
+    private fun assertMigratedHooked(what: String, context: BytecodePatchContext, sent: SentMessage, found: MigratedMedia) {
+        val owner = context.mutableClassDefBy(found.pass.definingClass)
+        fun calling(hook: String) = owner.methods.filter { m -> m.instructions().any { (it as? ReferenceInstruction)?.reference?.toString() == hook } }
+        assertEquals("$what: methods handed the account", listOf(found.pass.name), calling(PROCESSING_HOOK).map { it.name })
+        assertEquals("$what: methods handing over the message", listOf(found.pass.name), calling(MIGRATED_HOOK).map { it.name })
+        val code = found.pass.instructions()
+        fun calls(hook: String) = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == hook }
+
+        val processing = calls(PROCESSING_HOOK).single()
+        val handed = code[processing] as FiveRegisterInstruction
+        assertEquals("$what: the account call's arguments", 1, handed.registerCount)
+        val account = found.pass.parameterRegisterNumber(0)
+        if (account <= 15) {
+            assertEquals("$what: the account call comes first", 0, processing)
+            assertEquals("$what: the account's own register", account, handed.registerC)
+        } else {
+            assertEquals("$what: the copy comes first", 1, processing)
+            val copy = code[0] as TwoRegisterInstruction
+            assertEquals("$what: the copy", Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
+            assertEquals("$what: the copy's source", account, copy.registerB)
+            assertEquals("$what: the copy's register", copy.registerA, handed.registerC)
+            assertTrue("$what: the copy is a local up to v15", copy.registerA <= 15 && copy.registerA < found.pass.localRegisterCount())
+        }
+
+        val migrated = calls(MIGRATED_HOOK).single()
+        val store = code[migrated - 1]
+        assertEquals("$what: the store", Opcode.IPUT_OBJECT, store.opcode)
+        assertEquals("$what: into visual_media", "${sent.visual}", (store as ReferenceInstruction).reference.toString())
+        val handedOver = code[migrated] as FiveRegisterInstruction
+        assertEquals("$what: the message call's arguments", 1, handedOver.registerCount)
+        assertEquals("$what: the message the store went into", (store as TwoRegisterInstruction).registerB, handedOver.registerC)
+        assertEquals("$what: the media made", Opcode.MOVE_RESULT_OBJECT, code[migrated - 2].opcode)
+        assertEquals("$what: the media's register", store.registerA, (code[migrated - 2] as OneRegisterInstruction).registerA)
+        val maker = (code[migrated - 3] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$what: the maker's media", sent.mediaClass, maker.returnType)
+
+        val extension = context.mutableClassDefBy(KEEP_IN_CHAT)
+        fun body(name: String) = extension.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }.instructions()
+        fun refers(name: String, opcode: Opcode, to: String) = body(name).any { it.opcode == opcode && (it as ReferenceInstruction).reference.toString() == to }
+        assertTrue("$what: viewModeOf's cast", refers("viewModeOf", Opcode.CHECK_CAST, sent.mediaClass))
+        assertTrue("$what: viewModeOf", refers("viewModeOf", Opcode.IGET_OBJECT, "${sent.viewMode}"))
+        assertTrue("$what: accountId's cast", refers("accountId", Opcode.CHECK_CAST, USER_SESSION))
+        assertTrue("$what: accountId", refers("accountId", Opcode.IGET_OBJECT, USER_ID))
+        val accountId = body("accountId")
+        val check = accountId.indexOfFirst { it.opcode == Opcode.IF_NEZ }
+        assertTrue("$what: accountId checks its account", check > 0)
+        assertEquals("$what: accountId's null", Opcode.CONST_4, accountId[check + 1].opcode)
+        assertEquals("$what: accountId's null return", Opcode.RETURN_OBJECT, accountId[check + 2].opcode)
+    }
+
+    /** The stand-ins of [standIns], the message class holding [passes], and [makers]. */
+    private fun migrateStandIns(locals: Int = 4, passes: List<ImmutableMethod> = listOf(pass(locals = locals)), makers: List<ClassDef> = listOf(maker())) =
+        standIns(messageMethods = passes) + makers
+
+    /** A maker of a photo or video media from the older format, loading its trace (or not) and answering [returns]. */
+    private fun maker(type: String = MAKER, returns: String = MEDIA, trace: Boolean = true): ClassDef {
+        val code = mutableListOf<Instruction>()
+        if (trace) code += ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(MIGRATE_TRACE))
+        code += ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(returns))
+        code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
+        val make = ImmutableMethod(type, "make", listOf(ImmutableMethodParameter(RAVEN, null, null), ImmutableMethodParameter("Ljava/lang/String;", null, null)),
+            returns, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(3, code, null, null))
+        return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(make))
+    }
+
+    /**
+     * Shaped like 460's 02Gy.A0Q: copies this to v3 at the top, loads its trace, reads the message's
+     * older raven media, skips the rest without one, makes the media with the maker, takes it and
+     * stores it into visual_media, then goes on and returns the message. [locals] sets where this
+     * and the account sit (past v15 from 15 locals). [jumpAfter] skips onto the instruction after the
+     * store instead of onto the return, and [jumpFirst] puts a goto back to the top past the return.
+     */
+    private fun pass(
+        name: String = "postProcess",
+        locals: Int = 4,
+        static: Boolean = false,
+        accountFirst: Boolean = true,
+        takeResult: Boolean = true,
+        between: Boolean = false,
+        jumpAfter: Boolean = false,
+        jumpFirst: Boolean = false,
+    ): ImmutableMethod {
+        val visual = ImmutableFieldReference(MESSAGE, "visual", MEDIA)
+        val make = ImmutableMethodReference(MAKER, "make", listOf(RAVEN, "Ljava/lang/String;"), MEDIA)
+        val head = listOf<Instruction>(
+            ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 3, locals),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(POSTPROCESS)),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 3, ImmutableFieldReference(MESSAGE, "raven", RAVEN)),
+        )
+        val made = mutableListOf<Instruction>(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 1, 0, 0, 0, 0, make))
+        if (takeResult) made += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1)
+        if (between) made += ImmutableInstruction10x(Opcode.NOP)
+        made += ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 3, visual)
+        val afterStore = ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
+        // The skip's offset counts code units from the if-eqz itself.
+        val onto = 2 + made.sumOf { it.codeUnits } + if (jumpAfter) 0 else afterStore.codeUnits
+        val code = (head + ImmutableInstruction21t(Opcode.IF_EQZ, 1, onto) + made + afterStore + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 3)).toMutableList()
+        if (jumpFirst) code += ImmutableInstruction10t(Opcode.GOTO, -code.sumOf { it.codeUnits })
+        val parameters = listOf(USER_SESSION, "Lfixture/Thread;").let { if (accountFirst) it else it.reversed() }
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or if (static) AccessFlags.STATIC.value else 0
+        return ImmutableMethod(MESSAGE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, MESSAGE, flags, null, null,
+            ImmutableMethodImplementation(locals + 3, code, null, null))
     }
 
     /** The patch refuses the picture or quote finders for the reason given, and nothing has changed. */
@@ -561,12 +755,13 @@ class KeepInChatHookTest {
         messages: List<ClassDef> = listOf(messageParser()),
         userId: Boolean = true,
         media: List<ClassDef> = listOf(media(MEDIA)),
+        messageMethods: List<ImmutableMethod> = emptyList(),
     ): List<ClassDef> =
-        listOf(parser(), messageClass("Lfixture/Message;", "Lfixture/MessageBase;"), messageClass("Lfixture/MessageBase;", "Ljava/lang/Object;"),
+        listOf(parser(), messageClass("Lfixture/Message;", "Lfixture/MessageBase;", messageMethods), messageClass("Lfixture/MessageBase;", "Ljava/lang/Object;"),
             userSession(userId), ExtensionDex.classDef(KEEP_IN_CHAT)) + messages + media
 
-    private fun messageClass(type: String, superclass: String): ClassDef =
-        ImmutableClassDef(type, AccessFlags.PUBLIC.value, superclass, null, null, null, null, emptyList())
+    private fun messageClass(type: String, superclass: String, methods: List<ImmutableMethod> = emptyList()): ClassDef =
+        ImmutableClassDef(type, AccessFlags.PUBLIC.value, superclass, null, null, null, null, methods)
 
     /** The media the media parser builds, or a superclass of it, with the methods given. */
     private fun media(type: String, superclass: String = "Ljava/lang/Object;", methods: List<ImmutableMethod> = emptyList()): ClassDef =
@@ -662,6 +857,11 @@ class KeepInChatHookTest {
         const val MESSAGE_PARSER = "Lfixture/MessageParser;"
         const val MESSAGE = "Lfixture/Message;"
         const val READER = "Lfixture/SessionReader;"
+        const val MAKER = "Lfixture/Maker;"
+        const val OTHER_MAKER = "Lfixture/OtherMaker;"
+        const val RAVEN = "Lfixture/Raven;"
+        /** The trace the post-processing pass loads, which its contract rules pick it by (02Gy.A0Q on 460). */
+        const val POSTPROCESS = "DirectMessage.postprocess.%s"
 
         /**
          * Shaped like Instagram's message parser: casts its reader (the last register, v3) in place,
