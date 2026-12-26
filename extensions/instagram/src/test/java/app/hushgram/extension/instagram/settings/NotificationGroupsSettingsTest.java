@@ -107,12 +107,15 @@ public class NotificationGroupsSettingsTest {
         assertNotNull(section);
         assertEquals("Notifications", section.getTitle().toString());
         assertSame(section, categoryHolding(page.getPreferenceScreen(), byType));
-        // The two switches and the mute row after them.
-        assertEquals(3, section.getPreferenceCount());
+        // The two switches, the mute row after them and Mute reaction notifications last (#1248).
+        assertEquals(4, section.getPreferenceCount());
+        assertEquals(Settings.MUTE_REACTION_PUSHES.key, section.getPreference(3).getKey());
         assertFalse(group.isChecked());
         assertFalse(byType.isChecked());
-        // Group by type picks how, not whether, so the report and Pause go by the first switch alone.
-        assertEquals(Arrays.asList(Settings.GROUP_NOTIFICATIONS), PatchFamily.NOTIFICATION_GROUPS.switches);
+        // Group by type picks how, not whether, so the report and Pause go by the switches that turn
+        // something on: grouping, and Mute reaction notifications since #1248.
+        assertEquals(Arrays.asList(Settings.GROUP_NOTIFICATIONS, Settings.MUTE_REACTION_PUSHES),
+                PatchFamily.NOTIFICATION_GROUPS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GROUP_NOTIFICATIONS.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GROUP_NOTIFICATIONS_BY_TYPE.key));
     }

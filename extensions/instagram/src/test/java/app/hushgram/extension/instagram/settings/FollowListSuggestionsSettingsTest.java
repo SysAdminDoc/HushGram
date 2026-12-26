@@ -133,7 +133,10 @@ public class FollowListSuggestionsSettingsTest {
         assertFalse(Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.get());
         assertTrue(Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.savedValue());
     }
-    /** With grouping in the build too, the Notifications page's switches come after Group by type and the mute list. */
+    /**
+     * With grouping in the build too, the Notifications page's switches come after Group by type, the mute list and
+     * Mute reaction notifications (#1248).
+     */
     @Test public void withGroupingTheNotificationsPageSwitchesFollowGroupByType() throws Exception {
         open(EnumSet.of(PatchFamily.NOTIFICATION_GROUPS, PatchFamily.PROFILE_SUGGESTIONS));
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.key);
@@ -142,7 +145,7 @@ public class FollowListSuggestionsSettingsTest {
         String[] keys = new String[notifications.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = notifications.getPreference(i).getKey();
         assertEquals(Arrays.asList(Settings.GROUP_NOTIFICATIONS.key, Settings.GROUP_NOTIFICATIONS_BY_TYPE.key,
-                Settings.MUTED_NOTIFICATION_CHANNELS.key, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.key,
+                Settings.MUTED_NOTIFICATION_CHANNELS.key, Settings.MUTE_REACTION_PUSHES.key, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.key,
                 Settings.HIDE_NOTIFICATION_SUGGESTIONS.key, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES.key,
                 Settings.HIDE_NOTIFICATION_FEATURED.key, Settings.HIDDEN_NOTIFICATION_KINDS.key,
                 Settings.HIDE_FEATURED_DOT.key, Settings.HIDE_HEART_BADGE.key), Arrays.asList(keys));
