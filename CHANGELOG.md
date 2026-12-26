@@ -251,6 +251,8 @@ Every HushGram release, newest first.
 * With `Captions when the sound is off` on, a Home video no longer gets captions because the last reel you watched was muted.
 * `See who a story mentions` opens a profile inside the story's own screen, the way tapping a mention does, so Back brings the story back with its list open, even for a story opened from an instagram.com link. Reported in #403.
 * With the wallpaper `Accent color` on Android 14 and newer, the launch screen fills with the accent's own color. Asked for in #1223.
+* With `Playback quality` on `Highest`, stories, reels and feed videos now play their top quality even when Instagram held a video lower as it first loaded, such as while you scroll, so they no longer stay blurry. Reported in #761.
+* With debug logging on, the diagnostic report lists every copy of a video a save was offered and why it passed any over, to show where a story's larger copy went. Reported in #761 and #546.
 
 ### Improvements
 
