@@ -4436,3 +4436,5 @@ Puts a Block button on each account in any Followers or Following list. A tap op
 Couldn't open the block screen	No se pudo abrir la pantalla de bloqueo
 Other patch bundles in this app: %1$s	Otros paquetes de parches en esta app: %1$s
 Carousel saved	Carrusel guardado
+# context: Settings backup: what the Import HushGram settings row and a toast say when the chosen file holds Instagram's flags (an override export from old HushGram or Instagram's own mc_overrides.json), which HushGram doesn't import (#825). Flags are Instagram's server experiment switches. Two lines of 28 characters at most.
+That's a file of Instagram flags. Nothing changed.	Es un archivo de flags de Instagram. No cambió nada.

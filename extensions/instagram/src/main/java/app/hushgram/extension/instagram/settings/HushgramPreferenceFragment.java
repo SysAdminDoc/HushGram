@@ -5106,6 +5106,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         changingConfiguration = true;
         showConfiguration();
         if (!Utils.runOnBackgroundThread(() -> {
+            byte[] document = null;
             try {
                 ConfigurationBackup.Result result;
                 if (undo) result = ConfigurationBackup.undo(token, HushgramPreferenceFragment::asyncChangesAllowed);
@@ -5114,6 +5115,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     try (java.io.InputStream input = context.getContentResolver().openInputStream(uri)) {
                         bytes = ConfigurationBackup.read(input);
                     }
+                    document = bytes;
                     // A provider can fail while closing. Finish all document I/O before values
                     // change, so the failure verdict can truthfully say nothing was applied.
                     result = ConfigurationBackup.restore(bytes, HushgramPreferenceFragment::asyncChangesAllowed);
@@ -5146,7 +5148,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         : L10n.t("Couldn't save or fully restore the settings. Check the shown values and try Undo."));
             } catch (Exception failure) {
                 Logger.printInfo(() -> "Configuration import failed before applying settings");
-                showImportFeedback(L10n.t("Couldn't use that file. Your settings haven't changed."));
+                // A file of Instagram's flags is the likeliest mix-up (#825), so it's named.
+                showImportFeedback(ConfigurationBackup.isFlagsFile(document)
+                        ? L10n.t("That's a file of Instagram flags. Nothing changed.")
+                        : L10n.t("Couldn't use that file. Your settings haven't changed."));
             } finally { configurationFinished(); }
         })) configurationQueueFull();
     }

@@ -554,6 +554,52 @@ public class ConfigurationDocumentsTest {
         }
     }
 
+    /**
+     * #825: a file of Instagram's flags picked for the settings import is named as one, and changes
+     * nothing: Instagram's own mc_overrides.json and an override export from HushGram 0.0.13 or older.
+     * Any other file that isn't a settings file keeps the plain answer.
+     */
+    @Test public void aFileOfInstagramFlagsIsNamedAndChangesNothing() throws Exception {
+        byte[] instagrams = "{\"61204:ig_android_explore\":[{\"name\":\"grid\",\"value\":true}],\"_qe_overrides_\":[]}"
+                .getBytes(StandardCharsets.UTF_8);
+        byte[] oldExport = ("{\"project\":\"HushGram-overrides\",\"format\":1,\"host\":{\"package\":\"com.instagram.android\","
+                + "\"version\":\"405.0.0.23.77\",\"code\":1},\"schema\":{\"sha256\":\"00\",\"parameters\":1},\"overrides\":{}}")
+                .getBytes(StandardCharsets.UTF_8);
+        assertTrue(ConfigurationBackup.isFlagsFile(instagrams));
+        assertTrue(ConfigurationBackup.isFlagsFile(oldExport));
+        assertFalse("a settings file", ConfigurationBackup.isFlagsFile(
+                ConfigurationBackupTest.file(ConfigurationBackupTest.entry(Settings.HIDE_ADS.key, "boolean", false))));
+        assertFalse("labels without lists", ConfigurationBackup.isFlagsFile("{\"61204:x\":1}".getBytes(StandardCharsets.UTF_8)));
+        assertFalse("another app's file", ConfigurationBackup.isFlagsFile("{\"theme\":[]}".getBytes(StandardCharsets.UTF_8)));
+        assertFalse("only the experiments' list", ConfigurationBackup.isFlagsFile("{\"_qe_overrides_\":[]}".getBytes(StandardCharsets.UTF_8)));
+        assertFalse("not JSON", ConfigurationBackup.isFlagsFile("flags".getBytes(StandardCharsets.UTF_8)));
+        assertFalse(ConfigurationBackup.isFlagsFile(null));
+
+        for (byte[] flags : new byte[][]{instagrams, oldExport}) {
+            try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
+                HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(activity);
+                Shadows.shadowOf(activity.get().getContentResolver()).registerInputStream(DOCUMENT, new ByteArrayInputStream(flags));
+                ShadowActivity.IntentForResult picked = pick(page, activity.get(), "hushgram_import_configuration");
+                Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
+                finish();
+                assertTrue(Settings.HIDE_ADS.savedValue());
+                assertFalse(ConfigurationBackup.canUndo());
+                assertEquals("That's a file of Instagram flags. Nothing changed.",
+                        page.findPreference("hushgram_import_configuration").getSummary().toString());
+            }
+        }
+        try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(activity);
+            Shadows.shadowOf(activity.get().getContentResolver()).registerInputStream(DOCUMENT,
+                    new ByteArrayInputStream("{\"theme\":[]}".getBytes(StandardCharsets.UTF_8)));
+            ShadowActivity.IntentForResult picked = pick(page, activity.get(), "hushgram_import_configuration");
+            Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
+            finish();
+            assertEquals("Couldn't use that file. Your settings haven't changed.",
+                    page.findPreference("hushgram_import_configuration").getSummary().toString());
+        }
+    }
+
     @Test public void theCompleteReceiptSurvivesClosingAndReopeningSettings() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.META_AI);
         Settings.HIDE_META_AI_SEARCH.resetToDefault();

@@ -1149,6 +1149,38 @@ public final class ConfigurationBackup {
         }
     }
 
+    /** The root key of Instagram's own mc_overrides.json that holds its experiment overrides. */
+    private static final String EXPERIMENTS = "_qe_overrides_";
+    /** A root key of that file naming one config: its number, a colon and its name, which can be empty. */
+    private static final String CONFIG_LABEL = "[1-9][0-9]{0,6}:[^:]*";
+    /** Room for a whole flags file, which nests one level deeper than a settings file and holds far more. */
+    private static final SettingsJson.Limits FLAGS_LIMITS = new SettingsJson.Limits(5, 65536, 10000, 16384, MAX_BYTES);
+
+    /**
+     * Whether [bytes] is a file of Instagram's flags rather than a settings file, so the settings import
+     * can say so (#825): an override export from HushGram 0.0.13 or older, whose project is
+     * HushGram-overrides, or Instagram's own mc_overrides.json, which holds a list under each config's
+     * label and maybe the experiments' list. HushGram imports neither since its developer options left
+     * in 0.0.14. Never throws.
+     */
+    static boolean isFlagsFile(@Nullable byte[] bytes) {
+        if (bytes == null) return false;
+        try {
+            JSONObject root = SettingsJson.parseObject(bytes, FLAGS_LIMITS);
+            if (root.has("project")) return "HushGram-overrides".equals(root.opt("project"));
+            boolean config = false;
+            for (java.util.Iterator<String> keys = root.keys(); keys.hasNext();) {
+                String label = keys.next();
+                if (!(root.get(label) instanceof JSONArray)) return false;
+                if (label.matches(CONFIG_LABEL)) config = true;
+                else if (!EXPERIMENTS.equals(label)) return false;
+            }
+            return config;
+        } catch (Exception notFlags) {
+            return false;
+        }
+    }
+
     private static String type(Object value) throws IOException {
         if (value instanceof Boolean) return "boolean";
         if (value instanceof Integer) return "integer";
