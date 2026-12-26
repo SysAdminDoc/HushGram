@@ -161,7 +161,8 @@ public class VideoDownloadTest {
 
     /**
      * Without the bridges written, no post is a carousel, so what's on screen is the post itself,
-     * with or without a feed state. A save of the post itself keeps the post's details.
+     * with or without a feed state. A save of the post itself keeps the post's details: nothing
+     * about the post, and the Download log's kind, a post when its product can't be read (#1116).
      */
     @Test
     public void anUnpatchedPostIsWhatsShown() {
@@ -170,8 +171,22 @@ public class VideoDownloadTest {
         assertSame(post, VideoDownload.shown(post, new Object()));
         assertSame(post, VideoDownload.shown(post, null));
         assertNull(VideoDownload.shown(null, new Object()));
-        assertSame(PostDetails.NONE, VideoDownload.details(post, post));
-        assertSame(PostDetails.NONE, VideoDownload.details(new Object(), post));
+        assertKnowsOnlyAPost(VideoDownload.details(post, post));
+        assertKnowsOnlyAPost(VideoDownload.details(new Object(), post));
+    }
+
+    private static void assertKnowsOnlyAPost(PostDetails details) {
+        assertNull(details.videoId);
+        assertNull(details.shortcode);
+        assertNull(details.owner);
+        assertNull(details.posted);
+        assertEquals(0, details.page);
+        assertFalse(details.profile);
+        assertNull(details.caption);
+        assertFalse(details.comment);
+        assertNull(details.displayName);
+        assertFalse(details.chat);
+        assertSame(SaveLog.Kind.POST, details.from);
     }
 
     /**
