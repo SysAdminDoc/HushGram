@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -47,11 +48,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * The order picked under Sort reels on profiles, when it isn't Instagram's, still comes first.
  *
  * <p>A reel tapped on that tab opens Instagram's full screen viewer, which starts from the reels the
- * grid has loaded and then asks for more without the sort, so the reels after the loaded ones came in
- * Latest order and went into the grid too (#1263). So while the grid shows its reels by views, the
- * viewer starts from the same order ({@link #viewerReels}) and asks for no more
- * ({@link #mayViewerPage}): the swipes end at the last reel loaded, and scrolling the grid loads more.
- * The patch hands {@link #reelsSorted} the tab too, which tells the viewer by the grid it shows.
+ * grid's store holds for the tab, in the server's order, then asks for more without the sort and
+ * writes each page it gets back into that store. So the reels after the loaded ones came in Latest
+ * order, and the grid, which draws from the store, lost its own (#1263). So while the grid shows its
+ * reels by views, the viewer starts from the same order ({@link #viewerReels}), its fetcher asks for
+ * no more ({@link #mayViewerPage}) and nothing it gets is written into the grid's store
+ * ({@link #mayGridSync}): the swipes end at the last reel loaded, and scrolling the grid loads more.
+ * The patch hands {@link #reelsSorted} the tab too, which tells the viewer by the key of the grid it
+ * shows.
  *
  * <p>With the choice on Instagram's order, HushGram paused, the settings not read yet or anything
  * thrown, the list is Instagram's own.
@@ -74,6 +78,9 @@ public final class LoadedPosts {
 
     /** Counted when that viewer is kept from asking for more reels. */
     static final String VIEWER_HELD = "kept full screen reels to the loaded ones";
+
+    /** Counted when a page the full screen viewer got is kept out of a Most viewed tab's grid. */
+    static final String GRID_KEPT = "kept a Most viewed grid's loaded reels";
 
     /** The name of the Reels tab's sort that asks for the most viewed reels, kept in Instagram's builds. */
     static final String MOST_VIEWS = "SORT_BY_MOST_VIEWS";
@@ -122,17 +129,19 @@ public final class LoadedPosts {
     static volatile Views views = NATIVE_VIEWS;
 
     /**
-     * The key of the grid a Reels tab shows and the post of a reel the full screen viewer starts from,
-     * each one native call the patch writes. A test swaps them.
+     * The key of the grid a Reels tab shows, the post of a reel the full screen viewer starts from and
+     * the fetcher that viewer pages with, each one native call the patch writes. A test swaps them.
      */
     interface Tabs {
         String gridKey(Object tab);
         Object clipMedia(Object clip);
+        Object viewerPager(Object viewer);
     }
 
     static final Tabs NATIVE_TABS = new Tabs() {
         public String gridKey(Object tab) { return LoadedPosts.tabGridKey(tab); }
         public Object clipMedia(Object clip) { return LoadedPosts.clipMedia(clip); }
+        public Object viewerPager(Object viewer) { return LoadedPosts.viewerPager(viewer); }
     };
 
     static volatile Tabs tabs = NATIVE_TABS;
@@ -151,8 +160,8 @@ public final class LoadedPosts {
     private static final Set<Object> MOST_VIEWED = weakSet();
     private static final Set<Object> MOST_VIEWED_TABS = weakSet();
 
-    /** The full screen viewers started from a Most viewed tab's reels, kept to those, held weakly. */
-    private static final Set<Object> HELD_VIEWERS = weakSet();
+    /** The fetchers of the full screen viewers started from a Most viewed tab's reels, kept to those, held weakly. */
+    private static final Set<Object> HELD_PAGERS = weakSet();
 
     /** Each Reels grid class's own text fields, read for {@link #REELS_TAB}. */
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new ConcurrentHashMap<>();
@@ -190,6 +199,8 @@ public final class LoadedPosts {
             boolean most = sort instanceof Enum && MOST_VIEWS.equals(((Enum<?>) sort).name());
             keep(MOST_VIEWED, grid, most);
             keep(MOST_VIEWED_TABS, tab, most);
+            Logger.printDebug(() -> "Sort reels: Reels tab sorted by " + (sort instanceof Enum ? ((Enum<?>) sort).name() : sort)
+                    + ", its grid key was " + tabs.gridKey(tab));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, SORT, failure);
         }
@@ -223,23 +234,37 @@ public final class LoadedPosts {
         return false;
     }
 
+    /** Whether Sort reels on profiles is on with Instagram's order picked, and [key] is a Most viewed tab's grid. */
+    private static boolean mostViewedNow(String key) {
+        LoadedOrder order = choice.get();
+        return (order == null || order == LoadedOrder.INSTAGRAM) && key != null && sortOn.getAsBoolean()
+                && mostViewedKey(key);
+    }
+
     /**
-     * Injected where Instagram's full screen viewer takes the reels a grid has loaded to start from,
+     * Injected where Instagram's full screen viewer takes the reels a grid's store holds to start from,
      * with the viewer, the grid's key and those reels. When the grid is a profile Reels tab's sorted by
      * Most viewed, while Sort reels on profiles is on and Instagram's order is picked, answers them in
-     * order of views, as the grid shows them, and keeps the viewer from asking for more. Else answers
-     * [items] as they are, and the viewer asks as Instagram has it. Never throws.
+     * order of views, as the grid shows them, and keeps the viewer's fetcher from asking for more. Else
+     * answers [items] as they are, and the viewer asks as Instagram has it. Never throws.
      */
     public static List<?> viewerReels(Object viewer, String key, List<?> items) {
         try {
-            LoadedOrder order = choice.get();
-            boolean viewed = (order == null || order == LoadedOrder.INSTAGRAM) && key != null
-                    && sortOn.getAsBoolean() && mostViewedKey(key);
-            if (viewer != null) {
-                if (viewed) HELD_VIEWERS.add(viewer);
-                else HELD_VIEWERS.remove(viewer);
+            boolean viewed = mostViewedNow(key);
+            Object pager = viewer == null ? null : tabs.viewerPager(viewer);
+            keep(HELD_PAGERS, pager, viewed);
+            if (!viewed) {
+                if (key != null && !MOST_VIEWED_TABS.isEmpty()) {
+                    Logger.printDebug(() -> "Sort reels: full screen reels from grid " + key
+                            + " keep Instagram's order, it isn't a Most viewed tab's grid now");
+                }
+                return items;
             }
-            if (!viewed || items == null) return items;
+            int count = items == null ? 0 : items.size();
+            Logger.printDebug(() -> "Sort reels: full screen reels from a Most viewed tab start from its "
+                    + count + " loaded reels in order of views, " + (pager == null
+                    ? "found no fetcher to keep from paging" : "their next pages are skipped"));
+            if (items == null) return null;
             List<?> ordered = byViews(items, tabs::clipMedia, views);
             if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_BY_VIEWS);
             return ordered;
@@ -250,14 +275,33 @@ public final class LoadedPosts {
     }
 
     /**
-     * Injected first thing in the full screen viewer's fetch of its next page, with the viewer. Answers 0
-     * to skip it for a viewer {@link #viewerReels} kept to a Most viewed tab's reels while Sort reels on
-     * profiles is still on, else 1. Never throws.
+     * Injected first thing where a fetcher of reels fetches a page, with the fetcher. Answers 0 to skip
+     * it for the fetcher of a viewer {@link #viewerReels} kept to a Most viewed tab's reels while Sort
+     * reels on profiles is still on, else 1. Never throws.
      */
-    public static int mayViewerPage(Object viewer) {
+    public static int mayViewerPage(Object pager) {
         try {
-            if (viewer == null || !HELD_VIEWERS.contains(viewer) || !sortOn.getAsBoolean()) return 1;
+            if (pager == null || !HELD_PAGERS.contains(pager) || !sortOn.getAsBoolean()) return 1;
             HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_HELD);
+            Logger.printDebug(() -> "Sort reels: skipped the full screen reels' next page, swiping stops at the last loaded reel");
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return 1;
+        }
+    }
+
+    /**
+     * Injected first thing where the full screen viewer writes a page it got into the store of the grid
+     * it opened from, with the grid's key. Answers 0 to leave the store as it is while that grid is a
+     * Most viewed tab's, Sort reels on profiles is on and Instagram's order is picked, so the grid keeps
+     * the reels it loaded in its own order. Else 1. Never throws.
+     */
+    public static int mayGridSync(String key) {
+        try {
+            if (!mostViewedNow(key)) return 1;
+            HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, GRID_KEPT);
+            Logger.printDebug(() -> "Sort reels: kept a page of the full screen reels out of the Most viewed grid " + key);
             return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
@@ -503,6 +547,14 @@ public final class LoadedPosts {
      * writes the body, which reads the reel's one post field. Null as built.
      */
     public static Object clipMedia(Object clip) {
+        return null;
+    }
+
+    /**
+     * The fetcher the full screen viewer pages with, or null for anything else. The patch writes the
+     * body, which reads the viewer's fetcher field. Null as built.
+     */
+    public static Object viewerPager(Object viewer) {
         return null;
     }
 }

@@ -98,10 +98,16 @@ public class LoadedPostsTest {
         Tab(String key) { this.key = key; }
     }
 
+    /** Instagram's full screen viewer as the fake reads see it: the fetcher it pages with. */
+    static final class Viewer {
+        final Object pager = new Object();
+    }
+
     /** The full screen viewer starts from the items a grid's rows hold, so its reel's post is the item's. */
     static final LoadedPosts.Tabs FAKE_TABS = new LoadedPosts.Tabs() {
         public String gridKey(Object tab) { return tab instanceof Tab ? ((Tab) tab).key : null; }
         public Object clipMedia(Object clip) { return FAKE.reelMedia(clip); }
+        public Object viewerPager(Object viewer) { return viewer instanceof Viewer ? ((Viewer) viewer).pager : null; }
     };
 
     /** The Reels tab's sorts as Instagram names them. */
@@ -323,16 +329,19 @@ public class LoadedPostsTest {
         Grid grid = new Grid(LoadedPosts.REELS_TAB);
         Tab tab = new Tab("views 1");
         LoadedPosts.reelsSorted(grid, tab, Sort.SORT_BY_MOST_VIEWS);
-        Object viewer = new Object();
+        Viewer viewer = new Viewer();
         List<?> start = LoadedPosts.viewerReels(viewer, "views 1", mostViewed);
         assertEquals("the order the grid shows", "december old mid other", names(start));
         assertEquals("Instagram's list itself isn't changed", "old mid december other", names(mostViewed));
         LoadedPosts.reelsRebuilding(grid);
         assertEquals("the grid's own", names(LoadedPosts.reels(mostViewed)), names(start));
-        assertEquals("the viewer asks for no more", 0, LoadedPosts.mayViewerPage(viewer));
+        assertEquals("the viewer's fetcher asks for no more", 0, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals("another fetcher, as the grid's own, pages on", 1, LoadedPosts.mayViewerPage(new Object()));
+        assertEquals("the grid's store keeps its reels", 0, LoadedPosts.mayGridSync("views 1"));
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(LoadedPosts.VIEWER_BY_VIEWS + " 1"));
         assertTrue(report, report.contains(LoadedPosts.VIEWER_HELD + " 1"));
+        assertTrue(report, report.contains(LoadedPosts.GRID_KEPT + " 1"));
     }
 
     @Test
@@ -340,39 +349,56 @@ public class LoadedPostsTest {
         LoadedPosts.sortOn = () -> true;
         Tab tab = new Tab("views 2");
         LoadedPosts.reelsSorted(new Grid(LoadedPosts.REELS_TAB), tab, Sort.SORT_BY_MOST_VIEWS);
-        Object viewer = new Object();
+        Viewer viewer = new Viewer();
         assertSame("another grid's reels", mostViewed, LoadedPosts.viewerReels(viewer, "latest 2", mostViewed));
-        assertEquals("page on", 1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals("page on", 1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals("its pages go into its grid", 1, LoadedPosts.mayGridSync("latest 2"));
         assertSame("no key", mostViewed, LoadedPosts.viewerReels(viewer, null, mostViewed));
+        assertEquals(1, LoadedPosts.mayGridSync(null));
         assertNull("no reels", LoadedPosts.viewerReels(viewer, "views 2", null));
-        assertEquals("a viewer is told by its last start", 0, LoadedPosts.mayViewerPage(viewer));
+        assertEquals("a viewer is told by its last start", 0, LoadedPosts.mayViewerPage(viewer.pager));
 
         tab.key = "latest 2";
         LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_LATEST);
         assertSame("the tab back on Latest", mostViewed, LoadedPosts.viewerReels(viewer, "views 2", mostViewed));
+        assertEquals(1, LoadedPosts.mayGridSync("views 2"));
         assertSame(mostViewed, LoadedPosts.viewerReels(viewer, "latest 2", mostViewed));
-        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
-        assertEquals("no viewer", 1, LoadedPosts.mayViewerPage(null));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals("no fetcher", 1, LoadedPosts.mayViewerPage(null));
     }
 
     @Test
     public void theViewerKeepsInstagramsWaysWithTheSwitchOffOrAnotherOrderPicked() {
         Tab tab = new Tab("views 3");
         LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_MOST_VIEWS);
-        Object viewer = new Object();
+        Viewer viewer = new Viewer();
         assertSame("off to start", mostViewed, LoadedPosts.viewerReels(viewer, "views 3", mostViewed));
-        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals(1, LoadedPosts.mayGridSync("views 3"));
 
         LoadedPosts.sortOn = () -> true;
         LoadedPosts.choice = () -> LoadedOrder.OLDEST;
         assertSame("the order picked in HushGram leaves the viewer as it is", mostViewed, LoadedPosts.viewerReels(viewer, "views 3", mostViewed));
-        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals(1, LoadedPosts.mayGridSync("views 3"));
 
         LoadedPosts.choice = () -> LoadedOrder.INSTAGRAM;
         assertEquals("december old mid other", names(LoadedPosts.viewerReels(viewer, "views 3", mostViewed)));
-        assertEquals(0, LoadedPosts.mayViewerPage(viewer));
+        assertEquals(0, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals(0, LoadedPosts.mayGridSync("views 3"));
         LoadedPosts.sortOn = () -> false;
-        assertEquals("switched off while it's open, it pages on", 1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals("switched off while it's open, it pages on", 1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals("and its pages go into the grid", 1, LoadedPosts.mayGridSync("views 3"));
+    }
+
+    @Test
+    public void aViewerWhoseFetcherIsntFoundStillKeepsTheGridsReels() {
+        LoadedPosts.sortOn = () -> true;
+        LoadedPosts.reelsSorted(null, new Tab("views 5"), Sort.SORT_BY_MOST_VIEWS);
+        Object viewer = new Object();
+        assertEquals("december old mid other", names(LoadedPosts.viewerReels(viewer, "views 5", mostViewed)));
+        assertEquals("the viewer isn't a fetcher", 1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals(0, LoadedPosts.mayGridSync("views 5"));
     }
 
     @Test
@@ -382,10 +408,12 @@ public class LoadedPostsTest {
         LoadedPosts.tabs = new LoadedPosts.Tabs() {
             public String gridKey(Object tab) { throw new IllegalStateException("moved"); }
             public Object clipMedia(Object clip) { throw new IllegalStateException("moved"); }
+            public Object viewerPager(Object viewer) { throw new IllegalStateException("moved"); }
         };
-        Object viewer = new Object();
+        Viewer viewer = new Viewer();
         assertSame(mostViewed, LoadedPosts.viewerReels(viewer, "views 4", mostViewed));
-        assertEquals(1, LoadedPosts.mayViewerPage(viewer));
+        assertEquals(1, LoadedPosts.mayViewerPage(viewer.pager));
+        assertEquals(1, LoadedPosts.mayGridSync("views 4"));
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(LoadedPosts.VIEWER));
     }
