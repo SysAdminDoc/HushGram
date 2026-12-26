@@ -212,6 +212,70 @@ function Get-ChipPagePlanDocument {
     }
     return ,$document
 }
+function Set-PlanStack([Xml.XmlElement]$Node, [int]$Left, [int]$Top, [int]$Right, [int]$Bottom) {
+    # An icon and its texts sit side by side; any other children stack top to bottom, none overlapping.
+    $Node.SetAttribute('bounds', ('[{0},{1}][{2},{3}]' -f $Left, $Top, $Right, $Bottom))
+    $children = @($Node.SelectNodes('./node'))
+    if ($children.Count -eq 2 -and $children[0].GetAttribute('class') -ceq 'android.widget.ImageView') {
+        Set-PlanStack $children[0] $Left $Top ($Left + 96) $Bottom
+        Set-PlanStack $children[1] ($Left + 96) $Top $Right $Bottom
+        return
+    }
+    $height = if ($children.Count) { [int][Math]::Floor(($Bottom - $Top) / $children.Count) } else { 0 }
+    for ($index = 0; $index -lt $children.Count; $index++) {
+        Set-PlanStack $children[$index] $Left ($Top + $index * $height) $Right ($Top + ($index + 1) * $height)
+    }
+}
+function Get-CategoryOverviewPlanDocument {
+    param([string[]]$Rows = @('Privacy','Ads and privacy','Meta AI','Messages','Content','Feed','Explore'),
+        [string[]]$GroupLabels = @('Privacy','Content'), [switch]$NoVersion)
+    # The overview in category mode, the default, with the risk notice up, as the 0.0.24 emulator walk
+    # met it (capture-0011). Back alone in the bar, since the list's header names HushGram (showTitle).
+    # In the list: the header (SettingsHeader: logo, then name over version), the risk notice
+    # (RiskNotice: icon, then title, summary, See them and Got it), Search, then the group labels
+    # (CategoryGroups.Label, a section title's layout) and a card per category: a Heading whose
+    # RowSemantics make it a clickable Button read as its title and intro. "HushGram is on" shows only
+    # while paused, and filterSettings moves "Show all settings as a list" below the last card.
+    $cards = @($Rows | ForEach-Object {
+        if ($_ -cin $GroupLabels) { Get-PlanNode -Id 'android:id/title' -Class 'android.widget.TextView' -Text $_ }
+        else {
+            Get-PlanNode -Class 'android.widget.Button' -Description "$_ What its settings change" -Children (
+                (Get-PlanNode -Class 'android.widget.ImageView') + (Get-PlanNode -Class 'android.widget.RelativeLayout' -Children (
+                    Get-PlanNode -Id 'android:id/title' -Class 'android.widget.TextView' -Text $_)))
+        }
+    }) -join ''
+    $version = if ($NoVersion) { '' } else { Get-PlanNode -Class 'android.widget.TextView' -Text 'Version 0.0.27 for Instagram 460.0.0.45.74' }
+    $header = Get-PlanNode -Class 'android.widget.LinearLayout' -Children (
+        (Get-PlanNode -Class 'android.widget.ImageView') + (Get-PlanNode -Class 'android.widget.LinearLayout' -Children (
+            (Get-PlanNode -Class 'android.widget.TextView' -Text 'HushGram') + $version)))
+    $risk = "Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, " +
+        "sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see " +
+        "when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first."
+    $notice = Get-PlanNode -Class 'android.widget.LinearLayout' -Children (
+        (Get-PlanNode -Class 'android.widget.ImageView') + (Get-PlanNode -Class 'android.widget.RelativeLayout' -Children (
+            (Get-PlanNode -Id 'android:id/title' -Class 'android.widget.TextView' -Text 'Your account could get banned') +
+            (Get-PlanNode -Id 'android:id/summary' -Class 'android.widget.TextView' -Text $risk) +
+            (Get-PlanNode -Class 'android.widget.Button' -Text 'See them') + (Get-PlanNode -Class 'android.widget.Button' -Text 'Got it'))))
+    $search = Get-PlanNode -Class 'android.widget.LinearLayout' -Children (Get-PlanNode -Class 'android.widget.EditText' -Description 'Search settings')
+    $bar = Get-PlanNode -Class 'android.widget.LinearLayout' -Children (Get-PlanNode -Class 'android.widget.Button' -Description 'Back')
+    $document = Get-PlanDocument ($bar + (Get-PlanNode -Id 'android:id/list' -Class 'android.widget.ListView' -Children ($header + $notice + $search + $cards)))
+    foreach ($control in @($document.SelectNodes('//node[@class="android.widget.Button"]'))) { $control.SetAttribute('clickable','true') }
+    $document.SelectSingleNode('//node[@class="android.widget.EditText"]').SetAttribute('hint','Search settings')
+    $root = $document.DocumentElement.FirstChild
+    Set-PlanStack $root.FirstChild 0 0 720 128
+    $root.FirstChild.FirstChild.SetAttribute('bounds','[0,0][96,128]')
+    $list = $root.LastChild
+    $list.SetAttribute('bounds','[0,128][720,1600]')
+    $rowTop = 128
+    foreach ($row in @($list.ChildNodes)) {
+        $height = if ([object]::ReferenceEquals($row, $list.FirstChild)) { 160 }
+            elseif (@($row.SelectNodes('.//node[@text="Got it"]')).Count) { 400 }
+            elseif ($row.GetAttribute('class') -ceq 'android.widget.TextView') { 80 } else { 128 }
+        Set-PlanStack $row 0 $rowTop 720 ($rowTop + $height)
+        $rowTop += $height
+    }
+    return ,$document
+}
 function Assert-PlanContent($Destination, [xml]$Document, [bool]$Expected, [string]$Case) {
     $result = Test-WalkDestinationContent -Destination $Destination -Document $Document -Package $script:package
     Assert-PlanTest ($result.Valid -eq $Expected) "$Case returned $($result.Valid): $($result.Reason)"
@@ -685,6 +749,23 @@ try {
     Assert-PlanContent $overview $document $false 'Category-page overview with every category row disabled'
     Assert-PlanContent $overview (Get-SettingsPlanDocument $overview -Headings @('Privacy','Content') -Rows @('Privacy','Content')) $false 'Category-page overview with only group headings'
     Assert-PlanContent $overview (Get-SettingsPlanDocument $overview -Rows @('Not a category')) $false 'Settings root with an unknown row'
+    # Category mode, the default, as the 0.0.24 emulator walk met it with the risk notice up: none of the
+    # list mode's anchor rows, only cards, and the overview is known by the walk's own categories on them.
+    Assert-PlanContent $overview (Get-CategoryOverviewPlanDocument) $true 'Category-mode overview with the risk notice up'
+    Assert-PlanContent $overview (Get-CategoryOverviewPlanDocument -Rows @('Privacy')) $false 'Category-mode overview with no card on screen'
+    Assert-PlanContent $overview (Get-CategoryOverviewPlanDocument -NoVersion) $false 'Category-mode overview whose HushGram name has no version line under it'
+    $document = Get-CategoryOverviewPlanDocument
+    foreach ($card in @($document.SelectNodes('//node[@class="android.widget.Button"][@clickable="true"]/node[2]/node[@resource-id="android:id/title"]'))) {
+        $card.ParentNode.ParentNode.SetAttribute('enabled','false')
+    }
+    Assert-PlanContent $overview $document $false 'Category-mode overview with every card disabled'
+    # A card stands for the overview only when its category is one the walk visits.
+    $fewOverview = @(Get-WalkRequiredDestinations -CatalogPath $catalogPath -SelectedPatches @($policy.prerequisite)) | Where-Object id -CEQ 'settings-root'
+    Assert-PlanTest ($fewOverview.anchors -cnotcontains 'Ads and privacy' -and $fewOverview.anchors -ccontains 'About') 'The prerequisite-only walk plan changed its categories.'
+    Assert-PlanContent $fewOverview (Get-CategoryOverviewPlanDocument) $false 'Category-mode overview whose cards are categories the walk skips'
+    Assert-PlanContent $fewOverview (Get-CategoryOverviewPlanDocument -Rows @('App','Settings backup','Pause and diagnostics','About') -GroupLabels @('App')) $true 'Category-mode overview with the cards the walk visits'
+    # A folded card names its category but shows none of its rows, so it never stands for the category itself.
+    Assert-PlanContent $section (Get-CategoryOverviewPlanDocument) $false 'A category card alone as its category'
     $listPolicy = $policyText | ConvertFrom-Json
     foreach ($category in $listPolicy.categories) { $category.page = $false }
     $listPolicyPath = Join-Path $tempRoot 'policy-no-pages.json'

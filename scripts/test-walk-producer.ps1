@@ -29,7 +29,7 @@ function Reset-Producer {
     $script:state.headingTop=300; $script:state.footStuck=$false; $script:state.headingTapYs=[Collections.Generic.List[int]]::new()
     $script:state.animateFor=0; $script:state.animating=0; $script:state.tapCaptures=0
     $script:state.headingAbsent=$false; $script:state.searchScrolledAway=$false
-    $script:state.listDepth=0; $script:state.listOffset=0
+    $script:state.listDepth=0; $script:state.listOffset=0; $script:state.backBroken=$false
 }
 # Strict APK/report/PNG validation has its own real-byte fixtures. These tests cover the
 # producer's choice of operations and its propagation of each reader's refusal.
@@ -77,13 +77,17 @@ function Invoke-HushgramAdbCommand {
         $output=@('Status: ok')
         if ($command -like '*OPEN_SETTINGS true') { $state.current='settings-root' }
     }
-    # Categories expand in place on the overview; Back from it closes settings.
-    elseif ($command -ceq 'shell input keyevent KEYCODE_BACK') { $state.current='home' }
+    # Categories expand in place on the overview; Back from it closes settings. In cards mode a category
+    # opens on its own page instead, and Back from that page returns to the overview.
+    elseif ($command -ceq 'shell input keyevent KEYCODE_BACK') {
+        $state.current=if ($state.current -ceq 'settings-page') { if ($state.backBroken) { 'settings-page' } else { 'settings-root' } } else { 'home' }
+    }
     elseif ($command -like 'shell input tap *') {
         if ($state.current -ceq 'settings-root') {
             $state.headingTaps++
             $state.headingTapYs.Add([int]$Arguments[6])
-            if (-not $state.expandBroken -and -not ($state.foldBroken -and $state.expanded)) {
+            if ($state.settingsMode -ceq 'cards') { $state.current='settings-page' }
+            elseif (-not $state.expandBroken -and -not ($state.foldBroken -and $state.expanded)) {
                 $state.expanded=-not $state.expanded; $state.animating=$state.animateFor
             }
         }
@@ -106,15 +110,34 @@ function Invoke-HushgramAdbCommand {
 }
 function New-ProducerUi([switch]$Animating) {
     $children=''
+    if ($state.current -ceq 'settings-page') {
+        # A category's own page since 0.0.24: Back alone in the bar, then Search, the chip strip with the
+        # open category's chip selected, and its rows.
+        $children="<node package='com.instagram.android' class='android.widget.LinearLayout' enabled='true' visible-to-user='true' bounds='[0,0][720,100]'>"+
+            "<node package='com.instagram.android' class='android.widget.Button' content-desc='Back' clickable='true' enabled='true' visible-to-user='true' bounds='[0,0][100,100]' /></node>"+
+            "<node package='com.instagram.android' class='android.widget.ListView' resource-id='android:id/list' scrollable='true' enabled='true' visible-to-user='true' bounds='[0,100][720,950]'>"+
+            "<node package='com.instagram.android' class='android.widget.EditText' hint='Search settings' enabled='true' visible-to-user='true' bounds='[0,100][700,150]' />"+
+            "<node package='com.instagram.android' class='android.widget.HorizontalScrollView' enabled='true' visible-to-user='true' bounds='[0,150][720,250]'>"+
+            "<node package='com.instagram.android' class='android.widget.LinearLayout' enabled='true' visible-to-user='true' bounds='[0,150][720,250]'>"+
+            "<node package='com.instagram.android' class='android.widget.Button' selected='true' clickable='true' enabled='true' visible-to-user='true' bounds='[0,150][300,250]'>"+
+            "<node package='com.instagram.android' class='android.widget.TextView' text='Fixture category' enabled='true' visible-to-user='true' bounds='[0,150][300,250]' /></node>"+
+            "<node package='com.instagram.android' class='android.widget.Button' selected='false' clickable='true' enabled='true' visible-to-user='true' bounds='[300,150][600,250]'>"+
+            "<node package='com.instagram.android' class='android.widget.TextView' text='Pause and diagnostics' enabled='true' visible-to-user='true' bounds='[300,150][600,250]' /></node>"+
+            "</node></node>"+
+            "<node package='com.instagram.android' class='android.widget.TextView' text='Known row' enabled='true' visible-to-user='true' bounds='[0,300][700,400]' />"+
+            '</node>'
+        return [xml]"<hierarchy><node package='com.instagram.android' enabled='true' visible-to-user='true' bounds='[0,0][720,1000]'>$children</node></hierarchy>"
+    }
     if ($state.current -like 'settings-*') {
-        $modeLabel=if($state.settingsMode -ceq 'flat') { 'Show settings by category' } else { 'Show all settings as a list' }
+        # Category mode moves the list switch below the last card, off the first screen.
+        $modeLabel=switch -CaseSensitive ($state.settingsMode) { 'flat' { 'Show settings by category' } 'cards' { $null } default { 'Show all settings as a list' } }
         # A section sliding open or shut reports its heading and rows at zero bounds until the animation lands.
         $headingBounds=if($Animating) { '[0,0][0,0]' } else { "[0,$($state.headingTop)][700,$($state.headingTop+100)]" }
         $rowBounds=if($Animating) { '[0,0][0,0]' } else { "[0,$($state.headingTop+100)][700,$($state.headingTop+200)]" }
         # With the search row scrolled away, settings are known by the fixed root bar's title instead.
         $children=$(if ($state.searchScrolledAway) { "<node package='com.instagram.android' class='android.widget.TextView' text='HushGram' enabled='true' visible-to-user='true' bounds='[0,100][700,150]' />" }
             else { "<node package='com.instagram.android' class='android.widget.EditText' hint='Search settings' enabled='true' visible-to-user='true' bounds='[0,100][700,150]' />" })+
-            "<node package='com.instagram.android' class='android.widget.TextView' text='$modeLabel' enabled='true' visible-to-user='true' bounds='[0,160][700,200]' />"+
+            $(if ($modeLabel) { "<node package='com.instagram.android' class='android.widget.TextView' text='$modeLabel' enabled='true' visible-to-user='true' bounds='[0,160][700,200]' />" })+
             "<node package='com.instagram.android' class='android.widget.ListView' resource-id='android:id/list' scrollable='true' enabled='true' visible-to-user='true' bounds='[0,200][700,950]'>"+
             $(if (-not $state.headingAbsent) { "<node package='com.instagram.android' class='android.widget.TextView' text='Fixture category' clickable='true' enabled='true' visible-to-user='true' bounds='$headingBounds' />" })+
             $(if ($state.expanded) { "<node package='com.instagram.android' class='android.widget.TextView' text='Known row' enabled='true' visible-to-user='true' bounds='$rowBounds' />" })+
@@ -148,6 +171,7 @@ function Test-WalkDestinationContent {
     $landed=$null -eq $Document -or -not $Document.OuterXml.Contains('[0,0][0,0]')
     $valid=$Destination.id -ceq $state.current -or
         ($Destination.id -ceq 'settings-pause' -and $state.current -ceq 'settings-root') -or
+        ($Destination.id -ceq 'settings-fixture' -and $state.current -ceq 'settings-page') -or
         ($Destination.id -ceq 'settings-fixture' -and $state.current -ceq 'settings-root' -and ($state.settingsMode -ceq 'flat' -or ($state.expanded -and $landed)) -and
             # In the long list the heading and its row, 200 px under it, must both sit in the 750 px window.
             ($state.listDepth -eq 0 -or ($state.listDepth -ge $state.listOffset -and $state.listDepth+200 -le $state.listOffset+750)))
@@ -219,6 +243,19 @@ try {
             @($state.calls | Where-Object { $_ -like '*input tap*180*' }).Count -eq 0) 'The producer changed list mode, tapped Pause or opened a flat section.'
         Assert-Producer (-not $state.expanded -and @($state.calls | Where-Object { $_ -like '*KEYCODE_BACK*' }).Count -eq 0) "Settings in $mode mode were left expanded or closed with Back."
     }
+    # Category mode, the default, as the 0.0.24 emulator walk met it: the overview's first screen holds
+    # only cards, with neither list switch label, and a card opens its category's own page, which the
+    # walk leaves with Back instead of folding.
+    Reset-Producer; $state.settingsMode='cards'
+    $path=Invoke-WalkApp @arguments
+    $receipt=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    Assert-Producer ($receipt.result -ceq 'PASS' -and $receipt.screens -eq 8 -and $receipt.observations.id -ccontains 'settings-fixture' -and
+        $state.headingTaps -eq 1 -and $state.current -ceq 'settings-root' -and
+        @($state.calls | Where-Object { $_ -ceq 'shell input keyevent KEYCODE_BACK' }).Count -eq 1) "Category mode's pages were not walked and left with Back: $($receipt.problems -join '; ')"
+    Reset-Producer; $state.settingsMode='cards'; $state.backBroken=$true
+    $path=Invoke-WalkApp @arguments
+    $receipt=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    Assert-Producer ($receipt.result -ceq 'FAIL' -and @($receipt.problems | Where-Object { $_ -like "*page 'Fixture category' stayed open after Back*" }).Count -eq 1) 'A category page that stayed open after Back earned PASS.'
     Reset-Producer; $state.settingsMode='pages'; $state.expandBroken=$true
     $path=Invoke-WalkApp @arguments
     $receipt=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
