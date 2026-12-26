@@ -492,12 +492,45 @@ public class ReelAutoScrollTest {
         ReelAutoScroll.chosen(1);
         ReelAutoScroll.stored(1);
         assertTrue("Instagram's own switch is still remembered", Settings.REEL_AUTO_SCROLL_ON.savedValue());
+        Settings.REEL_AUTO_ADVANCE.save(false);
+        assertTrue("and its off leaves what Instagram's switch last said", ReelAutoScroll.answer(0));
+    }
+
+    /**
+     * Phone pass 17 (#180): after the reel menu's Turn on auto scroll, which saves Move on when a reel
+     * ends on, Instagram's own Auto scroll switch turned off came back on after every restart. Its off
+     * now ends both: the choice is remembered off and Move on when a reel ends is saved off, so
+     * nothing answers on over it. Keep auto scroll on stays as it was and keeps that off. Paused, or
+     * an on, leaves Move on when a reel ends alone.
+     */
+    @Test
+    public void instagramsOwnOffEndsMoveOnToo() {
+        Settings.AUTO_SCROLL_IN_REEL_MENU.save(true);
+        assertEquals(Boolean.TRUE, ReelAutoScroll.toggleFromMenu());
+        assertTrue("on saves Move on when a reel ends on", Settings.REEL_AUTO_ADVANCE.get());
+        assertTrue(ReelAutoScroll.answer(0));
+
+        ReelAutoScroll.chosen(1);
+        assertTrue("an on leaves it alone", Settings.REEL_AUTO_ADVANCE.get());
         ReelAutoScroll.chosen(0);
         ReelAutoScroll.stored(0);
+        assertFalse("Instagram's off ends Move on when a reel ends", Settings.REEL_AUTO_ADVANCE.get());
         assertFalse(Settings.REEL_AUTO_SCROLL_ON.savedValue());
-        assertTrue("the switch keeps answering on", ReelAutoScroll.answer(0));
-        Settings.REEL_AUTO_ADVANCE.save(false);
-        assertFalse("and its off leaves what Instagram's switch last said", ReelAutoScroll.answer(0));
+        assertTrue("Keep auto scroll on is left as it was", Settings.KEEP_REEL_AUTO_SCROLL.get());
+        assertFalse("and its off stands", ReelAutoScroll.answer(0));
+        ReelAutoScroll.forgetForTests();
+        assertFalse("after a restart too", ReelAutoScroll.answer(0));
+        assertFalse(ReelAutoScroll.install(0, ReelAutoScroll::advancing));
+
+        CountingMemory memory = new CountingMemory(true);
+        CountingMemory advance = new CountingMemory(true);
+        ReelAutoScroll.chosen(0, () -> false, memory, advance);
+        assertTrue("paused, nothing changes", advance.on && memory.on);
+        ReelAutoScroll.chosen(0, () -> true, memory, advance);
+        assertFalse(advance.on);
+        ReelAutoScroll.chosen(0, () -> true, memory, advance);
+        assertEquals("nothing is written when it's already off", 1, advance.writes);
+        assertEquals(1, memory.writes);
     }
 
     /**

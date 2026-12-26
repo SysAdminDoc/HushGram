@@ -373,7 +373,7 @@ Instagram's seek bar stays under every reel, short ones too, with the time playe
 Keep auto scroll on	자동 스크롤 유지
 Once you turn on Instagram's auto scroll in Reels, it stays on after a restart or after you leave Reels, until you turn it off.	릴스에서 Instagram의 자동 스크롤을 활성화하면, Instagram을 다시 시작하거나 릴스를 나갔다가 다시 들어와도 직접 비활성화하기 전까지 계속 활성화된 상태로 유지됩니다
 Move on when a reel ends	릴스가 끝나면 다음으로 넘어가기
-When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. While it's on, Instagram's own Auto scroll switch can't turn it off. Restart Instagram to see the change.	릴스가 끝나면 다시 재생하지 않고 다음 릴스로 넘어갑니다. Instagram의 자동 스크롤을 사용하며, Instagram이 이 기능을 제공하지 않는 계정에서도 작동합니다. 켜져 있는 동안에는 Instagram의 자동 스크롤 스위치로 끌 수 없습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. Turning Instagram's own Auto scroll off turns this off too. Restart Instagram to see the change.	릴스가 끝나면 다시 재생하지 않고 다음 릴스로 넘어갑니다. Instagram의 자동 스크롤을 사용하며, Instagram이 이 기능을 제공하지 않는 계정에서도 작동합니다. Instagram의 자동 스크롤을 끄면 이 기능도 꺼집니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Stop Reels scrolling	릴스 스크롤 정지
 # context: Reels page, the three switches under Stop Reels scrolling. They name that switch by its label, and each lets one kind of viewer keep scrolling.
 Still scroll reels from a profile	프로필에서 연 릴스는 계속 스크롤

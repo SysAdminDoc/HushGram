@@ -51,9 +51,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * account there's no switch to turn on and nothing listening for a reel's end. While that setting
  * is on, the viewer's own read of the check passes through {@link #install}, which answers yes, so
  * the viewer builds the scroller and hands it each reel's loop as it does on any other account, and
- * {@link #answer} answers on, so Instagram's own Auto scroll switch, where there is one, can't turn
- * it off. {@link #saved} doesn't: where Instagram's check reads the saved preference, an on from the
- * getter comes back to {@link #answer} as Instagram's own and would be remembered as a choice.
+ * {@link #answer} answers on. {@link #saved} doesn't: where Instagram's check reads the saved
+ * preference, an on from the getter comes back to {@link #answer} as Instagram's own and would be
+ * remembered as a choice. Instagram's own Auto scroll switch, where there is one, shows that on, so
+ * turning it off ({@link #chosen}) saves Move on when a reel ends off too, and the switch ends both.
+ * Without that, an on from the reel menu, which saves this setting on, came back after every
+ * restart however often Instagram's switch was turned off. Keep auto scroll on is left as it is: it
+ * keeps the choice remembered, which that same tap makes off.
  * Whether a reel that ended may move on is still the
  * scroller's to decide, by its own checks of what's on screen, a finger on the reel, an open sheet
  * and the reel's kind, and the move is its own. The remembered choice isn't touched: it follows
@@ -109,6 +113,19 @@ public final class ReelAutoScroll {
         @Override
         public void remember(boolean on) {
             Settings.REEL_AUTO_SCROLL_HELD_OFF.save(on);
+        }
+    };
+
+    /** Move on when a reel ends, which Instagram's own switch turning auto scroll off turns off: {@link Settings#REEL_AUTO_ADVANCE} outside tests. */
+    static final Memory ADVANCE = new Memory() {
+        @Override
+        public boolean on() {
+            return Settings.REEL_AUTO_ADVANCE.savedValue();
+        }
+
+        @Override
+        public void remember(boolean on) {
+            Settings.REEL_AUTO_ADVANCE.save(on);
         }
     };
 
@@ -329,21 +346,30 @@ public final class ReelAutoScroll {
 
     /**
      * Injected where one of Instagram's switches turns auto scroll on or off, with the choice as
-     * an int (non-zero is on). Off is remembered, so auto scroll stays off after a restart. On is
-     * remembered once Instagram keeps it ({@link #stored}) or answers that it's on, since some
-     * setups ask how long for first, and you can still back out there.
+     * an int (non-zero is on). Off is remembered, so auto scroll stays off after a restart, and turns
+     * Move on when a reel ends off, which would answer on over it. On is remembered once Instagram
+     * keeps it ({@link #stored}) or answers that it's on, since some setups ask how long for first,
+     * and you can still back out there.
      */
     public static void chosen(int choice) {
-        chosen(choice, ReelAutoScroll::learning, SAVED);
+        chosen(choice, ReelAutoScroll::learning, SAVED, ADVANCE);
     }
 
     static void chosen(int choice, BooleanSupplier learning, Memory memory) {
+        chosen(choice, learning, memory, NOT_HELD);
+    }
+
+    static void chosen(int choice, BooleanSupplier learning, Memory memory, Memory advance) {
         try {
             HookStatus.invoked(FamilyNames.REEL_AUTO_SCROLL);
             if (choice != 0 || !learning.getAsBoolean()) return;
             if (memory.on()) {
                 memory.remember(false);
                 Logger.printInfo(() -> "Reel auto scroll: turned off, remembered");
+            }
+            if (advance.on()) {
+                advance.remember(false);
+                Logger.printInfo(() -> "Reel auto scroll: turned off with Instagram's switch, move on switch off too");
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_AUTO_SCROLL, "auto scroll choice", failure);

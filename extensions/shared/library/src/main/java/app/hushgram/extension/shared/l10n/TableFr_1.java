@@ -6723,8 +6723,8 @@ public final class TableFr_1 {
     private static void fill54(Map<String, String> table) {
         table.put("When a profile you open has a new picture, puts the old picture and the new one in your gallery, each once. Needs Keep profile history.",
                 "Quand un profil que vous ouvrez a une nouvelle photo, enregistre l'ancienne et la nouvelle dans votre galerie, une fois chacune. N\u00e9cessite \u00ab\u00a0Garder l'historique des profils\u00a0\u00bb.");
-        table.put("When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. While it's on, Instagram's own Auto scroll switch can't turn it off. Restart Instagram to see the change.",
-                "Quand un reel se termine, Reels passe au suivant au lieu de le rejouer. Utilise le d\u00e9filement automatique d'Instagram, m\u00eame sur les comptes o\u00f9 Instagram ne le propose pas. Tant que cette option est activ\u00e9e, l'option D\u00e9filement automatique d'Instagram ne peut pas la d\u00e9sactiver. Red\u00e9marrez Instagram pour voir le changement.");
+        table.put("When a reel ends, Reels moves on to the next one instead of playing it again. It uses Instagram's own auto scroll, even on accounts where Instagram doesn't offer it. Turning Instagram's own Auto scroll off turns this off too. Restart Instagram to see the change.",
+                "Quand un reel se termine, Reels passe au suivant au lieu de le rejouer. Utilise le d\u00e9filement automatique d'Instagram, m\u00eame sur les comptes o\u00f9 Instagram ne le propose pas. D\u00e9sactiver le D\u00e9filement automatique d'Instagram d\u00e9sactive aussi cette option. Red\u00e9marrez Instagram pour voir le changement.");
         table.put("When a reel in your feed ends, Watch again plays it over right there instead of opening Reels.",
                 "Quand un reel de votre fil se termine, \u00ab\u00a0Revoir\u00a0\u00bb le relance sur place au lieu d'ouvrir Reels.");
         table.put("When the name and progress bar move up, the progress bar stays on top with the name under it.",
