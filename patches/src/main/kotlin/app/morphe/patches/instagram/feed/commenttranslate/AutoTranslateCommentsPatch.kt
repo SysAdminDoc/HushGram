@@ -19,12 +19,14 @@ import app.morphe.patches.instagram.feed.commenttap.sameAs
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.methodsCalling
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -253,7 +255,7 @@ private fun BytecodePatchContext.enumConstants(anchor: String, names: List<Strin
  * `LX/0EhK` on 386314340. Where the state is a number (459) the taps are looked for only in the
  * classes reading a comment's state, since the pool's boxed number is read all over the app; on
  * 386513489 the row is `LX/0EbH`, and the Compose row's own actions holder (`LX/0Dqy`), which
- * keeps the comment as its supertype, is left out.
+ * keeps the comment as its supertype, is left out here: [findComposeActions] reads it.
  *
  * A row counts only when it keeps exactly one comment and one of its own methods reads the
  * comment's translation flag, then its state, the way the row asks whether to show See translation;
@@ -684,6 +686,136 @@ private fun captionGateAt(code: List<Instruction>, at: Int, captionType: String,
 }
 
 /**
+ * The actions a Compose comment list hands each comment and caption it shows, in place of a row object
+ * of their own (`LX/0CkZ` on 386614099). Instagram makes one per list item, keeping the item as the
+ * comment's and caption's supertype ([item]), the screen ([activity]) and the screen's comment actions
+ * ([delegate]). A tap on a comment's See translation reads the comment off [item] and hands its IDs to
+ * [comments]' translate call the way that row's own tap does, and a tap on the caption's hands the
+ * caption to [caption]'s. [hooks] are the composables showing a comment or a caption with the actions.
+ */
+internal class ComposeActions(
+    val holder: String,
+    val item: FieldReference,
+    val activity: FieldReference,
+    val delegate: FieldReference,
+    val comments: TranslateRow,
+    val caption: CaptionRow?,
+    val hooks: List<ComposeHook>,
+) {
+    /** The types [item] holds that the bridges read: a comment and, with [caption], a caption. */
+    val shown: List<String> get() = listOfNotNull(comments.comment.type, caption?.caption?.type)
+}
+
+/** A static composable, [method], showing a list item, handed the item's actions as its parameter [index]. */
+internal class ComposeHook(val method: MethodReference, val index: Int)
+
+/**
+ * Finds the actions of the Compose comment list (#920). On 460 a comments sheet may be drawn by Compose
+ * (`CommentListBottomsheetComposeFragment`, picked per surface and account), a reel's among them, and
+ * there no comment row object is made: a comment's See translation is a lambda reading the comment off
+ * the list item's actions and handing the same screen, state and IDs to [TranslateRow.translate] as a
+ * row's tap (`LX/0MG0;->A0B` on 386614099). The actions keep no comment of their own, only the item as
+ * its supertype, so [findTranslateRows] leaves them out. Here they count when the tap reads that one
+ * field and checks it's one of [rows]' comments, and the one method making them hands them to static
+ * composables taking that comment or the caption of a [captions] header whose call takes the caption
+ * alone (`LX/0Bk7;->A00` and `LX/0NLk;->A00`, called from `LX/0OFk;->invoke`). Empty on a build
+ * without them.
+ */
+internal fun BytecodePatchContext.findComposeActions(patch: String, rows: List<TranslateRow>, captions: List<CaptionRow>): List<ComposeActions> {
+    val states = translationStates(patch)
+    val translated = states.translated
+    val found = LinkedHashMap<String, ComposeActions>()
+    for (tapClass in states.readers ?: classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
+        for (tap in tapClass.methods) {
+            if (tap.implementation == null) continue
+            val code = tap.code()
+            val reads = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT && code[it].field().sameAs(translated) }
+            if (reads.isEmpty()) continue
+            val flow = ControlFlow.of(tap)
+            val targets = tap.jumpTargets()
+            for (read in reads) {
+                val site = tapSite(code, flow, targets, read, translated) ?: continue
+                val type = site.activity.definingClass
+                if (type in found || rows.any { it.row == type }) continue
+                val comments = rows.firstOrNull {
+                    it.comment.type == site.first.definingClass && it.first.sameAs(site.first) && it.second.sameAs(site.second) &&
+                        "${it.translate}" == "${site.translate}"
+                } ?: continue
+                val holder = classDefByOrNull(type) ?: continue
+                val own = holder.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+                if (own.any { it.type == comments.comment.type }) continue
+                val above = superclassesOf(comments.comment.type)
+                val item = own.singleOrNull { it.type in above }?.asReference(type) ?: continue
+                if (code.none { it.opcode == Opcode.IGET_OBJECT && it.field().sameAs(item) } ||
+                    code.none { it.opcode == Opcode.INSTANCE_OF && "${(it as ReferenceInstruction).reference}" == comments.comment.type }
+                ) {
+                    continue
+                }
+                val caption = captions.firstOrNull {
+                    it.whole && it.offers == null && "${it.translate.definingClass}" == site.delegate.type &&
+                        item.type in superclassesOf(it.caption.type)
+                }
+                val hooks = composablesHanded(holder, item, setOfNotNull(comments.comment.type, caption?.caption?.type))
+                if (hooks.none { hook -> hook.method.parameterTypes.any { "$it" == comments.comment.type } }) continue
+                found[type] = ComposeActions(type, item, site.activity, site.delegate, comments, caption, hooks)
+            }
+        }
+    }
+    return found.values.toList()
+}
+
+/** The superclasses of [type] the app has, nearest first. */
+private fun BytecodePatchContext.superclassesOf(type: String): Set<String> {
+    val found = LinkedHashSet<String>()
+    var at = classDefByOrNull(type)?.superclass
+    while (at != null && found.add(at)) at = classDefByOrNull(at)?.superclass
+    return found
+}
+
+/**
+ * The static composables the one method making [holder] and storing the list item in its [item] hands
+ * them to: each takes one of [holder]'s interfaces once and one of [shown] once, answers nothing and has
+ * code. Empty unless exactly one method makes [holder] that way.
+ */
+private fun BytecodePatchContext.composablesHanded(holder: ClassDef, item: FieldReference, shown: Set<String>): List<ComposeHook> {
+    val makers = classesCreating(holder.type).flatMap { it.methods }.filter { method ->
+        method.implementation != null && method.code().let { code ->
+            code.any { it.opcode == Opcode.NEW_INSTANCE && "${(it as ReferenceInstruction).reference}" == holder.type } &&
+                code.any { it.opcode == Opcode.IPUT_OBJECT && it.field().sameAs(item) }
+        }
+    }
+    val maker = makers.singleOrNull() ?: return emptyList()
+    val faces = holder.interfaces.toSet()
+    return maker.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }.mapNotNull { it.call() }
+        .mapNotNull { call ->
+            val types = call.parameterTypes.map(Any::toString)
+            if (call.returnType != "V" || types.count { it in shown } != 1) return@mapNotNull null
+            val face = types.indices.singleOrNull { types[it] in faces } ?: return@mapNotNull null
+            val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+                it.name == call.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == types
+            } ?: return@mapNotNull null
+            if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.implementation == null) return@mapNotNull null
+            ComposeHook(ImmutableMethodReference(call.definingClass, call.name, types, "V"), face)
+        }.distinctBy { "${it.method}" }
+}
+
+/**
+ * First in each composable showing a Compose list's comment or caption, hands the item's actions to
+ * [SHOWN], read off its parameter at the start. Nothing jumps to a composable's start.
+ */
+internal fun BytecodePatchContext.noteShownComposeRows(compose: List<ComposeActions>) {
+    for (hook in compose.flatMap { it.hooks }.distinctBy { "${it.method}" }) {
+        val types = hook.method.parameterTypes.map(Any::toString)
+        val method = mutableClassDefBy(hook.method.definingClass).methods.single {
+            it.name == hook.method.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == types
+        }
+        if (0 in method.jumpTargets()) throw PatchException("$PATCH: ${hook.method} jumps back to its start")
+        val register = types.take(hook.index).fold(0) { sum, type -> sum + if (type == "J" || type == "D") 2 else 1 }
+        method.addInstructions(0, "invoke-static/range { p$register .. p$register }, $SHOWN")
+    }
+}
+
+/**
  * The See translation link under a post's caption in the feed and in a profile's posts, the end of
  * the caption's footer ("2 days ago • See translation"). [span] is the link's class, one Instagram
  * makes only where it offers to translate the caption, holding the post ([media]) and the caption's
@@ -905,6 +1037,15 @@ internal fun BytecodePatchContext.captionRows(patch: String): List<CaptionRow> {
 internal fun BytecodePatchContext.captionFooters(patch: String): List<CaptionFooter> =
     synchronized(footersFound) { footersFound.getOrPut(this) { findCaptionFooters(patch) } }
 
+private val composeFound = java.util.WeakHashMap<BytecodePatchContext, List<ComposeActions>>()
+
+/** [findComposeActions] beside [translateRows] and [captionRows], read once per patching from the stock code. */
+internal fun BytecodePatchContext.composeActions(patch: String): List<ComposeActions> {
+    val rows = translateRows(patch)
+    val captions = captionRows(patch)
+    return synchronized(composeFound) { composeFound.getOrPut(this) { findComposeActions(patch, rows, captions) } }
+}
+
 /**
  * First in each comment row's and caption header's render, hands the row to [SHOWN], which notes
  * the comment or caption and, when it's due, asks for its translation through the bridges
@@ -935,8 +1076,16 @@ internal fun BytecodePatchContext.noteShownComments(rows: List<TranslateRow>, ca
  *   while the row has its actions (and a comment row its screen) and what it shows offers a
  *   translation still showing as written, and answers 1 when it asked. A footer link asks through
  *   its own onClick, with no view, which it never reads.
+ *
+ * A Compose list's item actions ([compose]) go as a row: comment(row) is the item when it's a comment
+ * or a caption the bridges read, and translate(row) asks for it the way its own tap does.
  */
-internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>, captions: List<CaptionRow>, footers: List<CaptionFooter>) {
+internal fun BytecodePatchContext.fillTranslateBridges(
+    rows: List<TranslateRow>,
+    captions: List<CaptionRow>,
+    footers: List<CaptionFooter>,
+    compose: List<ComposeActions> = emptyList(),
+) {
     // A header's own question is private, so the bridge asks it through a method of the header's.
     for (caption in captions) {
         val question = caption.offers ?: continue
@@ -963,6 +1112,21 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("iget-object v0, p0, $held")
             appendLine("return-object v0")
             appendLine(":next_$index")
+        }
+        compose.forEachIndexed { index, actions ->
+            appendLine("instance-of v0, p0, ${actions.holder}")
+            appendLine("if-eqz v0, :compose_$index")
+            appendLine("check-cast p0, ${actions.holder}")
+            appendLine("iget-object p0, p0, ${actions.item}")
+            for (shown in actions.shown) {
+                appendLine("instance-of v0, p0, $shown")
+                appendLine("if-nez v0, :compose_item_$index")
+            }
+            appendLine("const/4 v0, 0x0")
+            appendLine("return-object v0")
+            appendLine(":compose_item_$index")
+            appendLine("return-object p0")
+            appendLine(":compose_$index")
         }
         links.forEachIndexed { index, link ->
             appendLine("instance-of v0, p0, ${link.span}")
@@ -1095,6 +1259,52 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("return v0")
             appendLine(":caption_$index")
         }
+        compose.forEachIndexed { index, actions ->
+            val row = actions.comments
+            appendLine("instance-of v0, p0, ${actions.holder}")
+            appendLine("if-eqz v0, :compose_$index")
+            appendLine("check-cast p0, ${actions.holder}")
+            appendLine("iget-object v0, p0, ${actions.item}")
+            appendLine("if-eqz v0, :none")
+            appendLine("instance-of v1, v0, ${row.comment.type}")
+            appendLine("if-eqz v1, :compose_caption_$index")
+            appendLine("check-cast v0, ${row.comment.type}")
+            appendLine("iget-boolean v1, v0, ${row.flag}")
+            appendLine("if-eqz v1, :none")
+            appendLine("iget-object v1, v0, ${row.state}")
+            appendLine("sget-object v2, ${row.original}")
+            appendLine("if-ne v1, v2, :none")
+            appendLine("iget-object v1, p0, ${actions.activity}")
+            appendLine("if-eqz v1, :none")
+            appendLine("iget-object v2, p0, ${actions.delegate}")
+            appendLine("if-eqz v2, :none")
+            appendLine("iget-object v3, v0, ${row.first}")
+            appendLine("iget-object v4, v0, ${row.second}")
+            appendLine("sget-object v0, ${row.translated}")
+            appendLine("invoke-interface { v2, v1, v0, v3, v4 }, ${row.translate}")
+            appendLine("const/4 v0, 0x1")
+            appendLine("return v0")
+            appendLine(":compose_caption_$index")
+            val caption = actions.caption
+            if (caption == null) {
+                appendLine("goto :none")
+            } else {
+                appendLine("instance-of v1, v0, ${caption.caption.type}")
+                appendLine("if-eqz v1, :none")
+                appendLine("check-cast v0, ${caption.caption.type}")
+                appendLine("iget-boolean v1, v0, ${caption.offered}")
+                appendLine("if-eqz v1, :none")
+                appendLine("iget-object v1, v0, ${caption.state}")
+                appendLine("sget-object v2, ${caption.original}")
+                appendLine("if-ne v1, v2, :none")
+                appendLine("iget-object v2, p0, ${actions.delegate}")
+                appendLine("if-eqz v2, :none")
+                appendLine("invoke-interface { v2, v0 }, ${caption.translate}")
+                appendLine("const/4 v0, 0x1")
+                appendLine("return v0")
+            }
+            appendLine(":compose_$index")
+        }
         links.forEachIndexed { index, link ->
             appendLine("instance-of v0, p0, ${link.span}")
             appendLine("if-eqz v0, :link_$index")
@@ -1142,9 +1352,11 @@ private fun Instruction.mentions(register: Int): Boolean = when (this) {
  * AutoTranslate in the extension.
  *
  * Each comment row's and caption header's render goes to the extension first, and so does the See
- * translation link under a feed caption each time it's drawn. The extension reads the translation
- * state and asks for a translation the way the row's or link's own See translation does, through
- * Instagram's own translate call, one at a time. In the default selection with its switch off.
+ * translation link under a feed caption each time it's drawn. A comments sheet Instagram draws with
+ * Compose hands each comment's and caption's item actions over from its composables instead. The
+ * extension reads the translation state and asks for a translation the way the row's or link's own
+ * See translation does, through Instagram's own translate call, one at a time. In the default
+ * selection with its switch off.
  */
 @Suppress("unused")
 val autoTranslateCommentsPatch = bytecodePatch(
@@ -1162,8 +1374,11 @@ val autoTranslateCommentsPatch = bytecodePatch(
         val rows = translateRows(PATCH)
         val captions = captionRows(PATCH)
         val footers = captionFooters(PATCH)
-        fillTranslateBridges(rows, captions, footers)
+        val compose = composeActions(PATCH)
+        if (compose.isEmpty()) patchLog.warning("$PATCH: no Compose comment list found, so comments it draws stay as written.")
+        fillTranslateBridges(rows, captions, footers, compose)
         noteShownComments(rows, captions)
+        noteShownComposeRows(compose)
         noteShownFooters(footers)
         enableStatus(AUTO_TRANSLATE_STATUS)
     }

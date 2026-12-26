@@ -101,8 +101,8 @@ class AutoTranslateCommentsPatchTest {
                 .flatMap { it.implementation?.instructions?.toList().orEmpty() }
                 .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
                 .filter { it.type == integerType }.mapTo(HashSet()) { it.definingClass }
-            val classes = FixtureDex.withStringPools(bundle, (slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values +
-                captionTaps(bundle)).distinctBy { it.type }) +
+            val base = (slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values + captionTaps(bundle)).distinctBy { it.type }
+            val classes = FixtureDex.withStringPools(bundle, (base + composeClasses(bundle, base)).distinctBy { it.type }) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
             val rows = context.translateRows("test")
@@ -222,7 +222,169 @@ class AutoTranslateCommentsPatchTest {
                     assertEquals("$at: the way the dex allows", if (AccessFlags.PRIVATE.isSet(asked.accessFlags)) Opcode.INVOKE_DIRECT else Opcode.INVOKE_VIRTUAL, given.code()[0].opcode)
                 }
             }
+
+            // The Compose list, in a context of its own: the one above has its bridges filled already.
+            val hooked = checkCompose(bundle.name, PatchContexts.of(classes))
+            composeContractPicks(bundle, hooked)
         }
+    }
+
+    /**
+     * #920: 460 can draw a comments sheet with Compose, a reel's on the phone that showed it, and there
+     * the comment and caption rows are composables handed the list item's actions (LX/0CkZ, made in
+     * LX/0OFk;->invoke, shown by LX/0Bk7;->A00 and LX/0NLk;->A00 on 386614099). Each composable starts
+     * with the hook, handed the actions, and goes on as it was; the bridges read the comment or caption
+     * off the actions and ask the way their own taps do (LX/0MG0;->A0B, and the caption's LX/1Kea;->FEP).
+     * Answers each hooked composable's descriptor with its Compose group key.
+     */
+    private fun checkCompose(label: String, context: app.morphe.patcher.patch.BytecodePatchContext): Map<String, Long> {
+        val rows = context.translateRows("test")
+        val captions = context.captionRows("test")
+        val compose = context.composeActions("test")
+        assertSame("$label: read once", compose, context.composeActions("again"))
+        assertEquals("$label: one Compose list's actions", 1, compose.size)
+        val actions = compose.single()
+        val row = rows.single()
+        val where = "$label ${actions.holder}"
+        assertSame("$where: its comments are the row's", row, actions.comments)
+        assertNotEquals("$where: not a row of its own", row.row, actions.holder)
+        assertEquals(where, actions.holder, actions.item.definingClass)
+        assertEquals("$where: the item is the comment's supertype", context.classDefBy(row.comment.type).superclass, actions.item.type)
+        assertEquals(where, "Landroid/app/Activity;", actions.activity.type)
+        assertEquals(where, actions.holder, actions.activity.definingClass)
+        assertEquals(where, actions.holder, actions.delegate.definingClass)
+        assertEquals("$where: the screen's comment actions", row.translate.definingClass, actions.delegate.type)
+        val caption = actions.caption ?: throw AssertionError("$where: no caption")
+        assertTrue("$where: a header's caption", captions.any { it === caption })
+        assertTrue("$where: whose call takes it whole", caption.whole && caption.offers == null)
+        assertEquals("$where: the item is the caption's supertype too", context.classDefBy(caption.caption.type).superclass, actions.item.type)
+        assertEquals("$where: the screen's caption call", caption.translate.definingClass, actions.delegate.type)
+
+        assertEquals("$where: a comment's composable and a caption's", 2, actions.hooks.size)
+        val faces = context.classDefBy(actions.holder).interfaces.toSet()
+        fun Method.isHook(hook: ComposeHook) = name == hook.method.name && returnType == "V" &&
+            parameterTypes.map(Any::toString) == hook.method.parameterTypes.map(Any::toString)
+        assertEquals("$where: one shows the comment, one the caption", setOf(row.comment.type, caption.caption.type),
+            actions.hooks.mapTo(HashSet()) { hook -> hook.method.parameterTypes.map(Any::toString).single { it in actions.shown } })
+        val stock = actions.hooks.associate { hook ->
+            val types = hook.method.parameterTypes.map(Any::toString)
+            assertTrue("$where ${hook.method}: handed the actions as theirs", types[hook.index] in faces)
+            "${hook.method}" to context.classDefBy(hook.method.definingClass).methods.single { it.isHook(hook) }.code()
+        }
+
+        context.fillTranslateBridges(rows, captions, emptyList(), compose)
+        context.noteShownComments(rows, captions)
+        context.noteShownComposeRows(compose)
+
+        val keys = LinkedHashMap<String, Long>()
+        for (hook in actions.hooks) {
+            val at = "$where ${hook.method}"
+            val method = context.classDefBy(hook.method.definingClass).methods.single { it.isHook(hook) }
+            assertTrue(at, AccessFlags.STATIC.isSet(method.accessFlags))
+            val code = method.code()
+            assertEquals("$at: one hook", 1, code.count { it.method() == SHOWN })
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+            assertEquals(SHOWN, code[0].method())
+            val handed = code[0] as RegisterRangeInstruction
+            val types = hook.method.parameterTypes.map(Any::toString)
+            fun width(list: List<String>) = list.fold(0) { sum, type -> sum + if (type == "J" || type == "D") 2 else 1 }
+            val wanted = method.implementation!!.registerCount - width(types) + width(types.take(hook.index))
+            assertEquals("$at: the actions alone", 1, handed.registerCount)
+            assertEquals("$at: the actions' parameter", wanted, handed.startRegister)
+            assertEquals("$at: as it was", stock.getValue("${hook.method}").unpadded(), code.drop(1).unpadded())
+            // The group a composable opens first is its Compose key, what the contract rules hold it by.
+            val opens = code.indexOfFirst { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_INTERFACE && call != null && call.returnType == "V" && call.parameterTypes.map(Any::toString) == listOf("I")
+            }
+            assertTrue("$at: opens a group", opens > 0)
+            val held = (code[opens] as FiveRegisterInstruction).registerD
+            val key = (opens - 1 downTo 0).map { code[it] }.firstOrNull { (it as? OneRegisterInstruction)?.registerA == held }
+                ?.let { it as? NarrowLiteralInstruction }?.narrowLiteral ?: throw AssertionError("$at: no group key")
+            keys["${hook.method.definingClass}->${hook.method.name}(${types.joinToString("")})V"] = key.toLong() and 0xffffffffL
+        }
+
+        val native = context.classDefBy(AUTO_TRANSLATE_NATIVE).methods
+        fun bridge(name: String): List<Instruction> = native.single { it.name == name }.code()
+        fun List<Instruction>.checks(type: String) = indexOfFirst { it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == type }
+        val comment = bridge("comment")
+        val reading = comment.subList(comment.checks(actions.holder).also { assertTrue("$where: comment checks the actions", it >= 0) }, comment.size)
+        assertTrue("$where: and reads the item", reading.any { it.field() == actions.item.toString() })
+        assertTrue("$where: when it's a comment", reading.checks(row.comment.type) >= 0)
+        assertTrue("$where: or the caption", reading.checks(caption.caption.type) >= 0)
+
+        val translate = bridge("translate")
+        val block = translate.subList(translate.checks(actions.holder).also { assertTrue("$where: translate checks the actions", it >= 0) }, translate.size)
+        assertTrue("$where: reads the item", block.any { it.field() == actions.item.toString() })
+        val ask = block.first { it.method() == row.translate.toString() } as FiveRegisterInstruction
+        assertEquals("$where: delegate, activity, state, first, second", listOf(2, 1, 0, 3, 4), listOf(ask.registerC, ask.registerD, ask.registerE, ask.registerF, ask.registerG))
+        val asked = block.subList(0, block.indexOf(ask))
+        for (field in listOf(actions.activity, actions.delegate, row.flag, row.state, row.original, row.first, row.second)) {
+            assertTrue("$where: the comment's ask reads $field", asked.any { it.field() == field.toString() })
+        }
+        assertEquals("$where: asks for the translation", row.translated.toString(), asked.last().field())
+        val captionAsk = block.first { it.method() == caption.translate.toString() } as FiveRegisterInstruction
+        assertEquals("$where: delegate and caption", listOf(2, 2, 0), listOf(captionAsk.registerCount, captionAsk.registerC, captionAsk.registerD))
+        val captionAsked = block.subList(block.indexOf(ask), block.indexOf(captionAsk))
+        for (field in listOf(caption.offered, caption.state, caption.original, actions.delegate)) {
+            assertTrue("$where: the caption's ask reads $field", captionAsked.any { it.field() == field.toString() })
+        }
+        return keys
+    }
+
+    /** The shapes scripts/injected-mutation-contracts.txt writes for the Compose comment and caption rows. */
+    private val composeShapes = listOf(
+        "(LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;IIIZZZZZZ)V",
+        "(LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;IIZZZ)V",
+    )
+
+    /**
+     * What the contract rules pick each Compose row hook by: a static method of one of [composeShapes]
+     * holding its Compose group key, alone in the whole build, and the one the patch hooked.
+     */
+    private fun composeContractPicks(bundle: File, hooked: Map<String, Long>) {
+        val label = bundle.name
+        fun regex(shape: String) = Regex(Regex.escape(shape).replace("*", "\\E[^;]*\\Q"))
+        for ((method, key) in hooked) {
+            val shape = composeShapes.singleOrNull { regex(it).matches(method.substringAfter("->").dropWhile { c -> c != '(' }) }
+                ?: throw AssertionError("$label $method: no rule shape")
+            val picked = FixtureDex.methodsWhere(bundle, { true }) { candidate ->
+                AccessFlags.STATIC.isSet(candidate.accessFlags) && candidate.returnType == "V" &&
+                    regex(shape).matches("(${candidate.parameterTypes.joinToString("")})V") &&
+                    candidate.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral?.toLong()?.and(0xffffffffL) == key } == true
+            }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})V" }
+            assertEquals("$label: the rule for const:0x${key.toString(16)} picks the hooked method: $picked", listOf(method), picked)
+        }
+    }
+
+    /**
+     * What the Compose comment list adds to [slice]: the classes whose Activity a translate call's
+     * screen is read from (the list item's actions among them), the classes making those, and the
+     * classes of the static calls the makers hand an interface of theirs to, with the classes those
+     * calls take (the caption, a class with no code, is one).
+     */
+    private fun composeClasses(bundle: File, slice: List<ClassDef>): List<ClassDef> {
+        val have = slice.mapTo(HashSet()) { it.type }
+        val screens = slice.flatMap { it.methods }.mapNotNull { it.implementation?.instructions?.toList() }.flatMap { code ->
+            val asks = code.any { instruction ->
+                val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_INTERFACE && call != null && call.returnType == "V" &&
+                    call.parameterTypes.map(Any::toString).let { it.size == 4 && it[0] == "Landroid/app/Activity;" && it[2] == "Ljava/lang/String;" && it[3] == "Ljava/lang/String;" }
+            }
+            if (!asks) emptyList() else code.filter { it.opcode == Opcode.IGET_OBJECT }
+                .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+                .filter { it.type == "Landroid/app/Activity;" }.map { it.definingClass }
+        }.toSet()
+        val holders = FixtureDex.classes(bundle, screens - have).values.toList()
+        val faces = (slice.filter { it.type in screens } + holders).flatMap { it.interfaces }.toSet()
+        val makers = FixtureDex.classesCreating(bundle, screens)
+        val calls = makers.flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList().orEmpty() }
+            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+            .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+            .filter { call -> call.parameterTypes.any { "$it" in faces } }
+        val shown = calls.mapTo(HashSet()) { it.definingClass } + calls.flatMap { call -> call.parameterTypes.map(Any::toString) }.filter { it.startsWith("LX/") }
+        val loaded = have + holders.map { it.type } + makers.map { it.type }
+        return holders + makers + FixtureDex.classes(bundle, shown - loaded).values
     }
 
     /**

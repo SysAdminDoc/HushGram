@@ -217,9 +217,10 @@ public final class AutoTranslate {
     }
 
     /**
-     * Injected first in a comment row's or caption header's render, with the row. Notes the comment
-     * or caption when Instagram offers to translate it and starts the line when it's due. Any
-     * thread. Never throws.
+     * Injected first in a comment row's or caption header's render, with the row, and first in the
+     * composables of a comments sheet drawn with Compose, with the list item's actions (#920). Notes
+     * the comment or caption when Instagram offers to translate it and starts the line when it's due.
+     * Any thread. Never throws.
      */
     public static void shown(Object row) {
         try {

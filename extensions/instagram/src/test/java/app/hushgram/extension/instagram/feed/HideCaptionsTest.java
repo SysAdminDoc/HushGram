@@ -166,6 +166,27 @@ public class HideCaptionsTest {
         assertFalse(log, log.contains("Comments sheet"));
     }
 
+    /** #920: the sheet's debug line says whether the caption goes at the top as the sheet is told, the switch's yes included. */
+    @Test
+    public void theSheetsLineSaysTheAnswerItGets() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            LogBufferManager.clearLogBuffer();
+            assertEquals(0, HideCaptions.captionAsComment(fromReels()));
+            String off = LogBufferManager.buildExportText();
+            assertTrue(off, off.contains("Comments sheet: from the Reels viewer true, caption at the top false"));
+
+            Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+            LogBufferManager.clearLogBuffer();
+            assertEquals(1, HideCaptions.captionAsComment(fromReels()));
+            String on = LogBufferManager.buildExportText();
+            assertTrue(on, on.contains("Comments sheet: from the Reels viewer true, caption at the top true"));
+            assertFalse(on, on.contains("caption at the top false"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
     private boolean frame() {
         return screen.getViewTreeObserver().dispatchOnPreDraw();
     }

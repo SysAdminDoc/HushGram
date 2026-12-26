@@ -106,10 +106,11 @@ public final class HideCaptions {
             // Paused, the sheet is Instagram's, without a line per sheet (#991).
             if (Utils.settingsReady() && HushgramPause.isPaused()) return stock ? 1 : 0;
             boolean reels = arguments.getBoolean(IS_REELS_VIEWER, false);
-            boolean caption = stock;
+            boolean added = !stock && reels && Utils.settingsReady() && Settings.REEL_CAPTION_IN_COMMENTS.get();
+            // The answer the sheet gets, Instagram's own yes or the switch's (#920).
+            boolean caption = stock || added;
             Logger.printDebug(() -> "Comments sheet: from the Reels viewer " + reels + ", caption at the top " + caption);
-            if (stock) return 1;
-            if (!reels || !Utils.settingsReady() || !Settings.REEL_CAPTION_IN_COMMENTS.get()) return 0;
+            if (!added) return stock ? 1 : 0;
             HookStatus.counted(FamilyNames.HIDE_CAPTIONS, COUNT_CAPTION_IN_COMMENTS);
             return 1;
         } catch (Throwable failure) {
