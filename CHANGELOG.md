@@ -270,6 +270,7 @@ Every HushGram release, newest first.
 * With Tap to play on, swiping a carousel from a playing video to another video now stops the one you left, so its sound no longer plays on until you tap the next one. Reported in #229.
 * Seek bar on photos with music: while you drag the bar, the time on the right now shows the song's length instead of 0:00, and letting go plays from where your finger stopped. Asked for in #10.
 * Floating buttons on a long press: where Instagram plays a reel at 2x wherever you hold it, a hold in the middle third of the screen opens the buttons again, and holding a side still plays 2x. Reported in #1267.
+* `Phone layout on big screens` keeps reels across a foldable's whole inner screen again, so `Fill the screen` fills them instead of leaving black bars at the sides on Instagram 460. Reported in #1266.
 
 ### Improvements
 
