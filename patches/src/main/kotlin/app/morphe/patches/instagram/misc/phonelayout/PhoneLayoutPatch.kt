@@ -34,6 +34,7 @@ private const val PATCH = "Phone layout on big screens"
 internal const val PHONE_WIDTH = "$EXTENSION_PACKAGE/misc/PhoneLayout;->width(I)I"
 internal const val NOT_FOLDABLE = "$EXTENSION_PACKAGE/misc/PhoneLayout;->foldable(I)Z"
 internal const val ROTATES = "$EXTENSION_PACKAGE/misc/PhoneLayout;->rotates(I)Z"
+internal const val PHONE_WIDTH_PIXELS = "$EXTENSION_PACKAGE/misc/PhoneLayout;->widthPixels(FI)I"
 
 /** The names of Instagram's window width classes, the enum its big screen layout is decided by. */
 internal const val COMPACT = "COMPACT"
@@ -64,6 +65,8 @@ private const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
  * check, which Redex built with its own copy of the factory's comparisons. Instagram's main activity
  * and the rail ask that copy, so a hook on the factory alone changes the feed's header and leaves the
  * rail (#515). A build that kept the check as a call to the factory needs only the factory's hook.
+ * 460 also copies the comparisons into the helper's sorting of a whole window's size, which marks the
+ * screen as big for the reel item layout's 9:16 column, so that sorting gets the width hook too (#1266).
  */
 @Suppress("unused")
 val phoneLayoutPatch = bytecodePatch(
@@ -81,8 +84,9 @@ val phoneLayoutPatch = bytecodePatch(
         val width = findWidthClass()
         val hinge = findHingeCheck(width)
         val widthCheck = findWidthCheck(width, hinge)
+        val sizes = findSizeSorting(hinge)
         val turning = findOrientationSites(findScreenCheck(hinge))
-        keepPhoneLayout(width, widthCheck, hinge)
+        keepPhoneLayout(width, widthCheck, hinge, sizes)
         letBigScreensTurn(turning)
         enableStatus("phoneLayout")
     }
@@ -149,6 +153,29 @@ internal fun BytecodePatchContext.findWidthCheck(width: WidthClass, hinge: Hinge
     return WidthCheck(copy.definingClass, copy.name)
 }
 
+/** The big screen helper's static `(FII)Z` sorting of a window's size in pixels at a density, with its own width comparisons. */
+internal class SizeSorting(val type: String, val name: String)
+
+/**
+ * Finds the static method in the big screen helper taking a density, a width and a height in pixels and
+ * answering a boolean that holds [MEDIUM_WIDTH] and [EXPANDED_WIDTH]: its sorting of a whole window's size
+ * (01ua.A05 on 386614099), which on 460 carries its own copy of the width comparisons instead of asking the
+ * width check. The screen checks hand it the activity's window and mark the screen as big when it says
+ * yes, and the reel item layout then keeps each reel in a 9:16 column (#1266). Null on a build whose
+ * sorting asks the factory or the width check, whose hooks already cover it. Fails when there's more than
+ * one copy, or something jumps to a copy's first instruction.
+ */
+internal fun BytecodePatchContext.findSizeSorting(hinge: HingeCheck): SizeSorting? {
+    val copies = mutableClassDefBy(hinge.type).methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("F", "I", "I") && it.holdsBothWidths()
+    }
+    if (copies.size > 1) refuse("expected at most one size sorting holding $MEDIUM_WIDTH and $EXPANDED_WIDTH dp in ${hinge.type}, found ${copies.size}")
+    val copy = copies.singleOrNull() ?: return null
+    if (0 in copy.jumpTargets()) refuse("something in ${copy.definingClass}->${copy.name} jumps to its first instruction")
+    return SizeSorting(copy.definingClass, copy.name)
+}
+
 private fun Method.callsFactory(width: WidthClass): Boolean = instructions().any {
     val called = (it as? ReferenceInstruction)?.reference as? MethodReference
     called != null && called.definingClass == width.type && called.name == width.factory
@@ -187,9 +214,11 @@ internal fun BytecodePatchContext.findHingeCheck(width: WidthClass): HingeCheck 
 /**
  * Hands the width to [PHONE_WIDTH] first thing in the factory and in the width check if the build
  * has its own copy, which answers a compact width while the switch is on, and the hinge check's
- * answer to [NOT_FOLDABLE] right after it's moved out. Range calls, so the registers may be any.
+ * answer to [NOT_FOLDABLE] right after it's moved out. A build whose size sorting has its own copy of the
+ * comparisons ([findSizeSorting]) hands that sorting's density and width to [PHONE_WIDTH_PIXELS] first
+ * thing, which answers a width that sorts as compact the same way. Range calls, so the registers may be any.
  */
-internal fun BytecodePatchContext.keepPhoneLayout(width: WidthClass, widthCheck: WidthCheck?, hinge: HingeCheck) {
+internal fun BytecodePatchContext.keepPhoneLayout(width: WidthClass, widthCheck: WidthCheck?, hinge: HingeCheck, sizes: SizeSorting? = null) {
     val sorters = listOfNotNull(
         Triple(width.type, width.factory, width.type),
         widthCheck?.let { Triple(it.type, it.name, "Z") },
@@ -205,6 +234,18 @@ internal fun BytecodePatchContext.keepPhoneLayout(width: WidthClass, widthCheck:
             """
                 invoke-static/range { p0 .. p0 }, $PHONE_WIDTH
                 move-result p0
+            """,
+        )
+    }
+    if (sizes != null) {
+        mutableClassDefBy(sizes.type).methods.single {
+            it.name == sizes.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("F", "I", "I")
+        }.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $PHONE_WIDTH_PIXELS
+                move-result p1
             """,
         )
     }

@@ -3863,6 +3863,13 @@ once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->width(I)I in stat
 start-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->width(I)I in static (I)Z holding const:0x258 const:0x348
 once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->width(I)I in static (I)Z holding const:0x258 const:0x348
 once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->foldable(I)Z in instance (Landroid/content/Context;)Z holding android.hardware.sensor.hinge_angle
+# 460 copies the same comparisons into the helper's sorting of a whole window's size (01ua.A05 on
+# 386614099, the one static (float, int, int) boolean method loading 600 and 840), whose yes marks the
+# screen as big, and it hands its density and width to PhoneLayout.widthPixels first thing (#1266). Left
+# out, a foldable's inner screen keeps the reel item layout's 9:16 column with the switch on, black bars
+# at the sides of every reel; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->widthPixels(FI)I in static (FII)Z holding const:0x258 const:0x348
+once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->widthPixels(FI)I in static (FII)Z holding const:0x258 const:0x348
 # Emoji style hands the replace strategy EmojiCompat's process was given to EmojiStyle.replaceStrategy
 # first thing in process (00Zx.A04 on 450, the one method holding both strings below) and keeps the
 # answer. Left out, every emoji Instagram's config leaves to the phone stays the phone's; anywhere

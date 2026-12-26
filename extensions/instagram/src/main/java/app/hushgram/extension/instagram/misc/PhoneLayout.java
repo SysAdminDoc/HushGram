@@ -26,7 +26,9 @@ import java.util.function.BooleanSupplier;
  * to {@link #foldable}, so while the switch is on every window sorts as compact and the phone as no
  * foldable, and Instagram keeps its phone layout across the whole screen. Most builds have two copies
  * of the sorting, the width class factory and the big screen helper's own "isn't this compact" check,
- * and {@link #width} is first thing in both: the main activity and the rail ask the second (#515).
+ * and {@link #width} is first thing in both: the main activity and the rail ask the second (#515). 460 adds a
+ * third copy in its sorting of a whole window's size, which marks the screen as big for the reel item
+ * layout, and {@link #widthPixels} is first thing there (#1266).
  *
  * <p>Instagram also picks each screen's orientation from that sorting: a phone stays in portrait and a
  * big screen turns with the device. With every window sorted as compact a tablet stayed in portrait
@@ -86,6 +88,34 @@ public final class PhoneLayout {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.PHONE_LAYOUT, SWITCH, t);
             return dp;
+        }
+    }
+
+    /**
+     * Asked first thing in Instagram's sorting of a whole window's size, with the screen's density and the
+     * window's width in pixels (#1266). On 460 that sorting compares the width itself rather than asking the
+     * sorting {@link #width} sits in, and its yes marks the screen as big: the reel item layout then keeps
+     * every reel in a 9:16 column, with black bars at the sides on a foldable's inner screen. So the width
+     * goes through {@link #width} too, and a window it sorts as compact comes back as the widest pixel width
+     * Instagram's own rounding up still sorts as {@link #PHONE_WIDTH}. The width itself while the switch is
+     * off, HushGram is paused, the settings aren't ready or there's no density. Never throws.
+     */
+    public static int widthPixels(float density, int px) {
+        return widthPixels(density, px, PhoneLayout::switchedOn);
+    }
+
+    static int widthPixels(float density, int px, BooleanSupplier on) {
+        try {
+            if (!(density > 0f) || Float.isInfinite(density)) return px;
+            int dp = (int) Math.ceil(px / density);
+            int sorted = width(dp, on);
+            if (sorted == dp) return px;
+            // A whole number of pixels no wider than the sorted width: Instagram divides it by the density and
+            // rounds up, and that can't come out past the sorted width, which a float holds exactly.
+            return (int) Math.floor(sorted * (double) density);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.PHONE_LAYOUT, SWITCH, t);
+            return px;
         }
     }
 

@@ -61,7 +61,9 @@ class PhoneLayoutHookTest {
         assertEquals("Z", foldable.returnType)
         val rotates = phone.methods.single { it.name == "rotates" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
         assertEquals("Z", rotates.returnType)
-        for (method in listOf(width, foldable, rotates)) {
+        val pixels = phone.methods.single { it.name == "widthPixels" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "I") }
+        assertEquals("I", pixels.returnType)
+        for (method in listOf(width, foldable, rotates, pixels)) {
             assertTrue(method.name, AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags))
         }
     }
@@ -158,6 +160,41 @@ class PhoneLayoutHookTest {
         assertEquals("the check stays as it was", sortsBefore, context.method(HELPER, "sorts").code().map(::text))
     }
 
+    /**
+     * 460's sorting of a window's size compares the width itself, and its yes kept every reel in a 9:16 column
+     * on a foldable's inner screen with the switch on (#1266): its density and width go to the extension first.
+     */
+    @Test
+    fun aSizeSortingWithItsOwnCopyHandsItsWidthOn() {
+        val context = PatchContexts.of(listOf(widthClass(), helper(sizeCopies = 1)))
+        val width = context.findWidthClass()
+        val hinge = context.findHingeCheck(width)
+        val sizes = requireNotNull(context.findSizeSorting(hinge)) { "no size sorting" }
+        assertEquals("the size sorting", HELPER to "sizeCopy", sizes.type to sizes.name)
+        val before = context.method(HELPER, "sizeCopy").code().map(::text)
+        val otherBefore = context.method(HELPER, "sizes").code().map(::text)
+
+        context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge, sizes)
+
+        val code = context.method(HELPER, "sizeCopy").code()
+        assertEquals("the hook comes first", PHONE_WIDTH_PIXELS, code[0].referenceText())
+        val call = code[0] as RegisterRangeInstruction
+        assertEquals("the hook takes the density and the width (p0 is v1)", 1 to 2, call.startRegister to call.registerCount)
+        assertEquals("the answer", Opcode.MOVE_RESULT, code[1].opcode)
+        assertEquals("the answer goes back in the width", 2, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("the rest stays", before, code.drop(2).map(::text))
+        assertEquals("a narrow width still answers false", 7, landsOn(code, 3))
+        assertEquals("a sorting with no widths of its own stays", otherBefore, context.method(HELPER, "sizes").code().map(::text))
+    }
+
+    @Test
+    fun aDoubledOrJumpedSizeSortingFailsThePatch() {
+        refusesSizes("found 2", listOf(widthClass(), helper(sizeCopies = 2)))
+        refusesSizes("jumps to its first instruction", listOf(widthClass(), helper(sizeCopies = 1, sizeJump = true)))
+        val context = PatchContexts.of(listOf(widthClass(), helper()))
+        assertEquals("no copy", null, context.findSizeSorting(context.findHingeCheck(context.findWidthClass())))
+    }
+
     /** In each declared build: the width class factory, the helper's own width check and its hinge check. */
     @Test
     fun eachDeclaredBuildKeepsThePhoneLayout() {
@@ -165,7 +202,9 @@ class PhoneLayoutHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                assertTrue("${bundle.name}: the helper has its own width check", builds(bundle, bundle.name))
+                val (check, sizes) = builds(bundle, bundle.name)
+                assertTrue("${bundle.name}: the helper has its own width check", check)
+                assertTrue("${bundle.name}: the helper's size sorting has its own width comparisons", sizes)
                 checked++
             }
         }
@@ -175,14 +214,18 @@ class PhoneLayoutHookTest {
     /** The same checks on every other build of the version, each compiled on its own. */
     @Test
     fun eachOtherBuildKeepsThePhoneLayoutToo() {
-        for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
+        for (base in Fixtures.otherBuilds()) {
+            // The contract rule for the size sorting's hook holds on every build of the version (#1266).
+            assertTrue("${base.parentFile.name}: the helper's size sorting has its own width comparisons",
+                builds(base, base.parentFile.name).second)
+        }
     }
 
     /**
      * The enums naming MEDIUM and every class loading the hinge feature, the helper among them. Says
-     * whether the build's helper has its own copy of the width check.
+     * whether the build's helper has its own copy of the width check, and whether its size sorting has one.
      */
-    private fun builds(bundle: File, label: String): Boolean {
+    private fun builds(bundle: File, label: String): Pair<Boolean, Boolean> {
         val enums = FixtureDex.classesLoading(bundle, MEDIUM).filter { it.superclass == "Ljava/lang/Enum;" }
         val hinges = FixtureDex.classesLoading(bundle, HINGE_FEATURE)
         turns(bundle, label, enums, hinges)
@@ -190,11 +233,36 @@ class PhoneLayoutHookTest {
         val width = context.findWidthClass()
         val hinge = context.findHingeCheck(width)
         val widthCheck = context.findWidthCheck(width, hinge)
+        val sizes = context.findSizeSorting(hinge)
         val factoryBefore = context.method(width.type, width.factory).code().map(::text)
         val checkBefore = widthCheck?.let { context.method(it.type, it.name).code().map(::text) }
+        val sizesBefore = sizes?.let { context.method(it.type, it.name).code().map(::text) }
         val hingeBefore = context.method(hinge.type, hinge.name).code().map(::text)
 
-        context.keepPhoneLayout(width, widthCheck, hinge)
+        context.keepPhoneLayout(width, widthCheck, hinge, sizes)
+
+        // Every sorting of a window's size in pixels either hands its width to the hook first or asks a hooked
+        // sorting: one comparing the width itself kept the reel item layout's 9:16 column on (#1266).
+        val sorters = listOfNotNull("${width.type}->${width.factory}", widthCheck?.let { "${it.type}->${it.name}" })
+        val sortings = context.mutableClassDefBy(hinge.type).methods.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "I", "I")
+        }
+        assertTrue("$label: the helper sorts no window's size", sortings.isNotEmpty())
+        for (sorting in sortings) {
+            val code = sorting.code()
+            val hooked = code.firstOrNull()?.referenceText() == PHONE_WIDTH_PIXELS
+            val asks = code.any { instruction ->
+                val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                called != null && "${called.definingClass}->${called.name}" in sorters
+            }
+            assertTrue("$label: ${sorting.name}(FII)Z sorts a width without the phone layout", hooked || asks)
+        }
+        if (sizes != null) {
+            val code = context.method(sizes.type, sizes.name).code()
+            assertEquals("$label: the size sorting's hook first", PHONE_WIDTH_PIXELS, code[0].referenceText())
+            assertEquals("$label: the hook takes the density and the width", 2, (code[0] as RegisterRangeInstruction).registerCount)
+            assertEquals("$label: the size sorting's rest stays", sizesBefore, code.drop(2).map(::text))
+        }
 
         val factory = context.method(width.type, width.factory).code()
         assertEquals("$label: the width hook first", PHONE_WIDTH, factory[0].referenceText())
@@ -209,7 +277,7 @@ class PhoneLayoutHookTest {
         assertEquals("$label: one hinge hook", 1, check.count { it.referenceText() == NOT_FOLDABLE })
         assertEquals("$label: the hinge check's rest stays", hingeBefore,
             check.filterIndexed { at, _ -> at != hinge.at + 1 && at != hinge.at + 2 }.map(::text))
-        return widthCheck != null
+        return (widthCheck != null) to (sizes != null)
     }
 
     /**
@@ -353,6 +421,22 @@ class PhoneLayoutHookTest {
         }
     }
 
+    /** The patch refuses the size sorting's hook for the reason given, and nothing has changed. */
+    private fun refusesSizes(reason: String, classes: List<ClassDef>) {
+        val context = PatchContexts.of(classes)
+        val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
+        val refusal = assertThrows(PatchException::class.java) {
+            val width = context.findWidthClass()
+            val hinge = context.findHingeCheck(width)
+            context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge, context.findSizeSorting(hinge))
+        }
+        assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
+        for (classDef in classes) {
+            val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }
+            assertEquals("${classDef.type} changed", before.getValue(classDef.type), after)
+        }
+    }
+
     /** The patch refuses for the reason given, and nothing has changed. */
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
@@ -474,6 +558,8 @@ class PhoneLayoutHookTest {
             checkJump: Boolean = false,
             throughFactory: Boolean = true,
             screens: Int = 1,
+            sizeCopies: Int = 0,
+            sizeJump: Boolean = false,
         ): ClassDef {
             val takes = List(if (throughFactory) 1 else 2) { ImmutableMethodParameter("I", null, null) }
             val sorts = ImmutableMethod(HELPER, "sorts", takes, "Z", static, null, null,
@@ -486,9 +572,27 @@ class PhoneLayoutHookTest {
             val hinges = List(checks) { n -> hingeCheck(HELPER, if (n == 0) "hinge" else "hinge$n", kept, jump) }
             val inlined = List(widthChecks) { n -> widthCheck(if (n == 0) "notCompact" else "notCompact$n", checkJump) }
             val screenChecks = List(screens) { n -> screenCheck(if (n == 0) "screen" else "screen$n") }
+            val sizeSortings = List(sizeCopies) { n -> sizeCopy(if (n == 0) "sizeCopy" else "sizeCopy$n", sizeJump) }
             return ImmutableClassDef(HELPER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(sorts) + hinges + inlined + sizes() + screenChecks + splitScreen() + laterTest())
+                listOf(sorts) + hinges + inlined + sizes() + sizeSortings + screenChecks + splitScreen() + laterTest())
         }
+
+        /**
+         * Shaped like 460's sorting of a window's size (01ua.A05 on 386614099): the width in pixels compared
+         * with the factory's widths itself. Four registers, so the density is v1 and the width v2. Addresses
+         * 0, 2, 4, 6, 7, 8 and 9; with [jump], the first test jumps back to the start.
+         */
+        fun sizeCopy(name: String, jump: Boolean): Method =
+            ImmutableMethod(HELPER, name, listOf("F", "I", "I").map { ImmutableMethodParameter(it, null, null) }, "Z", static, null, null,
+                ImmutableMethodImplementation(4, listOf(
+                    ImmutableInstruction21s(Opcode.CONST_16, 0, MEDIUM_WIDTH),
+                    ImmutableInstruction22t(Opcode.IF_LT, 2, 0, if (jump) -2 else 6),
+                    ImmutableInstruction21s(Opcode.CONST_16, 0, EXPANDED_WIDTH),
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+                    ImmutableInstruction11x(Opcode.RETURN, 0),
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                    ImmutableInstruction11x(Opcode.RETURN, 0),
+                ), null, null))
 
         /** The helper's sorting of a size in pixels at a density. Its answer doesn't matter here. */
         fun sizes(): Method = ImmutableMethod(HELPER, "sizes", listOf("F", "I", "I").map { ImmutableMethodParameter(it, null, null) },

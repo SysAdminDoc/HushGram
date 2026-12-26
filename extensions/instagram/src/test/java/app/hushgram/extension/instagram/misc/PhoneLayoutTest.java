@@ -177,6 +177,41 @@ public class PhoneLayoutTest {
         assertFalse(PhoneLayout.big(Float.NaN, 2560, 1600));
     }
 
+    /**
+     * A foldable's inner screen, 2172x2352 at density 3 (724x784 dp, #1266). Instagram 460's sorting of a whole
+     * window's size compares the width itself, and its yes kept every reel in a 9:16 column with black bars at the
+     * sides. With the switch on the width it sorts comes back as a phone's, and Instagram's own rounding up of
+     * any width it hands back sorts as compact at any density.
+     */
+    @Test
+    public void aFoldablesInnerScreenSortsItsSizeAsAPhone() {
+        assertTrue(PhoneLayout.big(3f, 2172, 2352));
+        int width = PhoneLayout.widthPixels(3f, 2172);
+        assertEquals(PhoneLayout.PHONE_WIDTH * 3, width);
+        assertFalse(PhoneLayout.big(3f, width, 2352));
+        assertEquals(1080, PhoneLayout.widthPixels(2.625f, 1080));
+        for (float density : new float[] {0.75f, 1f, 1.5f, 2f, 2.625f, 2.75f, 3f, 3.5f, 4f}) {
+            for (int px = 0; px <= 4000; px++) {
+                int sorted = PhoneLayout.widthPixels(density, px, ON);
+                boolean phone = Math.ceil(px / density) <= PhoneLayout.PHONE_WIDTH;
+                assertTrue(density + "x " + px + " px", phone ? sorted == px : sorted < px && !PhoneLayout.big(density, sorted, px * 2));
+                assertTrue(density + "x " + px + " px is the widest phone width",
+                        phone || Math.ceil((sorted + 1) / density) > PhoneLayout.PHONE_WIDTH);
+            }
+        }
+        assertTrue(HookStatus.missing(FamilyNames.PHONE_LAYOUT).toString(),
+                HookStatus.missing(FamilyNames.PHONE_LAYOUT).isEmpty());
+
+        assertEquals(2172, PhoneLayout.widthPixels(3f, 2172, OFF));
+        assertEquals(2172, PhoneLayout.widthPixels(0f, 2172, ON));
+        assertEquals(2172, PhoneLayout.widthPixels(Float.NaN, 2172, ON));
+        Settings.PHONE_LAYOUT.resetToDefault();
+        assertEquals(2172, PhoneLayout.widthPixels(3f, 2172));
+        assertEquals(2172, PhoneLayout.widthPixels(3f, 2172, THROWS));
+        String missing = HookStatus.missing(FamilyNames.PHONE_LAYOUT).toString();
+        assertTrue(missing, missing.contains("'" + PhoneLayout.SWITCH + "'"));
+    }
+
     /** Robolectric's default screen is a phone, so it stays in portrait with the switch on. */
     @Test
     public void aPhoneStaysInPortrait() {
