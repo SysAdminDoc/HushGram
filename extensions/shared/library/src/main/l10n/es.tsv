@@ -993,6 +993,12 @@ Turn on Change the like animation to use this choice.	Activa Cambiar la animaci�
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Cuando las fotos y videos guardados de Instagram pasan el límite de abajo, borra las fotos al salir de la app y los videos la próxima vez que se inicie. Tu inicio de sesión, borradores y ajustes se quedan.
 Ask before a like	Preguntar antes de un me gusta
 Ask before a refresh	Preguntar antes de actualizar
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Preguntar antes de responder a un sticker
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Un sticker de encuesta, quiz o control deslizante en una historia o un reel pregunta antes de enviar tu respuesta, para que un toque sin querer no responda por ti. Enviar la envía, Cancelar no envía nada.
+Send this quiz answer?	¿Enviar esta respuesta del quiz?
+Send this slider vote?	¿Enviar este voto del control deslizante?
+Send this poll vote?	¿Enviar este voto de la encuesta?
 Continue	Continuar
 Like or unlike this post?	¿Dar o quitar me gusta a esta publicación?
 Like or unlike this comment?	¿Dar o quitar me gusta a este comentario?

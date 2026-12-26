@@ -340,6 +340,12 @@ final class StoriesCategory {
                     L10n.t("Takes the See translation line out from under a story's name. The story stays as it was "
                             + "posted.")));
         }
+        // Rides on Ask before a like's patch, which holds the sticker handlers too.
+        if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
+            stories.add(toggle(context, Settings.ASK_BEFORE_STICKER, L10n.t("Ask before answering a sticker"),
+                    L10n.t("A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray "
+                            + "tap doesn't answer for you. Send sends it, Cancel sends nothing.")));
+        }
         if (build.contains(PatchFamily.STORY_SEEN)) {
             stories.add(toggle(context, Settings.VIEW_STORIES_ANONYMOUSLY, L10n.t("View stories anonymously"),
                     L10n.t("Instagram isn't told which stories you watch, so you stay off their viewer lists. "

@@ -10,7 +10,9 @@ import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -28,7 +30,10 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.BooleanSetting;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
-/** Ask before a like's and Ask before a refresh's switches: under Feed, off to start, each its patch's one switch. */
+/**
+ * Ask before a like's and Ask before a refresh's switches: under Feed, off to start. Ask before a like
+ * also has the sticker switch, under Stories.
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 @SuppressWarnings("deprecation")
@@ -40,6 +45,7 @@ public class AskBeforeFeedSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.ASK_BEFORE_LIKE.resetToDefault();
+        Settings.ASK_BEFORE_STICKER.resetToDefault();
         Settings.ASK_BEFORE_REFRESH.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -52,6 +58,7 @@ public class AskBeforeFeedSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.ASK_BEFORE_LIKE.resetToDefault();
+        Settings.ASK_BEFORE_STICKER.resetToDefault();
         Settings.ASK_BEFORE_REFRESH.resetToDefault();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
@@ -67,31 +74,46 @@ public class AskBeforeFeedSettingsTest {
     @Test public void missingPatchesHaveNoRows() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));
         assertNull(page.getPreferenceScreen().findPreference(Settings.ASK_BEFORE_LIKE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.ASK_BEFORE_STICKER.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.ASK_BEFORE_REFRESH.key));
     }
 
     @Test public void eachAloneBringsTheFeedSectionWithItsOwnSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.ASK_BEFORE_REFRESH));
         assertNull(page.getPreferenceScreen().findPreference(Settings.ASK_BEFORE_LIKE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.ASK_BEFORE_STICKER.key));
         assertSwitchUnderFeed(Settings.ASK_BEFORE_REFRESH, "Ask before a refresh", PatchFamily.ASK_BEFORE_REFRESH);
     }
 
     @Test public void theSwitchesSitUnderFeedAndStartOff() throws Exception {
         open(EnumSet.of(PatchFamily.ASK_BEFORE_LIKE, PatchFamily.ASK_BEFORE_REFRESH));
-        assertSwitchUnderFeed(Settings.ASK_BEFORE_LIKE, "Ask before a like", PatchFamily.ASK_BEFORE_LIKE);
+        assertSwitchUnder("Feed", Settings.ASK_BEFORE_LIKE, "Ask before a like",
+                Arrays.asList(Settings.ASK_BEFORE_LIKE, Settings.ASK_BEFORE_STICKER), PatchFamily.ASK_BEFORE_LIKE);
         assertSwitchUnderFeed(Settings.ASK_BEFORE_REFRESH, "Ask before a refresh", PatchFamily.ASK_BEFORE_REFRESH);
     }
 
+    /** The sticker switch rides on Ask before a like's patch, under Stories, off to start and kept in a backup. */
+    @Test public void theStickerSwitchSitsUnderStoriesAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.ASK_BEFORE_LIKE));
+        assertSwitchUnder("Stories", Settings.ASK_BEFORE_STICKER, "Ask before answering a sticker",
+                Arrays.asList(Settings.ASK_BEFORE_LIKE, Settings.ASK_BEFORE_STICKER), PatchFamily.ASK_BEFORE_LIKE);
+        assertFalse("each switch is its own", Settings.ASK_BEFORE_LIKE.get());
+    }
+
     private void assertSwitchUnderFeed(BooleanSetting setting, String title, PatchFamily family) {
+        assertSwitchUnder("Feed", setting, title, Collections.singletonList(setting), family);
+    }
+
+    private void assertSwitchUnder(String where, BooleanSetting setting, String title, List<BooleanSetting> switches, PatchFamily family) {
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(setting.key);
         assertNotNull(title, row);
         assertEquals(title, row.getTitle().toString());
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(title, section);
-        assertEquals("Feed", section.getTitle().toString());
+        assertEquals(where, section.getTitle().toString());
         assertFalse(row.isChecked());
         assertFalse(setting.get());
-        assertEquals(Collections.singletonList(setting), family.switches);
+        assertEquals(switches, family.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(setting.key));
         row.setChecked(true);
         assertTrue(setting.get());

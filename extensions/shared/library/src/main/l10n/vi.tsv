@@ -988,6 +988,12 @@ Turn on Change the like animation to use this choice.	Hãy bật Đổi hiệu �
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Khi ảnh và video Instagram đã lưu vượt quá giới hạn bên dưới, xóa ảnh khi bạn thoát và xóa video vào lần khởi động tiếp theo. Đăng nhập, bản nháp và cài đặt vẫn giữ.
 Ask before a like	Hỏi trước khi thích
 Ask before a refresh	Hỏi trước khi làm mới
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Hỏi trước khi trả lời sticker
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Sticker bình chọn, câu đố hoặc thanh trượt trên tin hoặc reel sẽ hỏi trước khi gửi câu trả lời của bạn, để lỡ chạm không trả lời thay bạn. Gửi sẽ gửi đi, Hủy không gửi gì cả.
+Send this quiz answer?	Gửi câu trả lời câu đố này?
+Send this slider vote?	Gửi lượt bình chọn thanh trượt này?
+Send this poll vote?	Gửi lượt bình chọn này?
 Continue	Tiếp tục
 Like or unlike this post?	Thích hay bỏ thích bài viết này?
 Like or unlike this comment?	Thích hay bỏ thích bình luận này?

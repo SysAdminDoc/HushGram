@@ -1805,6 +1805,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting ASK_BEFORE_LIKE = new BooleanSetting("hushgram_ask_before_like", FALSE);
 
     /**
+     * An answer on a story's or reel's quiz, slider or poll sticker asks before it goes
+     * ({@link app.hushgram.extension.instagram.stories.StickerConfirm}). Off to start.
+     */
+    public static final BooleanSetting ASK_BEFORE_STICKER = new BooleanSetting("hushgram_ask_before_sticker", FALSE);
+
+    /**
      * Pulling down to refresh a list asks before the list reloads
      * ({@link app.hushgram.extension.instagram.feed.RefreshConfirm}). Off to start.
      */

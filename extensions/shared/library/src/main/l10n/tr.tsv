@@ -993,6 +993,12 @@ Turn on Change the like animation to use this choice.	Bu seçimi kullanmak için
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Instagram'ın kayıtlı fotoğraf ve videoları aşağıdaki sınırı geçtiğinde, fotoğrafları uygulamadan çıktığında, videoları ise bir sonraki açılışta siler. Oturum açma bilgilerin, taslakların ve ayarların kalır.
 Ask before a like	Beğenmeden önce sor
 Ask before a refresh	Yenilemeden önce sor
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Bir çıkartmayı yanıtlamadan önce sor
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Bir hikayedeki veya Reels'teki anket, test ya da kaydırıcı çıkartması cevabın gitmeden önce sorar, böylece yanlışlıkla bir dokunuş senin yerine cevap vermez. Gönder onu gönderir, İptal hiçbir şey göndermez.
+Send this quiz answer?	Bu test cevabı gönderilsin mi?
+Send this slider vote?	Bu kaydırıcı oyu gönderilsin mi?
+Send this poll vote?	Bu anket oyu gönderilsin mi?
 Continue	Devam et
 Like or unlike this post?	Bu gönderiyi beğen veya beğenmekten vazgeç?
 Like or unlike this comment?	Bu yorumu beğen veya beğenmekten vazgeç?

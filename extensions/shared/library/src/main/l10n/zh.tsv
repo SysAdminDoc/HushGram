@@ -996,6 +996,12 @@ Turn on Change the like animation to use this choice.	请启用“更改‘点�
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Instagram 保存的照片与视频超过下方的上限时，会在离开应用程序时删除照片，并于下次启动时删除视频。登录状态、草稿与设置仍会保留。
 Ask before a like	点赞前询问
 Ask before a refresh	刷新前询问
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	回应贴图前询问
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	快拍或 Reels 上的投票、测验或滑杆贴图会在发出你的回应前先询问，避免误触替你作答。发送会发出，取消则不会发出任何内容。
+Send this quiz answer?	要发送这个测验答案吗？
+Send this slider vote?	要发送这个滑杆投票吗？
+Send this poll vote?	要发送这个投票吗？
 Continue	继续
 Like or unlike this post?	要对这则帖子点赞或收回赞吗？
 Like or unlike this comment?	要对这则评论点赞或收回赞吗？

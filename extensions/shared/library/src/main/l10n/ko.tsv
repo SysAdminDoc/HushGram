@@ -992,6 +992,12 @@ Turn on Change the like animation to use this choice.	이 선택을 사용하려
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Instagram에 저장된 사진과 동영상이 아래 한도를 넘으면, 앱에서 나갈 때 사진을, 다음 실행 때 동영상을 삭제합니다. 로그인 정보, 임시 저장 글, 설정은 그대로입니다.
 Ask before a like	좋아요 전에 묻기
 Ask before a refresh	새로고침 전에 묻기
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	스티커에 응답하기 전에 묻기
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	스토리나 릴스의 투표, 퀴즈, 슬라이더 스티커는 응답을 보내기 전에 먼저 물어봐서 실수로 탭해도 응답되지 않아요. 보내기를 누르면 보내고, 취소를 누르면 아무것도 보내지 않아요.
+Send this quiz answer?	이 퀴즈 답을 보낼까요?
+Send this slider vote?	이 슬라이더 투표를 보낼까요?
+Send this poll vote?	이 투표를 보낼까요?
 Continue	계속
 Like or unlike this post?	이 게시물에 좋아요를 누르거나 취소할까요?
 Like or unlike this comment?	이 댓글에 좋아요를 누르거나 취소할까요?

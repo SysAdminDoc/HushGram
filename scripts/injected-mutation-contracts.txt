@@ -5334,6 +5334,24 @@ start-call Lapp/hushgram/extension/instagram/feed/PeekItems;->leftOut(I)I in ins
 once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->leftOut(I)I in instance (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;IIZ)LX/*; class-holding GridQuickPreviewControllerImpl
 once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->rows(Ljava/util/List;)V in static (LX/*;)V calling instance LX/*;->*(Ljava/util/List;)V class-holding GridQuickPreviewControllerImpl
 once-call Lapp/hushgram/extension/instagram/feed/PeekItems;->rows(Ljava/util/List;)V in instance (Z)Z holding itas-android Lcom/instagram/common/typedurl/SimpleImageUrl;-><init>(Ljava/lang/String;)V Landroid/view/View$MeasureSpec;->makeMeasureSpec(II)I
+# Its sticker switch hands StickerConfirm.quiz, slider or poll a sticker answer handler's number and
+# its own arguments first thing in it, and returns there while it answers true. The quiz's is the
+# interactive sticker delegate's one instance (three objects, two strings, int, boolean) method calling
+# the quiz answer's request builder and animating the answer (03yX.G9z on 460 arm64). The slider's are
+# the delegate's (two objects) method handing the vote to its send and posting to the sticker's view
+# (03yX.GPG) and the story viewer's (object, double) one handing it to the same send (034J.A0F). The
+# poll's are the delegate's (two objects, two strings, int) method, the story viewer's (three objects,
+# two strings, float, int) one and the static vote event its event flow hands on (0Kh5.A02), each
+# calling the poll vote's send. Left out, that sticker never asks; twice or elsewhere, it isn't the
+# guard the patch wrote. AskBeforeStickerHookTest checks where each lands on each declared build.
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->quiz(I[Ljava/lang/Object;)Z in instance (LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;IZ)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)Lcom/instagram/common/api/base/HttpRequestTaskImpl; Landroid/animation/ObjectAnimator;->ofFloat(Ljava/lang/Object;Ljava/lang/String;[F)Landroid/animation/ObjectAnimator;
+start-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->slider(I[Ljava/lang/Object;)Z in instance (LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->slider(I[Ljava/lang/Object;)Z in instance (LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->slider(I[Ljava/lang/Object;)Z in instance (LX/*;D)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V Ljava/lang/Double;->valueOf(D)Ljava/lang/Double;
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->poll(I[Ljava/lang/Object;)Z in instance (LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;I)V holding LX/*;->*(Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZ)V
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->poll(I[Ljava/lang/Object;)Z in instance (LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;FI)V holding LX/*;->*(Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZ)V
+start-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->poll(I[Ljava/lang/Object;)Z in static (LX/*;Ljava/lang/Object;)Ljava/lang/Object; holding LX/*;->*(Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZ)V Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+once-call Lapp/hushgram/extension/instagram/stories/StickerConfirm;->poll(I[Ljava/lang/Object;)Z in static (LX/*;Ljava/lang/Object;)Ljava/lang/Object; holding LX/*;->*(Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZ)V Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
 # Ask before a refresh hands RefreshConfirm.listener the refresh listener the pull-down refresh
 # layout's end-of-pull animation reads (04Vu.onAnimationEnd on 450, the one onAnimationEnd reading
 # the layout's listener field), once, right after the read. Left out, a pull never asks.

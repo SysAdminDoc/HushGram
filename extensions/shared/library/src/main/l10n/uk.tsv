@@ -358,6 +358,12 @@ Send this voice message?	Надіслати це голосове повідом
 Ask before a follow	Питати перед підпискою
 Ask before a like	Питати перед позначкою «Подобається»
 Ask before a refresh	Питати перед оновленням
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Питати перед відповіддю на стікер
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Стікер опитування, вікторини чи повзунка в історії або Reels спершу питає, перш ніж надіслати вашу відповідь, щоб випадкове натискання не відповіло за вас. «Надіслати» надсилає її, «Скасувати» нічого не надсилає.
+Send this quiz answer?	Надіслати цю відповідь на вікторину?
+Send this slider vote?	Надіслати цей голос повзунка?
+Send this poll vote?	Надіслати цей голос в опитуванні?
 Ask for VP9 instead of AV1	Запитувати VP9 замість AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	Запит VP9 не вдався. Збережено копію з додатка.

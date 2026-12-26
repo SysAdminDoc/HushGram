@@ -358,6 +358,12 @@ Send this voice message?	هل تريد إرسال هذه الرسالة الصو
 Ask before a follow	السؤال قبل المتابعة
 Ask before a like	السؤال قبل الإعجاب
 Ask before a refresh	السؤال قبل التحديث
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	السؤال قبل الرد على ملصق
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	يسألك ملصق الاستطلاع أو الاختبار أو شريط التمرير في قصة أو Reel قبل أن تُرسل إجابتك، حتى لا تجيب نقرة عابرة عنك. «إرسال» يرسلها، و«إلغاء» لا يرسل شيئًا.
+Send this quiz answer?	هل تريد إرسال إجابة الاختبار هذه؟
+Send this slider vote?	هل تريد إرسال تصويت شريط التمرير هذا؟
+Send this poll vote?	هل تريد إرسال تصويت الاستطلاع هذا؟
 Ask for VP9 instead of AV1	اطلب VP9 بدلًا من AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	فشل طلب VP9. حُفظت نسخة التطبيق.

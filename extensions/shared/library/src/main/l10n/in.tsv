@@ -993,6 +993,12 @@ Turn on Change the like animation to use this choice.	Nyalakan Ubah animasi suka
 When Instagram's saved photos and videos pass the limit below, deletes the photos as you leave it and the videos the next time it starts. Your sign-in, drafts and settings stay.	Saat foto dan video tersimpan Instagram melewati batas di bawah, foto dihapus ketika kamu keluar dari aplikasi dan video dihapus saat Instagram dimulai berikutnya. Login, draf, dan pengaturan tetap ada.
 Ask before a like	Tanya sebelum menyukai
 Ask before a refresh	Tanya sebelum memuat ulang
+# context: Settings > Stories: title and summary of Ask before answering a sticker, the switch that asks before your answer on a story's or reel's poll, quiz or slider sticker goes, and the three questions it asks; Send and Cancel are its buttons, reuse this table's words for them
+Ask before answering a sticker	Tanya sebelum menjawab stiker
+A poll, quiz or slider sticker on a story or reel asks before your answer goes, so a stray tap doesn't answer for you. Send sends it, Cancel sends nothing.	Stiker polling, kuis, atau penggeser di cerita atau reel bertanya dulu sebelum jawabanmu terkirim, agar ketukan tak sengaja tidak menjawab untukmu. Kirim mengirimnya, Batal tidak mengirim apa pun.
+Send this quiz answer?	Kirim jawaban kuis ini?
+Send this slider vote?	Kirim suara penggeser ini?
+Send this poll vote?	Kirim suara polling ini?
 Continue	Lanjutkan
 Like or unlike this post?	Suka atau batal suka postingan ini?
 Like or unlike this comment?	Suka atau batal suka komentar ini?
