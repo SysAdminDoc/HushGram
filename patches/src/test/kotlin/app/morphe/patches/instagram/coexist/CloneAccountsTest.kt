@@ -117,7 +117,7 @@ class CloneAccountsTest {
      * was last set, a few instructions before and through moves, to Instagram's type, loaded or a pool's answer.
      */
     private fun accountCallsOnInstagram(context: BytecodePatchContext, classes: List<ClassDef>): List<String> {
-        val pools = Pools()
+        val pools = PatchContexts.on(context) { Pools() }
         val found = mutableListOf<String>()
         for (classDef in classes) for (method in classDef.methods) {
             val code = method.implementation?.instructions?.toList() ?: continue

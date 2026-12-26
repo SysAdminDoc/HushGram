@@ -180,7 +180,7 @@ class KeepOnlineHistoryHookTest {
         val registers = site.merge.implementation!!.registerCount
         val stockUpdate = site.update.code().kept()
         val self = site.update.implementation!!.registerCount - site.update.parameterTypes.size - 1
-        keepOnlineHistory(site)
+        PatchContexts.on(context) { keepOnlineHistory(site) }
         val merge = context.mutableClassDefBy(site.store).methods.single {
             it.name == site.merge.name && it.parameterTypes.map(Any::toString) == site.merge.parameterTypes.map(Any::toString)
         }

@@ -239,8 +239,8 @@ class LongPressZoomHookTest {
             assertTrue("$name: the pages come off the Media: $pages", pages.startsWith("$media->") && pages.endsWith("()Ljava/util/List;"))
             val written = bridges.associateWith { stub(it).size }
 
-            mediaBridges("Download any reel")()
-            carouselBridge("Download any reel")()
+            PatchContexts.on(context) { mediaBridges("Download any reel") }()
+            PatchContexts.on(context) { carouselBridge("Download any reel") }()
 
             assertEquals("$name: written again", written, bridges.associateWith { stub(it).size })
         }

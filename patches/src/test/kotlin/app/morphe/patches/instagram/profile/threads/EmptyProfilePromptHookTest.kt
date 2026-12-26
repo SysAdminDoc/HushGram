@@ -129,11 +129,11 @@ class EmptyProfilePromptHookTest {
         for (bundle in bundles) {
             val label = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(slice(bundle))
-            val sites = findEmptyProfilePrompt()
+            val sites = PatchContexts.on(context) { findEmptyProfilePrompt() }
             assertEquals("$label: both grids", EMPTY_STATE_UPDATES.size, sites.map { it.owner }.toSet().size)
             val originals = sites.map { NeutralNativePath(context.adapter(it)) }
 
-            hideEmptyProfilePrompt(sites)
+            PatchContexts.on(context) { hideEmptyProfilePrompt(sites) }
 
             sites.forEachIndexed { at, site -> assertHooked("$label ${site.owner}", context, site, originals[at]) }
             checked++

@@ -154,9 +154,9 @@ class DownloadStoryButtonHookTest {
     fun theHookSitsAfterTheOtherHooksInAnyOrder() {
         val classes = standIns() + ImmutableClassDef.of(ExtensionDex.classDef(STORY_FOLLOW_BUTTON))
         val orders = listOf<(BytecodePatchContext) -> Unit>(
-            { holdBackStoryViews(); hideStoryFollow(); hookStoryButton(findStoryButton(media)) },
-            { hookStoryButton(findStoryButton(media)); holdBackStoryViews(); hideStoryFollow() },
-            { holdBackStoryViews(); hookStoryButton(findStoryButton(media)); hideStoryFollow() },
+            { PatchContexts.on(it) { holdBackStoryViews() }; PatchContexts.on(it) { hideStoryFollow() }; PatchContexts.on(it) { hookStoryButton(findStoryButton(media)) } },
+            { PatchContexts.on(it) { hookStoryButton(findStoryButton(media)) }; PatchContexts.on(it) { holdBackStoryViews() }; PatchContexts.on(it) { hideStoryFollow() } },
+            { PatchContexts.on(it) { holdBackStoryViews() }; PatchContexts.on(it) { hookStoryButton(findStoryButton(media)) }; PatchContexts.on(it) { hideStoryFollow() } },
         )
         for ((n, order) in orders.withIndex()) {
             val context = PatchContexts.of(classes)

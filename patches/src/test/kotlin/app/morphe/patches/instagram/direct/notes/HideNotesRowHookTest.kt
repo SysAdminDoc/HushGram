@@ -84,8 +84,8 @@ class HideNotesRowHookTest {
     @Test
     fun bothPatchesTogetherAskBothQuestionsInEitherOrder() {
         val orders = listOf<(BytecodePatchContext) -> Unit>(
-            { it.hide(); hideInboxSearch() },
-            { hideInboxSearch(); it.hide() },
+            { it.hide(); PatchContexts.on(it) { hideInboxSearch() } },
+            { PatchContexts.on(it) { hideInboxSearch() }; it.hide() },
         )
         for ((at, order) in orders.withIndex()) {
             val inline = PatchContexts.of(classes())
@@ -244,7 +244,7 @@ class HideNotesRowHookTest {
         val asked = searched.code().indexOfFirst { it.referenceText() == KEEP_SEARCH_SECTIONS }
         original.assertPreserved("$label, search bar", searched, (asked..asked + 2).toSet())
 
-        for ((at, order) in listOf<(BytecodePatchContext) -> Unit>({ it.hide(); hideInboxSearch() }, { hideInboxSearch(); it.hide() }).withIndex()) {
+        for ((at, order) in listOf<(BytecodePatchContext) -> Unit>({ it.hide(); PatchContexts.on(it) { hideInboxSearch() } }, { PatchContexts.on(it) { hideInboxSearch() }; it.hide() }).withIndex()) {
             val both = PatchContexts.of(classes)
             order(both)
             val chained = both.mutableClassDefBy(site.type).methods.single { it.key() == stock.key() }

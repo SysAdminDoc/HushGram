@@ -205,8 +205,8 @@ class HideHeaderLinePatchTest {
                 }
             }
         }.filter { it.startsWith("L") }.toSet()
-        val touched = named(classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
-            loadsString(method, REEL_LINE_BUILDER)
+        val touched = named(PatchContexts.on(first) { classesLoadingString(REEL_LINE_BUILDER) }.flatMap { it.methods }.filter { method ->
+            PatchContexts.on(first) { loadsString(method, REEL_LINE_BUILDER) }
         })
         for ((type, classDef) in FixtureDex.classes(bundle, touched - found.keys)) found[type] = classDef
         val factories = found.values.filter { it.type in touched }.flatMap { it.methods }.filter { method ->

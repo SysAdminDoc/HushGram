@@ -376,7 +376,7 @@ class GmsCoreSupportTest {
         val what = "$label, GmsCore support ${if (reroutedFirst) "first" else "second"}"
         val sender = context.mutableClassDefBy(found.definingClass).methods.single { it.key() == found.key() }
         sender.buildRequestIdentityThroughExtension()
-        if (!reroutedFirst) applyGmsCore(resolveGmsCore(default))
+        if (!reroutedFirst) PatchContexts.on(context) { applyGmsCore(resolveGmsCore(default)) }
         val code = context.patched(found.key()).implementation!!.instructions.toList()
         val texts = code.mapNotNull { it.loaded() }
         assertTrue("$what: the sender asks microG-RE", default.gmsPackage in texts)

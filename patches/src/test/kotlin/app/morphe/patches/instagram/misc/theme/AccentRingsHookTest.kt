@@ -310,18 +310,18 @@ class AccentRingsHookTest {
 
     /** What Story ring size does to the same rings, in its order: everything found, then the hooks. */
     private fun storyRingSize(context: BytecodePatchContext) {
-        val gradients = findRingGradients()
-        val ring = findComposeRing()
-        val brush = findRingBrush()
-        val group = findRingGroup()
-        colorRingGradients(gradients)
-        colorComposeRing(ring, RING_DEFAULT_COLORS)
-        brush?.let { colorComposeRingBrush(it, RING_BRUSH_COLORS) }
-        group?.let { colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
+        val gradients = PatchContexts.on(context) { findRingGradients() }
+        val ring = PatchContexts.on(context) { findComposeRing() }
+        val brush = PatchContexts.on(context) { findRingBrush() }
+        val group = PatchContexts.on(context) { findRingGroup() }
+        PatchContexts.on(context) { colorRingGradients(gradients) }
+        PatchContexts.on(context) { colorComposeRing(ring, RING_DEFAULT_COLORS) }
+        brush?.let { PatchContexts.on(context) { colorComposeRingBrush(it, RING_BRUSH_COLORS) } }
+        group?.let { PatchContexts.on(context) { colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) } }
     }
 
     private fun accentColor(context: BytecodePatchContext) {
-        colorAccentRings(findAccentRings())
+        PatchContexts.on(context) { colorAccentRings(findAccentRings()) }
     }
 
     private fun fixture(
@@ -347,7 +347,7 @@ class AccentRingsHookTest {
 
         /** The spinning ring around a group of profile pictures, or null for a build without one. */
         val group: GroupRing? = try {
-            findGroupRing()
+            PatchContexts.on(context) { findGroupRing() }
         } catch (_: PatchException) {
             null
         }

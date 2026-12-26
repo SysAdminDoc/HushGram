@@ -77,7 +77,7 @@ class ViewerChatPatchTest {
             context(directs = 0) to "$VIEWER_CONFIG holds 0 $DIRECT_DATA fields, not one",
         )
         for ((context, expected) in cases) {
-            val refusal = assertThrows(PatchException::class.java) { findViewerChat() }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findViewerChat() } }
             assertTrue("${refusal.message} should name $expected", refusal.message!!.contains(expected))
             assertTrue(refusal.message!!.startsWith("Reels viewers from chats: "))
             val stubs = context.mutableClassDefBy(VIEWER_CHAT).methods.single { it.name == "chatData" }.code()
@@ -128,7 +128,7 @@ class ViewerChatPatchTest {
         )
         val stub = ExtensionDex.classDef(CHAT_REELS).methods.single { it.name == "disappearingChat" }.implementation!!.instructions.count()
         for ((context, expected) in cases) {
-            val refusal = assertThrows(PatchException::class.java) { findDisappearingChat() }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findDisappearingChat() } }
             assertTrue("${refusal.message} should name $expected", refusal.message!!.contains(expected))
             assertTrue(refusal.message!!.startsWith("Swipe through a chat's reels: "))
             val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "disappearingChat" }.code()

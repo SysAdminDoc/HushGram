@@ -80,7 +80,7 @@ class GhostModeEntryHookTest {
         for ((type, methods) in before) assertEquals(type, methods, snapshot(context.mutableClassDefBy(type)))
 
         val older = PatchContexts.of(slice(bundle))
-        assertTrue("the older bar's search doesn't need the newer bar", addGhostModeEntry())
+        assertTrue("the older bar's search doesn't need the newer bar", PatchContexts.on(older) { addGhostModeEntry() })
     }
 
     /** Returns the hooked maker's signature, so the caller can count the builds it read. */

@@ -129,7 +129,7 @@ class LoadedPostsSearchHookTest {
         }
         val before = guarded.map { (method, _) -> NeutralNativePath(of(method)) }
 
-        applyLoadedSearch(sites)
+        PatchContexts.on(context) { applyLoadedSearch(sites) }
 
         guarded.forEachIndexed { n, (target, hook) ->
             val method = of(target)

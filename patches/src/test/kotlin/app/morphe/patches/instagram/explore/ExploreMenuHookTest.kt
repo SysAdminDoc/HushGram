@@ -91,8 +91,8 @@ class ExploreMenuHookTest {
         val bundle = declaredBundle()
         val context = PatchContexts.of(slice(bundle).filter { it.type != EXPLORE_ACTION_BAR })
 
-        val resume = findExploreResume(findExploreTimer())
-        val failure = assertThrows(PatchException::class.java) { findExploreMenuButtons(resume) }
+        val resume = PatchContexts.on(context) { findExploreResume(findExploreTimer()) }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findExploreMenuButtons(resume) } }
         assertTrue(failure.message!!, failure.message!!.contains("$EXPLORE_ACTION_BAR is gone"))
     }
 
@@ -169,13 +169,13 @@ class ExploreMenuHookTest {
     private fun unpersonalizes(bundle: File, label: String): Boolean {
         val context = PatchContexts.of(slice(bundle))
 
-        val timer = findExploreTimer()
-        val resume = findExploreResume(timer)
-        val buttons = findExploreMenuButtons(resume)
+        val timer = PatchContexts.on(context) { findExploreTimer() }
+        val resume = PatchContexts.on(context) { findExploreResume(timer) }
+        val buttons = PatchContexts.on(context) { findExploreMenuButtons(resume) }
         val branchedOnto = resume.hookAt in asker(context, resume).jumpTargets()
-        keepExploreUnpersonalized(timer)
-        unpersonalizeExploreResume(timer, resume)
-        hideExploreMenuButtons(buttons)
+        PatchContexts.on(context) { keepExploreUnpersonalized(timer) }
+        PatchContexts.on(context) { unpersonalizeExploreResume(timer, resume) }
+        PatchContexts.on(context) { hideExploreMenuButtons(buttons) }
 
         assertTimerKept("$label ${timer.type}->${timer.method}", context, timer)
         assertReloadedOnResume("$label ${resume.holder}->${resume.method}", context, timer, resume, branchedOnto)

@@ -160,7 +160,7 @@ class FriendLanePicksFixtureTest {
         assertTrue(unrun.message, unrun.message!!.startsWith("Clean up Reels: expected one $FUNCTION0 of $type read and run straight away"))
 
         // A filter on such a build goes in, and an add it empties asks nothing.
-        askForReelsPages(inserts, LOW_VIEWS)
+        PatchContexts.on(bare) { askForReelsPages(inserts, LOW_VIEWS) }
         assertTrue("left as built", bare.registriesStub().none { it.opcode == Opcode.SGET_OBJECT })
 
         val noStubs = PatchContexts.of(classes)

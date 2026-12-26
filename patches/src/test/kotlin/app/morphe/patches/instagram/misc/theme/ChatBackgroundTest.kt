@@ -156,14 +156,14 @@ class ChatBackgroundTest {
      * with the header that call took, and keeps Instagram's code around it.
      */
     private fun hooksHeader(context: BytecodePatchContext, label: String) {
-        val site = findChatHeader()
+        val site = PatchContexts.on(context) { findChatHeader() }
         assertNotNull("$label: the chat header", site)
         val before = site!!.method.code()
         val call = before[site.call] as FiveRegisterInstruction
         assertEquals("$label: the header the call colors", site.header, call.registerC)
         assertEquals("$label: the trace key", CHAT_HEADER_TRACE, before.take(site.call).last { it.loadsId() }.let { (it as NarrowLiteralInstruction).narrowLiteral.toLong() and 0xffffffffL })
 
-        paintChatHeader()
+        PatchContexts.on(context) { paintChatHeader() }
 
         val code = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)

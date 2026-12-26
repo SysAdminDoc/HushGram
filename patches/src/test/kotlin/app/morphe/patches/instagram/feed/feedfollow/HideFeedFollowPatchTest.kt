@@ -226,7 +226,7 @@ class HideFeedFollowPatchTest {
             val context = PatchContexts.of(helperMadeSubscribe(spoiled) + ExtensionDex.classDef(FEED_BUTTON))
             fun bind() = context.mutableClassDefBy(HELPER_HEADER).methods.single { it.name == "bind" }.code()
             val stock = bind()
-            val found = runCatching { findFeedSubscribe() }
+            val found = runCatching { PatchContexts.on(context) { findFeedSubscribe() } }
             if (spoiled) {
                 assertEquals("a boolean read off something else", "Hide Follow on feed posts: expected one native eligibility branch omitting only Subscribe",
                     found.exceptionOrNull()?.message)
@@ -235,7 +235,7 @@ class HideFeedFollowPatchTest {
             }
             val site = found.getOrThrow() ?: error("no site")
             assertEquals("the part's boolean", "$HELPER_PART->eligible:Z", site.field)
-            hideFeedSubscribe(site)
+            PatchContexts.on(context) { hideFeedSubscribe(site) }
             val code = bind()
             val branch = stock.indexOfFirst { it.opcode == Opcode.IF_EQZ }
             assertEquals("filtered before its branch", "$FEED_BUTTON->showSubscribe(I)Z", code[branch].referenceText())

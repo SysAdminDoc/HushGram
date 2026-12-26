@@ -165,8 +165,8 @@ class SwipedReelRepliesTest {
         )
         for ((context, expected) in cases) {
             val collector = collector()
-            val replies = findReplyBar(collector)
-            assertRefused(expected) { findReplyPage(collector, replies) }
+            val replies = PatchContexts.on(context) { findReplyBar(collector) }
+            assertRefused(expected) { PatchContexts.on(context) { findReplyPage(collector, replies) } }
         }
         val collector = collector(time = "J")
         val context = context()
@@ -287,7 +287,7 @@ class SwipedReelRepliesTest {
         assertCarriesMessage(context)
 
         assertEquals("two builders reading the same way agree", "$source->build", context(builders = listOf("message", "message")).let {
-            findReelMessage(collector, findReplyBar(collector)).builder
+            PatchContexts.on(it) { findReelMessage(collector, findReplyBar(collector)) }.builder
         })
     }
 
@@ -369,10 +369,10 @@ class SwipedReelRepliesTest {
             context(finalSender = true, senderInitFlags = 0) to "$senderMade, the sender",
         )
         for ((context, expected) in cases) {
-            val replies = findReplyBar(collector)
-            val refusal = assertThrows(PatchException::class.java) { findReelMessage(collector, replies) }
+            val replies = PatchContexts.on(context) { findReplyBar(collector) }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findReelMessage(collector, replies) } }
             assertTrue("${refusal.message} should start with $expected", refusal.message!!.contains(expected))
-            assertEquals("the rest of the patch still goes in", null, findReelMessageOrWarn(collector, replies))
+            assertEquals("the rest of the patch still goes in", null, PatchContexts.on(context) { findReelMessageOrWarn(collector, replies) })
         }
     }
 
@@ -529,7 +529,7 @@ class SwipedReelRepliesTest {
             context(inits = 2) to "$info has 2 constructors, not one",
             context(joined = false) to "$bar->hint has no one place its ways to a $info meet",
         )
-        for ((context, expected) in cases) assertRefused(expected) { findReplyBar(collector()) }
+        for ((context, expected) in cases) assertRefused(expected) { PatchContexts.on(context) { findReplyBar(collector()) } }
         assertRefused("expected $bar to have one static method taking it and answering a Lfixture/Other;, its reel on screen, found 0") {
             context().let { _ -> findReplyBar(collector(itemType = "Lfixture/Other;")) }
         }

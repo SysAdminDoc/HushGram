@@ -890,7 +890,7 @@ class ClearModeHookTest {
         assertEquals("$name: the tap's move-result", parts.tapAnswer, (before[parts.tap + 1] as OneRegisterInstruction).registerA)
         assertEquals("$name: the circle's move-result", parts.circleAnswer, (before[parts.circle + 1] as OneRegisterInstruction).registerA)
 
-        pinchClearMode(found)
+        PatchContexts.on(context) { pinchClearMode(found) }
 
         val end = scaleEnd().code()
         assertEquals("$name: three instructions go first into the scale end", stockEnd.size + 3, end.size)
@@ -1099,10 +1099,10 @@ class ClearModeHookTest {
 
         // The speaker in clear mode (#608): with the list the render hands its row, right after its
         // last add to it and right before the row is built. Another build may be left without it.
-        val rowAdd = runCatching { findClearModeRowAdd() }
+        val rowAdd = runCatching { PatchContexts.on(context) { findClearModeRowAdd() } }
         if (declared || rowAdd.isSuccess) {
             val (_, rowAt, rowList) = rowAdd.getOrThrow()
-            addMuteButtonToClearMode()
+            PatchContexts.on(context) { addMuteButtonToClearMode() }
             val spoken = after(render)
             assertEquals("$name: one call more in the render", newRender.count { it.opcode != Opcode.NOP } + 1, spoken.count { it.opcode != Opcode.NOP })
             assertEquals("$name: the speaker's hook", MUTE_CLEAR_MODE, spoken[rowAt].referenceText())

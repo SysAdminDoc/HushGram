@@ -242,7 +242,7 @@ class SwipeLikedReelsHookTest {
         val open = found.open
         val where = "$label, ${open.definingClass}->${open.name}"
         val stock = open.implementation!!.instructions.toList()
-        hookLikedReelsOpen(found)
+        PatchContexts.on(context) { hookLikedReelsOpen(found) }
         val takes = open.parameterTypes.map(Any::toString)
         val hooked = context.mutableClassDefBy(open.definingClass).methods
             .single { it.name == open.name && it.parameterTypes.map(Any::toString) == takes }

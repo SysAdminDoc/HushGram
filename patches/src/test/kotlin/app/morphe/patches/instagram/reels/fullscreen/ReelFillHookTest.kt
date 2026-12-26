@@ -134,7 +134,7 @@ class ReelFillHookTest {
         val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
         val native = NeutralNativePath(bind)
 
-        fitReelVideo()
+        PatchContexts.on(context) { fitReelVideo() }
 
         val code = bind.code()
         val wide = views > 15
@@ -221,7 +221,7 @@ class ReelFillHookTest {
         val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         fun binderIn(context: app.morphe.patcher.patch.BytecodePatchContext) =
-            loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { loadsString(it, REEL_BIND_TRACE) }
+            loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { PatchContexts.on(context) { loadsString(it, REEL_BIND_TRACE) } }
         fun Instruction.ordersTheCover() = opcode == Opcode.INVOKE_VIRTUAL &&
             ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                 it.name == "setCoverPrioritized" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
@@ -345,7 +345,7 @@ class ReelFillHookTest {
         val before = listOf(tall, sized).associateWith { it.code() }
         val natives = listOf(tall, sized).associateWith { NeutralNativePath(it) }
 
-        fillStoryScreen()
+        PatchContexts.on(context) { fillStoryScreen() }
 
         for ((what, method) in listOf("$label tall-screen check" to tall, "$label sized layout's check" to sized)) {
             val stock = before.getValue(method)
@@ -467,7 +467,7 @@ class ReelFillHookTest {
         }
         val bindNative = NeutralNativePath(binder)
 
-        layStoriesOutAsTheyBind()
+        PatchContexts.on(context) { layStoriesOutAsTheyBind() }
 
         val code = binder.code()
         val bind = "$label binder"

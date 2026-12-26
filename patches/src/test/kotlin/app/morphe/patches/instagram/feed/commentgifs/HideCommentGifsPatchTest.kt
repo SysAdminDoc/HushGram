@@ -85,10 +85,10 @@ class HideCommentGifsPatchTest {
                 ViewIdFixture.missing(ViewIdFixture.resourceTable(bundle), listOf("layout_comment_thread_animated_image_picker_button")))
 
             val context = PatchContexts.of(slice(bundle))
-            val row = findCommentRow()
-            val composer = findComposer()
-            hideCommentRowGifs(row)
-            hideComposerGifs(composer)
+            val row = PatchContexts.on(context) { findCommentRow() }
+            val composer = PatchContexts.on(context) { findComposer() }
+            PatchContexts.on(context) { hideCommentRowGifs(row) }
+            PatchContexts.on(context) { hideComposerGifs(composer) }
 
             val builder = context.mutableClassDefBy(row.type).methods.single {
                 it.name == row.name && it.returnType == row.returnType && it.parameterTypes.map(CharSequence::toString) == row.parameters

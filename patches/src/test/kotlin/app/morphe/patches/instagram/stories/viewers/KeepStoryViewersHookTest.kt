@@ -147,7 +147,7 @@ class KeepStoryViewersHookTest {
     private fun assertHooked(context: BytecodePatchContext, what: String, site: StoryViewersSite, media: String = MEDIA, user: String = USER) {
         val stock = site.success.code().kept()
         val registers = site.success.implementation!!.registerCount
-        keepStoryViewers(site)
+        PatchContexts.on(context) { keepStoryViewers(site) }
         val success = context.mutableClassDefBy(site.callback).methods.single {
             it.name == site.success.name && it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == "V"
         }
@@ -172,7 +172,7 @@ class KeepStoryViewersHookTest {
         bridge("listMedia", site.answer, Opcode.IGET_OBJECT, site.media)
         bridge("viewerUser", site.viewer, Opcode.IGET_OBJECT, site.account)
         bridge("listStory", site.callback, Opcode.IGET_OBJECT, site.story)
-        bridge("mediaId", media, Opcode.INVOKE_VIRTUAL, "${mediaIdGetter()}")
+        bridge("mediaId", media, Opcode.INVOKE_VIRTUAL, "${PatchContexts.on(context) { mediaIdGetter() }}")
         for (name in listOf("userId", "username", "takenAt")) {
             val body = stubs.single { it.name == name }.code()
             val cast = if (name == "takenAt") media else user

@@ -55,7 +55,7 @@ class CaptionHashtagsReadTest {
 
     private fun readsAreHooked(bundle: File, label: String) {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + slice(bundle, label))
-        val trim = findCaptionTrim()
+        val trim = PatchContexts.on(context) { findCaptionTrim() }
         val props = trim.parameters[1]
         // The builders: the methods of the caption builder's class handing a SpannableStringBuilder
         // and the props to one of the class's own, the way 457's LX/02oM->A03 and A0F call A01.

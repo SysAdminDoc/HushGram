@@ -98,7 +98,7 @@ class StoryRingComposeHookTest {
             val ring = findGroupRing()
             fun method() = context.mutableClassDefBy(ring.type).methods.single { it.name == ring.name }
             val original = NeutralNativePath(method())
-            colorGroupRing(ring, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS)
+            PatchContexts.on(context) { colorGroupRing(ring, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
 
             val code = method().implementation!!.instructions.toList()
             val pairings = method().stopPairings()!!

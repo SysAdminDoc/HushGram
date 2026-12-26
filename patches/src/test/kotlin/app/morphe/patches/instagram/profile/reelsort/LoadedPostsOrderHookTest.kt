@@ -131,7 +131,7 @@ class LoadedPostsOrderHookTest {
         // The Reels tab switches its sort in its one static (tab, sort)V method, the sort being the enum of Latest and Most viewed.
         val switch = sites.sortSwitch
         val sortType = switch.method.parameterTypes[1].toString()
-        assertEquals("$label: the switch is the Reels tab's", reelsTabType(), switch.method.definingClass)
+        assertEquals("$label: the switch is the Reels tab's", PatchContexts.on(context) { reelsTabType() }, switch.method.definingClass)
         assertEquals("$label: and takes the tab", switch.method.definingClass, switch.method.parameterTypes[0].toString())
         val sortClass = context.classDefBy(sortType)
         assertEquals("$label: the sort is an enum", "Ljava/lang/Enum;", sortClass.superclass)
@@ -161,7 +161,7 @@ class LoadedPostsOrderHookTest {
             assertTrue("$label: ${grid.owner} casts its items to ${grid.itemType}", grid.itemType in casts)
         }
 
-        applyLoadedPosts(sites)
+        PatchContexts.on(context) { applyLoadedPosts(sites) }
 
         grids.forEachIndexed { n, (grid, hooks) ->
             val (rebuilding, loaded) = hooks

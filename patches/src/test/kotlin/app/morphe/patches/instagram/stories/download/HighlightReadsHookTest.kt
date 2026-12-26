@@ -208,9 +208,9 @@ class HighlightReadsHookTest {
             }
         }
         val context = PatchContexts.of(slice(FixtureDex.classes(bundle, heldTypes).values + menu))
-        val reel = findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
+        val reel = PatchContexts.on(context) { findStoryButton("$REEL_ITEM->media:Lfixture/Media;") }.reelClass
         assertEquals(label, model, reel)
-        val write = findHighlightReads(reel, menu.type)
+        val write = PatchContexts.on(context) { findHighlightReads(reel, menu.type) }
         assertNotNull("$label: Highlight cover and details was left out", write)
         write!!()
         val fromMenu = stub(context, "menuReel").code()
@@ -220,7 +220,7 @@ class HighlightReadsHookTest {
         assertEquals("$label: the menu holds the model the button reads", reel, held.type)
         assertEquals(label, Opcode.RETURN_OBJECT, fromMenu[2].opcode)
 
-        val path = highlightResponsePath(reel)
+        val path = PatchContexts.on(context) { highlightResponsePath(reel) }
         assertEquals("$label: the model holds the reel, and the reel what Instagram sent", 2, path.size)
         assertEquals("$label: the walk starts at the model", reel, path.first().definingClass)
         assertEquals("$label: the reel is read off the model", path[0].type, path[1].definingClass)

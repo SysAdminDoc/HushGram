@@ -622,7 +622,7 @@ class KeepInChatHookTest {
         val own = fields.filter { field ->
             code.any { (it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN) && (it as ReferenceInstruction).reference.toString() == field }
         }.toSet()
-        val keyReader = messageKeyReader(method)?.second
+        val keyReader = PatchContexts.on(context) { messageKeyReader(method) }?.second
         val keyReaderCall = keyReader?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         val expected = if (own == fields) own else own + listOfNotNull(keyReaderCall)
         assertTrue("$what: the stores the parser doesn't make go to its shared key reader", own == fields || keyReaderCall != null)

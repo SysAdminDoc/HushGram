@@ -202,7 +202,7 @@ class HoldFeedVideoSpeedButtonHookTest {
         context.classDefForEach { classDef ->
             classDef.methods.filterTo(resets) {
                 AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 2 &&
-                    it.parameterTypes[1].toString() == "Z" && it.implementation != null && loadsString(it, SPEED_RESET_TAG)
+                    it.parameterTypes[1].toString() == "Z" && it.implementation != null && PatchContexts.on(context) { loadsString(it, SPEED_RESET_TAG) }
             }
         }
         val reset = resets.single()

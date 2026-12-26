@@ -238,10 +238,10 @@ class AutoTranslateCommentsPatchTest {
      * Answers each hooked composable's descriptor with its Compose group key.
      */
     private fun checkCompose(label: String, context: app.morphe.patcher.patch.BytecodePatchContext): Map<String, Long> {
-        val rows = translateRows("test")
-        val captions = captionRows("test")
-        val compose = composeActions("test")
-        assertSame("$label: read once", compose, composeActions("again"))
+        val rows = PatchContexts.on(context) { translateRows("test") }
+        val captions = PatchContexts.on(context) { captionRows("test") }
+        val compose = PatchContexts.on(context) { composeActions("test") }
+        assertSame("$label: read once", compose, PatchContexts.on(context) { composeActions("again") })
         assertEquals("$label: one Compose list's actions", 1, compose.size)
         val actions = compose.single()
         val row = rows.single()
@@ -272,9 +272,9 @@ class AutoTranslateCommentsPatchTest {
             "${hook.method}" to context.classDefBy(hook.method.definingClass).methods.single { it.isHook(hook) }.code()
         }
 
-        fillTranslateBridges(rows, captions, emptyList(), compose)
-        noteShownComments(rows, captions)
-        noteShownComposeRows(compose)
+        PatchContexts.on(context) { fillTranslateBridges(rows, captions, emptyList(), compose) }
+        PatchContexts.on(context) { noteShownComments(rows, captions) }
+        PatchContexts.on(context) { noteShownComposeRows(compose) }
 
         val keys = LinkedHashMap<String, Long>()
         for (hook in actions.hooks) {

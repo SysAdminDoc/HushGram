@@ -43,7 +43,7 @@ class TypesMarkedTest {
         val second = PatchContexts.of(listOf(marked(OTHER, "android_purge_26_q2_OtherMenu_hasAiDiscoveryMenu")))
         assertEquals(setOf(OTHER), typesMarked("hasAiDiscoveryMenu"))
         assertEquals(emptySet<String>(), PatchContexts.of(listOf(marked(OTHER, "plain"))).let { _ -> typesMarked("hasAiDiscoveryMenu") })
-        assertEquals(setOf(MENU, SECOND_MENU), typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(MENU, SECOND_MENU), PatchContexts.on(first) { typesMarked("hasAiDiscoveryMenu") })
     }
 
     @Test

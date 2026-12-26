@@ -220,7 +220,7 @@ class HideRepostFeedStateTest {
     }
 
     private fun assertRefused(case: String, context: BytecodePatchContext) {
-        assertThrows(case, PatchException::class.java) { findFeedRepostState() }
+        assertThrows(case, PatchException::class.java) { PatchContexts.on(context) { findFeedRepostState() } }
         for (type in listOf(STATE, OTHER_STATE)) {
             val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
             for (method in methods) {

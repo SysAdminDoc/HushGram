@@ -148,7 +148,7 @@ class SharedPostAvatarHookTest {
         assertEquals("$label: only the sibling scales the canvas", byMethod.keys - drawKey,
             picked.filter { m -> m.code().any { it.call()?.toString() == canvasScale } }.map { it.key() }.toSet())
 
-        hideSharedPostAvatar(sites)
+        PatchContexts.on(context) { hideSharedPostAvatar(sites) }
 
         val patched = context.mutableClassDefBy(stickerType)
         for (method in patched.methods) {

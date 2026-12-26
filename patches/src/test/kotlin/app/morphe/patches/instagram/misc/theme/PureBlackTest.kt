@@ -840,9 +840,9 @@ class PureBlackTest {
             """),
         )
 
-        val found = findNewRowTintReads()
+        val found = PatchContexts.on(patch) { findNewRowTintReads() }
         assertEquals(listOf(avatar to 1, row to 1, row to 3), found.map { it.type to it.index })
-        blackenNewRowTints(found)
+        PatchContexts.on(patch) { blackenNewRowTints(found) }
 
         patch.code(avatar).let { code ->
             assertEquals(5, code.size)
@@ -882,7 +882,7 @@ class PureBlackTest {
             return-void
         """))
 
-        assertEquals(listOf(avatar to 2), findNewRowTintReads().map { it.type to it.index })
+        assertEquals(listOf(avatar to 2), PatchContexts.on(patch) { findNewRowTintReads() }.map { it.type to it.index })
     }
 
     /**
@@ -917,9 +917,9 @@ class PureBlackTest {
         )
 
         val patch = newRowContext(avatar, row)
-        val found = findNewRowTintReads()
+        val found = PatchContexts.on(patch) { findNewRowTintReads() }
         assertEquals(listOf("Lfixture/Avatar;" to "colors", lambda to "A01"), found.map { it.type to it.method.name })
-        blackenNewRowTints(found)
+        PatchContexts.on(patch) { blackenNewRowTints(found) }
         val body = patch.classDefBy(lambda).methods.single { it.name == "A01" }.implementation!!.instructions.toList()
         assertHooked(body, 0, 1)
 
@@ -940,7 +940,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(patch) { findNewRowTintReads() } }
         assertTrue(failure.message!!, "Notifications avatar" in failure.message!!)
     }
 
@@ -954,7 +954,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(patch) { findNewRowTintReads() } }
         assertTrue(failure.message!!, "color" in failure.message!!)
     }
 
@@ -987,7 +987,7 @@ class PureBlackTest {
             """),
         )
 
-        assertEquals(listOf(avatar to 3, row to 2), findNewRowTintReads().map { it.type to it.index })
+        assertEquals(listOf(avatar to 3, row to 2), PatchContexts.on(patch) { findNewRowTintReads() }.map { it.type to it.index })
     }
 
     /** Two colors split by a flag that isn't the avatar's own still don't say which is the tint. */
@@ -1005,7 +1005,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(patch) { findNewRowTintReads() } }
         assertTrue(failure.message!!, "color" in failure.message!!)
     }
 
@@ -1047,7 +1047,7 @@ class PureBlackTest {
         }
         val patch = newRowContext(avatar("Lfixture/Avatar;"), avatar("Lfixture/OtherAvatar;"))
 
-        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(patch) { findNewRowTintReads() } }
         assertTrue(failure.message!!, "found 2" in failure.message!!)
     }
 
@@ -1078,7 +1078,7 @@ class PureBlackTest {
             """),
         )
 
-        assertEquals(listOf(avatar to 1, row to 1), findNewRowTintReads().map { it.type to it.index }.sortedBy { it.first })
+        assertEquals(listOf(avatar to 1, row to 1), PatchContexts.on(patch) { findNewRowTintReads() }.map { it.type to it.index }.sortedBy { it.first })
     }
 
     /** No class making a theme from Prism's tint means an update the patch hasn't seen. */

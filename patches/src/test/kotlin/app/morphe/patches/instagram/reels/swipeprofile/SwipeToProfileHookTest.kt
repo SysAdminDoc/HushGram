@@ -150,24 +150,24 @@ class SwipeToProfileHookTest {
 
     @Test
     fun aContainerWithoutThePagerFlagSetterFailsThePatch() {
-        refuses("has no $PAGER_CHECK_SETTER") { PatchContexts.of(panelClasses(pagerSetter = false)).let { findPagerHandling(findProfilePanel().touch) } }
+        refuses("has no $PAGER_CHECK_SETTER") { PatchContexts.of(panelClasses(pagerSetter = false)).let { PatchContexts.on(it) { findPagerHandling(findProfilePanel().touch) } } }
     }
 
     @Test
     fun aWalkNotHandedTheFlagFailsThePatch() {
-        refuses("doesn't hand the walk") { PatchContexts.of(panelClasses(walkHanded = false)).let { findPagerHandling(findProfilePanel().touch) } }
+        refuses("doesn't hand the walk") { PatchContexts.of(panelClasses(walkHanded = false)).let { PatchContexts.on(it) { findPagerHandling(findProfilePanel().touch) } } }
     }
 
     @Test
     fun aWideWriteOverTheHandedFlagFailsThePatch() {
         refuses("doesn't hand the walk") {
-            PatchContexts.of(panelClasses(afterMove = "const-wide/16 v6, 0x0")).let { findPagerHandling(findProfilePanel().touch) }
+            PatchContexts.of(panelClasses(afterMove = "const-wide/16 v6, 0x0")).let { PatchContexts.on(it) { findPagerHandling(findProfilePanel().touch) } }
         }
     }
 
     @Test
     fun twoPagerInputCallsFailThePatch() {
-        refuses("found 2") { PatchContexts.of(panelClasses(inputCalls = 2)).let { findPagerHandling(findProfilePanel().touch) } }
+        refuses("found 2") { PatchContexts.of(panelClasses(inputCalls = 2)).let { PatchContexts.on(it) { findPagerHandling(findProfilePanel().touch) } } }
     }
 
     /** Each tab change is bracketed by the two calls, the stubs read the right panel, and the touch check's camera gate stays Instagram's. */
@@ -286,20 +286,20 @@ class SwipeToProfileHookTest {
     @Test
     fun aSetUpThatDoesntFlipTheAnswerFailsThePatch() {
         refuses("leave out the right panel on one session gate's answer, found 0") {
-            PatchContexts.of(panelClasses(flip = false)).let { findPanelSetUp(findProfilePanel()) }
+            PatchContexts.of(panelClasses(flip = false)).let { PatchContexts.on(it) { findPanelSetUp(findProfilePanel()) } }
         }
     }
 
     @Test
     fun aSetUpHandingThePanelsTwiceFailsThePatch() {
         refuses("hand the container its panels once, found 2") {
-            PatchContexts.of(panelClasses(setterCalls = 2)).let { findPanelSetUp(findProfilePanel()) }
+            PatchContexts.of(panelClasses(setterCalls = 2)).let { PatchContexts.on(it) { findPanelSetUp(findProfilePanel()) } }
         }
     }
 
     @Test
     fun aRightPanelBuiltOnAnotherViewFailsThePatch() {
-        refuses("found 0") { PatchContexts.of(panelClasses(builtOnView = false)).let { findPanelSetUp(findProfilePanel()) } }
+        refuses("found 0") { PatchContexts.of(panelClasses(builtOnView = false)).let { PatchContexts.on(it) { findPanelSetUp(findProfilePanel()) } } }
     }
 
     @Test

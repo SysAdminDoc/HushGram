@@ -173,13 +173,13 @@ class OnlyReceivedReelsTest {
         fun chained(superclass: String) =
             chainContext(filterBody = reads, takes = whoseFirst, lookupBody = asks, extra = listOf(classDef(whose, emptyList(), superclass)))
         val context = chained("Ljava/lang/Enum;")
-        val collector = findReelCollector(findChatReels(), fields)
-        val found = findChainFilter(chain, collector)
+        val collector = PatchContexts.on(context) { findReelCollector(findChatReels(), fields) }
+        val found = PatchContexts.on(context) { findChainFilter(chain, collector) }
         assertEquals("the message's place and whose reels", 1 to whose, found.message to found.whose)
         assertEquals("$chain->session:$session", "${found.session}")
-        val lookup = findChainLookup(found, collector)
+        val lookup = PatchContexts.on(context) { findChainLookup(found, collector) }
         assertEquals("$chain->entries:Ljava/util/List;", "${lookup.entries}")
-        keepSentReelsOutOfTheChain(found)
+        PatchContexts.on(context) { keepSentReelsOutOfTheChain(found) }
         val code = found.filter.implementation!!.instructions.toList()
         val registers = found.filter.implementation!!.registerCount
         val hook = code[0] as FiveRegisterInstruction
@@ -188,8 +188,8 @@ class OnlyReceivedReelsTest {
 
         // Any other class in that place isn't whose reels to show.
         val other = chained("Ljava/lang/Object;")
-        val theirs = findReelCollector(findChatReels(), fields)
-        val failure = assertThrows(PatchException::class.java) { findChainFilter(chain, theirs) }
+        val theirs = PatchContexts.on(other) { findReelCollector(findChatReels(), fields) }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(other) { findChainFilter(chain, theirs) } }
         assertTrue("${failure.message}", failure.message!!.contains("expected one filter of $chain's messages reading the account's id, found 0"))
     }
 
@@ -263,8 +263,8 @@ class OnlyReceivedReelsTest {
         )
         for ((context, expected) in filterCases) {
             PatchContexts.use(context)
-            val collector = findReelCollector(findChatReels(), fields)
-            val failure = assertThrows(expected, PatchException::class.java) { findChainFilter(chain, collector) }
+            val collector = PatchContexts.on(context) { findReelCollector(findChatReels(), fields) }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.on(context) { findChainFilter(chain, collector) } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
 
@@ -307,9 +307,9 @@ class OnlyReceivedReelsTest {
         )
         for ((context, expected) in lookupCases) {
             PatchContexts.use(context)
-            val collector = findReelCollector(findChatReels(), fields)
-            val filter = findChainFilter(chain, collector)
-            val failure = assertThrows(expected, PatchException::class.java) { findChainLookup(filter, collector) }
+            val collector = PatchContexts.on(context) { findReelCollector(findChatReels(), fields) }
+            val filter = PatchContexts.on(context) { findChainFilter(chain, collector) }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.on(context) { findChainLookup(filter, collector) } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -545,7 +545,7 @@ class OnlyReceivedReelsTest {
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
-            val failure = assertThrows(expected, PatchException::class.java) { findReelCollector(findChatReels(), fields) }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.on(context) { findReelCollector(findChatReels(), fields) } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -1068,7 +1068,7 @@ class OnlyReceivedReelsTest {
             askTellers.map { "${it.definingClass}->${it.name}" }.sorted())
         assertTrue("$name: the config's chat data, ${disappearing.direct}", disappearing.direct.startsWith("$VIEWER_CONFIG->") && disappearing.direct.endsWith(":$DIRECT_DATA"))
         assertTrue("$name: the chat data's own flag, ${disappearing.flag}", disappearing.flag.startsWith("$DIRECT_DATA->") && disappearing.flag.endsWith(":Z"))
-        readDisappearingChats(disappearing)
+        PatchContexts.on(viewer) { readDisappearingChats(disappearing) }
         assertEquals("$name: the disappearing messages bridge", listOf(VIEWER_CONFIG, disappearing.direct, null, null, null, disappearing.flag),
             viewer.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "disappearingChat" }.visualCode().take(6).map { it.text() })
 

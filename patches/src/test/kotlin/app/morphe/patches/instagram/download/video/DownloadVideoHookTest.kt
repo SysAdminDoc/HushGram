@@ -1222,13 +1222,13 @@ class DownloadVideoHookTest {
 
     /** In each build both rows of the feed menu find everything they need, so neither is left out; [user] is the build's User. */
     private fun assertFeedPostRows(context: BytecodePatchContext, page: PageIndex, label: String, user: String) {
-        val player = assertNotNullSite("$label: the feed's player", findFeedPlayer())
+        val player = assertNotNullSite("$label: the feed's player", PatchContexts.on(context) { findFeedPlayer() })
         assertEquals("$label: the setter is the player's", player.inner.type, player.setSpeed.definingClass)
 
-        addFeedPostRows(page)
+        PatchContexts.on(context) { addFeedPostRows(page) }
 
         val menu = context.classDefBy(page.menuState.definingClass)
-        val code = context.method(menu.type, findMenuHandler(menu).handler.name, listOf(OPTION)).code()
+        val code = context.method(menu.type, PatchContexts.on(context) { findMenuHandler(menu) }.handler.name, listOf(OPTION)).code()
         assertEquals("$label: Block is asked about first", POST_BLOCK_OPTION, code[1].referenceText())
         assertEquals("$label: one Block tap", 1, code.count { it.referenceText() == BLOCK_POST })
         assertEquals("$label: one speed tap", 1, code.count { it.referenceText() == PICK_POST_SPEED })
@@ -1262,8 +1262,8 @@ class DownloadVideoHookTest {
      * hook of the same binder in place and found.
      */
     private fun assertFeedDownloadButton(context: BytecodePatchContext, page: PageIndex, label: String) {
-        val site = findFeedButtonSite(page)
-        addFeedDownloadButton(site)
+        val site = PatchContexts.on(context) { findFeedButtonSite(page) }
+        PatchContexts.on(context) { addFeedDownloadButton(site) }
         val code = context.method(site.type, site.name, site.parameters).code()
         assertEquals("$label: one button hook", 1, code.count { it.referenceText() == FEED_BUTTON })
         assertEquals("$label: the hook is first", 7, code.indexOfFirst { it.referenceText() == FEED_BUTTON })
@@ -1272,7 +1272,7 @@ class DownloadVideoHookTest {
         assertEquals("$label: the post", site.media.toString(), code[3].referenceText())
         assertEquals("$label: the activity", site.activity.toString(), code[6].referenceText())
         assertEquals("$label: the feed state is the carousel page's", page.index.definingClass, site.parameters[site.item])
-        hideFeedUfi(findFeedUfiSite())
+        PatchContexts.on(context) { hideFeedUfi(findFeedUfiSite()) }
         val both = context.method(site.type, site.name, site.parameters).code()
         assertEquals("$label: Hide the Repost button still lands beside it", 1, both.count { it.referenceText() == REPOSTS_FEED_UFI })
         assertEquals("$label: the button hook stays once", 1, both.count { it.referenceText() == FEED_BUTTON })
@@ -1285,9 +1285,9 @@ class DownloadVideoHookTest {
      * go through the build's own post and feed state fields and its own modifier styles.
      */
     private fun assertLithoDownloadButton(context: BytecodePatchContext, page: PageIndex, label: String): LithoSaveSite {
-        val button = findFeedButtonSite(page)
-        val site = findLithoSaveSite(button, page)
-        addLithoDownloadButton(site)
+        val button = PatchContexts.on(context) { findFeedButtonSite(page) }
+        val site = PatchContexts.on(context) { findLithoSaveSite(button, page) }
+        PatchContexts.on(context) { addLithoDownloadButton(site) }
         val code = context.method(site.type, site.name, site.parameters).code()
         val hook = code.indexOfFirst { it.referenceText() == LITHO_BUTTON }
         assertEquals("$label: one component hook", 1, code.count { it.referenceText() == LITHO_BUTTON })
@@ -1329,9 +1329,9 @@ class DownloadVideoHookTest {
      * and its answer is the bounds the glyph is then given.
      */
     private fun assertRowIconsKeepTheirSize(context: BytecodePatchContext, site: LithoSaveSite, label: String) {
-        val icons = requireNotNull(findRowIconBounds(site.specType)) { "$label: no row icon drawable found" }
+        val icons = requireNotNull(PatchContexts.on(context) { findRowIconBounds(site.specType) }) { "$label: no row icon drawable found" }
         assertEquals("$label: the drawable extends the class hooked", icons.wrapperType, context.classDefBy(icons.iconType).superclass)
-        keepRowIconsAtTheirSize(icons)
+        PatchContexts.on(context) { keepRowIconsAtTheirSize(icons) }
         val method = context.method(icons.wrapperType, "onBoundsChange", listOf("Landroid/graphics/Rect;"))
         val code = method.code()
         val locals = method.implementation!!.registerCount - 2
@@ -1356,8 +1356,8 @@ class DownloadVideoHookTest {
      * answer is the drawable the mount gets.
      */
     private fun assertRowIconsCanTakeTheSavedDot(context: BytecodePatchContext, site: LithoSaveSite, label: String) {
-        val mount = requireNotNull(findRowIconMount(site)) { "$label: no mount of the row icon found" }
-        markRowIcons(mount)
+        val mount = requireNotNull(PatchContexts.on(context) { findRowIconMount(site) }) { "$label: no mount of the row icon found" }
+        PatchContexts.on(context) { markRowIcons(mount) }
         val code = context.method(mount.method.definingClass, mount.method.name, mount.method.parameterTypes.map(Any::toString)).code()
         assertEquals("$label: one hook", 1, code.count { it.referenceText() == ROW_ICON_DRAWN })
         val at = code.indexOfFirst { it.referenceText() == ROW_ICON_DRAWN }

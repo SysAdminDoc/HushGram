@@ -314,13 +314,13 @@ class FullResolutionPhotosHookTest {
             val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") {
                 it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
             }
-            assertTrue("$what: the picker reads what ${getter.name} answers", asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter))
+            assertTrue("$what: the picker reads what ${getter.name} answers", PatchContexts.on(context) { asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter) })
         }
         if (read != null) {
             assertReads("pickerImageVersions", MEDIA, read)
         } else {
             val pages = pickerSizes.pages.map { it.toString() }
-            assertTrue("$what: carousel_media isn't one of $pages", heldField(MEDIA, "carousel_media")!!.value.toString() in pages)
+            assertTrue("$what: carousel_media isn't one of $pages", PatchContexts.on(context) { heldField(MEDIA, "carousel_media") }!!.value.toString() in pages)
             for ((stub, list) in listOf("pickerPages", "pickerOtherPages").zip(pages)) {
                 val asked = bridge(stub)[1].call()!!
                 val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") { it.name == asked.name }

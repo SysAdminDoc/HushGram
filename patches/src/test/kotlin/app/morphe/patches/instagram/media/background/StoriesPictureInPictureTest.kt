@@ -159,7 +159,7 @@ class StoriesPictureInPictureTest {
 
     /** The first parameter register: the viewer, `this` in an instance method. */
     private fun parameterStart(context: BytecodePatchContext, method: Method): Int {
-        val now = mutable(method)
+        val now = PatchContexts.on(context) { mutable(method) }
         val words = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
             if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
         return now.implementation!!.registerCount - words

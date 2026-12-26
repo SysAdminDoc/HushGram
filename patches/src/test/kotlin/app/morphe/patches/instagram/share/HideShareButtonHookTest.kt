@@ -71,9 +71,9 @@ class HideShareButtonHookTest {
     @Test
     fun besideTheOtherRowHooksEveryOrderHooksEveryWrite() {
         val steps = mapOf<String, (BytecodePatchContext) -> Unit>(
-            "share" to { prepareFeedShare(findFeedShareState())() },
-            "comments" to { prepareFeedComments(findFeedCommentState())() },
-            "repost" to { hideFeedState(findFeedRepostState()) },
+            "share" to { PatchContexts.on(it) { prepareFeedShare(findFeedShareState()) }() },
+            "comments" to { PatchContexts.on(it) { prepareFeedComments(findFeedCommentState()) }() },
+            "repost" to { PatchContexts.on(it) { hideFeedState(findFeedRepostState()) } },
         )
         val orders = listOf(
             listOf("share", "comments", "repost"),
@@ -258,7 +258,7 @@ class HideShareButtonHookTest {
     }
 
     private fun assertRefused(case: String, context: BytecodePatchContext) {
-        assertThrows(case, PatchException::class.java) { findFeedShareState() }
+        assertThrows(case, PatchException::class.java) { PatchContexts.on(context) { findFeedShareState() } }
         for (type in listOf(STATE, OTHER_STATE)) {
             val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
             for (method in methods) {

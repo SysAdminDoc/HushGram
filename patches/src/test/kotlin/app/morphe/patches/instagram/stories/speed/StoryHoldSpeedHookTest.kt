@@ -113,7 +113,7 @@ class StoryHoldSpeedHookTest {
             fun picked(parameters: List<String>, mark: String) = holders.flatMap { classDef ->
                 classDef.methods.filter { method ->
                     !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() == parameters &&
-                        loadsString(method, mark) && loadsString(method, SCRUBBER_MARK)
+                        PatchContexts.on(context) { loadsString(method, mark) } && PatchContexts.on(context) { loadsString(method, SCRUBBER_MARK) }
                 }
             }.map { "${it.definingClass}->${it.name}" }
             assertEquals("${bundle.name}: the hold's rule", listOf("${found.pressClass}->${found.press}"), picked(listOf("F", "F"), HOLD_PAUSE_REASON))

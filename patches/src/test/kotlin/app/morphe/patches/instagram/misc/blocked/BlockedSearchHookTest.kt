@@ -101,7 +101,7 @@ class BlockedSearchHookTest {
             val name = bundle.parentFile?.name?.takeIf { bundle.name == "base.apk" } ?: bundle.name
             val context = PatchContexts.of(sliced(bundle, name) + extension)
 
-            val targets = findBlockedSearch()
+            val targets = PatchContexts.on(context) { findBlockedSearch() }
             val build = ImmutableMethod.of(targets.build)
             val stock = build.code()
             assertEquals("$name: the list is the build's second parameter", build.parameterRegisterNumber(1), targets.list)

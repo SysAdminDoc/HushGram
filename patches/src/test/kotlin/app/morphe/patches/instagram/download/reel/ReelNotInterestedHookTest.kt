@@ -138,15 +138,15 @@ class ReelNotInterestedHookTest {
         fun delegateMethod(method: String) = context.mutableClassDefBy(found.delegate).methods.single {
             it.name == method && it.parameterTypes.map(Any::toString) == found.run.parameterTypes.map(Any::toString)
         }.instructions()
-        addReelDownloadButton(site)
-        addNotInterestedButton(site, found)
+        PatchContexts.on(context) { addReelDownloadButton(site) }
+        PatchContexts.on(context) { addNotInterestedButton(site, found) }
         val before = renderOf().instructions()
 
-        val interested = findInterestedSite(site, found)
+        val interested = PatchContexts.on(context) { findInterestedSite(site, found) }
         assertEquals("$name: the copy is the delegate's", found.delegate, interested.run.definingClass)
         assertEquals("$name: and takes what Not interested takes",
             found.run.parameterTypes.map(Any::toString), interested.run.parameterTypes.map(Any::toString))
-        addInterestedButton(site, found, interested)
+        PatchContexts.on(context) { addInterestedButton(site, found, interested) }
         val code = renderOf().instructions()
         assertEquals("$name: fourteen instructions at each place", before.size + 28, code.size)
         val asks = code.indices.filter { code[it].names(INTERESTED_ON) }
@@ -184,10 +184,10 @@ class ReelNotInterestedHookTest {
             .map { (it as? ReferenceInstruction)?.reference?.toString() }
         assertEquals("$name: the run bridge calls the copy",
             listOf(found.delegate, found.itemType, found.stateType, interested.run.toString(), null, null), run)
-        val again = runCatching { findInterestedSite(site, found) }.exceptionOrNull()
+        val again = runCatching { PatchContexts.on(context) { findInterestedSite(site, found) } }.exceptionOrNull()
         assertTrue("$name: a second look finds the copy and refuses", again is PatchException)
 
-        addBlockButton(site, found, findBlockSite(found))
+        PatchContexts.on(context) { addBlockButton(site, found, findBlockSite(found)) }
         val blocked = renderOf().instructions()
         val blockAsks = blocked.indices.filter { blocked[it].names(BLOCK_ON) }
         assertEquals("$name: the Block on() at both places", 2, blockAsks.size)
@@ -195,18 +195,18 @@ class ReelNotInterestedHookTest {
             assertTrue("$name: the Interested block follows Block's", blocked[at + 14].names(INTERESTED_ON))
             assertTrue("$name: then Not interested's", blocked[at + 28].names(NOT_INTERESTED_ON))
         }
-        val soundStarts = findSoundStarts(site)
+        val soundStarts = PatchContexts.on(context) { findSoundStarts(site) }
         assertEquals("$name: the sound icon starts where Block does", blockAsks, soundStarts.map { it.second })
-        addSoundIcons(site, soundStarts)
+        PatchContexts.on(context) { addSoundIcons(site, soundStarts) }
         val sounded = renderOf().instructions()
         val soundAsks = sounded.indices.filter { sounded[it].names(SOUND_ON) }
-        val textStarts = findTextStarts(site)
+        val textStarts = PatchContexts.on(context) { findTextStarts(site) }
         assertEquals("$name: the text icon starts where the sound icon does", soundAsks, textStarts.map { it.second })
-        addTextIcons(site, textStarts)
+        PatchContexts.on(context) { addTextIcons(site, textStarts) }
         val texted = renderOf().instructions()
         val textAsks = texted.indices.filter { texted[it].names(TEXT_ON) }
         assertEquals("$name: the speed icon starts where the text icon does",
-            textAsks, findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed").map { it.second })
+            textAsks, PatchContexts.on(context) { findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed") }.map { it.second })
         val jumpsNow = renderOf().jumpTargets()
         (soundAsks + textAsks).forEach { at -> assertTrue("$name: nothing jumps onto the icon at $at", at !in jumpsNow) }
 
@@ -320,7 +320,7 @@ class ReelNotInterestedHookTest {
             body("notInterestedRun"))
 
         // The Block icon goes in front of Not interested's block and opens Instagram's own block sheet.
-        val block = findBlockSite(found)
+        val block = PatchContexts.on(context) { findBlockSite(found) }
         assertEquals("$name: the delegate's activity", "Landroidx/fragment/app/FragmentActivity;", block.activity.type)
         assertEquals("$name: the delegate's session", "Lcom/instagram/common/session/UserSession;", block.session.type)
         assertEquals("$name: the helper's one instance", block.helper, block.instance.type)
@@ -328,7 +328,7 @@ class ReelNotInterestedHookTest {
         val refused = runCatching { findBlockSite(found) }.exceptionOrNull()
         assertTrue("$name: a build without the helper is refused before anything changes", refused is PatchException)
 
-        addBlockButton(site, found, block)
+        PatchContexts.on(context) { addBlockButton(site, found, block) }
         val blocked = renderOf().instructions()
         assertEquals("$name: fourteen more at each place", code.size + 28, blocked.size)
         val blockAsks = blocked.indices.filter { blocked[it].names(BLOCK_ON) }
@@ -350,9 +350,9 @@ class ReelNotInterestedHookTest {
             run)
 
         // The sound icon (#191) goes in front of Block's block, the first at each place.
-        val starts = findSoundStarts(site)
+        val starts = PatchContexts.on(context) { findSoundStarts(site) }
         assertEquals("$name: the sound icon starts where the Block icon does", blockAsks, starts.map { it.second })
-        addSoundIcons(site, starts)
+        PatchContexts.on(context) { addSoundIcons(site, starts) }
         val sounded = renderOf().instructions()
         assertEquals("$name: fourteen more again at each place", blocked.size + 28, sounded.size)
         val soundAsks = sounded.indices.filter { sounded[it].names(SOUND_ON) }
@@ -368,9 +368,9 @@ class ReelNotInterestedHookTest {
         }
 
         // The Copy text icon (#303) goes in front of the sound icon's block, now the first at each place.
-        val textStarts = findTextStarts(site)
+        val textStarts = PatchContexts.on(context) { findTextStarts(site) }
         assertEquals("$name: the text icon starts where the sound icon does", soundAsks, textStarts.map { it.second })
-        addTextIcons(site, textStarts)
+        PatchContexts.on(context) { addTextIcons(site, textStarts) }
         val texted = renderOf().instructions()
         assertEquals("$name: fourteen more again at each place", sounded.size + 28, texted.size)
         val textAsks = texted.indices.filter { texted[it].names(TEXT_ON) }
@@ -389,9 +389,9 @@ class ReelNotInterestedHookTest {
         assertTrue("$name: an extension without the icon is refused before anything changes", noText is PatchException)
 
         // The speed icon (#480) goes in front of the text icon's block, then Full screen in front of it.
-        val speedStarts = findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed")
+        val speedStarts = PatchContexts.on(context) { findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed") }
         assertEquals("$name: the speed icon starts where the text icon does", textAsks, speedStarts.map { it.second })
-        addPlayerIcons(site, speedStarts, SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE)
+        PatchContexts.on(context) { addPlayerIcons(site, speedStarts, SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE) }
         val sped = renderOf().instructions()
         assertEquals("$name: fourteen more for speed at each place", texted.size + 28, sped.size)
         val speedAsks = sped.indices.filter { sped[it].names(SPEED_ICON_ON) }
@@ -403,9 +403,9 @@ class ReelNotInterestedHookTest {
             assertTrue("$name: $litho eight after on()", sped[at + 8].names(litho))
             assertTrue("$name: the speed icon is added by the column's own add", sped[at + 13].names(site.add.toString()))
         }
-        val fullStarts = findPlayerIconStarts(site, FULL_SCREEN_ICON_TYPE, "Full screen")
+        val fullStarts = PatchContexts.on(context) { findPlayerIconStarts(site, FULL_SCREEN_ICON_TYPE, "Full screen") }
         assertEquals("$name: the Full screen icon starts where the speed icon does", speedAsks, fullStarts.map { it.second })
-        addPlayerIcons(site, fullStarts, FULL_SCREEN_ICON_ON, FULL_SCREEN_ICON_LITHO, FULL_SCREEN_ICON_LITHO_ABOVE_MORE)
+        PatchContexts.on(context) { addPlayerIcons(site, fullStarts, FULL_SCREEN_ICON_ON, FULL_SCREEN_ICON_LITHO, FULL_SCREEN_ICON_LITHO_ABOVE_MORE) }
         val full = renderOf().instructions()
         assertEquals("$name: fourteen more for Full screen at each place", sped.size + 28, full.size)
         val fullAsks = full.indices.filter { full[it].names(FULL_SCREEN_ICON_ON) }
@@ -421,9 +421,9 @@ class ReelNotInterestedHookTest {
         }
         // The speaker (#608) goes in front of Full screen. Full screen's block skips onto the speed
         // icon's, so a speaker put there was jumped over whenever Full screen was off.
-        val muteStarts = findPlayerIconStarts(site, MUTE_ICON_TYPE, "mute")
+        val muteStarts = PatchContexts.on(context) { findPlayerIconStarts(site, MUTE_ICON_TYPE, "mute") }
         assertEquals("$name: the speaker starts where the Full screen icon does", fullAsks, muteStarts.map { it.second })
-        addPlayerIcons(site, muteStarts, MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE)
+        PatchContexts.on(context) { addPlayerIcons(site, muteStarts, MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE) }
         val muted = renderOf().instructions()
         assertEquals("$name: fourteen more for the speaker at each place", full.size + 28, muted.size)
         val muteAsks = muted.indices.filter { muted[it].names(MUTE_ICON_ON) }
@@ -442,11 +442,11 @@ class ReelNotInterestedHookTest {
         // The play and pause icon (#990) goes in front of the speaker, so it's the first of HushGram's
         // icons under Save's count: play, speaker, Full screen, speed, text, sound, Block, Not
         // interested, then Download over More or Share.
-        val playStarts = findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause")
+        val playStarts = PatchContexts.on(context) { findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause") }
         assertEquals("$name: the play icon starts where the speaker does", muteAsks, playStarts.map { it.second })
-        val readsBefore = findColumnListReads(site)
+        val readsBefore = PatchContexts.on(context) { findColumnListReads(site) }
         assertTrue("$name: the render reads a list it makes a column of", readsBefore.isNotEmpty())
-        addPlayerIcons(site, playStarts, PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE)
+        PatchContexts.on(context) { addPlayerIcons(site, playStarts, PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE) }
         val played = renderOf().instructions()
         assertEquals("$name: fourteen more for the play icon at each place", muted.size + 28, played.size)
         val playAsks = played.indices.filter { played[it].names(PLAY_PAUSE_ICON_ON) }
@@ -465,9 +465,9 @@ class ReelNotInterestedHookTest {
         }
         // Each list the render makes a column of goes to arrange() right after it's read, so the view
         // count can move under the play icon in whichever list the icon joined.
-        val reads = findColumnListReads(site)
+        val reads = PatchContexts.on(context) { findColumnListReads(site) }
         assertEquals("$name: the icons' blocks moved the reads, none came or went", readsBefore.map { it.second }, reads.map { it.second })
-        arrangeColumnLists(site, reads)
+        PatchContexts.on(context) { arrangeColumnLists(site, reads) }
         val arranged = renderOf().instructions()
         assertEquals("$name: one call after each read", played.size + reads.size, arranged.size)
         val readsNow = arranged.indices.filter { at ->

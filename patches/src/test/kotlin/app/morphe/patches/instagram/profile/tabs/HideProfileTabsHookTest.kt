@@ -297,7 +297,7 @@ class HideProfileTabsHookTest {
         assertEquals("$label: every tab the settings offer is one this builder adds", emptySet<String>(), offeredKeys() - loaded)
         val before = method.code().map { it.shape() }
 
-        hideProfileTabs(site)
+        PatchContexts.on(context) { hideProfileTabs(site) }
 
         val after = context.mutableClassDefBy(site.type).methods.single { it.isSite() }.code()
         val at = after.indexOfFirst { it.reference() == TABS_HOOK }

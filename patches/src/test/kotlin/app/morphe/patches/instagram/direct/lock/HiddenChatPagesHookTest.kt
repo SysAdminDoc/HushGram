@@ -193,10 +193,10 @@ class HiddenChatPagesHookTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findInboxPager() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findInboxPager() } }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findInboxPagerOrSkip())
+        assertNull(PatchContexts.on(context) { findInboxPagerOrSkip() })
     }
 
     /**

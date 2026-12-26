@@ -158,7 +158,7 @@ class StoryAnswerSeenHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = StorySeenHookTest().keptFixtureClasses(bundle)
         val byType = classes.associateBy { it.type }
-        val found = PatchContexts.of(classes).let { findStoryAnswers(findStorySeen()) }
+        val found = PatchContexts.of(classes).let { PatchContexts.on(it) { findStoryAnswers(findStorySeen()) } }
         assertFalse("$label: the like builder is static", AccessFlags.STATIC.isSet(found.like.accessFlags))
         assertEquals("$label: the story's id", "Ljava/lang/String;", found.like.parameterTypes[found.likeId].toString())
         assertTrue("$label: the like builder names an unlike too", FixtureDex.loads(found.like, STORY_UNLIKE_SEND, byType))

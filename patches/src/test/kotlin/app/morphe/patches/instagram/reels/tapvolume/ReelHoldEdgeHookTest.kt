@@ -101,11 +101,11 @@ class ReelHoldEdgeHookTest {
         for (bundle in bundles()) {
             val name = bundle.label()
             val patch = PatchContexts.of(slice(bundle))
-            val found = findReelHoldEdge()
+            val found = PatchContexts.on(patch) { findReelHoldEdge() }
             assertNotNull("$name: the reel hold's edge test", found)
             val stock = found!!.code()
             assertTrue("$name: ${found.id()} measures the 150 px edge", stock.any { it.literal() == EDGE_PX })
-            applyReelHoldEdge(found)
+            PatchContexts.on(patch) { applyReelHoldEdge(found) }
             patch.edgeTest(found.definingClass, found.name).assertAsksFirst("$name: ${found.id()}", stock)
         }
     }

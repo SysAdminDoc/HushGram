@@ -196,7 +196,7 @@ class LongPressButtonsHookTest {
         )
         for ((what, classes) in cases) assertNull("$what: left out", PatchContexts.of(classes).let { _ -> findLongPressPause() })
 
-        applyLongPressPause(found)
+        PatchContexts.on(patch) { applyLongPressPause(found) }
         assertPauseFilled("the stand-in", patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, found)
     }
 

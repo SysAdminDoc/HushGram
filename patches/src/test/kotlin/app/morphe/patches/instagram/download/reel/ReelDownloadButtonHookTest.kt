@@ -115,7 +115,7 @@ class ReelDownloadButtonHookTest {
             it.name == site.render.name && it.parameterTypes.map(Any::toString) == site.render.parameterTypes.map(Any::toString)
         }.instructions()
         val before = render()
-        addReelDownloadButton(site)
+        PatchContexts.on(context) { addReelDownloadButton(site) }
         val code = render()
         assertEquals("$name: fourteen instructions at each place", before.size + 28, code.size)
         val asks = code.indices.filter { code[it].names(REEL_BUTTON_ON) }

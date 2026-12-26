@@ -111,7 +111,7 @@ class CallRecorderHookTest {
 
     @Test
     fun aSecondRunFailsThePatch() = refusesAfter("$CALL_AUDIO_SINK already extends $AUDIO_SOURCE_SINK") { context ->
-        recordCalls(findCallRecorder())
+        PatchContexts.on(context) { recordCalls(findCallRecorder()) }
     }
 
     /** The patch refuses in its own name for [reason] on each declared build with these classes left out. */
@@ -128,7 +128,7 @@ class CallRecorderHookTest {
     }
 
     private fun assertRefuses(name: String, reason: String, context: BytecodePatchContext) {
-        val refusal = assertThrows(PatchException::class.java) { findCallRecorder() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCallRecorder() } }
         assertTrue("$name refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         assertTrue("$name refused in another patch's name: ${refusal.message}", refusal.message.orEmpty().startsWith("$RECORDER_PATCH: "))
     }

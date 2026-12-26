@@ -69,14 +69,14 @@ class ExploreToastHookTest {
 
     private fun handsTheCountOver(bundle: File, label: String) {
         val context = PatchContexts.of(slice(bundle))
-        val sites = findExploreToastCounts()
+        val sites = PatchContexts.on(context) { findExploreToastCounts() }
         assertEquals("$label: the places that read the toast's count", 2, sites.size)
         val stock = sites.associateWith { site ->
             context.classDefBy(site.holder).methods.single { it.name == site.method && it.parameterTypes.map(CharSequence::toString) == site.parameters }
                 .implementation!!.instructions.toList()
         }
 
-        skipExploreToasts(sites)
+        PatchContexts.on(context) { skipExploreToasts(sites) }
 
         for (site in sites) {
             val what = "$label ${site.holder}->${site.method}"

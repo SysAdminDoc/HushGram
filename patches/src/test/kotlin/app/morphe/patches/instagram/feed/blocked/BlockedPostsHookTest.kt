@@ -221,9 +221,9 @@ class BlockedPostsHookTest {
         )
         val context = PatchContexts.of(listOf(ImmutableClassDef(helperOwner, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
             emptyList(), helpers)))
-        fun base(name: String, requestAt: Int) = helperCallbackBase(
+        fun base(name: String, requestAt: Int) = PatchContexts.on(context) { helperCallbackBase(
             ImmutableMethodReference(helperOwner, name, helpers.single { it.name == name }.parameterTypes.map(Any::toString), "V"), requestAt,
-        )
+        ) }
         assertEquals("the callback and then the request", callback, base("callbackFirst", 1))
         assertEquals("the request and then the callback", callback, base("requestFirst", 0))
         assertEquals("the call is on the other argument", null, base("callbackFirst", 0))
@@ -231,9 +231,9 @@ class BlockedPostsHookTest {
         for (name in listOf("anotherCallback", "afterABranch", "anotherType", "answers", "noCall", "three")) {
             assertEquals(name, null, base(name, 1))
         }
-        assertEquals("a helper that isn't in the app", null, helperCallbackBase(
+        assertEquals("a helper that isn't in the app", null, PatchContexts.on(context) { helperCallbackBase(
             ImmutableMethodReference("Lfixture/Missing;", "callbackFirst", listOf(callback, request), "V"), 1,
-        ))
+        ) })
     }
 
     /** A static helper named [name] in [helperOwner] taking [parameters], with [body] for its code. */

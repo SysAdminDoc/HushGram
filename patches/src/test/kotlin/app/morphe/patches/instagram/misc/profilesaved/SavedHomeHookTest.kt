@@ -199,7 +199,7 @@ class SavedHomeHookTest {
         assertEquals("$where: the arrow and the + share the tabbed bar", backSignature, signature(tabbedButton.screen, tabbedButton.method))
         val backAt = back.at + if (tabbedButton.from < back.at) 3 else 0
 
-        val hooked = hookSavedHome()
+        val hooked = PatchContexts.on(context) { hookSavedHome() }
         assertTrue("$where: opens on All", hooked.opensOnAll)
         assertEquals("$where: both +", 2, hooked.newCollectionScreens)
         assertTrue("$where: the back arrow", hooked.backArrow)

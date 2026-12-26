@@ -137,7 +137,7 @@ class GlassTabBarHookTest {
     }
 
     private fun refusesSolid(why: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { askBeforeTheSolidBar() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { askBeforeTheSolidBar() } }
         assertTrue(failure.message, failure.message!!.startsWith("Glass tab bar: ") && why in failure.message!!)
     }
 
@@ -209,7 +209,7 @@ class GlassTabBarHookTest {
         give: (FieldReference) -> Unit,
     ) {
         val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-        val kept = findBarHeights().barHeightStores()[store].field
+        val kept = PatchContexts.on(context) { findBarHeights() }.barHeightStores()[store].field
         val method = cameraLayout(context)
         val before = method.code()
         val read = before.indexOfFirst {
@@ -223,7 +223,7 @@ class GlassTabBarHookTest {
         val build = before.indexOfFirst { it.buildsTheLayout() }
         val native = NeutralNativePath(method)
 
-        give(kept)
+        PatchContexts.on(context) { give(kept) }
 
         val code = method.code()
         val what = "$label: the camera's layout"

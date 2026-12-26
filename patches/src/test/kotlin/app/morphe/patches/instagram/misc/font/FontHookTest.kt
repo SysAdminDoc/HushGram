@@ -415,7 +415,7 @@ class FontHookTest {
             assertEquals("$label: the text helper rule's method", found.texts.filter { role(it.method) == "the sticker's text helper" }
                 .map { "${it.method.definingClass}->${it.method.name}" }, helpers)
 
-            hookCardText(found)
+            PatchContexts.on(context) { hookCardText(found) }
             val methods = (found.paints + found.texts).map { it.method }.distinctBy { it.sig() }
             for (method in methods) {
                 val patched = context.mutableClassDefBy(method.definingClass).methods.single {
@@ -424,7 +424,7 @@ class FontHookTest {
                 assertHandedOnAfterMade("$label ${role(method)}", patched, CARD_PAINT, found.paints.count { it.method.sig() == method.sig() })
                 assertHandedOnAfterMade("$label ${role(method)}", patched, CARD_TEXT, found.texts.count { it.method.sig() == method.sig() })
             }
-            findSharedPostSites()
+            PatchContexts.on(context) { findSharedPostSites() }
         }
         assertEquals("every build", Fixtures.BUILDS, bundles.size)
     }
@@ -498,7 +498,7 @@ class FontHookTest {
                 ),
                 hooked,
             )
-            hookCardText(found)
+            PatchContexts.on(context) { hookCardText(found) }
             for (method in (found.paints + found.texts).map { it.method }.distinctBy { it.sig() }) {
                 val patched = context.mutableClassDefBy(method.definingClass).methods.single {
                     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

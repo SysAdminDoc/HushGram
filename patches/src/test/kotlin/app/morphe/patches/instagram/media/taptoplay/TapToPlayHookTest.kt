@@ -541,7 +541,7 @@ class TapToPlayHookTest {
         // A build asking a string pool for "clips_pause" (456.1) branches to the number it hands the pool.
         // 460's has no such string: its pause path is what comes after its resume, a call of its own, returns.
         val pausePath = code.indexOfFirst { it.referenceText() == CLIPS_PAUSE }.takeIf { it >= 0 }
-            ?: code.indices.firstOrNull { stringLoadedAt(code, it) == CLIPS_PAUSE }?.minus(1)
+            ?: code.indices.firstOrNull { context != null && PatchContexts.on(context) { stringLoadedAt(code, it) } == CLIPS_PAUSE }?.minus(1)
             ?: (code.indices.single { it.let(code::get).referenceText()?.endsWith("(ZJ)V") == true && code[it + 1].opcode == Opcode.RETURN_VOID } + 2)
         val branch = code.indices.single { code[it].opcode == Opcode.IF_EQZ && code.target(it) == pausePath }
         assertEquals("$what: the hook", RESUME_ON_TAP, code[branch - 2].referenceText())

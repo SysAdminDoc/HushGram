@@ -392,7 +392,7 @@ class StoryRetryQueueTest {
             .none { it.opcode in setOf(Opcode.NEW_INSTANCE, Opcode.NEW_ARRAY, Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE) })
         assertEquals("after a null selection there is only the native snapshot-loop backedge", listOf(Opcode.GOTO), code.subList(at + 5, at + 6).map { it.opcode })
         // Mark a story seen when you like or reply (#876) hooks these three; StoryAnswerSeenHookTest checks them.
-        val answers = PatchContexts.of(classes).let { findStoryAnswers(findStorySeen()) }
+        val answers = PatchContexts.of(classes).let { PatchContexts.on(it) { findStoryAnswers(findStorySeen()) } }
             .let { setOf(it.like, it.reply, it.viewer) }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }.toSet()
         for (type in classes) for (method in type.methods) {
             if (type.type == queue.owner && method.name == queue.run && method.parameterTypes.map(Any::toString) == queue.parameters || type.type == found.store && method.name == found.send ||

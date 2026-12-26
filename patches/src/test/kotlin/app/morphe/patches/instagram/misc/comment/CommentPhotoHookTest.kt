@@ -550,7 +550,7 @@ class CommentPhotoHookTest {
         fun read(name: String) = bridges.single { it.name == name }.code()
         val reply = plan.gifReply
         if (reply == null) {
-            val select = commentSelect()
+            val select = PatchContexts.on(patch) { commentSelect() }
             val code = patch.mutableClassDefBy(select.definingClass).methods.single { it.matches(select) }.code()
             assertTrue("no selection hook without the GIF reply", code.none { it.call()?.toString() == GIF_REPLY_SELECTING })
             assertEquals("the GIF reply's bridges stay stubs", stubs(PatchContexts.of(extension()), GIF_REPLY_NATIVE),

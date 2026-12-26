@@ -301,10 +301,10 @@ class HideCommentAboutButtonTest {
     }
 
     private fun refusesRow(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findCommentAboutRow() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCommentAboutRow() } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findCommentAboutRowOrWarn())
+        assertNull(PatchContexts.on(context) { findCommentAboutRowOrWarn() })
     }
 
     private fun BytecodePatchContext.modelCode(plan: CommentAboutRowPlan): List<Instruction> =
@@ -374,10 +374,10 @@ class HideCommentAboutButtonTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findCommentAbout() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCommentAbout() } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findCommentAboutOrWarn())
+        assertNull(PatchContexts.on(context) { findCommentAboutOrWarn() })
     }
 
     private fun BytecodePatchContext.rowCode(plan: CommentAboutPlan): List<Instruction> =

@@ -36,7 +36,7 @@ class NativeNotesMapTest {
         for (bundle in bundles()) {
             val name = bundle.absolutePath
             val context = PatchContexts.of(slice(bundle) + ExtensionDex.classDef(NOTES_ROW))
-            val sites = findNotesMapSites()
+            val sites = PatchContexts.on(context) { findNotesMapSites() }
             assertEquals("$name: three different places ask", 3, sites.map { it.type to it.name }.toSet().size)
             for (site in sites) {
                 val builder = context.mutableClassDefBy(site.type).methods.single {
@@ -47,7 +47,7 @@ class NativeNotesMapTest {
                 val test = before[site.test].opcode
                 assertEquals("$name: the answer is read right before the test", Opcode.IGET_BOOLEAN, before[site.test - 1].opcode)
 
-                hideNotesMap(site)
+                PatchContexts.on(context) { hideNotesMap(site) }
 
                 val hooked = context.mutableClassDefBy(site.type).methods.single {
                     it.name == site.name && it.parameterTypes.map(Any::toString) == site.parameters

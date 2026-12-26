@@ -155,10 +155,10 @@ class HideCommentFacebookRowTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findCommentFacebookRow() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCommentFacebookRow() } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findCommentFacebookRowOrWarn())
+        assertNull(PatchContexts.on(context) { findCommentFacebookRowOrWarn() })
     }
 
     private fun BytecodePatchContext.modelCode(plan: CommentFacebookRowPlan): List<Instruction> =

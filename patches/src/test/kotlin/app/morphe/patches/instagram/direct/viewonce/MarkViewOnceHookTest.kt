@@ -74,7 +74,7 @@ class MarkViewOnceHookTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(slice(bundle))
-            val bind = findViewOnceBind()
+            val bind = PatchContexts.on(context) { findViewOnceBind() }
             val before = bind.method.implementation!!.instructions.count { it.opcode != Opcode.NOP }
             bind.markBubble()
             val after = context.mutableClassDefBy(bind.method.definingClass).methods.single {

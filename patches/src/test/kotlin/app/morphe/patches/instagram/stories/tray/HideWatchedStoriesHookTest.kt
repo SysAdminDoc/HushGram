@@ -85,7 +85,7 @@ class HideWatchedStoriesHookTest {
             assertEquals("$label: its list", read.list, (reloadBefore.code()[read.at - 1] as OneRegisterInstruction).registerA)
         }
 
-        hideWatchedStories(found)
+        PatchContexts.on(context) { hideWatchedStories(found) }
 
         val firstParameter = pushBefore.implementation!!.registerCount - found.pushParameters.size
         val pushAfter = context.mutableClassDefBy(found.controller).methods.single(::ofPush).code()

@@ -504,14 +504,14 @@ class FollowingListHookTest {
      * follow list still goes in, without the button.
      */
     private fun blocks(label: String, bundle: File, classes: List<ClassDef>, context: BytecodePatchContext, found: FollowRow) {
-        val sheet = findBlockSheet(found)
+        val sheet = PatchContexts.on(context) { findBlockSheet(found) }
         val opener = sheet.open.parameterTypes.map(CharSequence::toString)
         assertEquals("$label: the block sheet's account", USER_SESSION, opener[2])
         assertEquals("$label: the block sheet's user", FixtureDex.models(bundle).user, opener[3])
         assertEquals("$label: the block sheet's own instance", sheet.open.definingClass, sheet.instance.type)
         assertEquals("$label: the binder's activity", "Landroid/app/Activity;", sheet.activity.type)
         assertEquals("$label: the binder's module", found.type, sheet.module.definingClass)
-        fillFollowListBlock(found, sheet)
+        PatchContexts.on(context) { fillFollowListBlock(found, sheet) }
         val openBlock = context.mutableClassDefBy(FOLLOW_LIST_BLOCK).methods.single { it.name == "openBlock" }
         val calls = openBlock.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertEquals("$label: openBlock opens the sheet once", 1, calls.count { it.definingClass == sheet.open.definingClass && it.name == sheet.open.name })

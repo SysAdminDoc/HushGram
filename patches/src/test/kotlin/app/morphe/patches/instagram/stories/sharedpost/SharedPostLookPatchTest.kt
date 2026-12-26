@@ -163,7 +163,7 @@ class SharedPostLookPatchTest {
         assertEquals("$label: four flat cards", CARD_DRAWS, sites.cardDraws.size)
         val stockDrawPaths = stockDraw.count { it.call()?.toString() == drawPath }
 
-        hookSharedPostLook(sites)
+        PatchContexts.on(context) { hookSharedPostLook(sites) }
 
         // The width hook goes right after the 0.8 loads and writes the answer back where Instagram reads it.
         val sizer = context.mutableClassDefBy(sites.composer).methods.single { it.named(sites.sizer) }.code()

@@ -141,10 +141,10 @@ class HideCommentAiLabelTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findCommentAiLabel() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findCommentAiLabel() } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findCommentAiLabelOrWarn())
+        assertNull(PatchContexts.on(context) { findCommentAiLabelOrWarn() })
     }
 
     private fun BytecodePatchContext.lineCode(plan: CommentAiLabelPlan): List<Instruction> =

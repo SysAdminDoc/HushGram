@@ -159,7 +159,7 @@ class SavedSearchHookTest {
         val fetch = NeutralNativePath(of(sites.fetch))
         val options = NeutralNativePath(of(sites.options))
 
-        applySavedSearch(sites)
+        PatchContexts.on(context) { applySavedSearch(sites) }
 
         // The row maker hands the grid and its page of items over first, and makes rows of the answer.
         of(sites.rows).let { method ->

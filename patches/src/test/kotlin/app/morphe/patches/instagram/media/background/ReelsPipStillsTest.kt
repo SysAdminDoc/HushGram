@@ -174,8 +174,8 @@ class ReelsPipStillsTest {
         var checked = 0
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, slice(bundle)) + extension())
-            val builder = findReelsPipButtons("test").builder
-            val sites = findReelsPipStills("test", builder)
+            val builder = PatchContexts.on(context) { findReelsPipButtons("test") }.builder
+            val sites = PatchContexts.on(context) { findReelsPipStills("test", builder) }
             val label = bundle.name
             val stock = sites.gate.implementation!!.instructions.toList()
             val predicate = stock[sites.answer - 4] as FiveRegisterInstruction
@@ -191,9 +191,9 @@ class ReelsPipStillsTest {
                 builder.implementation!!.instructions.any { it.reference() == sites.gate.reference() },
             )
 
-            addReelsPipStills("test", sites)
+            PatchContexts.on(context) { addReelsPipStills("test", sites) }
 
-            val code = mutable(sites.gate).implementation!!.instructions.toList()
+            val code = PatchContexts.on(context) { mutable(sites.gate) }.implementation!!.instructions.toList()
             val hook = sites.answer + 1
             assertEquals("$label: the answer goes to the extension", PIP_STILLS_WINDOW, code[hook].reference())
             assertEquals("$label: with the model", listOf(answer, sites.model), (code[hook] as FiveRegisterInstruction).let {

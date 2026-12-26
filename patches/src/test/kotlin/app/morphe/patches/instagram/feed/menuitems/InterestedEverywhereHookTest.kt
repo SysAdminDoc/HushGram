@@ -289,10 +289,10 @@ class InterestedEverywhereHookTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { findInterested() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.on(context) { findInterested() } }
         assertTrue(failure.message, failure.message!!.startsWith("Three-dot menu items: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(findInterestedOrWarn())
+        assertNull(PatchContexts.on(context) { findInterestedOrWarn() })
     }
 
     private fun BytecodePatchContext.code(hook: InterestedHook): List<Instruction> =

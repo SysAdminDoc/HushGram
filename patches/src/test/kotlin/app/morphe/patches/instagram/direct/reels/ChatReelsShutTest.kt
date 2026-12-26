@@ -252,7 +252,7 @@ class ChatReelsShutTest {
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
-            val found = findChatReelOpener(findChatReels(), collector())
+            val found = PatchContexts.on(context) { findChatReelOpener(findChatReels(), collector()) }
             val failure = assertThrows(expected, PatchException::class.java) { findChainRebuild(found) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
@@ -276,7 +276,7 @@ class ChatReelsShutTest {
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
-            val failure = assertThrows(expected, PatchException::class.java) { findChatReelOpener(findChatReels(), collector()) }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.on(context) { findChatReelOpener(findChatReels(), collector()) } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }

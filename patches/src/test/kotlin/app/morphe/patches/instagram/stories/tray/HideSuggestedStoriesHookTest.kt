@@ -478,7 +478,7 @@ class HideSuggestedStoriesHookTest {
         assertTrue("$what: the store answering at once and the read resuming both reach the cast, found $into", into.size >= 2)
 
         val original = NeutralNativePath(context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() })
-        filterStoredTray(read)
+        PatchContexts.on(context) { filterStoredTray(read) }
         val patched = context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() }
         val code = patched.code()
         assertEquals("$what: hooks", listOf(read.cast + 1), code.indices.filter { code[it].reference() == TRAY_CACHE_FILTER })

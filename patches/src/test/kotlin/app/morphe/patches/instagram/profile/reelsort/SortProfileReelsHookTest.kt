@@ -116,7 +116,7 @@ class SortProfileReelsHookTest {
             method.name to stockResults.getValue(method.name).map { (code[it] as OneRegisterInstruction).registerA }
         }
 
-        applyReelSort(site)
+        PatchContexts.on(context) { applyReelSort(site) }
 
         for (method in methods) {
             val code = of(method).code()
