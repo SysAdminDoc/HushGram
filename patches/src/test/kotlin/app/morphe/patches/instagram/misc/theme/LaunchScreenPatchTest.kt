@@ -79,6 +79,31 @@ class LaunchScreenPatchTest {
         assertEquals("@android:color/system_accent1_500", LAUNCH_FILLS[WALLPAPER])
     }
 
+    /**
+     * #1223: Android 14 and newer fill the wallpaper's theme from values-v34, with the role token
+     * Accent color's fill takes there, primary. Android 12 and 13 keep the accent family's step, and
+     * every other hue has one fill on every Android.
+     */
+    @Test
+    fun fromAndroid14TheWallpaperFillIsTheAccentsRoleToken() {
+        val styles = parse("<resources>$launcher</resources>")
+        val v34 = parse("<resources />")
+        addLaunchTheme(styles, v34)
+        val themes = v34.elements("style")
+        assertEquals(listOf(launchTheme(WALLPAPER)), themes.map { it.getAttribute("name") })
+        assertEquals("@style/$LAUNCH_THEME", themes.single().getAttribute("parent"))
+        assertEquals(
+            listOf(SPLASH_BACKGROUND to "@android:color/system_primary_light"),
+            themes.single().elements("item").map { it.getAttribute("name") to it.textContent },
+        )
+        assertEquals("the accent's own fill there", roleColor(AccentRole.FILL), LAUNCH_FILLS_V34[WALLPAPER])
+        val base = styles.elements("style").single { it.getAttribute("name") == launchTheme(WALLPAPER) }
+        assertEquals("@android:color/system_accent1_500", base.elements("item").single().textContent)
+
+        val again = assertThrows(PatchException::class.java) { addLaunchTheme(parse("<resources>$launcher</resources>"), v34) }
+        assertTrue(again.message, again.message!!.contains("$STYLES_V34 already has a "))
+    }
+
     @Test
     fun theThemeRefusesWithoutInstagramsOrWithAnotherOfItsName() {
         val missing = assertThrows(PatchException::class.java) {
@@ -192,6 +217,16 @@ class LaunchScreenPatchTest {
                         assertEquals("$code: $hue's parent", "@style/$LAUNCH_THEME", filled.getAttribute("parent"))
                         assertEquals(
                             "$code: $hue's fill",
+                            listOf(SPLASH_BACKGROUND to fill.lowercase()),
+                            filled.elements("item").map { it.getAttribute("name") to it.textContent.trim().lowercase() },
+                        )
+                    }
+                    val stylesV34 = parse(File(res, "values-v34/styles.xml").readText()).elements("style")
+                    for ((hue, fill) in LAUNCH_FILLS_V34) {
+                        val filled = stylesV34.single { it.getAttribute("name") == launchTheme(hue) }
+                        assertEquals("$code: $hue's parent from Android 14", "@style/$LAUNCH_THEME", filled.getAttribute("parent"))
+                        assertEquals(
+                            "$code: $hue's fill from Android 14",
                             listOf(SPLASH_BACKGROUND to fill.lowercase()),
                             filled.elements("item").map { it.getAttribute("name") to it.textContent.trim().lowercase() },
                         )

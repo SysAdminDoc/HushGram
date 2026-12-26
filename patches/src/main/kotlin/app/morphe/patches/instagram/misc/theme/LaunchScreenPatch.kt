@@ -62,6 +62,19 @@ internal val LAUNCH_FILLS: Map<String, String> = linkedMapOf("BLUE" to "#ff0095f
     ACCENT_PALETTES.filter { it.name != CUSTOM }.associate { it.name to "#ff%06x".format(it.shades.getValue(AccentRole.FILL)) } +
     (WALLPAPER to systemColor(AccentRole.FILL))
 
+/**
+ * The fills Android 14 and newer draw instead, from values-v34, by hue: Material You's wallpaper tone
+ * from the role token Accent color's fill takes there (#1223), since a theme or contrast setting moves
+ * the roles off the accent family's steps. Android picks the version by itself, so LaunchScreen names
+ * the same theme on every Android.
+ */
+internal val LAUNCH_FILLS_V34: Map<String, String> = mapOf(WALLPAPER to roleColor(AccentRole.FILL))
+
+/** Where [LAUNCH_FILLS_V34] go. */
+internal const val STYLES_V34 = "res/values-v34/styles.xml"
+
+private const val EMPTY_STYLES = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n</resources>\n"
+
 internal const val LAUNCH_SCREEN = "$EXTENSION_PACKAGE/misc/LaunchScreen;"
 internal const val INSTAGRAM_LOGO = "$LAUNCH_SCREEN->instagramLogo(I)I"
 
@@ -125,28 +138,36 @@ private fun Element.items(): List<Element> {
  * launch screen's icon and no branding image, so "from Meta" goes too. Everything else, the
  * background color and its dark version among it, comes from Instagram's theme. Then one version of it
  * for each of [LAUNCH_FILLS], named by [launchTheme], with that color as the background in both
- * themes. Refuses unless Instagram's theme is there and none of these are.
+ * themes. [stylesV34], values-v34's styles.xml when given, gets the versions of those [LAUNCH_FILLS_V34]
+ * fills differently. Refuses unless Instagram's theme is there and none of these are.
  */
-internal fun addLaunchTheme(styles: Document) {
+internal fun addLaunchTheme(styles: Document, stylesV34: Document? = null) {
     val names = styles.styles().map { it.getAttribute("name") }
     if (INSTAGRAM_LAUNCH_THEME !in names) refuse("res/values/styles.xml has no $INSTAGRAM_LAUNCH_THEME")
     (listOf(LAUNCH_THEME) + LAUNCH_FILLS.keys.map(::launchTheme)).firstOrNull { it in names }?.let {
         refuse("res/values/styles.xml already has a $it")
     }
-    fun add(name: String, parent: String, items: List<Pair<String, String>>) {
-        val style = styles.createElement("style")
+    val namesV34 = stylesV34?.styles()?.map { it.getAttribute("name") }.orEmpty()
+    (listOf(LAUNCH_THEME) + LAUNCH_FILLS.keys.map(::launchTheme)).firstOrNull { it in namesV34 }?.let {
+        refuse("$STYLES_V34 already has a $it")
+    }
+    fun Document.add(name: String, parent: String, items: List<Pair<String, String>>) {
+        val style = createElement("style")
         style.setAttribute("name", name)
         style.setAttribute("parent", parent)
         for ((item, value) in items) {
-            style.appendChild(styles.createElement("item").apply {
+            style.appendChild(createElement("item").apply {
                 setAttribute("name", item)
                 textContent = value
             })
         }
-        styles.documentElement.appendChild(style)
+        documentElement.appendChild(style)
     }
-    add(LAUNCH_THEME, "@style/$INSTAGRAM_LAUNCH_THEME", listOf(SPLASH_ICON to "@drawable/$LAUNCH_MARK", SPLASH_BRANDING to "@null"))
-    for ((hue, color) in LAUNCH_FILLS) add(launchTheme(hue), "@style/$LAUNCH_THEME", listOf(SPLASH_BACKGROUND to color))
+    styles.add(LAUNCH_THEME, "@style/$INSTAGRAM_LAUNCH_THEME", listOf(SPLASH_ICON to "@drawable/$LAUNCH_MARK", SPLASH_BRANDING to "@null"))
+    for ((hue, color) in LAUNCH_FILLS) styles.add(launchTheme(hue), "@style/$LAUNCH_THEME", listOf(SPLASH_BACKGROUND to color))
+    if (stylesV34 != null) {
+        for ((hue, color) in LAUNCH_FILLS_V34) stylesV34.add(launchTheme(hue), "@style/$LAUNCH_THEME", listOf(SPLASH_BACKGROUND to color))
+    }
 }
 
 /**
@@ -177,7 +198,14 @@ internal fun ResourcePatchContext.addLaunchScreen() {
     }
     val mark = File(res, "drawable/$LAUNCH_MARK.xml")
     if (mark.exists()) refuse("res/drawable already has a $LAUNCH_MARK")
-    document("res/values/styles.xml").use(::addLaunchTheme)
+    // Instagram 460 has no values-v34 styles; Accent color makes its values-v34 colors the same way.
+    get(STYLES_V34, false).takeIf { !it.exists() }?.let { file ->
+        file.parentFile.mkdirs()
+        file.writeText(EMPTY_STYLES)
+    }
+    document("res/values/styles.xml").use { styles ->
+        document(STYLES_V34).use { stylesV34 -> addLaunchTheme(styles, stylesV34) }
+    }
     mark.parentFile.mkdirs()
     mark.writeText(LAUNCH_MARK_XML)
 }
