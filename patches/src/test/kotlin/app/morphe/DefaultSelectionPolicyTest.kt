@@ -93,7 +93,11 @@ class DefaultSelectionPolicyTest {
             .firstOrNull { it.isDirectory }
         assertTrue("could not find the extension's settings from ${File(".").absolutePath}", settings != null)
         val defaults = Regex("""public static final \w+Setting (\w+) =\s*new \w+Setting\("[^"]+",\s*(TRUE|FALSE)""")
-            .findAll(File(settings, "Settings.java").readText())
+            // Settings is split into a chain of classes by topic: read Settings.java and every class it extends there.
+            .findAll(generateSequence(File(settings, "Settings.java")) { file ->
+                Regex("""\bclass \w+ extends (\w+)""").find(file.readText())?.let { File(settings, "${it.groupValues[1]}.java") }
+                    ?.takeIf { it.isFile }
+            }.joinToString("\n") { it.readText() })
             .associate { it.groupValues[1] to (it.groupValues[2] == "TRUE") }
         val masters = Regex("""\n {4}[A-Z_]+\(FamilyNames\.\w+, "(\w+)", (?:null|"[^"]*")((?:,\s*Settings\.\w+)*)""")
             .findAll(File(settings, "PatchFamily.java").readText())
