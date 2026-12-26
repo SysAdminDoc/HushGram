@@ -118,6 +118,8 @@ Every HushGram release, newest first.
 * `Hide AI-labeled posts on Home` also leaves out stories carrying Instagram's AI label, and the AI-labeled tiles in Explore's grid, which close up so their rows stay full. Asked for in #174.
 * The HushGram settings come in French. Asked for in #1265.
 * `Keep HDR on video uploads` is new under Playback. Instagram makes HDR videos SDR on some phones when it encodes them for upload. This keeps them HLG HDR on Android 13 and up. Experimental. Starts off. Asked for in #532.
+* `Hide Instants when there are none` is new under Messages: it takes the add Instants card out of your messages while no friend has an Instant for you. Instants itself stays. Starts off. Asked for in #1269.
+* `Close Instants after the last one` is new under Messages: once you have seen every friend's Instant, Instants closes instead of opening its camera, so no camera permission prompt comes up. Starts off. Asked for in #1269.
 
 ### Bug Fixes
 
