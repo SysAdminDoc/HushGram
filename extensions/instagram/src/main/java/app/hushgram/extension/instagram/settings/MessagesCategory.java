@@ -105,6 +105,14 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.HIDE_INSTANTS, L10n.t("Hide Instants"),
                         L10n.t("Removes the stack of Instants (quick photos from friends) from your messages. "
                                 + "Restart Instagram to see the change.")));
+                messages.addPreference(toggle(context, Settings.HIDE_EMPTY_INSTANTS,
+                        L10n.t("Hide Instants when there are none"),
+                        L10n.t("Takes the add Instants card out of your messages while no friend has an Instant "
+                                + "for you. The stack comes back when one does. Restart Instagram to see the change.")));
+                messages.addPreference(toggle(context, Settings.CLOSE_INSTANTS_AT_END,
+                        L10n.t("Close Instants after the last one"),
+                        L10n.t("When you've seen every friend's Instant, Instants closes instead of opening its "
+                                + "camera, so it doesn't ask for camera access.")));
             }
             if (build.contains(PatchFamily.THREAD_SEEN)) {
                 messages.addPreference(toggle(context, Settings.READ_WITHOUT_SEEN_RECEIPT,

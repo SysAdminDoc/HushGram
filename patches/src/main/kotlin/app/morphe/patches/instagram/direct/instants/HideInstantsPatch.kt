@@ -45,7 +45,9 @@ internal val GATE_PARAMETERS = listOf("Lcom/instagram/common/session/UserSession
 val hideInstantsPatch = patch(
     name = "Hide Instants",
     description = "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for " +
-        "sharing quick photos with friends. Starts off. Turn it on in HushGram settings > Messages.",
+        "sharing quick photos with friends. Two more switches keep Instants: one hides the add Instants card " +
+        "while there are none, one closes Instants after the last one. All start off. Turn them on in " +
+        "HushGram settings > Messages.",
     default = true,
 ) {
     category("Messages")
@@ -54,7 +56,14 @@ val hideInstantsPatch = patch(
 
     execute {
         requireStatusMethod("instants")
-        holdInstantsGate(findInstantsGate())
+        val gate = findInstantsGate()
+        // Two finer switches keep Instants (#1269): one for the stack's "add Instants" card, one for
+        // the viewer's switch to its camera after the last friend's Instant.
+        val stack = findEmptyStack()
+        val ends = findInstantsEnds()
+        holdInstantsGate(gate)
+        hideEmptyStack(stack)
+        closeInstantsAtEnd(ends)
         enableStatus("instants")
     }
 }

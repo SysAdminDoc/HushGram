@@ -2682,6 +2682,24 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_instants", FALSE, true);
 
     /**
+     * The "add Instants" card the stack of Instants in your messages shows while no friend has an
+     * Instant for you ({@link app.hushgram.extension.instagram.direct.Instants#hideEmptyStack},
+     * #1269). Read each time the stack gets a new state, and the stack holds the one it has until
+     * it changes, so a change takes a restart. Instants stays. Off to start.
+     */
+    public static final BooleanSetting HIDE_EMPTY_INSTANTS =
+            new BooleanSetting("hushgram_hide_empty_instants", FALSE, true);
+
+    /**
+     * Closing the Instants viewer after the last friend's Instant, where Instagram switches to its
+     * camera and asks for the camera and microphone
+     * ({@link app.hushgram.extension.instagram.direct.Instants#closeAtEnd}, #1269). Read each time
+     * the viewer reaches the end. Off to start.
+     */
+    public static final BooleanSetting CLOSE_INSTANTS_AT_END =
+            new BooleanSetting("hushgram_close_instants_at_end", FALSE);
+
+    /**
      * The New group button beside the share sheet's search bar, whichever form Instagram gives it,
      * and the button that sends to the people you picked there as a group. Off to start.
      */

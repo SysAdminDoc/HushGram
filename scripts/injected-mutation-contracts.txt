@@ -166,6 +166,21 @@ once-call Lapp/hushgram/extension/instagram/direct/InboxSuggestions;->searchSect
 # switch on; twice or elsewhere, it isn't the guard the patch wrote.
 start-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x81054d00001878
 once-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static (Lcom/instagram/common/session/UserSession;Z)Z holding const:0x81054d00001878
+# Hide Instants when there are none (#1269) asks Instants.hideEmptyStack() in the lambda the stack of Instants
+# in your messages gets each new state through, right after it casts the state (invokeSuspend of
+# QuickSnapConsumptionPreviewBinder$bindToViewModel$2 on 460, the one method reading its state field). Left
+# out, the "add Instants" card stays with the switch on; twice or elsewhere, it isn't the hook the patch
+# wrote. InstantsStackHookTest checks the spot and that the rule picks it alone on each 460 build.
+once-call Lapp/hushgram/extension/instagram/direct/Instants;->hideEmptyStack()Z in instance (Ljava/lang/Object;)Ljava/lang/Object; holding Lcom/instagram/quicksnap/consumption/QuickSnapConsumptionPreviewBinder$bindToViewModel$2;->A00:Ljava/lang/Object;
+# Close Instants after the last one (#1269) asks Instants.closeAtEnd() in each of the two places the Instants
+# viewer logs viewed_all and then switches to its camera, which asks for the camera and microphone: the
+# handler of its view model's effects (0kah's emit on 386614099) and a lambda of its pager (0XYU's invoke).
+# The call sits inside the branch that logs viewed_all, so it runs only at the end of the stack. Left out,
+# the camera and its permission prompt come back with the switch on; twice or elsewhere, it isn't the hook
+# the patch wrote. InstantsStackHookTest checks both spots and that these two methods are the only ones
+# loading viewed_all on each 460 build.
+once-call Lapp/hushgram/extension/instagram/direct/Instants;->closeAtEnd(Landroid/app/Activity;)Z in instance (Ljava/lang/Object;L*;)Ljava/lang/Object; pooled holding viewed_all
+once-call Lapp/hushgram/extension/instagram/direct/Instants;->closeAtEnd(Landroid/app/Activity;)Z in instance (Ljava/lang/Object;)Ljava/lang/Object; pooled holding viewed_all
 # Split the notes row (#558) answers each of the four reads of the split row's test (0x81150d00007709
 # on 456, 0x8115d300007550 on 455, 0x8115f000007436 on 454): the onCreate that opens your messages, the notes row's constructor and the two places that
 # get its contents ready. Left out, that read keeps Instagram's answer and the row comes out half split.

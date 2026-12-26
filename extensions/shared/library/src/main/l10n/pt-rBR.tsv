@@ -4438,3 +4438,8 @@ Other patch bundles in this app: %1$s	Outros pacotes de patches neste app: %1$s
 Carousel saved	Carrossel salvo
 # context: Settings backup: what the Import HushGram settings row and a toast say when the chosen file holds Instagram's flags (an override export from old HushGram or Instagram's own mc_overrides.json), which HushGram doesn't import (#825). Flags are Instagram's server experiment switches. Two lines of 28 characters at most.
 That's a file of Instagram flags. Nothing changed.	É um arquivo de flags do Instagram. Nada mudou.
+# context: Settings > Messages, two rows under Hide Instants (#1269). The add Instants card is what the stack of Instants in Messages shows while no friend has an Instant to see. Instants is a product name, keep it in English.
+Hide Instants when there are none	Ocultar Instants quando não houver nenhum
+Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Tira das suas mensagens o cartão de adicionar Instants enquanto nenhum amigo tiver um Instant para você. A pilha volta quando houver um. Reinicie o Instagram para ver a mudança.
+Close Instants after the last one	Fechar Instants depois do último
+When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Quando você vê o Instant de cada amigo, o Instants fecha em vez de abrir a câmera, então não pede acesso à câmera.
