@@ -60,7 +60,7 @@ internal class ChipDot(val method: Method, val call: Int, val color: Int)
  * accent color lays on the theme can't reach it. The content is the method starting its trace (see
  * [tracesFolderChip]); of its background calls (see [paletteBackgrounds]), the chip's own reads its
  * color from the content's own field and the dot's from a palette object's long field.
- * Answers null with a warning when there's not exactly one such call or something jumps onto it, and
+ * Answers null with a note when there's not exactly one such call or something jumps onto it, and
  * refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findChipDot(): ChipDot? {
@@ -69,7 +69,7 @@ internal fun BytecodePatchContext.findChipDot(): ChipDot? {
         .flatMap { type -> type.methods.filter { tracesFolderChip(it) } }
     val dots = contents.flatMap { method -> paletteBackgrounds(method).map { (call, color) -> ChipDot(method, call, color) } }
     if (dots.size != 1) {
-        patchLog.warning("$PATCH: ${dots.size} folder chip dots found, not one, so the Messages chips keep Instagram's red dot")
+        patchLog.info("$PATCH: ${dots.size} folder chip dots found, not one, so the Messages chips keep Instagram's red dot")
         return null
     }
     if (classDefByOrNull(ACCENT_THEME)?.methods?.any {
@@ -81,7 +81,7 @@ internal fun BytecodePatchContext.findChipDot(): ChipDot? {
     }
     val dot = dots.single()
     if (dot.call in dot.method.jumpTargets()) {
-        patchLog.warning("$PATCH: something jumps onto the folder chip's dot, so the Messages chips keep Instagram's red dot")
+        patchLog.info("$PATCH: something jumps onto the folder chip's dot, so the Messages chips keep Instagram's red dot")
         return null
     }
     return dot

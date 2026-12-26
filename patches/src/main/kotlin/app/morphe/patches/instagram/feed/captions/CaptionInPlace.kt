@@ -86,11 +86,11 @@ internal fun BytecodePatchContext.findCaptionInPlace(): CaptionInPlaceSite {
     return CaptionInPlaceSite(method.definingClass, method.name, surface, inPlace)
 }
 
-/** [findCaptionInPlace], or null with a warning, so the rest of Expand captions still goes in. */
+/** [findCaptionInPlace], or null with a note, so the rest of Expand captions still goes in. */
 internal fun BytecodePatchContext.findCaptionInPlaceOrWarn(): CaptionInPlaceSite? = try {
     findCaptionInPlace()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $CAPTION_IN_PLACE_PATCH goes in without opening captions on the post.")
+    patchLog.info("${refusal.message}. $CAPTION_IN_PLACE_PATCH goes in without opening captions on the post.")
     null
 }
 

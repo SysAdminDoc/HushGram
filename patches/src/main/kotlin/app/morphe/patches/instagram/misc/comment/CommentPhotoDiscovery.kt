@@ -182,7 +182,7 @@ private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, c
     val created = hashGetter(pando, "created_at", LONG, classes)
     CommentAuthor(commentUserGetter(raw, pando), onRaw(raw, created, "created_at"), usernameBridge(PHOTO_PATCH))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in, and its saves keep their usual name.")
+    patchLog.info("${unknown.message}. Save comment photo goes in, and its saves keep their usual name.")
     null
 }
 

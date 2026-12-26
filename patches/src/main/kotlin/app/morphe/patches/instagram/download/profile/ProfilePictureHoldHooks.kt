@@ -71,7 +71,7 @@ internal class PictureHoldMethod(
  */
 internal fun BytecodePatchContext.findProfilePictureHold(): List<PictureHoldMethod>? {
     fun skip(why: String): List<PictureHoldMethod>? {
-        patchLog.warning("$HOLD_PATCH: $why. The patch goes in without it.")
+        patchLog.info("$HOLD_PATCH: $why. The patch goes in without it.")
         return null
     }
     val hold = classDefByOrNull(PICTURE_HOLD) ?: throw PatchException("$HOLD_PATCH: the extension has no $PICTURE_HOLD")
@@ -92,7 +92,7 @@ internal fun BytecodePatchContext.findProfilePictureHold(): List<PictureHoldMeth
 /** The Compose binder's sites, or null after the log says why the patch goes on with the legacy bind alone. */
 private fun BytecodePatchContext.composeBinder(bind: Method): PictureHoldMethod? {
     fun skip(why: String): PictureHoldMethod? {
-        patchLog.warning("$HOLD_PATCH: $why. The legacy profile header keeps the long press without it.")
+        patchLog.info("$HOLD_PATCH: $why. The legacy profile header keeps the long press without it.")
         return null
     }
     val code = bind.implementation?.instructions?.toList() ?: return skip("the header bind has no code")
@@ -198,7 +198,7 @@ internal class CoinFlipHold(val owner: String, val read: Int, val controller: In
  */
 internal fun BytecodePatchContext.findCoinFlipHold(): CoinFlipHold? {
     fun skip(why: String): CoinFlipHold? {
-        patchLog.warning("$HOLD_PATCH: $why. The other profile pictures keep the long press without it.")
+        patchLog.info("$HOLD_PATCH: $why. The other profile pictures keep the long press without it.")
         return null
     }
     val hold = classDefByOrNull(PICTURE_HOLD) ?: throw PatchException("$HOLD_PATCH: the extension has no $PICTURE_HOLD")

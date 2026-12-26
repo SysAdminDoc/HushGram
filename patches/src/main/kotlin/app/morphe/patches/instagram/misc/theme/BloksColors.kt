@@ -51,7 +51,7 @@ internal class BloksThemedColor(val method: MutableMethod, val parses: List<Blok
  * hex colors, one under '$' for a light screen and one under '#' for a dark one, and the resolver
  * parses the one the screen's theme asks for and returns it, or its default when the parse throws,
  * logging [BLOKS_COLOR_FAILURE]. No theme style or color table reaches those colors, so the profile
- * dashboard card kept Instagram's gray text and blue (#8). Answers null with a warning when there
+ * dashboard card kept Instagram's gray text and blue (#8). Answers null with a note when there
  * isn't exactly one such method or something jumps onto one of its returns, and refuses without the
  * extension's hooks.
  */
@@ -64,7 +64,7 @@ internal fun BytecodePatchContext.findBloksThemedColor(): BloksThemedColor? {
         }.mapNotNull { method -> method.bloksParses()?.let { method to it } }
     }
     val (resolver, parses) = found.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: expected one Bloks themed color resolver beside \"$BLOKS_COLOR_FAILURE\", found ${found.size}, so Bloks screens keep their own colors")
+        patchLog.info("$PATCH: expected one Bloks themed color resolver beside \"$BLOKS_COLOR_FAILURE\", found ${found.size}, so Bloks screens keep their own colors")
         return null
     }
     for (hook in listOf(SWAP_BLOKS_LIGHT, SWAP_BLOKS_DARK)) {
@@ -78,7 +78,7 @@ internal fun BytecodePatchContext.findBloksThemedColor(): BloksThemedColor? {
     }
     val jumped = resolver.jumpTargets()
     if (parses.any { it.returnAt in jumped }) {
-        patchLog.warning("$PATCH: something jumps onto a return of ${resolver.definingClass}->${resolver.name}, so Bloks screens keep their own colors")
+        patchLog.info("$PATCH: something jumps onto a return of ${resolver.definingClass}->${resolver.name}, so Bloks screens keep their own colors")
         return null
     }
     val types = resolver.parameterTypes.map(Any::toString)

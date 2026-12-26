@@ -73,7 +73,7 @@ internal fun BytecodePatchContext.guardNewPostsHeader() {
             guarded += sites.size
         }
     }
-    if (guarded == 0) patchLog.warning("Home's page header insert was not found, so it stays unguarded")
+    if (guarded == 0) patchLog.info("Home's page header insert was not found, so it stays unguarded")
 }
 
 private fun guardedInsert(insert: Instruction): String = if (insert is RegisterRangeInstruction) {

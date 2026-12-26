@@ -142,13 +142,13 @@ internal class LockedGridTargets(
 )
 
 /**
- * [findLockedGrid], or null with a warning in the patch log when this build's Saved has moved: the
+ * [findLockedGrid], or null with a note in the patch log when this build's Saved has moved: the
  * collection stays locked on its own page, and only its posts show in All and Posts as before.
  */
 internal fun BytecodePatchContext.findLockedGridOrSkip(): LockedGridTargets? = try {
     findLockedGrid()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Posts saved into a locked collection still show in Saved's All and Posts, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Posts saved into a locked collection still show in Saved's All and Posts, and the rest of the lock goes on.")
     null
 }
 
@@ -172,13 +172,13 @@ internal fun BytecodePatchContext.findLockedGrid(): LockedGridTargets {
     val reels = try {
         findSavedReelsBatch()
     } catch (e: PatchException) {
-        patchLog.warning("${e.message}. Reels saved into a locked collection still show in Saved's Reels, and the rest of the lock goes on.")
+        patchLog.info("${e.message}. Reels saved into a locked collection still show in Saved's Reels, and the rest of the lock goes on.")
         null
     }
     val search = try {
         findSavedSearchResults()
     } catch (e: PatchException) {
-        patchLog.warning("${e.message}. Saved's search still finds posts saved into a locked collection, and the rest of the lock goes on.")
+        patchLog.info("${e.message}. Saved's search still finds posts saved into a locked collection, and the rest of the lock goes on.")
         null
     }
     return LockedGridTargets(reader, rows, savedIn, bridges, reels, search)

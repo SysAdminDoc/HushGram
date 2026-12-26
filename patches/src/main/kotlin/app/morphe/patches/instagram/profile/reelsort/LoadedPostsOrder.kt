@@ -109,7 +109,7 @@ internal fun BytecodePatchContext.addLoadedOrder(): Boolean = try {
     viewer?.let { applyReelsViewer(it) }
     true
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_SORT_PATCH goes in without Order of loaded posts on profiles.")
+    patchLog.info("${unknown.message}. $REEL_SORT_PATCH goes in without Order of loaded posts on profiles.")
     false
 }
 

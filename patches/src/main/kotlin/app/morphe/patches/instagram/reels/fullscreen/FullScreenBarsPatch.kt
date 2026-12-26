@@ -408,13 +408,13 @@ private const val SET_LAYER_INSET = "$LAYER_DRAWABLE->setLayerInset(IIIII)V"
  * on 386314340) stacks the theme's ShapeDrawable over its background and gives it, in its layers' first
  * setLayerInset call, the screen's height less the status bar's as its bottom inset. The bar's height comes
  * from getInsetsIgnoringVisibility, or the status_bar_height resource, so a hidden bar's height still. The
- * site is the sub-int making that inset, which both ways there pass. None, with a warning, unless exactly
+ * site is the sub-int making that inset, which both ways there pass. None, with a note, unless exactly
  * one method has it; refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findChatThemeStrip(): ChatThemeStripSite? {
     val sites = chatBackgroundSites().mapNotNull(::stripSite)
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning(
+        patchLog.info(
             "$FULL_SCREEN_BARS_PATCH: found ${sites.size} chat backgrounds sizing a strip under the status bar, " +
                 "so a themed chat keeps it with Full screen Messages",
         )
@@ -486,7 +486,7 @@ private val KEYBOARD_TELL_PARAMETERS = listOf("Ljava/lang/Iterable;", "I")
  * Where Instagram's older keyboard watcher tells its screens a new keyboard height (#1155): in the class
  * loading [KEYBOARD_WATCHER_START], the static V taking the watcher, its screens and the height, which
  * hands each screen the height and a boolean (0Go6.A03 on 386614099). Both of the watcher's layout
- * listeners tell through it. Null, with a warning, unless exactly one method has that shape or something
+ * listeners tell through it. Null, with a note, unless exactly one method has that shape or something
  * jumps to its start; refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findKeyboardHeightTell(): Method? {
@@ -500,7 +500,7 @@ internal fun BytecodePatchContext.findKeyboardHeightTell(): Method? {
             } == true
     }
     val tell = found.singleOrNull()?.takeIf { 0 !in it.jumpTargets() } ?: run {
-        patchLog.warning(
+        patchLog.info(
             "$FULL_SCREEN_BARS_PATCH: found ${found.size} places Instagram's older keyboard watcher tells a height " +
                 "with nothing jumping to their start, so a hidden bar can still read as the keyboard there",
         )

@@ -83,7 +83,7 @@ private fun BytecodePatchContext.requireFeedOpening() {
 internal fun BytecodePatchContext.findFeedHeaderTapsOrWarn(): List<FeedHeaderTap> = try {
     findFeedHeaderTaps()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_ORIGIN_PATCH goes in for reels opened from Reels alone.")
+    patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in for reels opened from Reels alone.")
     emptyList()
 }
 
@@ -233,7 +233,7 @@ private fun BytecodePatchContext.heldMedia(caller: Method, code: List<Instructio
 internal fun BytecodePatchContext.findFeedProfileOpensOrWarn(): List<FeedProfileOpen> = try {
     findFeedProfileOpens()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_ORIGIN_PATCH goes in without the feed's name taps.")
+    patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in without the feed's name taps.")
     emptyList()
 }
 

@@ -110,7 +110,7 @@ internal class CaughtUpCardTitle(
         val code = bind.implementation?.instructions?.toList()
         val read = code?.getOrNull(linkAt)?.fieldReference()
         if (read?.smali() != linkRead || code.getOrNull(callAt)?.methodReference()?.toString() != linkCall) {
-            patchLog.warning("$PATCH: the caught up card's link moved before it was hooked. " +
+            patchLog.info("$PATCH: the caught up card's link moved before it was hooked. " +
                 "The card keeps its Suggested for you title when nothing is left under it.")
             return@with
         }
@@ -336,7 +336,7 @@ internal fun BytecodePatchContext.caughtUpCardTitleOrWarn(header: SuggestedSecti
         }
     }
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. The caught up card keeps its Suggested for you title when nothing is left under it.")
+    patchLog.info("${moved.message}. The caught up card keeps its Suggested for you title when nothing is left under it.")
     null
 }
 

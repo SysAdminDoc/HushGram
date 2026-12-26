@@ -105,11 +105,11 @@ internal fun BytecodePatchContext.findEmojiStrip(): EmojiStripSite {
     )
 }
 
-/** [findEmojiStrip], or null with a warning in the patch log when the build isn't one it can read. */
+/** [findEmojiStrip], or null with a note in the patch log when the build isn't one it can read. */
 internal fun BytecodePatchContext.findEmojiStripOrWarn(): EmojiStripSite? = try {
     findEmojiStrip()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without taking the strip out of the comment sheet.")
+    patchLog.info("${refusal.message}. $PATCH goes in without taking the strip out of the comment sheet.")
     null
 }
 
@@ -297,11 +297,11 @@ private fun List<Instruction>.indexAtOffset(offset: Int): Int? {
     return null
 }
 
-/** [findComposedEmojiStrip], or null with a warning, so the component's strip still goes. */
+/** [findComposedEmojiStrip], or null with a note, so the component's strip still goes. */
 internal fun BytecodePatchContext.findComposedEmojiStripOrWarn(component: EmojiStripSite): EmojiStripSite? = try {
     findComposedEmojiStrip(component)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving the strip a Compose comment sheet draws.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving the strip a Compose comment sheet draws.")
     null
 }
 

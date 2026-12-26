@@ -208,7 +208,7 @@ internal fun BytecodePatchContext.coverBridges(patch: String): (() -> Unit)? = t
         Bridge("smartFrame", ADDITIONAL_CANDIDATES, frame("smart_frame")),
     ))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $patch goes in saving a cover from the candidates alone.")
+    patchLog.info("${unknown.message}. $patch goes in saving a cover from the candidates alone.")
     null
 }
 
@@ -229,13 +229,13 @@ internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Un
     val biography = try {
         pandoGetter(patch, USER, "biography", "Ljava/lang/String;")
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $patch goes in without Copy bio.")
+        patchLog.info("${unknown.message}. $patch goes in without Copy bio.")
         null
     }
     val fullName = try {
         pandoGetter(patch, USER, "full_name", "Ljava/lang/String;")
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $patch goes in without Copy full name or names on the Saved profiles page.")
+        patchLog.info("${unknown.message}. $patch goes in without Copy full name or names on the Saved profiles page.")
         null
     }
     return bridgeWriter(patch, listOfNotNull(
@@ -331,7 +331,7 @@ internal fun BytecodePatchContext.captionBridges(
         Bridge("captionText", comment, throughInterface(patch, comment, tree.type, "text", "Ljava/lang/String;")),
     ))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $without.")
+    patchLog.info("${unknown.message}. $without.")
     null
 }
 
@@ -348,7 +348,7 @@ internal fun BytecodePatchContext.authorBridges(patch: String, without: String):
         Bridge("username", USER, virtual(username)),
     ))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $without.")
+    patchLog.info("${unknown.message}. $without.")
     null
 }
 

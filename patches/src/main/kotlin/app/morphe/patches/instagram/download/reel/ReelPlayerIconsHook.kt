@@ -60,21 +60,21 @@ internal const val PLAY_PAUSE_ARRANGE = "$PLAY_PAUSE_ICON_TYPE->arrange(Ljava/ut
 
 /**
  * Adds the speed icon beside a reel (#480), in front of the column's other icons. A tap offers the
- * speeds from 0.5x to 3x. A build where the column can't be told gets a warning and keeps everything
+ * speeds from 0.5x to 3x. A build where the column can't be told gets a note and keeps everything
  * else of the patch.
  */
 internal fun BytecodePatchContext.addSpeedButtonWhereItFits(site: ReelButtonSite) {
     try {
         addPlayerIcons(site, findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed"), SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE)
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the speed icon.")
+        patchLog.info("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the speed icon.")
     }
 }
 
 /**
  * Adds the Full screen icon beside a reel (#480), in front of the speed icon. A tap puts the reel in
  * Instagram's clear mode, as Full screen in its menu does. A build where the column can't be told
- * gets a warning and keeps everything else of the patch.
+ * gets a note and keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addFullScreenButtonWhereItFits(site: ReelButtonSite) {
     try {
@@ -83,20 +83,20 @@ internal fun BytecodePatchContext.addFullScreenButtonWhereItFits(site: ReelButto
             FULL_SCREEN_ICON_ON, FULL_SCREEN_ICON_LITHO, FULL_SCREEN_ICON_LITHO_ABOVE_MORE,
         )
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the Full screen icon.")
+        patchLog.info("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the Full screen icon.")
     }
 }
 
 /**
  * Adds the speaker icon beside a reel (#608), in front of the Full screen icon. A tap turns
  * the reel's sound off or on through Control taps and volume on Reels, so the reel keeps playing. A
- * build where the column can't be told gets a warning and keeps everything else of the patch.
+ * build where the column can't be told gets a note and keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addMuteButtonWhereItFits(site: ReelButtonSite) {
     try {
         addPlayerIcons(site, findPlayerIconStarts(site, MUTE_ICON_TYPE, "mute"), MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE)
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the mute icon.")
+        patchLog.info("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the mute icon.")
     }
 }
 
@@ -110,7 +110,7 @@ private const val LIST = "Ljava/util/List;"
  * and volume on Reels. The extension reads the reel's media_type, so a photo reel or a carousel gets
  * none. Each list the column's render makes a column of goes to arrange() right after the render
  * reads it, which moves the view count of Show view counts on reels under the icon. A build where
- * the column can't be told gets a warning and keeps everything else of the patch.
+ * the column can't be told gets a note and keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addPlayPauseButtonWhereItFits(site: ReelButtonSite) {
     try {
@@ -122,7 +122,7 @@ internal fun BytecodePatchContext.addPlayPauseButtonWhereItFits(site: ReelButton
         arrangeColumnLists(site, findColumnListReads(site))
         writeMediaType()
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the play and pause icon.")
+        patchLog.info("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the play and pause icon.")
     }
 }
 
@@ -169,7 +169,7 @@ private fun BytecodePatchContext.columnRender(site: ReelButtonSite): MutableMeth
 /**
  * Puts the speaker icon next to clear mode's exit button (#608), for Mute button in clear mode. The
  * exit button's render adds the button to a list it hands to the row it answers, so right after that
- * add the extension may put the speaker in the list too. A build whose render differs gets a warning
+ * add the extension may put the speaker in the list too. A build whose render differs gets a note
  * and keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addMuteButtonToClearMode() {
@@ -177,7 +177,7 @@ internal fun BytecodePatchContext.addMuteButtonToClearMode() {
         val (render, at, list) = findClearModeRowAdd()
         render.addInstructions(at, "invoke-static/range { v$list .. v$list }, $MUTE_CLEAR_MODE")
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the mute icon in clear mode.")
+        patchLog.info("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the mute icon in clear mode.")
     }
 }
 

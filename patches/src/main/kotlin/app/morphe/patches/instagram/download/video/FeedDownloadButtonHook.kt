@@ -710,13 +710,13 @@ internal class RowIconBounds(val iconType: String, val wrapperType: String)
 
 /**
  * The drawable behind the icons of the row Save's icon spec [specType] is in, and the bounds change
- * the glyph's size is kept in. Null, with a warning, when the spec makes no such drawable or its
+ * the glyph's size is kept in. Null, with a note, when the spec makes no such drawable or its
  * superclass passes the bounds on some other way: the patch goes in all the same, and the icons
  * are drawn as Instagram draws them.
  */
 internal fun BytecodePatchContext.findRowIconBounds(specType: String): RowIconBounds? {
     fun skip(detail: String): RowIconBounds? {
-        patchLog.warning("$PATCH: $detail. Download button on feed posts goes in, but Instagram's row icons can stretch to fill their boxes.")
+        patchLog.info("$PATCH: $detail. Download button on feed posts goes in, but Instagram's row icons can stretch to fill their boxes.")
         return null
     }
     val spec = classDefByOrNull(specType) ?: return skip("$specType is missing")
@@ -784,12 +784,12 @@ internal class RowIconMount(val method: Method, val at: Int, val drawable: Int, 
 
 /**
  * The one place in Save's icon spec that makes a mount from a drawable, its scale type, the spec's
- * modifier and a flag, made and returned with nothing between. Null, with a warning, when it can't
+ * modifier and a flag, made and returned with nothing between. Null, with a note, when it can't
  * be told: the patch goes in all the same, and the Download icon on Home shows no saved dot.
  */
 internal fun BytecodePatchContext.findRowIconMount(site: LithoSaveSite): RowIconMount? {
     fun skip(detail: String): RowIconMount? {
-        patchLog.warning("$PATCH: $detail. Download button on feed posts goes in, but its icon on Home shows no saved dot.")
+        patchLog.info("$PATCH: $detail. Download button on feed posts goes in, but its icon on Home shows no saved dot.")
         return null
     }
     val spec = classDefByOrNull(site.specType) ?: return skip("${site.specType} is missing")
@@ -849,13 +849,13 @@ internal const val SAVED_TILE = "$SAVED_TILES->tileBound(Ljava/lang/Object;Ljava
 
 /**
  * The posts grid's tile binder, the one Find the reel you came from names tiles in, for the saved
- * dot on each tile. Null, with a warning, when it can't be told: the patch goes in all the same,
+ * dot on each tile. Null, with a note, when it can't be told: the patch goes in all the same,
  * and the grid's tiles show no dot.
  */
 internal fun BytecodePatchContext.findSavedTiles(): TileBind? = try {
     findTileBind(PATCH, SAVED_TILES, "tileBound")
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in, but posts in a profile's grid show no saved dot.")
+    patchLog.info("${unknown.message}. $PATCH goes in, but posts in a profile's grid show no saved dot.")
     null
 }
 

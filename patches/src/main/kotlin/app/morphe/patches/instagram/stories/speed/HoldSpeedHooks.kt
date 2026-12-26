@@ -312,11 +312,11 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
 /** The reader's stubs the patch fills, each static and taking an Object, by name and what it answers. */
 private val READER_STUBS = listOf("mediaType" to HOLD_OBJECT, "resume" to "Z", "view" to HOLD_VIEW)
 
-/** [findHoldSpeed], or null with a warning: the patch goes in, and Hold for 2x on video stories isn't offered. */
+/** [findHoldSpeed], or null with a note: the patch goes in, and Hold for 2x on video stories isn't offered. */
 internal fun BytecodePatchContext.findHoldSpeedOrWarn(): HoldSpeedSites? = try {
     findHoldSpeed()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Speed button on stories goes in without Hold for 2x on video stories.")
+    patchLog.info("${moved.message}. Speed button on stories goes in without Hold for 2x on video stories.")
     null
 }
 

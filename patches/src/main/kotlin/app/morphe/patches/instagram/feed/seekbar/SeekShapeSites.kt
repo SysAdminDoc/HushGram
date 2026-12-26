@@ -77,14 +77,14 @@ internal fun BytecodePatchContext.findStoryBarShape(): StoryBarSites? = try {
     val canvas = onDraw.implementation!!.registerCount - 1
     val ends = onDraw.codeOf().none { it.writes(canvas) } && onDraw.codeOf().any { it.opcode == Opcode.RETURN_VOID }
     if (!ends) {
-        patchLog.warning(
+        patchLog.info(
             "$SHAPES_PATCH: $SEGMENTED_PROGRESS_BAR->onDraw writes over its canvas or never returns. " +
                 "The wave goes in drawn over Instagram's track on the story segment playing.",
         )
     }
     StoryBarSites(onDraw, draws, ends)
 } catch (missing: PatchException) {
-    patchLog.warning("${missing.message}. $SHAPES_PATCH goes in leaving story progress segments as Instagram draws them.")
+    patchLog.info("${missing.message}. $SHAPES_PATCH goes in leaving story progress segments as Instagram draws them.")
     null
 }
 
@@ -132,7 +132,7 @@ internal fun BytecodePatchContext.findChatVideoShape(): ChatVideoSite? = try {
     if (kept + 1 >= code.size || (kept + 1) in method.jumpTargets()) shapeRefuse("something in $where jumps to just after it keeps its seek bar")
     ChatVideoSite(method, kept + 1, (code[kept] as TwoRegisterInstruction).registerA)
 } catch (missing: PatchException) {
-    patchLog.warning("${missing.message}. $SHAPES_PATCH goes in leaving the seek bar of a video opened from a chat as Instagram draws it.")
+    patchLog.info("${missing.message}. $SHAPES_PATCH goes in leaving the seek bar of a video opened from a chat as Instagram draws it.")
     null
 }
 

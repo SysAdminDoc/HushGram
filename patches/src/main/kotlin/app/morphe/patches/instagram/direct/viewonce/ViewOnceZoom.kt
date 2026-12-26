@@ -30,14 +30,14 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  * Zoom view once photos, when it fits: hands every touch to [VIEW_ONCE_ZOOM] in IgFragmentActivity's
  * dispatchTouchEvent. The extension finds the view once viewer's photo itself, by its resource name,
  * and only scales and moves that view, so nothing of the message or its view once state is touched.
- * Answers false, with a warning, when the activity isn't as expected, and Mark one-time photos and
+ * Answers false, with a note, when the activity isn't as expected, and Mark one-time photos and
  * videos goes in without it.
  */
 internal fun BytecodePatchContext.addViewOnceZoom(): Boolean = try {
     hookViewOnceZoom(findViewOnceZoomTouch())
     true
 } catch (failure: PatchException) {
-    patchLog.warning("${failure.message}. $VIEW_ONCE_MARK_PATCH goes in without Zoom view once photos.")
+    patchLog.info("${failure.message}. $VIEW_ONCE_MARK_PATCH goes in without Zoom view once photos.")
     false
 }
 

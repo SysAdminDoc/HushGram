@@ -153,7 +153,7 @@ internal const val FOLLOWING_LIST_STATUS = "followingListMark"
 internal class FollowMark(val row: FollowRow, val answers: FollowAnswers, val order: FollowOrder)
 
 /**
- * The follow list's row binder and the places its answers come from, or null with a warning in the
+ * The follow list's row binder and the places its answers come from, or null with a note in the
  * patch log when this build's list doesn't match. A row is only marked on the server's answer, so
  * the binder without them would mark nothing. Marking the list is a second switch, off to start, so
  * a list that moved leaves it out rather than taking the profile label down too; settings then
@@ -163,7 +163,7 @@ internal fun BytecodePatchContext.followRowOrWarn(): FollowMark? = try {
     val row = findFollowRow()
     FollowMark(row, findFollowAnswers(), findFollowOrder(row))
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. The profile label goes in without Mark who doesn't follow you back.")
+    patchLog.info("${moved.message}. The profile label goes in without Mark who doesn't follow you back.")
     null
 }
 
@@ -323,7 +323,7 @@ internal class ProfileUser(
  * [FRIENDSHIP_STATUS_KEY], and that status's getter the status's dump asks right after loading
  * [FOLLOWED_BY], with the user model's one getter answering a Boolean and loading [FOLLOWED_BY] to
  * fall back on. The getter the dump asks right after loading [FOLLOWING] is whether you follow the
- * account; a build where that isn't one getter goes in with a warning, and its chip never says
+ * account; a build where that isn't one getter goes in with a note, and its chip never says
  * Following each other. Your own profile is told apart by the user's ID, from the one getter its
  * hashCode() asks, against the header's [USER_SESSION]. Fails when any of them isn't there, or
  * there's more than one, since that's an update this patch hasn't seen.
@@ -424,7 +424,7 @@ internal fun BytecodePatchContext.findProfileName(): ProfileName {
         ?: refuse("expected one $RELATIONSHIP getter asked right after $FOLLOWED_BY is loaded, found $relationshipGetters")
     val relationshipFollowing = followingGetters.singleOrNull()
     if (relationshipFollowing == null) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: expected one $RELATIONSHIP getter asked right after $FOLLOWING is loaded, found $followingGetters. " +
                 "The chip says Follows you, never Following each other.",
         )

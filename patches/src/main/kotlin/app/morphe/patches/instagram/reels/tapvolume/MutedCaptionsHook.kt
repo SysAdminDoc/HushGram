@@ -42,7 +42,7 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * The read of Instagram's Captions switch (#1185): the static (UserSession)Z method that loads
  * [SHOW_VIDEO_CAPTIONS] and asks the per-user settings for it as a Boolean (LX/05vR;->A02 on 386614099),
  * which every place deciding whether a video's captions show calls. The settings' writer and its
- * listener load the number too, in other shapes. Null with a warning when there isn't exactly one, it
+ * listener load the number too, in other shapes. Null with a note when there isn't exactly one, it
  * has no local to borrow, or something jumps to its start: the rest of the patch still goes in, and
  * captions keep Instagram's switch.
  */
@@ -56,7 +56,7 @@ internal fun BytecodePatchContext.findCaptionsRead(): Method? {
         else -> null
     }
     if (refusal != null) {
-        patchLog.warning("$MUTED_CAPTIONS_PATCH: $refusal. Captions keep Instagram's own switch in this build.")
+        patchLog.info("$MUTED_CAPTIONS_PATCH: $refusal. Captions keep Instagram's own switch in this build.")
         return null
     }
     return method

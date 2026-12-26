@@ -45,7 +45,7 @@ internal class MenuRowIcons(val method: MutableMethod, val calls: List<Int>)
  * [MENU_SWITCH_ROW] and [MENU_SELECTOR_ROW], with each ImageView.setColorFilter(int) in it. Another
  * adapter loads both messages from a pool and colors no icon this way (`LX/0DX4;->A0g`), so it's left
  * out. The rows color their icons with Instagram's text and icon color, so the icon style never
- * reached them (#187). Answers an empty list with a warning when no such method colors an icon.
+ * reached them (#187). Answers an empty list with a note when no such method colors an icon.
  * Refuses when the extension lacks [MENU_ICON].
  */
 internal fun BytecodePatchContext.findMenuRowIcons(): List<MenuRowIcons> {
@@ -56,7 +56,7 @@ internal fun BytecodePatchContext.findMenuRowIcons(): List<MenuRowIcons> {
     }
     val coloring = binders.map { it to it.code().let { code -> code.indices.filter { at -> code[at].setsColorFilter() } } }.filter { it.second.isNotEmpty() }
     if (coloring.isEmpty()) {
-        patchLog.warning("$PATCH: none of ${binders.size} methods laying out menu rows colors an icon, so the icons in Instagram's menus keep its text color")
+        patchLog.info("$PATCH: none of ${binders.size} methods laying out menu rows colors an icon, so the icons in Instagram's menus keep its text color")
         return emptyList()
     }
     requireHook(MENU_ICON)

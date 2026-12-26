@@ -48,7 +48,7 @@ import org.junit.Test
  * extension's state, text and description, the copy asked for right after each place the UFI adds
  * the comment count, and the extension's stubs filled to read the reel's Media. On a made-up UFI for
  * the exact code, and on every declared build and its other builds for the real one. Anything that
- * doesn't fit leaves the view count out with a warning, never the rest of Clean up Reels.
+ * doesn't fit leaves the view count out with a note, never the rest of Clean up Reels.
  */
 class ReelViewCountHookTest {
     private companion object {
@@ -115,7 +115,7 @@ class ReelViewCountHookTest {
         assertEquals(listOf("plays", "igPlays", "views", "hidden"), listOf(sites.plays, sites.igPlays, sites.views, sites.hidden))
         assertEquals("the combined count is the last fallback (#1006)", "combined", sites.combined)
 
-        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
         val ufi = context.mutableClassDefBy(UFI)
         val copy = ufi.methods.single { it.name == VIEW_COUNT_BUILDER }
@@ -171,7 +171,7 @@ class ReelViewCountHookTest {
             val context = PatchContexts.of(classes)
             val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
             var sites: ReelViewCountSites? = null
-            val warnings = PatchLogCapture.warnings { sites = context.findReelViewCountWhereItFits(builder) }
+            val warnings = PatchLogCapture.notes { sites = context.findReelViewCountWhereItFits(builder) }
             assertNull(case, sites)
             assertEquals(case, 1, warnings.size)
             assertTrue("$case: $warnings", warnings.single().startsWith("Show view counts on reels: ") &&
@@ -192,7 +192,7 @@ class ReelViewCountHookTest {
         val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
         val sites = context.findReelViewCount(builder)
         assertEquals(1, sites.adds)
-        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
 
         val render = context.mutableClassDefBy(UFI).methods.single { it.name == "render" }.implementation!!.instructions
@@ -215,7 +215,7 @@ class ReelViewCountHookTest {
         val sites = context.findReelViewCount(builder)
         assertNull(sites.combined)
         assertEquals("plays", sites.plays)
-        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
         val stub = context.mutableClassDefBy(REEL_VIEW_COUNT).methods.single { it.name == "combinedViewCount" }.code()
         assertTrue(stub.none { it.called() != null })
@@ -231,7 +231,7 @@ class ReelViewCountHookTest {
         render.addInstructions(0, addBlock())
         val before = render.code().size
 
-        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().contains("added 2 times now, not 1"))
         assertTrue(context.mutableClassDefBy(UFI).methods.none { it.name == VIEW_COUNT_BUILDER })
@@ -301,7 +301,7 @@ class ReelViewCountHookTest {
         assertEquals(label, STRING, described.returnType)
         val stockAdds = viewCountAdds(context.classDefBy(ufi.type), builder)
 
-        val warnings = PatchLogCapture.warnings { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
         assertEquals(label, "[]", warnings.toString())
         val patched = context.mutableClassDefBy(ufi.type)
         val copy = patched.methods.single { it.name == VIEW_COUNT_BUILDER }

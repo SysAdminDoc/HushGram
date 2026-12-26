@@ -39,14 +39,14 @@ internal const val SAVED_COLLECTION_THUMBNAIL = 0x7f0b3943
 internal class CollectionTileSite(val method: MutableMethod, val at: Int, val tile: Int)
 
 /**
- * [findCollectionTiles], or none with a warning in the patch log when this build's tiles have moved:
+ * [findCollectionTiles], or none with a note in the patch log when this build's tiles have moved:
  * the long press is a shortcut to Locked collections in settings, and the rest of the lock goes on
  * without it.
  */
 internal fun BytecodePatchContext.findCollectionTilesOrSkip(): List<CollectionTileSite> = try {
     findCollectionTiles()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Saved's collections get no Lock collection long press, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Saved's collections get no Lock collection long press, and the rest of the lock goes on.")
     emptyList()
 }
 

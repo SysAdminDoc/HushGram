@@ -204,7 +204,7 @@ internal fun BytecodePatchContext.exploreItemBridges(patch: String): (() -> Unit
     }
     write
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Hide wide videos in Explore goes in taking out whole wide sections only.")
+    patchLog.info("${unknown.message}. Hide wide videos in Explore goes in taking out whole wide sections only.")
     null
 }
 

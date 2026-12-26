@@ -152,11 +152,11 @@ internal fun BytecodePatchContext.findFollowListSuggestions(): List<FollowListSi
  */
 internal fun BytecodePatchContext.findSuggestedTab(): FollowListSite = findArgumentRead(HAS_SIMILAR_ACCOUNTS)
 
-/** [findSuggestedTab], or null with a warning, so the patch's other parts still go in. */
+/** [findSuggestedTab], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findSuggestedTabOrWarn(): FollowListSite? = try {
     findSuggestedTab()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the Suggested tab on other people's follow lists.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the Suggested tab on other people's follow lists.")
     null
 }
 
@@ -187,11 +187,11 @@ internal fun BytecodePatchContext.findSubscribedTab(suggestedTab: FollowListSite
     return SubscribedTabSites(count, tab)
 }
 
-/** [findSubscribedTab], or null with a warning, so the patch's other parts still go in. */
+/** [findSubscribedTab], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findSubscribedTabOrWarn(suggestedTab: FollowListSite?): SubscribedTabSites? = try {
     findSubscribedTab(suggestedTab)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without leaving an empty Subscriptions tab off your own follow lists.")
+    patchLog.info("${refusal.message}. $PATCH goes in without leaving an empty Subscriptions tab off your own follow lists.")
     null
 }
 
@@ -321,11 +321,11 @@ internal fun BytecodePatchContext.findRequestSuggestions(): RequestSuggestionsSi
     return RequestSuggestionsSite(method.definingClass, method.name, types, parameter)
 }
 
-/** [findRequestSuggestions], or null with a warning, so the patch's other parts still go in. */
+/** [findRequestSuggestions], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findRequestSuggestionsOrWarn(): RequestSuggestionsSite? = try {
     findRequestSuggestions()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the suggested people on the Follow requests screen.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the suggested people on the Follow requests screen.")
     null
 }
 
@@ -389,11 +389,11 @@ internal fun BytecodePatchContext.findRequestSection(): FollowListSite {
     )
 }
 
-/** [findRequestSection], or null with a warning, so the patch's other parts still go in. */
+/** [findRequestSection], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findRequestSectionOrWarn(): FollowListSite? = try {
     findRequestSection()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the Suggested for you section the Follow requests screen draws.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the Suggested for you section the Follow requests screen draws.")
     null
 }
 
@@ -491,11 +491,11 @@ internal fun BytecodePatchContext.findFriendingRequests(): FriendingRequestsSite
     )
 }
 
-/** [findFriendingRequests], or null with a warning, so the patch's other parts still go in. */
+/** [findFriendingRequests], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findFriendingRequestsOrWarn(): FriendingRequestsSite? = try {
     findFriendingRequests()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding Suggested for you on the Follow requests page notifications open.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding Suggested for you on the Follow requests page notifications open.")
     null
 }
 
@@ -596,13 +596,13 @@ private fun Instruction.asksReceiverFor(returns: String): Boolean {
     return call.parameterTypes.isEmpty() && call.returnType == returns
 }
 
-/** Both of the Subscriptions tab's suggestion requests, each found or warned about, so the patch's other parts still go in. */
+/** Both of the Subscriptions tab's suggestion requests, each found or noted, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findSuggestedSubscriptionsOrWarn(): List<SubscriptionSite> =
     listOf(FOLLOWED_CREATORS_TO_SUBSCRIBE to true, UNCONNECTED_CREATORS_TO_SUBSCRIBE to false).mapNotNull { (endpoint, pages) ->
         try {
             findSuggestedSubscriptions(endpoint, pages)
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. $PATCH goes in without hiding the Suggested subscriptions $endpoint brings.")
+            patchLog.info("${refusal.message}. $PATCH goes in without hiding the Suggested subscriptions $endpoint brings.")
             null
         }
     }
@@ -675,11 +675,11 @@ internal fun BytecodePatchContext.findFriendingButton(): FollowListSite {
     )
 }
 
-/** [findFriendingButton], or null with a warning, so the patch's other parts still go in. */
+/** [findFriendingButton], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findFriendingButtonOrWarn(): FollowListSite? = try {
     findFriendingButton()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the Discover people button on your follow lists.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the Discover people button on your follow lists.")
     null
 }
 

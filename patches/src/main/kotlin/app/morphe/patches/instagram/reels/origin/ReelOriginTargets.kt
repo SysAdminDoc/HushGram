@@ -186,7 +186,7 @@ private fun BytecodePatchContext.onlyMediaOf(type: String): Field? =
 private fun BytecodePatchContext.findTrialBridge(): (() -> Unit)? = try {
     activeTrialBridge(REEL_ORIGIN_PATCH)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_ORIGIN_PATCH goes in looking for trial reels too.")
+    patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in looking for trial reels too.")
     null
 }
 
@@ -216,7 +216,7 @@ private fun BytecodePatchContext.findPhotoReelTargets(): PhotoReelTargets? = try
     } ?: refuse("extension has no public static postsGridResumed(Ljava/lang/Object;)V")
     PhotoReelTargets(resume, findTileBind(), mediaTypeBridge(REEL_ORIGIN_PATCH))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_ORIGIN_PATCH goes in finding video reels alone.")
+    patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in finding video reels alone.")
     null
 }
 

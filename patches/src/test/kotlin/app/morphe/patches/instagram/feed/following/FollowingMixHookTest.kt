@@ -43,7 +43,7 @@ class FollowingMixHookTest {
         for (hook in hooks) assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
     }
 
-    /** A build without Home's fetcher as the patch knows it warns and keeps the other switches. */
+    /** A build without Home's fetcher as the patch knows it logs a note and keeps the other switches. */
     @Test
     fun aBuildWithoutHomesFetcherOnlyWarns() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(extensionType)))

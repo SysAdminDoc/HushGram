@@ -92,7 +92,7 @@ private fun Instruction.managerCall(name: String, shapes: List<String>): String?
  * Sends every notify and cancel call in Instagram's code to NotificationGroups, on the same
  * registers in the same order, the manager first, so nothing after a call moves. Answers how many
  * of each it sent. No notify call fails the patch, since then the switch would do nothing. No
- * cancel call only leaves a warning: notifications still group, and a summary is counted again at
+ * cancel call only leaves a note: notifications still group, and a summary is counted again at
  * the next post. The extension's own calls are the real ones the stand-ins make, so they stay, or
  * each stand-in would call itself.
  */
@@ -101,7 +101,7 @@ internal fun BytecodePatchContext.groupNotifications(): Sent {
     if (posts == 0) throw PatchException("$PATCH: Instagram posts no notification through NotificationManager.notify")
     val cancels = send("cancel") { it.cancelCall()?.let(::cancelStandIn) }
     if (cancels == 0) {
-        patchLog.warning("$PATCH: Instagram takes no notification down through NotificationManager.cancel, so a summary is only counted again when something is posted")
+        patchLog.info("$PATCH: Instagram takes no notification down through NotificationManager.cancel, so a summary is only counted again when something is posted")
     }
     return Sent(posts, cancels)
 }

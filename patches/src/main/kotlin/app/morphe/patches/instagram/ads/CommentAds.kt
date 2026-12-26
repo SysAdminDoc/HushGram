@@ -73,11 +73,11 @@ internal fun BytecodePatchContext.findCommentAds(): CommentAdsFlag {
     return CommentAdsFlag(field.toString(), field.definingClass)
 }
 
-/** [findCommentAds], or null with a warning, so the rest of Hide ads still goes in. */
+/** [findCommentAds], or null with a note, so the rest of Hide ads still goes in. */
 internal fun BytecodePatchContext.findCommentAdsOrWarn(): CommentAdsFlag? = try {
     findCommentAds()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the ad in the comments.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the ad in the comments.")
     null
 }
 
@@ -125,11 +125,11 @@ internal fun BytecodePatchContext.findCommentCards(): CommentCards {
     return CommentCards(fields.map { it.toString() }, type)
 }
 
-/** [findCommentCards], or null with a warning, so the rest of Hide ads still goes in. */
+/** [findCommentCards], or null with a note, so the rest of Hide ads still goes in. */
 internal fun BytecodePatchContext.findCommentCardsOrWarn(): CommentCards? = try {
     findCommentCards()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without taking the card off the top of the comments.")
+    patchLog.info("${refusal.message}. $PATCH goes in without taking the card off the top of the comments.")
     null
 }
 

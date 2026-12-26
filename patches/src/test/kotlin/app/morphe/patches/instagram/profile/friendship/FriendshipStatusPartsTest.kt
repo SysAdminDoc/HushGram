@@ -29,7 +29,7 @@ class FriendshipStatusPartsTest {
     @Test
     fun bothPartsGoInWhereBothAreFound() {
         val context = PatchContexts.of(classes(FollowingListHookTest.standIns()))
-        val warnings = PatchLogCapture.warnings { friendshipStatusPatch.execute(context) }
+        val warnings = PatchLogCapture.notes { friendshipStatusPatch.execute(context) }
 
         assertEquals(emptyList<String>(), warnings)
         assertEquals("the profile label's hooks", 2, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
@@ -42,7 +42,7 @@ class FriendshipStatusPartsTest {
     @Test
     fun aFollowListThatMovedLeavesTheLabelInAndTheMarkOut() {
         val context = PatchContexts.of(classes(FollowingListHookTest.standIns(rowState = "null cannot be cast to non-null type Something")))
-        val warnings = PatchLogCapture.warnings { friendshipStatusPatch.execute(context) }
+        val warnings = PatchLogCapture.notes { friendshipStatusPatch.execute(context) }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("Show if a profile follows you: expected one method loading"))
@@ -59,7 +59,7 @@ class FriendshipStatusPartsTest {
     @Test
     fun aPagerThatMovedLeavesRecentUnfollowersOut() {
         val context = PatchContexts.of(classes(FollowingListHookTest.standIns(pagerParts = false)))
-        val warnings = PatchLogCapture.warnings { friendshipStatusPatch.execute(context) }
+        val warnings = PatchLogCapture.notes { friendshipStatusPatch.execute(context) }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().endsWith("The Following list switches go in without Recent unfollowers."))
@@ -79,7 +79,7 @@ class FriendshipStatusPartsTest {
     @Test
     fun aScreenAnswerThatMovedLeavesTheLabelOnTheKeptStatus() {
         val context = PatchContexts.of(classes(FollowingListHookTest.standIns(), FriendshipStatusHookTest.standIns(sheets = 0)))
-        val warnings = PatchLogCapture.warnings { friendshipStatusPatch.execute(context) }
+        val warnings = PatchLogCapture.notes { friendshipStatusPatch.execute(context) }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("Show if a profile follows you: expected one place reading"))

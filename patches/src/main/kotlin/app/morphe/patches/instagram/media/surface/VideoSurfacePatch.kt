@@ -82,7 +82,7 @@ private fun Method.reads(field: String): Boolean = implementation?.instructions?
  */
 internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
     val choice = findSurfaceChoice() ?: run {
-        patchLog.warning("Video surface: found no one method loading \"$SURFACE_CHOICE_MARKER\" or reading the phone model, so a SurfaceView video stays out of the glass")
+        patchLog.info("Video surface: found no one method loading \"$SURFACE_CHOICE_MARKER\" or reading the phone model, so a SurfaceView video stays out of the glass")
         return null
     }
     val shape = choice.parameterTypes.map { it.toString() }
@@ -90,7 +90,7 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
         it.name == choice.name && it.parameterTypes.map { type -> type.toString() } == shape
     }
     if (method.localRegisterCount() < 1 || 0 in method.jumpTargets()) {
-        patchLog.warning("Video surface: ${method.definingClass}->${method.name} can't take the hook, so a SurfaceView video stays out of the glass")
+        patchLog.info("Video surface: ${method.definingClass}->${method.name} can't take the hook, so a SurfaceView video stays out of the glass")
         return null
     }
     // The demand for a TextureView, when the choice takes one, sends a SurfaceView yes on to Instagram's own no.

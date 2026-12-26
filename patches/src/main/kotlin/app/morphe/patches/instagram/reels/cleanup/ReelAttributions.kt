@@ -59,7 +59,7 @@ internal class AttributionSkip(val method: Method, val at: Int, val entry: Int, 
  */
 internal fun BytecodePatchContext.findAttributionSkipWhereItFits(): AttributionSkip? {
     fun skip(why: String): AttributionSkip? {
-        patchLog.warning("$ATTRIBUTIONS_PART: $why. Hide promotion buttons on reels goes in without the glasses and Cutouts labels.")
+        patchLog.info("$ATTRIBUTIONS_PART: $why. Hide promotion buttons on reels goes in without the glasses and Cutouts labels.")
         return null
     }
     val renders = classesLoadingString(ORGANIC_ATTRIBUTION).flatMap { owner ->

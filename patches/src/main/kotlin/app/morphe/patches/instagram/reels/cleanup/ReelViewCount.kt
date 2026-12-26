@@ -118,11 +118,11 @@ internal class ReelViewCountSites(
  */
 internal class ViewCountAdd(val method: Method, val at: Int, val call: String, val arguments: String, val result: Int, val add: String)
 
-/** [findReelViewCount], or null with a warning, so Clean up Reels goes in without the view count. */
+/** [findReelViewCount], or null with a note, so Clean up Reels goes in without the view count. */
 internal fun BytecodePatchContext.findReelViewCountWhereItFits(commentCount: Method): ReelViewCountSites? = try {
     findReelViewCount(commentCount)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Clean up Reels goes in without $VIEW_COUNT_SWITCH.")
+    patchLog.info("${unknown.message}. Clean up Reels goes in without $VIEW_COUNT_SWITCH.")
     null
 }
 
@@ -362,7 +362,7 @@ internal fun viewCountAdds(ufi: ClassDef, builder: Method): List<ViewCountAdd> {
  * for it right after each add of the comment count (a copy of that add, with Instagram's own add then
  * handing on the view count), and fills the extension's stubs. Every add is
  * found again as the methods read now, after the rest of Clean up Reels; when they aren't the ones
- * found before anything changed, the view count stays out with a warning.
+ * found before anything changed, the view count stays out with a note.
  */
 internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
     val builder = sites.builder
@@ -370,11 +370,11 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
     val adds = try {
         viewCountAdds(owner, builder)
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. Clean up Reels goes in without $VIEW_COUNT_SWITCH.")
+        patchLog.info("${unknown.message}. Clean up Reels goes in without $VIEW_COUNT_SWITCH.")
         return
     }
     if (adds.size != sites.adds) {
-        patchLog.warning("$VIEW_COUNT_SWITCH: the comment count is added ${adds.size} times now, not ${sites.adds}. Clean up Reels goes in without it.")
+        patchLog.info("$VIEW_COUNT_SWITCH: the comment count is added ${adds.size} times now, not ${sites.adds}. Clean up Reels goes in without it.")
         return
     }
 

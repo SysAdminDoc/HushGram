@@ -189,7 +189,7 @@ internal class HomePostAge(private val stub: MutableMethod, private val getter: 
 internal fun BytecodePatchContext.homePostAgeOrWarn(): HomePostAge? = try {
     HomePostAge(staticStub(FEED_SUGGESTIONS, "takenAt", "Ljava/lang/Long;"), publicGetter(MEDIA, "taken_at", "Ljava/lang/Long;"))
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested posts goes in without Hide older posts.")
+    patchLog.info("${moved.message}. Hide suggested posts goes in without Hide older posts.")
     null
 }
 internal const val FEED_SUGGESTIONS = "$EXTENSION_PACKAGE/feed/FeedSuggestions;"
@@ -374,7 +374,7 @@ internal fun BytecodePatchContext.homeProfessionalOrWarn(): HomeProfessional? = 
         publicGetter(USER, "account_type", "Ljava/lang/Integer;"),
     )
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested posts goes in without Hide posts from business and creator accounts.")
+    patchLog.info("${moved.message}. Hide suggested posts goes in without Hide posts from business and creator accounts.")
     null
 }
 
@@ -450,7 +450,7 @@ internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
     val id = userIdGetter { throw PatchException("$PATCH: $it") }
     HomeFollowing(stub, friendship, following, staticStub(FEED_SUGGESTIONS, "userId", STRING), id)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested posts goes in without Only accounts you follow's post filter.")
+    patchLog.info("${moved.message}. Hide suggested posts goes in without Only accounts you follow's post filter.")
     null
 }
 
@@ -510,12 +510,12 @@ internal fun BytecodePatchContext.homeSuggestionMarksOrWarn(): HomeSuggestionMar
     val flag = try {
         publicGetter(MEDIA, "is_ayf_media", "Ljava/lang/Boolean;")
     } catch (moved: PatchException) {
-        patchLog.warning("${moved.message}. Following reads a post's inventory source alone for the mark of a suggestion.")
+        patchLog.info("${moved.message}. Following reads a post's inventory source alone for the mark of a suggestion.")
         null
     }
     HomeSuggestionMarks(sourceStub, flagStub, source, flag)
 } catch (moved: PatchException) {
-    patchLog.warning(
+    patchLog.info(
         "${moved.message}. Hide suggested posts and Start Home on Following leave posts Instagram marks as suggestions in Following.",
     )
     null
@@ -597,12 +597,12 @@ internal fun BytecodePatchContext.homeFeedTypesOrWarn(): HomeFeedTypes? = try {
     val story = try {
         exploreStoryPosts(reads.itemType)
     } catch (moved: PatchException) {
-        patchLog.warning("${moved.message}. Hide videos, Hide photos, Hide carousels, Hide posts you've liked and Hidden accounts leave suggested posts on Home.")
+        patchLog.info("${moved.message}. Hide videos, Hide photos, Hide carousels, Hide posts you've liked and Hidden accounts leave suggested posts on Home.")
         null
     }
     HomeFeedTypes(reads, post, story, stubs, mediaType, hasLiked, owner, username, postAuthorStub)
 } catch (moved: PatchException) {
-    patchLog.warning(
+    patchLog.info(
         "${moved.message}. Hide suggested posts goes in without Hide videos, Hide photos, Hide carousels, " +
             "Hide posts you've liked and Hidden accounts.",
     )

@@ -78,7 +78,7 @@ internal class GifInstagramPlan(
 internal fun BytecodePatchContext.gifInstagramOrNull(classes: Map<String, ClassDef>): GifInstagramPlan? = try {
     findGifInstagram(classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in, and favorite GIFs stay in HushGram's list only.")
+    patchLog.info("${unknown.message}. Save comment photo goes in, and favorite GIFs stay in HushGram's list only.")
     null
 }
 

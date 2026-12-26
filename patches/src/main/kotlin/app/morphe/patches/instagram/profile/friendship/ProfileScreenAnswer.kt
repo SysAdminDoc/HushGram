@@ -55,13 +55,13 @@ internal class ScreenAnswer(
 )
 
 /**
- * The profile screen's answer, or null with a warning in the patch log when this build's can't be
+ * The profile screen's answer, or null with a note in the patch log when this build's can't be
  * told. The label then goes by the status Instagram keeps on the account, as it did before.
  */
 internal fun BytecodePatchContext.screenAnswerOrWarn(): ScreenAnswer? = try {
     findScreenAnswer()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. The label goes by the follow status Instagram keeps on the account.")
+    patchLog.info("${moved.message}. The label goes by the follow status Instagram keeps on the account.")
     null
 }
 

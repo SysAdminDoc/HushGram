@@ -68,7 +68,7 @@ private fun BytecodePatchContext.surfaceCreatedOf(classDef: ClassDef): Method? =
 }
 
 private fun <T> skip(why: String): T? {
-    patchLog.warning("$PATCH: $why, so a reel Instagram's player draws on a surface of its own stays black to the glass and Lens")
+    patchLog.info("$PATCH: $why, so a reel Instagram's player draws on a surface of its own stays black to the glass and Lens")
     return null
 }
 

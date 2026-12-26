@@ -409,7 +409,7 @@ class CopyCommentHookTest {
     @Test fun aBuildWithoutCopyUsernameStampsOnlyCopysStatus() {
         val patch = PatchContexts.of(CommentWorld.nativeClasses("First") + extension().filter { it.type != AUTHOR_ROW })
         val renderer = patch.findCommentMenu().surface.renderer
-        val warnings = PatchLogCapture.warnings { copyCommentPatch.execute(patch) }
+        val warnings = PatchLogCapture.notes { copyCommentPatch.execute(patch) }
 
         // The stand-ins' own author boundaries can't be told either, so the warning has to name the
         // row this build leaves out, or the case would pass without it.

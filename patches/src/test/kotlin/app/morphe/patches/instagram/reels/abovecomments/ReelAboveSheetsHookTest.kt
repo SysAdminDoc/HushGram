@@ -92,7 +92,7 @@ class ReelAboveSheetsHookTest {
     fun aMoreHelperThatDoesntFitLeavesTheOtherSheets() {
         val context = PatchContexts.of(without(bundle(), LONG_PRESS_MENU))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = context.findReelAboveSheets() }
         assertNull(found.more)
         assertNotNull(found.share)
         assertNotNull(found.pins)
@@ -114,7 +114,7 @@ class ReelAboveSheetsHookTest {
         val dispatcher = PatchContexts.of(classes).findReelAboveSheets().more!!.pause!!.check.method.definingClass
         val context = PatchContexts.of(classes.filter { it.type != dispatcher })
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = context.findReelAboveSheets() }
         val more = need("the More menu", found.more)
         assertNull(more.pause)
         assertEquals(warnings.toString(), 1, warnings.size)
@@ -131,7 +131,7 @@ class ReelAboveSheetsHookTest {
         val found = context.findReelAboveSheets()
         val check = found.more!!.pause!!.check.method
         context.mutableClassDefBy(check.definingClass).methods.single { it.sameAs(check) }.addInstructions(0, "nop")
-        val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
+        val warnings = PatchLogCapture.notes { context.reelAboveSheets(found) }
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].startsWith("$SHEETS_SWITCH: ") && warnings[0].endsWith("so the More menu pauses the reel as Instagram has it"))
         assertTrue("no hook in the listener", context.code(check).none { it.referenceText() == MORE_SHEET_TOP })
@@ -143,7 +143,7 @@ class ReelAboveSheetsHookTest {
     fun noCommentsRecipeLeavesEverySheet() {
         val context = PatchContexts.of(without(bundle(), COMMENTS_FACTORY))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = context.findReelAboveSheets() }
         assertNull(found.pins)
         assertNull(found.likes)
         assertNull(found.share)
@@ -159,7 +159,7 @@ class ReelAboveSheetsHookTest {
     fun noShareOpenerLeavesEverySheet() {
         val context = PatchContexts.of(without(bundle(), SHARE_ARGUMENT))
         lateinit var found: ReelAboveSheetsSites
-        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val warnings = PatchLogCapture.notes { found = context.findReelAboveSheets() }
         assertNull(found.share)
         assertNull(found.pins)
         assertNull(found.likes)
@@ -179,7 +179,7 @@ class ReelAboveSheetsHookTest {
         for (moved in listOf(presenter, opener)) {
             context.mutableClassDefBy(moved.definingClass).methods.single { it.sameAs(moved) }.addInstructions(0, "nop")
         }
-        val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
+        val warnings = PatchLogCapture.notes { context.reelAboveSheets(found) }
         assertEquals(warnings.toString(), 3, warnings.size)
         assertTrue(warnings.toString(), warnings.all { it.startsWith("$SHEETS_SWITCH: ") && it.contains("moved in") })
         val movedPresenter = context.code(presenter)

@@ -73,7 +73,7 @@ internal fun BytecodePatchContext.hookAutoScroll(found: AutoScroll) {
 
 /**
  * The auto scroller's move to the next reel, or null when no method in this build loads
- * [AUTOPLAY_SCROLL_EVENT], with a warning in the patch log.
+ * [AUTOPLAY_SCROLL_EVENT], with a note in the patch log.
  *
  * The move must be the one method loading the event, a static (scroller, boolean) that returns
  * nothing. Its pager is the one object field the scroller inherits from its superclass that the
@@ -97,7 +97,7 @@ internal fun BytecodePatchContext.findAutoScroll(): AutoScroll? {
             loadsString(method, AUTOPLAY_SCROLL_EVENT)
     }
     if (moves.isEmpty()) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: no method loads Instagram's $AUTOPLAY_SCROLL_EVENT event, so Instagram's auto scroll in Reels " +
                 "won't start the reel it moves to. With auto scroll on, each reel after the first waits for a tap. " +
                 "The rest of the patch is in place.",

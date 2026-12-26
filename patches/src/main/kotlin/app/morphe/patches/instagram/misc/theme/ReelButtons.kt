@@ -45,13 +45,13 @@ internal class ReelButtonColors(val color: MutableMethod, val buttons: List<Muta
 
 /**
  * Finds [ReelButtonColors]. The color read is the one the column's one (scope)ColorFilter method asks.
- * Answers null with a warning when there isn't one such column, one such filter calling one such color
+ * Answers null with a note when there isn't one such column, one such filter calling one such color
  * read, or a button built with a filter, so the buttons beside a reel keep Instagram's colors. Refuses
  * when the extension lacks either hook.
  */
 internal fun BytecodePatchContext.findReelButtonColors(): ReelButtonColors? {
     fun skip(why: String): ReelButtonColors? {
-        patchLog.warning("$PATCH: $why, so the buttons beside a reel keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so the buttons beside a reel keep Instagram's colors")
         return null
     }
     val columns = classesLoading(UFI_ID).filter { classDef -> classDef.methods.any { it.rendersColumn() } }
@@ -88,7 +88,7 @@ internal fun BytecodePatchContext.findReelButtonColors(): ReelButtonColors? {
  * the video the column builds its buttons with no filter and never asks its filter method, so the
  * constructor's argument is the one place each button's filter passes. A filter register the call also
  * passes as another argument, an address under a try block, or a register past v255 is left with a
- * warning. The range form takes any register. Leaves the column as it is when [findReelButtonColors]
+ * note. The range form takes any register. Leaves the column as it is when [findReelButtonColors]
  * finds nothing.
  */
 internal fun BytecodePatchContext.tintReelButtons() {
@@ -118,7 +118,7 @@ internal fun BytecodePatchContext.tintReelButtons() {
                 else -> null
             }
             if (why != null) {
-                patchLog.warning("$PATCH: ${builder.where()} $why, so that button keeps Instagram's color")
+                patchLog.info("$PATCH: ${builder.where()} $why, so that button keeps Instagram's color")
                 continue
             }
             builder.addInstructionsAtControlFlowLabel(

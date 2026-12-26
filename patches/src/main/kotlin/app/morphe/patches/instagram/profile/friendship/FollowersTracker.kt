@@ -206,7 +206,7 @@ private fun BytecodePatchContext.ownerLookupsIn(method: Method, session: FieldRe
 }
 
 /**
- * The name of the user model's public getter loading [key], or null with a warning when there isn't
+ * The name of the user model's public getter loading [key], or null with a note when there isn't
  * exactly one: the follow dates or the filter it's for then leave the lists alone.
  */
 private fun BytecodePatchContext.optionalGetter(key: String, returns: String): String? = try {
@@ -214,19 +214,19 @@ private fun BytecodePatchContext.optionalGetter(key: String, returns: String): S
     if (!AccessFlags.PUBLIC.isSet(getter.accessFlags)) refuse("$USER->${getter.name} isn't public")
     getter.name
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Recent unfollowers goes in, and what reads $key leaves the lists alone.")
+    patchLog.info("${moved.message}. Recent unfollowers goes in, and what reads $key leaves the lists alone.")
     null
 }
 
 /**
- * The parts of Recent unfollowers, or null with a warning in the patch log when this build's list
+ * The parts of Recent unfollowers, or null with a note in the patch log when this build's list
  * doesn't match. It's a switch of its own, off to start, so a list that moved leaves it out rather
  * than the Following list switches or the profile label; settings then don't offer it.
  */
 internal fun BytecodePatchContext.followersPartsOrWarn(order: FollowOrder): FollowersParts? = try {
     findFollowersParts(order)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. The Following list switches go in without Recent unfollowers.")
+    patchLog.info("${moved.message}. The Following list switches go in without Recent unfollowers.")
     null
 }
 

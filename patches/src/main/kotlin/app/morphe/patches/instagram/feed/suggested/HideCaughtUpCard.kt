@@ -112,7 +112,7 @@ internal fun BytecodePatchContext.findHideCaughtUpCard(): HideCaughtUpCard {
 internal fun BytecodePatchContext.hideCaughtUpCardOrWarn(): HideCaughtUpCard? = try {
     findHideCaughtUpCard()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide the caught up card does nothing in this build.")
+    patchLog.info("${moved.message}. Hide the caught up card does nothing in this build.")
     null
 }
 

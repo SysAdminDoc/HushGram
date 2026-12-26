@@ -50,14 +50,14 @@ internal class LikedHeartSite(
  * one. Its draw always draws the line heart first, at full strength, then lays the filled heart over
  * it at the liked progress, which is one once the post is liked. It's the one Drawable that calls
  * Canvas.saveLayerAlpha whose draw draws one of its own Drawable fields and reads its own float right
- * after. Null, with a warning, when no class or more than one has that shape.
+ * after. Null, with a note, when no class or more than one has that shape.
  */
 internal fun BytecodePatchContext.findLikedHeart(): LikedHeartSite? {
     val sites = classesCalling(HEART_CANVAS, "saveLayerAlpha")
         .filter { it.superclass == HEART_DRAWABLE }
         .mapNotNull { likedHeartSite(it) }
     if (sites.size != 1) {
-        patchLog.warning("$PATCH: ${sites.size} like hearts draw their line heart under the filled one, not one, so a liked heart keeps its light edge")
+        patchLog.info("$PATCH: ${sites.size} like hearts draw their line heart under the filled one, not one, so a liked heart keeps its light edge")
         return null
     }
     return sites.single()
@@ -93,7 +93,7 @@ private fun Instruction.callsDraw(): Boolean {
 /**
  * Hands the like button's line heart to the extension in place of drawing it, with the heart's liked
  * progress, so a liked heart, in the accent color (#519) or Instagram's red (#721), no longer shows the
- * line heart's light edge around it. Leaves the heart as it is, with a warning, when [findLikedHeart] finds none or the site can't
+ * line heart's light edge around it. Leaves the heart as it is, with a note, when [findLikedHeart] finds none or the site can't
  * take the call.
  */
 internal fun BytecodePatchContext.dropLikedHeartOutline() {
@@ -108,7 +108,7 @@ internal fun BytecodePatchContext.dropLikedHeartOutline() {
     val clash = site.into == site.outline || site.into == site.canvas || site.into == site.owner
     val tries = site.method.implementation?.tryBlocks?.isNotEmpty() == true
     if (registers.any { it > 15 } || clash || tries || site.index in site.method.jumpTargets()) {
-        patchLog.warning("$PATCH: ${site.method.definingClass}->draw can't take the liked heart's call, so a liked heart keeps its light edge")
+        patchLog.info("$PATCH: ${site.method.definingClass}->draw can't take the liked heart's call, so a liked heart keeps its light edge")
         return
     }
     val method = mutableClassDefBy(site.method.definingClass).methods.single {

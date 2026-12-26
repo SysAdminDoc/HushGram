@@ -164,6 +164,6 @@ internal fun BytecodePatchContext.hideAccountRowOrWarn(): HideAccountRow? = try 
         stub("newOption", OBJECT, "Ljava/lang/String;"),
     )
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested posts goes in without the Hide posts from this account row.")
+    patchLog.info("${moved.message}. Hide suggested posts goes in without the Hide posts from this account row.")
     null
 }

@@ -346,7 +346,7 @@ internal fun BytecodePatchContext.addDontSuggestWhereItFits() {
     val sites = try {
         findDontSuggestSites()
     } catch (moved: PatchException) {
-        patchLog.warning("${moved.message}. Download any reel goes in without Don't suggest in the reel menu.")
+        patchLog.info("${moved.message}. Download any reel goes in without Don't suggest in the reel menu.")
         return
     }
     addDontSuggest(sites)

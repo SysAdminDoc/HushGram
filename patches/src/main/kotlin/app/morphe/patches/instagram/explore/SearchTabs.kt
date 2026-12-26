@@ -287,7 +287,7 @@ internal fun BytecodePatchContext.searchTabsStep(): (() -> Unit)? = try {
     val step: () -> Unit = { openAccountsFirst(found) }
     step
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Open Accounts first in search results stays off on this build.")
+    patchLog.info("${unknown.message}. Open Accounts first in search results stays off on this build.")
     null
 }
 

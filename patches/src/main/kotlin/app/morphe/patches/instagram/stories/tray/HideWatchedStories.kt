@@ -229,11 +229,11 @@ private fun BytecodePatchContext.watchedViewerSession(start: String?): MethodRef
     refuseWatched("the story viewer has no getSession() answering its account")
 }
 
-/** [findWatchedTray], or null with a warning: the patch goes in, and Hide stories you've watched keeps every account. */
+/** [findWatchedTray], or null with a note: the patch goes in, and Hide stories you've watched keeps every account. */
 internal fun BytecodePatchContext.findWatchedTrayOrWarn(): WatchedTraySites? = try {
     findWatchedTray()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without Hide stories you've watched.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories you've watched.")
     null
 }
 
@@ -253,7 +253,7 @@ internal fun BytecodePatchContext.hideWatchedStories(found: WatchedTraySites) {
     for (read in found.reads) {
         val taken = before.getOrNull(read.at - 1)
         if (taken?.opcode != Opcode.MOVE_RESULT_OBJECT || (taken as OneRegisterInstruction).registerA != read.list) {
-            patchLog.warning(
+            patchLog.info(
                 "$WATCHED_PATCH: $STORY_VIEWER->${found.viewerMethod} moved before its hook at ${read.at}. " +
                     "Hide suggested stories goes in without Hide stories you've watched.",
             )

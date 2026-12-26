@@ -48,7 +48,7 @@ internal class ReelTextSite(val method: Method, val at: Int, val register: Int)
  * `A0A`, and either tag may come from a string pool; the `A00` one has a second look, behind a server test,
  * that writes that color into a text style instead: the int field set from the color a theme attribute
  * resolves to, two calls back. A tag with no such method, or a method with no such place, keeps
- * Instagram's color with a warning. Refuses when the extension lacks the hook.
+ * Instagram's color with a note. Refuses when the extension lacks the hook.
  */
 internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
     val hook = classDefByOrNull(ACCENT_THEME)?.methods?.any {
@@ -61,7 +61,7 @@ internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
         val builders = classesLoadingString(tag).flatMap { it.methods }.filter { method ->
             method.code().any { it.textColorArgument() != null } && loadsString(method, tag)
         }
-        if (builders.isEmpty()) patchLog.warning("$PATCH: no method builds $what's text, so it keeps Instagram's color")
+        if (builders.isEmpty()) patchLog.info("$PATCH: no method builds $what's text, so it keeps Instagram's color")
         for (builder in builders) {
             val code = builder.code()
             val found = code.indices.mapNotNull { at ->
@@ -69,10 +69,10 @@ internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
             }
             val usable = found.filter { site ->
                 (site.register <= 255).also { fits ->
-                    if (!fits) patchLog.warning("$PATCH: ${builder.definingClass}->${builder.name} keeps $what's color in v${site.register}")
+                    if (!fits) patchLog.info("$PATCH: ${builder.definingClass}->${builder.name} keeps $what's color in v${site.register}")
                 }
             }
-            if (usable.isEmpty()) patchLog.warning("$PATCH: ${builder.definingClass}->${builder.name} sets no color for $what, so it keeps Instagram's")
+            if (usable.isEmpty()) patchLog.info("$PATCH: ${builder.definingClass}->${builder.name} sets no color for $what, so it keeps Instagram's")
             sites += usable
         }
     }

@@ -209,17 +209,17 @@ internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
  * A separate switch puts a Download icon in the column beside a reel, under Save, whose tap saves
  * what the menu's Download saves (#178). The column is a component, so the icon joins its list of
  * buttons as it's composed ([addReelDownloadButtonWhereItFits]). A build whose column differs keeps
- * the menu's Download without the icon, with a warning.
+ * the menu's Download without the icon, with a note.
  *
  * Download full song's switch also puts a Download icon beside Save on a song's own page, the page
  * a reel's song opens (#741), which saves the whole song ([addSongPageDownloadWhereItFits]). A build
- * whose page differs keeps the rest, with a warning.
+ * whose page differs keeps the rest, with a note.
  *
  * Another switch puts Don't suggest posts from this account above Not interested in the menu
  * (#1077). A tap does Not interested, and the sheet of questions that follows is answered with
  * Instagram's own option about the reel's account, through the sheet's own pick handler, instead
  * of showing ([addDontSuggestWhereItFits]). A build whose sheet differs keeps the rest, with a
- * warning.
+ * note.
  *
  * Everything is found before anything changes, so a build that differs stops the patch naming
  * what it couldn't find, and nothing is half done.
@@ -297,7 +297,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
     val writeCarouselBridge = try {
         carouselBridge(PATCH)
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PATCH goes in saving only a carousel's first page.")
+        patchLog.info("${unknown.message}. $PATCH goes in saving only a carousel's first page.")
         null
     }
     val writeRowBridges = rowBridges(icon, adder)

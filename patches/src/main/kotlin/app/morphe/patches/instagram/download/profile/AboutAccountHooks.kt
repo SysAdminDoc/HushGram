@@ -34,7 +34,7 @@ internal class AboutAccountSite(val owner: String, val name: String, val idGette
  */
 internal fun BytecodePatchContext.findAboutAccount(): AboutAccountSite? {
     fun skip(why: String): AboutAccountSite? {
-        patchLog.warning("$ABOUT_PATCH: $why. The patch goes in without it.")
+        patchLog.info("$ABOUT_PATCH: $why. The patch goes in without it.")
         return null
     }
     val calls = classesLoadingString(ABOUT_SCREEN).flatMap { host ->

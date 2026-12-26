@@ -390,11 +390,11 @@ private fun BytecodePatchContext.addsWhatItAnswers(helper: MethodReference, argu
         done.opcode == Opcode.RETURN_VOID
 }
 
-/** [findCommentRowLikes], or null with a warning, so Hide comments goes in leaving the hearts on comments alone. */
+/** [findCommentRowLikes], or null with a note, so Hide comments goes in leaving the hearts on comments alone. */
 internal fun BytecodePatchContext.findCommentRowLikesOrWarn(): List<CommentRowLikesPlan>? = try {
     findCommentRowLikes()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on comments alone.")
+    patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on comments alone.")
     null
 }
 
@@ -473,11 +473,11 @@ internal fun BytecodePatchContext.findComposedRowLikes(): ComposedRowLikesPlan =
     ComposedRowLikesPlan(column.definingClass, column.name, column.parameterTypes.map(Any::toString), free)
 }
 
-/** [findComposedRowLikes], or null with a warning, so Hide comments goes in leaving a Compose row's heart alone. */
+/** [findComposedRowLikes], or null with a note, so Hide comments goes in leaving a Compose row's heart alone. */
 internal fun BytecodePatchContext.findComposedRowLikesOrWarn(): ComposedRowLikesPlan? = try {
     findComposedRowLikes()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on a Compose comment row alone.")
+    patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on a Compose comment row alone.")
     null
 }
 
@@ -574,11 +574,11 @@ internal fun BytecodePatchContext.findComposedActionRowLikes(): ComposedActionRo
     ComposedActionRowLikesPlan(row.definingClass, row.name, row.parameterTypes.map(Any::toString), branchAt, skipTo, free)
 }
 
-/** [findComposedActionRowLikes], or null with a warning, so Hide comments goes in leaving the action row's heart alone. */
+/** [findComposedActionRowLikes], or null with a note, so Hide comments goes in leaving the action row's heart alone. */
 internal fun BytecodePatchContext.findComposedActionRowLikesOrWarn(): ComposedActionRowLikesPlan? = try {
     findComposedActionRowLikes()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $LIKES_PATCH goes in leaving the heart on a Compose comment's action row alone.")
+    patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart on a Compose comment's action row alone.")
     null
 }
 

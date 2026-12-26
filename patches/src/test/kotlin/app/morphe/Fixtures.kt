@@ -79,6 +79,19 @@ internal object Fixtures {
     }
 
     /**
+     * The base APK of every build of each declared version, the declared arm64 build's first, for a
+     * test that patches each build whole. A folder holding fewer than [BUILDS] of them fails it.
+     */
+    fun baseApks(): List<File> {
+        val directory = folder()
+        val found = buildFolders(directory).sortedByDescending { it.second }.map { File(it.first, "base.apk") }.filter { it.isFile }
+        if (found.size != BUILDS) {
+            fail("$VARIABLE names $directory, which holds ${found.size} instagram-<version>-<version code> folders with a base.apk, not $BUILDS.")
+        }
+        return found
+    }
+
+    /**
      * The `instagram-<version>-<version code>` folders of each declared version, sorted by name,
      * each paired with whether it is the declared arm64 build's own.
      */

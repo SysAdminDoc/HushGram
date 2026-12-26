@@ -131,11 +131,11 @@ internal fun BytecodePatchContext.findAutoShow(): AutoShowSite {
     )
 }
 
-/** [findAutoShow], or null with a warning in the patch log when the build isn't one it can read. */
+/** [findAutoShow], or null with a note in the patch log when the build isn't one it can read. */
 internal fun BytecodePatchContext.findAutoShowOrWarn(): AutoShowSite? = try {
     findAutoShow()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without changing how comments open.")
+    patchLog.info("${refusal.message}. $PATCH goes in without changing how comments open.")
     null
 }
 

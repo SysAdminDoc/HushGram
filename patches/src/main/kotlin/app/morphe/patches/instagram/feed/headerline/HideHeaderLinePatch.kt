@@ -529,7 +529,7 @@ val hideHeaderLinePatch = bytecodePatch(
         val pill = try {
             findTranslatePill()
         } catch (unknown: PatchException) {
-            patchLog.warning("${unknown.message}. Hide AI labels under names leaves the Translate with AI offer on captions.")
+            patchLog.info("${unknown.message}. Hide AI labels under names leaves the Translate with AI offer on captions.")
             null
         }
         hideHeaderLine(feed)

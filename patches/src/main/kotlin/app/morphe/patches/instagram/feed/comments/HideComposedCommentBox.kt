@@ -158,11 +158,11 @@ internal fun BytecodePatchContext.findComposedCommentBox(): ComposedCommentBoxPl
     )
 }
 
-/** [findComposedCommentBox], or null with a warning, so Hide comments goes in leaving the Compose sheet's box alone. */
+/** [findComposedCommentBox], or null with a note, so Hide comments goes in leaving the Compose sheet's box alone. */
 internal fun BytecodePatchContext.findComposedCommentBoxOrWarn(): ComposedCommentBoxPlan? = try {
     findComposedCommentBox()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $BOX_PATCH goes in leaving the comment box on the Compose comment sheet alone.")
+    patchLog.info("${refusal.message}. $BOX_PATCH goes in leaving the comment box on the Compose comment sheet alone.")
     null
 }
 

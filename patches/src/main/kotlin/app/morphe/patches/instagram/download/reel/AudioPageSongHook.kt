@@ -60,13 +60,13 @@ private fun Instruction.loadsSongKey(key: Int) = opcode in SONG_KEY_LOADS && (th
 
 /**
  * Adds the Download button to a song's page, the page a reel's song opens, when the page is as
- * this patch knows it. A build whose page differs gets a warning and keeps the rest of the patch.
+ * this patch knows it. A build whose page differs gets a note and keeps the rest of the patch.
  */
 internal fun BytecodePatchContext.addSongPageDownloadWhereItFits() {
     val site = try {
         findAudioPageSite()
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PATCH goes in without the Download button on a song's page.")
+        patchLog.info("${unknown.message}. $PATCH goes in without the Download button on a song's page.")
         return
     }
     addSongPageDownload(site)

@@ -146,11 +146,11 @@ internal fun BytecodePatchContext.findCommentReply(): CommentReplyPlan = discove
     )
 }
 
-/** [findCommentReply], or null with a warning, so Hide comments goes in leaving that line's Reply alone. */
+/** [findCommentReply], or null with a note, so Hide comments goes in leaving that line's Reply alone. */
 internal fun BytecodePatchContext.findCommentReplyOrWarn(): CommentReplyPlan? = try {
     findCommentReply()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the composable comment line alone.")
+    patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the composable comment line alone.")
     null
 }
 
@@ -217,11 +217,11 @@ internal fun BytecodePatchContext.findCommentRowReply(): CommentRowReplyPlan = d
     )
 }
 
-/** [findCommentRowReply], or null with a warning, so Hide comments goes in leaving the row's Reply alone. */
+/** [findCommentRowReply], or null with a note, so Hide comments goes in leaving the row's Reply alone. */
 internal fun BytecodePatchContext.findCommentRowReplyOrWarn(): CommentRowReplyPlan? = try {
     findCommentRowReply()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the comment row alone.")
+    patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the comment row alone.")
     null
 }
 

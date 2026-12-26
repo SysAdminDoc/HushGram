@@ -1132,12 +1132,12 @@ internal class HeaderIconColor(val method: MutableMethod, val index: Int, val co
  * where an if-eqz lands and hands straight to ImageView.setColorFilter(I), after at most a goto, that
  * the constructor stores from Context.getColor's answer. The color over media is read on the fall
  * through, and on 32-bit builds it comes from getColor too. Read from the header as it stands, since
- * the logo's long press adds to the same constructor. Answers null with a warning when there's no such
+ * the logo's long press adds to the same constructor. Answers null with a note when there's no such
  * header or not exactly one such store: the other icons still take the color.
  */
 internal fun BytecodePatchContext.findHeaderIconColor(): HeaderIconColor? {
     if (classDefByOrNull(MERGED_LOGO_BAR) == null) {
-        patchLog.warning("$PATCH: no $MERGED_LOGO_BAR, so Home's newer header keeps its icon color")
+        patchLog.info("$PATCH: no $MERGED_LOGO_BAR, so Home's newer header keeps its icon color")
         return null
     }
     if (extensionMethod(HEADER_ICONS) == null) refuse("the extension has no public static $HEADER_ICONS")
@@ -1148,7 +1148,7 @@ internal fun BytecodePatchContext.findHeaderIconColor(): HeaderIconColor? {
         code.indices.mapNotNull { at -> colorStore(method, code, at, tints) }
     }
     if (stores.size != 1) {
-        patchLog.warning("$PATCH: ${stores.size} places keep Home's newer header's icon color, not one, so its heart stays Instagram's color")
+        patchLog.info("$PATCH: ${stores.size} places keep Home's newer header's icon color, not one, so its heart stays Instagram's color")
     }
     return stores.singleOrNull()
 }
@@ -1240,12 +1240,12 @@ internal class HeaderIconDrawable(val method: MutableMethod, val index: Int, val
  * Instagram's own drawables from a Context and a resource: the heart, and Create and the other plain
  * buttons (#8). That drawable reads the primary text color as it's made and bakes it into its bitmap,
  * so no theme attribute reaches it. Reels' header over media builds the same drawable, so the hook
- * goes at this header's own calls rather than in the drawable. Answers none, with a warning, when
+ * goes at this header's own calls rather than in the drawable. Answers none, with a note, when
  * there's no such header or call.
  */
 internal fun BytecodePatchContext.findHeaderIconDrawables(): List<HeaderIconDrawable> {
     if (classDefByOrNull(MAIN_FEED_ACTION_BAR) == null) {
-        patchLog.warning("$PATCH: no $MAIN_FEED_ACTION_BAR, so Home's older header keeps its icon color")
+        patchLog.info("$PATCH: no $MAIN_FEED_ACTION_BAR, so Home's older header keeps its icon color")
         return emptyList()
     }
     if (extensionMethod(HEADER_ICON) == null) refuse("the extension has no public static $HEADER_ICON")
@@ -1253,7 +1253,7 @@ internal fun BytecodePatchContext.findHeaderIconDrawables(): List<HeaderIconDraw
         val code = method.code()
         code.indices.mapNotNull { at -> iconDrawable(method, code[at], at) }
     }
-    if (sites.isEmpty()) patchLog.warning("$PATCH: Home's older header builds no icon of its own, so its heart stays Instagram's color")
+    if (sites.isEmpty()) patchLog.info("$PATCH: Home's older header builds no icon of its own, so its heart stays Instagram's color")
     return sites
 }
 
@@ -1308,7 +1308,7 @@ private val TAB_ICON_PARAMETERS = listOf("I", "Ljava/lang/Integer;")
  * int to [TAB_ICON_VIEW]'s setActiveColor and the Integer's value to its setNormalColor (`LX/02a0;->A0A`
  * on 386014758). Opening Reels calls it on every tab with a color resource made for the black bar, and
  * leaving Reels with the theme's text color, so neither the icon style nor the color reads reach the
- * icons, and they went white on Reels with Icons in the accent color on. Answers null with a warning
+ * icons, and they went white on Reels with Icons in the accent color on. Answers null with a note
  * when there's no one such method or something jumps onto its start.
  */
 internal fun BytecodePatchContext.findTabIconColors(): MutableMethod? {
@@ -1316,7 +1316,7 @@ internal fun BytecodePatchContext.findTabIconColors(): MutableMethod? {
         type.methods.filter { it.recolorsTabIcon() }.map { type.type to it }
     }
     if (found.size != 1) {
-        patchLog.warning("$PATCH: ${found.size} methods recolor a tab's icon, not one, so the tab bar keeps Instagram's colors on Reels")
+        patchLog.info("$PATCH: ${found.size} methods recolor a tab's icon, not one, so the tab bar keeps Instagram's colors on Reels")
         return null
     }
     for (needed in listOf(TAB_ICONS, TAB_ICONS_BOXED)) {
@@ -1324,7 +1324,7 @@ internal fun BytecodePatchContext.findTabIconColors(): MutableMethod? {
     }
     val (type, method) = found.single()
     if (0 in method.jumpTargets()) {
-        patchLog.warning("$PATCH: ${method.where()} jumps onto its own start, so the tab bar keeps Instagram's colors on Reels")
+        patchLog.info("$PATCH: ${method.where()} jumps onto its own start, so the tab bar keeps Instagram's colors on Reels")
         return null
     }
     return mutableClassDefBy(type).methods.single { it.name == method.name && it.recolorsTabIcon() }
@@ -1365,7 +1365,7 @@ private const val RESOURCES = "Landroid/content/res/Resources;"
  * Context's Resources as well. Every color a Litho tree reads from a theme attribute comes from that
  * Theme, the feed's post buttons' glyphColorPrimary among them (`LX/01LA;->A05`), and the Context a tree
  * is built on isn't always one the overrides or the theme util reached, so with Icons in the accent
- * color on those buttons stayed black (#724). Answers null with a warning when there's not exactly one.
+ * color on those buttons stayed black (#724). Answers null with a note when there's not exactly one.
  */
 internal fun BytecodePatchContext.findLithoThemeHolder(): MutableMethod? {
     val found = classesCalling(CONTEXT, "getTheme").flatMap { type ->
@@ -1373,7 +1373,7 @@ internal fun BytecodePatchContext.findLithoThemeHolder(): MutableMethod? {
         type.methods.filter { it.keepsItsTheme(type.type) }.map { type.type to it }
     }
     if (found.size != 1) {
-        patchLog.warning("$PATCH: ${found.size} constructors keep a Context's theme for Litho, not one, so the feed's post buttons keep Instagram's icon color")
+        patchLog.info("$PATCH: ${found.size} constructors keep a Context's theme for Litho, not one, so the feed's post buttons keep Instagram's icon color")
         return null
     }
     if (extensionMethod(LITHO_ICONS) == null) refuse("the extension has no public static $LITHO_ICONS")

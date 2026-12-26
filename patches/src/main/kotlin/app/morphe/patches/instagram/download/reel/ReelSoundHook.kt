@@ -50,7 +50,7 @@ internal const val ICON_BLOCK = 14
 /**
  * Adds the Hide this sound icon beside a reel and the Reels tab filter it feeds (#191), in front of
  * the column's other icons. A build where the sound, the page or the column can't be told gets a
- * warning and keeps everything else of the patch.
+ * note and keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addSoundButtonWhereItFits(site: ReelButtonSite) {
     try {
@@ -62,7 +62,7 @@ internal fun BytecodePatchContext.addSoundButtonWhereItFits(site: ReelButtonSite
         addSoundButton(site, starts, page, writeSound, inserts, singles)
         askForReelsPages(inserts, "$SOUND_PATCH, Hide reels by sound")
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $SOUND_PATCH goes in without Hide reels by sound.")
+        patchLog.info("${unknown.message}. $SOUND_PATCH goes in without Hide reels by sound.")
     }
 }
 

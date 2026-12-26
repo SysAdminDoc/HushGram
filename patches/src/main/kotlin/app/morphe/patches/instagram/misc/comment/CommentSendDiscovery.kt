@@ -62,7 +62,7 @@ internal class SendPlan(
 internal fun BytecodePatchContext.sendOrNull(surface: CommentSurface, classes: Map<String, ClassDef>): SendPlan? = try {
     findSend(surface, classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Copy comment goes in without Send in a chat.")
+    patchLog.info("${unknown.message}. Copy comment goes in without Send in a chat.")
     null
 }
 

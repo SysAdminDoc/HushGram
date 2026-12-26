@@ -230,14 +230,14 @@ internal fun BytecodePatchContext.findComposer(): ComposerPlan = discovering(PAT
 internal fun BytecodePatchContext.findCommentRowOrWarn(): CommentRowPlan? = try {
     findCommentRow()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving comment rows alone.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving comment rows alone.")
     null
 }
 
 internal fun BytecodePatchContext.findComposerOrWarn(): ComposerPlan? = try {
     findComposer()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving the comment box's button alone.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving the comment box's button alone.")
     null
 }
 

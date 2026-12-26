@@ -50,14 +50,14 @@ internal val DARK_LOOK = DARK_LOOK_LEADS + listOf("I", "Z", "Z", "Z", "Z")
  *
  * The helper is the one class loading [DARK_WINDOW_THEME]. The tab is the class whose method loads
  * [REELS_TAB_RESUME] and asks the helper's method loading that string once. A build where any of them
- * can't be told keeps the rest of the patch, with a warning, and its settings don't offer the switch.
+ * can't be told keeps the rest of the patch, with a note, and its settings don't offer the switch.
  * Whether the hooks went in.
  */
 internal fun BytecodePatchContext.addReelsLightBars(): Boolean = try {
     keepReelsLight(findReelsDarkLook())
     true
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $FULL_SCREEN_BARS_PATCH goes in without Light bars on Reels.")
+    patchLog.info("${unknown.message}. $FULL_SCREEN_BARS_PATCH goes in without Light bars on Reels.")
     false
 }
 

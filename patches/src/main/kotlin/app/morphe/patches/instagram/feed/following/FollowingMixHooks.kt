@@ -115,12 +115,12 @@ internal fun BytecodePatchContext.findFollowingMix(): MixTargets {
     return MixTargets(fetch, reply, rewind)
 }
 
-/** [findFollowingMix] and [mixInFollowing], or a warning and no mix where a build doesn't have what it needs. */
+/** [findFollowingMix] and [mixInFollowing], or a note and no mix where a build doesn't have what it needs. */
 internal fun BytecodePatchContext.mixInFollowingOrWarn(): Boolean = try {
     mixInFollowing(findFollowingMix())
     true
 } catch (refused: PatchException) {
-    patchLog.warning("${refused.message}. Mix in Following isn't in this build, the other switches are.")
+    patchLog.info("${refused.message}. Mix in Following isn't in this build, the other switches are.")
     false
 }
 

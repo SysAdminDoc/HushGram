@@ -169,7 +169,7 @@ internal fun BytecodePatchContext.keepClearMode() {
 }
 
 /**
- * What [findClearMode] finds, or null with a warning when the build differs, so Clean up Reels goes
+ * What [findClearMode] finds, or null with a note when the build differs, so Clean up Reels goes
  * in without Keep clear mode on rather than not at all. 455's armeabi-v7a build 386113922, an
  * undeclared one, inlines the handler's turn-on into its three callers but keeps the markers, so
  * the marker path finds no turn-on there.
@@ -177,7 +177,7 @@ internal fun BytecodePatchContext.keepClearMode() {
 internal fun BytecodePatchContext.findClearModeWhereItFits(): ClearModeHooks? = try {
     findClearMode()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Clean up Reels goes in without Keep clear mode on.")
+    patchLog.info("${unknown.message}. Clean up Reels goes in without Keep clear mode on.")
     null
 }
 
@@ -452,7 +452,7 @@ private fun BytecodePatchContext.findClearModeByMarkers(holders: Set<String>): C
  * listener's two methods load their own traces, and the exit button is the class holding the reel,
  * its state and the handler whose render reads the state's clear mode flag. The seek bar row has no
  * render of its own here, so the scrubber's hook goes in the row's builder where [findScrubberAdd]
- * finds one (458), and stays out with a warning where it doesn't. 457's armeabi-v7a also inlines the
+ * finds one (458), and stays out with a note where it doesn't. 457's armeabi-v7a also inlines the
  * turn-off into its callers, which read the turn-off action off the handler and run it with one of
  * the reason's constants and the reel, so each of those runs gets the turn-off's hook.
  */
@@ -520,7 +520,7 @@ private fun BytecodePatchContext.findClearModeByAnchors(): ClearModeHooks {
 }
 
 /**
- * [findScrubberAdd], or null with a warning where the build has no builder for the seek bar row or
+ * [findScrubberAdd], or null with a note where the build has no builder for the seek bar row or
  * its builder differs. Keep clear mode on still goes in, and a long reel in clear mode keeps its
  * seek bar.
  */
@@ -528,11 +528,11 @@ private fun BytecodePatchContext.scrubberAddWhereItFits(item: String): ClearMode
     val found = try {
         findScrubberAdd(item)
     } catch (unfit: PatchException) {
-        patchLog.warning("${unfit.message}, so the scrubber shows in clear mode on long reels")
+        patchLog.info("${unfit.message}, so the scrubber shows in clear mode on long reels")
         return null
     }
     if (found == null) {
-        patchLog.warning("$KEEP: this build draws the seek bar row inside the reel's render, so the scrubber shows in clear mode on long reels")
+        patchLog.info("$KEEP: this build draws the seek bar row inside the reel's render, so the scrubber shows in clear mode on long reels")
     }
     return found
 }
@@ -1053,11 +1053,11 @@ private fun afterSetting(setup: Method, action: FieldReference): Pair<Int, Int> 
  * runs Android's vibrate itself or through a method of its own class (Instagram 453's haptics
  * helper buzzes for 30 ms through one more of its own methods), and the lowest local the hook may
  * ask the extension into there. A build where that isn't one call, or the hook can't go in front of
- * it, warns and leaves only Don't vibrate in clear mode out, so Keep clear mode on goes in all the same.
+ * it, logs a note and leaves only Don't vibrate in clear mode out, so Keep clear mode on goes in all the same.
  */
 private fun BytecodePatchContext.clearModeBuzz(render: Method): Pair<Int, Int>? {
     fun leftOut(why: String): Nothing? {
-        patchLog.warning("$KEEP: ${render.describe()} $why. Don't vibrate in clear mode does nothing in this build.")
+        patchLog.info("$KEEP: ${render.describe()} $why. Don't vibrate in clear mode does nothing in this build.")
         return null
     }
     val code = render.body()

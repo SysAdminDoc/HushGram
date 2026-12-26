@@ -23,14 +23,14 @@ internal const val TEXT_LITHO_ABOVE_MORE =
 
 /**
  * Adds the Copy text icon beside a reel (#303), in front of the column's other icons. A tap sends
- * what the reel shows to Google Lens. A build where the column can't be told gets a warning and
+ * what the reel shows to Google Lens. A build where the column can't be told gets a note and
  * keeps everything else of the patch.
  */
 internal fun BytecodePatchContext.addTextButtonWhereItFits(site: ReelButtonSite) {
     try {
         addTextIcons(site, findTextStarts(site))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $TEXT_PATCH goes in without the Copy text icon.")
+        patchLog.info("${unknown.message}. $TEXT_PATCH goes in without the Copy text icon.")
     }
 }
 

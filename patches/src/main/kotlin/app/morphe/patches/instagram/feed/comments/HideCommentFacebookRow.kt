@@ -129,11 +129,11 @@ internal fun BytecodePatchContext.findCommentFacebookRow(): CommentFacebookRowPl
     CommentFacebookRowPlan(builder.name, builder.parameterTypes.map(Any::toString), builder.returnType, row, adds)
 }
 
-/** [findCommentFacebookRow], or null with a warning, so Hide comments goes in leaving the comments from Facebook row alone. */
+/** [findCommentFacebookRow], or null with a note, so Hide comments goes in leaving the comments from Facebook row alone. */
 internal fun BytecodePatchContext.findCommentFacebookRowOrWarn(): CommentFacebookRowPlan? = try {
     findCommentFacebookRow()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $FACEBOOK_ROW_PATCH goes in leaving the comments from Facebook row alone.")
+    patchLog.info("${refusal.message}. $FACEBOOK_ROW_PATCH goes in leaving the comments from Facebook row alone.")
     null
 }
 

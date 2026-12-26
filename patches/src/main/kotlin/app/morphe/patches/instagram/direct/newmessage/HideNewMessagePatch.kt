@@ -77,7 +77,7 @@ private const val STRING = "Ljava/lang/String;"
  *
  * The button is found through the ghost entry patch, which already finds both bars' New message
  * button and marks it as Instagram makes it. A build where neither bar or the picker can be read
- * keeps the other part, with a warning in the patch log.
+ * keeps the other part, with a note in the patch log.
  */
 @Suppress("unused")
 val hideNewMessagePatch = bytecodePatch(
@@ -117,16 +117,16 @@ internal fun BytecodePatchContext.hideNewMessageExtras() {
         try {
             findOlderBinder(entries)
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. New message stays on the older inbox top bar.")
+            patchLog.info("${refusal.message}. New message stays on the older inbox top bar.")
             null
         }
     }
     val newer = ghostActionFound()
-    if (older == null && newer == null) patchLog.warning("$NEW_MESSAGE_PATCH: neither inbox top bar's New message button was found, so it stays")
+    if (older == null && newer == null) patchLog.info("$NEW_MESSAGE_PATCH: neither inbox top bar's New message button was found, so it stays")
     val picker = try {
         findPickerRows()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. The Suggested people stay on the New message screen.")
+        patchLog.info("${refusal.message}. The Suggested people stay on the New message screen.")
         null
     }
     if (older == null && newer == null && picker == null) refuse("found neither the New message button nor the recipient picker")

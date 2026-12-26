@@ -92,7 +92,7 @@ private const val RING_PATCH = "$PROFILE_PICTURE_PATCH: A story ring opens the s
  */
 internal fun BytecodePatchContext.findRingTap(): FlagRead? {
     fun skip(why: String): FlagRead? {
-        patchLog.warning("$RING_PATCH: $why. The patch goes in without it.")
+        patchLog.info("$RING_PATCH: $why. The patch goes in without it.")
         return null
     }
     classDefByOrNull(RING_TAP) ?: throw PatchException("$RING_PATCH: the extension has no $RING_TAP")
@@ -135,7 +135,7 @@ internal fun BytecodePatchContext.findStoredStoryCheck(read: FlagRead): StoredSt
     val last = minOf(code.size - 6, read.moveResult + STORED_WITHIN)
     val found = (read.moveResult + 1..last).mapNotNull { at -> code.storedStoryCheckAt(at) }
     return found.singleOrNull() ?: run {
-        patchLog.warning("$RING_PATCH: ${found.size} looks for a stored story after the flag, not one. Unloaded stories still open the picture.")
+        patchLog.info("$RING_PATCH: ${found.size} looks for a stored story after the flag, not one. Unloaded stories still open the picture.")
         null
     }
 }
@@ -187,7 +187,7 @@ internal class LiveRingCheck(val test: Int, val state: Int, val live: Int)
  */
 internal fun BytecodePatchContext.findLiveRingCheck(read: FlagRead): LiveRingCheck? {
     fun skip(why: String): LiveRingCheck? {
-        patchLog.warning("$RING_PATCH: $why. A live ring still opens the picture before the profile loads.")
+        patchLog.info("$RING_PATCH: $why. A live ring still opens the picture before the profile loads.")
         return null
     }
     val code = classDefBy(read.type).methods.single { it.isRead(read) }.implementation?.instructions?.toList().orEmpty()
@@ -254,7 +254,7 @@ internal class LiveFallback(
  */
 internal fun BytecodePatchContext.findLiveFallback(read: FlagRead, check: StoredStoryCheck): LiveFallback? {
     fun skip(why: String): LiveFallback? {
-        patchLog.warning("$RING_PATCH: $why. A live ring still opens the picture when the store has no story.")
+        patchLog.info("$RING_PATCH: $why. A live ring still opens the picture when the store has no story.")
         return null
     }
     val tap = classDefBy(read.type).methods.single { it.isRead(read) }
@@ -411,7 +411,7 @@ internal class CoinSideCheck(
  */
 internal fun BytecodePatchContext.findCoinSide(): CoinSideCheck? {
     fun skip(why: String): CoinSideCheck? {
-        patchLog.warning("$RING_PATCH: $why. A tap on the avatar side of a turning picture still opens the avatar.")
+        patchLog.info("$RING_PATCH: $why. A tap on the avatar side of a turning picture still opens the avatar.")
         return null
     }
     val tap = classDefByOrNull(RING_TAP) ?: throw PatchException("$RING_PATCH: the extension has no $RING_TAP")
@@ -479,7 +479,7 @@ private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSi
     val free = try {
         method.freeLocalsAt("$RING_PATCH (a turning picture)", at, 1, except = listOf(showing, photo, holder)).single()
     } catch (crowded: PatchException) {
-        patchLog.warning(crowded.message ?: "$RING_PATCH: no free register in ${method.definingClass}->${method.name}")
+        patchLog.info(crowded.message ?: "$RING_PATCH: no free register in ${method.definingClass}->${method.name}")
         return null
     }
     return CoinSideCheck(
@@ -550,7 +550,7 @@ internal class CoinHeaderBuild(
  */
 internal fun BytecodePatchContext.findCoinHeaderBuild(check: CoinSideCheck): CoinHeaderBuild? {
     fun skip(why: String): CoinHeaderBuild? {
-        patchLog.warning("$RING_PATCH: $why. A turning picture's tap reads the profile as it first drew.")
+        patchLog.info("$RING_PATCH: $why. A turning picture's tap reads the profile as it first drew.")
         return null
     }
     val header = check.ring.substringBefore("->")

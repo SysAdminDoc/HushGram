@@ -97,7 +97,7 @@ internal class ReelShareSite(
  */
 internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
     fun skip(why: String): ReelShareSite? {
-        patchLog.warning("$SHARED_REEL: $why. A tap on a reel shared in a story still opens the reel.")
+        patchLog.info("$SHARED_REEL: $why. A tap on a reel shared in a story still opens the reel.")
         return null
     }
     val hook = classDefByOrNull(STORY_REEL_SHARE) ?: throw PatchException("$SHARED_REEL: the extension has no $STORY_REEL_SHARE")

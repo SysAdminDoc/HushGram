@@ -157,13 +157,13 @@ private val RANGE_CALLS = setOf(Opcode.INVOKE_DIRECT_RANGE, Opcode.INVOKE_VIRTUA
 
 /**
  * Adds the Download button beside a reel (#178) when the column is as this patch knows it. A build
- * whose column differs gets a warning and keeps Download in the reel's menu without the button.
+ * whose column differs gets a note and keeps Download in the reel's menu without the button.
  */
 internal fun BytecodePatchContext.addReelDownloadButtonWhereItFits() {
     val site = try {
         findReelButtonSite()
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $PATCH goes in without the Download button beside a reel.")
+        patchLog.info("${unknown.message}. $PATCH goes in without the Download button beside a reel.")
         return
     }
     addReelDownloadButton(site)

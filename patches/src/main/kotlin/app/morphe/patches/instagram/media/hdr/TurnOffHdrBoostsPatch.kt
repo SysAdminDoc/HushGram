@@ -229,7 +229,7 @@ private fun ClassDef.listedIds(method: Method, helpers: Boolean): List<Int> {
 internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
     val indexes = optionIndexes(*HDR_OPTIONS.toIntArray())
     if (indexes.all { it < 0 }) {
-        patchLog.warning("$PATCH: found no option table listing ${HDR_OPTIONS.joinToString()}, so Instagram's HDR options keep their values.")
+        patchLog.info("$PATCH: found no option table listing ${HDR_OPTIONS.joinToString()}, so Instagram's HDR options keep their values.")
         return null
     }
     val reads = classesLoadingString(OPTION_READER_MARKER).flatMap { classDef ->
@@ -246,14 +246,14 @@ internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
     // specifier's slot up for an older stored table and hands the read on, so every read still ends
     // in the first.
     val read = (reads.singleOrNull() ?: reads.filterNot { it.handsItsReadOn() }.singleOrNull()) ?: run {
-        patchLog.warning("$PATCH: found ${reads.size} boolean option reads by \"$OPTION_READER_MARKER\", so Instagram's HDR options keep their values.")
+        patchLog.info("$PATCH: found ${reads.size} boolean option reads by \"$OPTION_READER_MARKER\", so Instagram's HDR options keep their values.")
         return null
     }
     val shape = read.parameterTypes.map { it.toString() }
     val method = mutableClassDefBy(read.definingClass).methods.first { it.name == read.name && it.parameterTypes.map { type -> type.toString() } == shape }
     val specifier = method.parameterRegisterNumber(1)
     if (method.localRegisterCount() < 2 || 0 in method.jumpTargets() || specifier + 1 > 15) {
-        patchLog.warning("$PATCH: ${method.definingClass}->${method.name} can't take the option hook, so Instagram's HDR options keep their values.")
+        patchLog.info("$PATCH: ${method.definingClass}->${method.name} can't take the option hook, so Instagram's HDR options keep their values.")
         return null
     }
     method.addInstructionsWithLabels(
@@ -312,7 +312,7 @@ internal fun Instruction.writesEnhancementMode(): Boolean {
  */
 internal fun BytecodePatchContext.holdSyntheticHdrOff(): Int {
     if (classDefByOrNull(DAV1D_SETTING) == null) {
-        patchLog.warning("$PATCH: found no $DAV1D_SETTING, so the AV1 decoder keeps its synthetic HDR.")
+        patchLog.info("$PATCH: found no $DAV1D_SETTING, so the AV1 decoder keeps its synthetic HDR.")
         return 0
     }
     var sent = 0
@@ -330,7 +330,7 @@ internal fun BytecodePatchContext.holdSyntheticHdrOff(): Int {
             sent++
         }
     }
-    if (sent == 0) patchLog.warning("$PATCH: nothing writes $DAV1D_SETTING's enhancement mode, so the AV1 decoder keeps its synthetic HDR.")
+    if (sent == 0) patchLog.info("$PATCH: nothing writes $DAV1D_SETTING's enhancement mode, so the AV1 decoder keeps its synthetic HDR.")
     return sent
 }
 
@@ -361,7 +361,7 @@ internal fun BytecodePatchContext.holdBackHdrBoosts(): Map<HdrCall, Int> {
     val found = HDR_CALLS.flatMap { classesCalling(it.definingClass, it.name) }.distinctBy { it.type }
     val recording = recordingHelpers()
     if (recording.isEmpty() && found.any { classDef -> classDef.makes { it.screenCheck } }) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: found no HDR recording helper (\"$RECORDING_HDR_MARKER\"), so Instagram's checks of the screen's HDR " +
                 "support keep their answers.",
         )

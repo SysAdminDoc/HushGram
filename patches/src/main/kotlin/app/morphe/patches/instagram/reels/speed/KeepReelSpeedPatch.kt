@@ -158,13 +158,13 @@ internal fun BytecodePatchContext.keepReelSpeed(): Boolean {
  * how far the finger went toward the lock with the lock's distance, slid() is handed that distance
  * and answers the one the move goes on with: the same, or none while the hold slides the speed, so
  * the lock never takes then. A build where either can't be told keeps everything else of the patch,
- * with a warning, and its settings don't offer the switch. Whether the hooks went in.
+ * with a note, and its settings don't offer the switch. Whether the hooks went in.
  */
 internal fun BytecodePatchContext.addHoldSlide(): Boolean = try {
     applyHoldSlide(findHoldSlideSites())
     true
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in without Slide to change the hold speed.")
+    patchLog.info("${unknown.message}. $PATCH goes in without Slide to change the hold speed.")
     false
 }
 

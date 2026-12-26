@@ -69,7 +69,7 @@ internal fun BytecodePatchContext.findCopyAuthor(surface: CommentSurface, classe
     validateActionRow(AUTHOR_ROW, AUTHOR_NATIVE)
     CopyAuthorPlan(ImmutableMethodReference.of(user), label, ImmutableMethodReference.of(labelIn), usernameBridge(COPY_PATCH))
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Copy comment goes in without Copy username.")
+    patchLog.info("${unknown.message}. Copy comment goes in without Copy username.")
     null
 }
 

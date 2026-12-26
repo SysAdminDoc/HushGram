@@ -677,11 +677,11 @@ internal fun findChainSplit(opener: ChatReelOpener): ChainSplitRead {
     return found
 }
 
-/** [findChainSplit], or null with a warning, so the rest of the patch goes in without it. */
+/** [findChainSplit], or null with a note, so the rest of the patch goes in without it. */
 internal fun findChainSplitOrWarn(opener: ChatReelOpener): ChainSplitRead? = try {
     findChainSplit(opener)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, but a chat's chain can stay split by who sent the tapped reel.")
+    patchLog.info("${refusal.message}. $PATCH goes in, but a chat's chain can stay split by who sent the tapped reel.")
     null
 }
 
@@ -870,11 +870,11 @@ internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector:
     return ChainLookup(mutable, entries, list, message)
 }
 
-/** [findChainLookup], or null with a warning, so the rest of the patch goes in without it. */
+/** [findChainLookup], or null with a note, so the rest of the patch goes in without it. */
 internal fun BytecodePatchContext.findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector): ChainLookup? = try {
     findChainLookup(found, collector)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say what the chat's chain holds.")
+    patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say what the chat's chain holds.")
     null
 }
 
@@ -947,11 +947,11 @@ internal fun BytecodePatchContext.findViewerChainAsks(found: ChainLookup): List<
     }
 }
 
-/** [findViewerChainAsks], or null with a warning, so the rest of the patch goes in without them. */
+/** [findViewerChainAsks], or null with a note, so the rest of the patch goes in without them. */
 internal fun BytecodePatchContext.findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>? = try {
     findViewerChainAsks(found)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say whether the Reels viewer asked for the chat's chain.")
+    patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say whether the Reels viewer asked for the chat's chain.")
     null
 }
 
@@ -1040,11 +1040,11 @@ private fun flagRead(code: List<Instruction>, at: Int, register: Int): Pair<Int,
     return null
 }
 
-/** [findDisappearingChat], or null with a warning, so the rest of the patch goes in without it. */
+/** [findDisappearingChat], or null with a note, so the rest of the patch goes in without it. */
 internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat? = try {
     findDisappearingChat()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say when a chat with disappearing messages keeps its chain shut.")
+    patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say when a chat with disappearing messages keeps its chain shut.")
     null
 }
 
@@ -2326,11 +2326,11 @@ internal fun BytecodePatchContext.findReelMessage(collector: ReelCollector, repl
     return found
 }
 
-/** [findReelMessage], or null with a warning, so the rest of the patch goes in without it. */
+/** [findReelMessage], or null with a note, so the rest of the patch goes in without it. */
 internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector, replies: ReplyBar): ReelMessage? = try {
     findReelMessage(collector, replies)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, but a reel past the chat's loaded messages keeps Instagram's reply bar.")
+    patchLog.info("${refusal.message}. $PATCH goes in, but a reel past the chat's loaded messages keeps Instagram's reply bar.")
     null
 }
 

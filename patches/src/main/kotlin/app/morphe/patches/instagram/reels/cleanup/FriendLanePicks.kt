@@ -307,7 +307,7 @@ internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts
 }
 
 /**
- * [findReelsViewerPages] for [patch], or null with a warning saying [without], what that patch does
+ * [findReelsViewerPages] for [patch], or null with a note saying [without], what that patch does
  * instead when a list leaves its viewer no reel.
  */
 internal fun BytecodePatchContext.findReelsViewerPagesOrWarn(
@@ -317,14 +317,14 @@ internal fun BytecodePatchContext.findReelsViewerPagesOrWarn(
 ): ReelsViewerPages? = try {
     findReelsViewerPages(inserts, patch)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $patch goes in, and $without.")
+    patchLog.info("${refusal.message}. $patch goes in, and $without.")
     null
 }
 
 /**
  * Has a Reels tab add that [patch]'s filter leaves without a reel ask the viewer for its next page
  * (#921): fills [REELS_ADDS]' stubs, once for every filter that shares them. A build where the viewer
- * can't be found gets a warning, and such an add leaves the tab on its loading placeholder.
+ * can't be found gets a note, and such an add leaves the tab on its loading placeholder.
  */
 internal fun BytecodePatchContext.askForReelsPages(inserts: ReelsItemInserts, patch: String) {
     if (reelsViewerPagesFilled()) return

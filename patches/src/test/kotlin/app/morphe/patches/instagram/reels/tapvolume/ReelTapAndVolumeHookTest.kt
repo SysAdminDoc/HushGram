@@ -663,7 +663,7 @@ class ReelTapAndVolumeHookTest {
     }
 
     /**
-     * A build where the speaker can't be wired leaves it out with a warning instead of failing the patch,
+     * A build where the speaker can't be wired leaves it out with a note instead of failing the patch,
      * so the tap and the volume keys still go in, and nothing is changed for it.
      */
     @Test

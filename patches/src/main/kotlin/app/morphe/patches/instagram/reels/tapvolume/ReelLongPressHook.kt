@@ -43,14 +43,14 @@ private fun rlpMissing(why: String): Nothing = throw ReelLongPressMissing(why)
  * (0Ikq's opens the long press sheet through its handlers before it calls the listener's; 01K8's and
  * 01K9's call it and then do more). The listener's own onLongPress comes first in the list, then each
  * subclass's that does more than return. Each one takes the question at its start, borrowing a local
- * nothing holds yet. Null with a warning when the listener or its own onLongPress can't be read, so
+ * nothing holds yet. Null with a note when the listener or its own onLongPress can't be read, so
  * the rest of the patch still goes in and every long press stays Instagram's; a subclass's that can't
- * take the question is left out with a warning.
+ * take the question is left out with a note.
  */
 internal fun BytecodePatchContext.findReelLongPress(): List<Method>? = try {
     reelLongPresses()
 } catch (missing: ReelLongPressMissing) {
-    patchLog.warning("$REEL_LONG_PRESS_PATCH: ${missing.message}. A long press on a reel isn't checked against the finger in this build.")
+    patchLog.info("$REEL_LONG_PRESS_PATCH: ${missing.message}. A long press on a reel isn't checked against the finger in this build.")
     null
 }
 
@@ -81,7 +81,7 @@ private fun BytecodePatchContext.reelLongPresses(): List<Method> {
             if (press.rlpCode().all { it.opcode == Opcode.RETURN_VOID }) continue
             val refusal = rlpRefusal(press)
             if (refusal != null) {
-                patchLog.warning("$REEL_LONG_PRESS_PATCH: $refusal. A long press there isn't checked against the finger.")
+                patchLog.info("$REEL_LONG_PRESS_PATCH: $refusal. A long press there isn't checked against the finger.")
                 continue
             }
             presses += press

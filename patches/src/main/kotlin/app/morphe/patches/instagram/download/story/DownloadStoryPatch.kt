@@ -632,7 +632,7 @@ internal fun Method.labelReturns(): List<Int> =
 private fun BytecodePatchContext.findAltTextBridge(): (() -> Unit)? = try {
     altTextBridge(PATCH)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with Copy text sending every story to Google Lens.")
+    patchLog.info("${unknown.message}. $PATCH goes in with Copy text sending every story to Google Lens.")
     null
 }
 

@@ -151,11 +151,11 @@ internal fun BytecodePatchContext.findReactionPushes(): ReactionPushSites {
     )
 }
 
-/** [findReactionPushes], or null with a warning, so the patch goes in without Mute reaction notifications. */
+/** [findReactionPushes], or null with a note, so the patch goes in without Mute reaction notifications. */
 internal fun BytecodePatchContext.findReactionPushesOrWarn(): ReactionPushSites? = try {
     findReactionPushes()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without Mute reaction notifications.")
+    patchLog.info("${refusal.message}. $PATCH goes in without Mute reaction notifications.")
     null
 }
 

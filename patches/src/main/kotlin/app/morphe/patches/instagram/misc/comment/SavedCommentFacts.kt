@@ -48,7 +48,7 @@ internal fun BytecodePatchContext.findSavedCommentFacts(surface: CommentSurface,
     }
     SavedCommentFacts(getters)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment goes in without a post link or the comment's time.")
+    patchLog.info("${unknown.message}. Save comment goes in without a post link or the comment's time.")
     null
 }
 

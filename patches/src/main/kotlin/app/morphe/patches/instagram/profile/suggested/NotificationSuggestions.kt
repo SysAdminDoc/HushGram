@@ -346,11 +346,11 @@ internal fun BytecodePatchContext.featuredSectionIn(reply: Method): FeaturedSite
     return FeaturedSite(rowsAt, store.registerA, headerAt, header, headerField.type)
 }
 
-/** The Featured section in the reply [lists] were found in, or null with a warning, so the rest still goes in. */
+/** The Featured section in the reply [lists] were found in, or null with a note, so the rest still goes in. */
 internal fun BytecodePatchContext.findFeaturedSectionOrWarn(lists: NotificationListSite): FeaturedSite? = try {
     featuredSectionIn(classDefBy(lists.type).methods.single { it.isReply(lists) })
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding Featured in notifications.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding Featured in notifications.")
     null
 }
 
@@ -388,7 +388,7 @@ private fun Instruction.stores(field: String) =
     opcode == Opcode.IPUT_OBJECT && (reference() as FieldReference).text() == field
 
 /**
- * The row parser and the reply's lists, or null with a warning in the patch log when the build isn't
+ * The row parser and the reply's lists, or null with a note in the patch log when the build isn't
  * one they can be read in, so the rest of the patch still goes in. Both or neither: a row marked with
  * nothing to drop it, or a drop with nothing marked, would only count.
  */
@@ -396,7 +396,7 @@ internal fun BytecodePatchContext.findNotificationSuggestionsOrWarn(): Pair<Noti
     val rows = findNotificationRows()
     rows to findNotificationLists(rows)
 } catch (refusal: PatchException) {
-    patchLog.warning(
+    patchLog.info(
         "${refusal.message}. $PATCH goes in without hiding suggestions in notifications.",
     )
     null
@@ -454,11 +454,11 @@ private fun BytecodePatchContext.featuredRowTest(method: Method): FeaturedRowSit
     return FeaturedRowSite(method.definingClass, method, at, read.registerA, read.registerB, (code[at + 1].reference() as FieldReference).text(), next)
 }
 
-/** The builder's site, or null with a warning, so the rest of the patch (and the reply hook) still goes in. */
+/** The builder's site, or null with a note, so the rest of the patch (and the reply hook) still goes in. */
 internal fun BytecodePatchContext.findFeaturedRowSkipOrWarn(): FeaturedRowSite? = try {
     findFeaturedRowSkip()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without skipping Featured rows in the list builder.")
+    patchLog.info("${refusal.message}. $PATCH goes in without skipping Featured rows in the list builder.")
     null
 }
 
@@ -530,11 +530,11 @@ internal fun BytecodePatchContext.findBadgeCounts(): BadgeSite {
     return BadgeSite(method.definingClass, method, at, counts)
 }
 
-/** The badge site, or null with a warning, so the rest of the patch still goes in. */
+/** The badge site, or null with a note, so the rest of the patch still goes in. */
 internal fun BytecodePatchContext.findBadgeCountsOrWarn(): BadgeSite? = try {
     findBadgeCounts()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without keeping Featured off the heart's dot.")
+    patchLog.info("${refusal.message}. $PATCH goes in without keeping Featured off the heart's dot.")
     null
 }
 

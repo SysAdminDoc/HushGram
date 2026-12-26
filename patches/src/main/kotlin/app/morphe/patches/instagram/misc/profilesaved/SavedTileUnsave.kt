@@ -102,7 +102,7 @@ internal class SavedTileTargets(
 internal fun BytecodePatchContext.findSavedTileUnsaveOrSkip(): SavedTileTargets? = try {
     findSavedTileUnsave()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. The unsave button on Saved posts isn't offered, and the rest of the patch goes on.")
+    patchLog.info("${e.message}. The unsave button on Saved posts isn't offered, and the rest of the patch goes on.")
     null
 }
 
@@ -164,7 +164,7 @@ internal fun BytecodePatchContext.findSavedTileUnsave(): SavedTileTargets {
         try {
             tileBind(bind, call.media)
         } catch (e: PatchException) {
-            patchLog.warning("${e.message}. That tile bind keeps Instagram's own.")
+            patchLog.info("${e.message}. That tile bind keeps Instagram's own.")
             null
         }
     }

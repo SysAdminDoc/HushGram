@@ -255,7 +255,7 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
         requirePublicField(iconClass, id)
         LabelRead(ImmutableFieldReference.of(field), ImmutableFieldReference.of(id))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. Items in the comment menu leaves Instagram's rows in.")
+        patchLog.info("${unknown.message}. Items in the comment menu leaves Instagram's rows in.")
         null
     }
 

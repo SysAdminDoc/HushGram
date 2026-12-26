@@ -78,7 +78,7 @@ internal class FeedBlockSheet(val helper: BlockHelper, val activity: String, val
 
 /** Logs why [row] won't show and answers null. The rest of Download any video goes on without it. */
 private fun leftOut(row: String, detail: String): Nothing? {
-    patchLog.warning("Download any video: $row in a feed post's menu is left out, $detail")
+    patchLog.info("Download any video: $row in a feed post's menu is left out, $detail")
     return null
 }
 

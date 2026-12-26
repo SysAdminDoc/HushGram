@@ -49,17 +49,17 @@ internal class SideTabBarSite(val method: Method, val cast: Int, val register: I
  * The one place that loads [SIDE_TAB_BAR_ID], asks a View (not an Activity) to find it, and casts what it
  * found to a ViewGroup right away: where the tab bar's holder finds the strip in the layout it just inflated.
  * The other readers ask the activity for a strip that's already there, or test it without the cast. Answers
- * none with a warning when there isn't exactly one, or something jumps onto the instruction after the cast,
+ * none with a note when there isn't exactly one, or something jumps onto the instruction after the cast,
  * and refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findSideTabBar(): SideTabBarSite? {
     val sites = classesLoading(SIDE_TAB_BAR_ID).flatMap { classDef -> classDef.methods.mapNotNull(::sideTabBarSite) }
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: found ${sites.size} places finding the strip of tabs down the side, so a tablet's keeps Instagram's color")
+        patchLog.info("$PATCH: found ${sites.size} places finding the strip of tabs down the side, so a tablet's keeps Instagram's color")
         return null
     }
     if (site.cast + 1 in site.method.jumpTargets()) {
-        patchLog.warning("$PATCH: something in ${site.method.definingClass}->${site.method.name} jumps onto the instruction after the strip's cast, so a tablet's keeps Instagram's color")
+        patchLog.info("$PATCH: something in ${site.method.definingClass}->${site.method.name} jumps onto the instruction after the strip's cast, so a tablet's keeps Instagram's color")
         return null
     }
     if (classDefByOrNull(SIDE_TAB_BAR)?.methods?.any {

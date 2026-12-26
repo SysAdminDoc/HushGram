@@ -165,7 +165,7 @@ internal fun BytecodePatchContext.endEmptiedFeed(end: FeedEnd) {
  * Fills the extension's [FEED_EMPTY_STUB] with the question the adapter asks its feed right after
  * reading the flag, so the extension can ask it too. Answers whether it did. A build where that
  * question or the stub can't be reached leaves the stub answering that it can't tell, with a
- * warning: Home still ends, and the report doesn't count it.
+ * note: Home still ends, and the report doesn't count it.
  */
 internal fun BytecodePatchContext.tellFeedEmptiness(end: FeedEnd): Boolean {
     val empty = end.empty
@@ -185,7 +185,7 @@ internal fun BytecodePatchContext.tellFeedEmptiness(end: FeedEnd): Boolean {
         }
     }
     if (!reachable || stub == null) {
-        patchLog.warning("Home feed end: ${if (stub == null) "$FEED_SUGGESTIONS has no $FEED_EMPTY_STUB(Object)I" else "$empty isn't public"}, so the report won't say when an emptied Home ended.")
+        patchLog.info("Home feed end: ${if (stub == null) "$FEED_SUGGESTIONS has no $FEED_EMPTY_STUB(Object)I" else "$empty isn't public"}, so the report won't say when an emptied Home ended.")
         return false
     }
     stub.addInstructions(
@@ -348,12 +348,12 @@ internal fun BytecodePatchContext.endOlderPostsSpinner(rows: List<LoadingRow>) {
     }
 }
 
-/** [findLoadingRows] and [endOlderPostsSpinner], or a warning and Instagram's own spinner where a build has no such builder. */
+/** [findLoadingRows] and [endOlderPostsSpinner], or a note and Instagram's own spinner where a build has no such builder. */
 internal fun BytecodePatchContext.endOlderPostsSpinnerOrWarn() {
     val rows = try {
         findLoadingRows()
     } catch (refused: PatchException) {
-        patchLog.warning("${refused.message}. An Older Posts page that loses every post keeps its loading row.")
+        patchLog.info("${refused.message}. An Older Posts page that loses every post keeps its loading row.")
         return
     }
     endOlderPostsSpinner(rows)

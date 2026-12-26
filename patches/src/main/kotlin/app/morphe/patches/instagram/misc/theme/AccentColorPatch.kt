@@ -374,7 +374,7 @@ private val TINT_BUILDER_PARAMETERS = List(6) { "I" }
  * The static [SIMPLE_IMAGE_VIEW]'s maybeSetColors builds its tint with, from its normal and active
  * colors and three alphas (`LX/02bS;->A01` on 386014758). The view reads those colors from its XML
  * through TypedArray, which no theme read sees, so the verified badge on a profile stayed blue (#187).
- * Answers null with a warning when maybeSetColors calls no one such static or something jumps onto
+ * Answers null with a note when maybeSetColors calls no one such static or something jumps onto
  * the static's start.
  */
 internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
@@ -389,11 +389,11 @@ internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
         }
     }
     if (builder == null) {
-        patchLog.warning("$PATCH: found no one static building $SIMPLE_IMAGE_VIEW's tint, so badges tinted in a layout keep Instagram's blue")
+        patchLog.info("$PATCH: found no one static building $SIMPLE_IMAGE_VIEW's tint, so badges tinted in a layout keep Instagram's blue")
         return null
     }
     if (0 in builder.jumpTargets()) {
-        patchLog.warning("$PATCH: ${builder.where()} jumps onto its own start, so badges tinted in a layout keep Instagram's blue")
+        patchLog.info("$PATCH: ${builder.where()} jumps onto its own start, so badges tinted in a layout keep Instagram's blue")
         return null
     }
     return mutable(builder)

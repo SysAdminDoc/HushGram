@@ -197,11 +197,11 @@ internal fun BytecodePatchContext.findSearchSuggestions(): UnitsSite {
     return UnitsSite(type, method.name, SUGGESTIONS_SORT)
 }
 
-/** More suggestions in Messages search, or null with a warning, so the inbox's section still goes. */
+/** More suggestions in Messages search, or null with a note, so the inbox's section still goes. */
 internal fun BytecodePatchContext.findSearchSuggestionsOrWarn(): UnitsSite? = try {
     findSearchSuggestions()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding More suggestions in Messages search.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding More suggestions in Messages search.")
     null
 }
 
@@ -292,11 +292,11 @@ internal fun BytecodePatchContext.findSearchSections(sort: UnitsSite): SectionsS
     return SectionsSite(type, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType, list, at)
 }
 
-/** Messages search's sections, or null with a warning, so More suggestions still comes up empty. */
+/** Messages search's sections, or null with a note, so More suggestions still comes up empty. */
 internal fun BytecodePatchContext.findSearchSectionsOrWarn(sort: UnitsSite): SectionsSite? = try {
     findSearchSections(sort)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH empties More suggestions in Messages search but leaves its header.")
+    patchLog.info("${refusal.message}. $PATCH empties More suggestions in Messages search but leaves its header.")
     null
 }
 

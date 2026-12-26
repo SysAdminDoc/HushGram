@@ -269,7 +269,7 @@ class CommentPhotoHookTest {
                 it.parameters() == listOf(STRING, STRING, "F", "Z") && it.returnType == "V" }
             val patch = PatchContexts.of(native + extension())
             var found: GifPickPlan? = null
-            val warnings = PatchLogCapture.warnings {
+            val warnings = PatchLogCapture.notes {
                 found = discovering(PHOTO_PATCH) { patch.gifPickOrNull(pickReply(select), patch.classPool()) }
             }
             assertEquals(label, emptyList<String>(), warnings)

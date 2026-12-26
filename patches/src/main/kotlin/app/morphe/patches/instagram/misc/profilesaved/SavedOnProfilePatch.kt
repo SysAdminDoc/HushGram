@@ -25,7 +25,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * the bookmark started it. And both Saved screens ask the extension before they add the + that makes a
  * new collection, the third switch. For #810 the tabbed Saved hands the extension the list of its tabs,
  * which takes the Reels tab out of it, and the Search tab's top bar asks before it makes its Saved
- * bookmark. A build where any of them can't be read keeps Instagram's own, with a warning in the patch
+ * bookmark. A build where any of them can't be read keeps Instagram's own, with a note in the patch
  * log, and the bookmark still works. In the default selection with its switches off.
  *
  * Likes in the profile menu (#1030, LikesShortcut and LikesOpener) changes no Instagram code either: the
@@ -37,7 +37,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * hand its picture, session, screen and post to the extension first, and writes two stubs: the
  * screen's name, and the save call Instagram's Clips template browser makes, which unsaves one post or
  * saves it again. One tap is one post. A build where either side has moved keeps Instagram's own tiles,
- * with a warning, and the switch isn't offered.
+ * with a note, and the switch isn't offered.
  */
 @Suppress("unused")
 val savedOnProfilePatch = bytecodePatch(

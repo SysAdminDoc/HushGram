@@ -121,7 +121,7 @@ internal fun BytecodePatchContext.savedSearch(): (() -> Unit)? = try {
     }
     write
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_SORT_PATCH goes in without Search in Saved.")
+    patchLog.info("${unknown.message}. $REEL_SORT_PATCH goes in without Search in Saved.")
     null
 }
 
@@ -180,7 +180,7 @@ internal fun BytecodePatchContext.findSavedSearch(): SavedSearchSites {
         owner.fields.filter { it.type == SAVED_COLLECTION_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }.singleOrNull()?.let { owner to it }
     }
     val reelsScreen = reels.singleOrNull()
-    if (reelsScreen == null) patchLog.warning("$SAVED_SEARCH_PATCH: expected one Saved Reels screen, found ${reels.size}. Saved's Reels aren't searched.")
+    if (reelsScreen == null) patchLog.info("$SAVED_SEARCH_PATCH: expected one Saved Reels screen, found ${reels.size}. Saved's Reels aren't searched.")
 
     val options = optionsSheet()
     val reader = try {

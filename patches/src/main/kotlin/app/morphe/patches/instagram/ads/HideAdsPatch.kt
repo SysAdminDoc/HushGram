@@ -44,7 +44,7 @@ val hideAdsPatch = bytecodePatch(
  * Guards Instagram's own ad insert and takes the sponsored posts and ad pivots a feed's pages carry
  * out of them. Both are found before either changes, so a build where one moved stops the patch with
  * nothing written. The comments sheet's ad (#415) and the shop or ad card above its comments (#857)
- * are found the same way, but a build where either moved only warns, so feeds stay free of ads.
+ * are found the same way, but a build where either moved only leaves a note, so feeds stay free of ads.
  */
 internal fun BytecodePatchContext.hideAds() {
     val injector = findAdInjector()

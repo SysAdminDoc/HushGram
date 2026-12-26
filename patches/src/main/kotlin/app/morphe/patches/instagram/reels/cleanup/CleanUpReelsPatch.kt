@@ -95,22 +95,22 @@ private const val PATCH = "Clean up Reels"
  * The reel's touch also hands a second finger to the extension, which keeps the list out of the
  * gesture so fingers spreading apart reach the pinch too. See PinchTouch.kt. A
  * build where either doesn't fit, or where Keep clear mode on doesn't, gets the patch without it,
- * with a warning.
+ * with a note.
  *
  * Show view counts on reels adds a reel's play count under its comment count, built by a copy of the
  * comment count's builder that asks the extension for the count (#936). See ReelViewCount.kt. A
- * build where it doesn't fit gets the patch without it, with a warning.
+ * build where it doesn't fit gets the patch without it, with a note.
  *
  * Start Reels on Following hands the extension Instagram's answer to whether Following was the last
  * lane picked, where the Reels tab is built, so the tab opens on Following's own source the way
  * Instagram opens it for an account it remembers picking Following (#1055). It answers yes only once
  * a tap on Following has shown the account is offered that lane. See FollowingStart.kt. A build
- * where it doesn't fit gets the patch without it, with a warning.
+ * where it doesn't fit gets the patch without it, with a note.
  *
  * The Ray-Ban Meta glasses and Cutouts labels in the row under a reel's caption go with the
  * promotion pills: the row's render hands each attribution's type to the extension and skips the
  * ones it answers yes for (#1046). See ReelAttributions.kt. A build where it doesn't fit gets the
- * patch without it, with a warning.
+ * patch without it, with a note.
  *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
@@ -545,7 +545,7 @@ internal class FlagRead(val at: Int, val flag: Int, val controller: Int, val kep
  * the two registers have to differ, and nothing may jump to just past the read. The viewer's config
  * is one object away ([viewerConfigPath]), for a chat's reel that opens as its Blend's (#804), and
  * the extension reads it off the controller, so the controller's class has to be public too; a build
- * without that one way gets a warning, and the bar goes by the source alone.
+ * without that one way gets a note, and the bar goes by the source alone.
  */
 private fun BytecodePatchContext.directReplyBar(show: Method, hide: Method, created: Method): DirectReplyBar {
     val type = created.definingClass
@@ -602,7 +602,7 @@ private fun BytecodePatchContext.directReplyBar(show: Method, hide: Method, crea
         if (!AccessFlags.PUBLIC.isSet(controller.accessFlags)) throw PatchException("$what: the controller isn't public")
         viewerConfigPath(what, type)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. A chat's reel opened as its Blend's keeps the reply bar.")
+        patchLog.info("${refusal.message}. A chat's reel opened as its Blend's keeps the reply bar.")
         null
     }
     return DirectReplyBar(

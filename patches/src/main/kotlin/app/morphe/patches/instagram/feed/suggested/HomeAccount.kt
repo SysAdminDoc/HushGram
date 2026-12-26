@@ -103,7 +103,7 @@ internal fun BytecodePatchContext.homeAccountOrWarn(): HomeAccount? = try {
     val sessionAt = constructor.parameterRegisterNumber(constructor.parameterTypes.indexOfFirst { it.toString() == SESSION })
     HomeAccount(constructor, sessionAt, userId, staticStub(HIDDEN_ACCOUNTS, "accountOf", "Ljava/lang/String;"), homeStartOrWarn())
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hidden accounts keeps one list for every account you sign in to.")
+    patchLog.info("${moved.message}. Hidden accounts keeps one list for every account you sign in to.")
     null
 }
 
@@ -144,7 +144,7 @@ internal fun BytecodePatchContext.homeStartOrWarn(): HomeStart? = try {
     if (!written) throw PatchException("Hidden accounts: $MAIN_FEED_CACHE_SOURCE's constructor never writes ${field.name}")
     HomeStart(start, fieldReference(field.name))
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hidden accounts won't follow a switch back to an account you used before.")
+    patchLog.info("${moved.message}. Hidden accounts won't follow a switch back to an account you used before.")
     null
 }
 

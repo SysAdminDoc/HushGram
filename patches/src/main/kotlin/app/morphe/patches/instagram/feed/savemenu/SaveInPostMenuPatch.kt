@@ -99,7 +99,7 @@ internal const val LIKE_COUNT_LABEL = ", shouldShowLikeCountInUfi="
 
 /**
  * The labels the same state prints whether the row shows the comment, share and repost counts
- * under (#762), with what each is called in a warning.
+ * under (#762), with what each is called in a note.
  */
 internal val OTHER_COUNT_LABELS = listOf(
     COMMENT_COUNT_LABEL to "comment count",
@@ -371,7 +371,7 @@ internal fun BytecodePatchContext.findFeedCount(label: String, what: String, hoo
  * [LIKE_COUNT_STATE], which answers for this switch too. Hide comments, Hide the Share button and
  * Hide the Repost button may have hooked the same writes already, and the hook goes in after theirs.
  * Each flag is found right before it's hooked, since a hook in the constructor moves the writes
- * after it, and one that moved only leaves its own count showing, with a warning. Answers how many
+ * after it, and one that moved only leaves its own count showing, with a note. Answers how many
  * of the three were hooked.
  */
 internal fun BytecodePatchContext.hideFeedCounts(): Int = OTHER_COUNT_LABELS.count { (label, what) ->
@@ -379,7 +379,7 @@ internal fun BytecodePatchContext.hideFeedCounts(): Int = OTHER_COUNT_LABELS.cou
         findFeedCount(label, what, COUNT_STATE).write()
         true
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in leaving the $what on feed posts.")
+        patchLog.info("${refusal.message}. $PATCH goes in leaving the $what on feed posts.")
         false
     }
 }
@@ -440,11 +440,11 @@ internal class LikesRows(val methods: List<MutableMethod>) {
     }
 }
 
-/** [findLikesRows], or null with a warning, so Save and the other switches still go in. */
+/** [findLikesRows], or null with a note, so Save and the other switches still go in. */
 internal fun BytecodePatchContext.findLikesRowsOrWarn(): LikesRows? = try {
     findLikesRows()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving the \"Liked by\" line under feed posts.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving the \"Liked by\" line under feed posts.")
     null
 }
 
@@ -684,19 +684,19 @@ private fun composeRowCall(method: Method): Triple<Int, Int, String>? {
     return sites.singleOrNull()
 }
 
-/** [findComposeFeedButtons], or null with a warning, so the older row and the other switches still go in. */
+/** [findComposeFeedButtons], or null with a note, so the older row and the other switches still go in. */
 internal fun BytecodePatchContext.findComposeFeedButtonsOrWarn(): ComposeFeedButtons? = try {
     findComposeFeedButtons()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving the Like and Save buttons on posts drawn in the newer look.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving the Like and Save buttons on posts drawn in the newer look.")
     null
 }
 
-/** [findFeedLikeButton], or null with a warning, so Save and the other switches still go in. */
+/** [findFeedLikeButton], or null with a note, so Save and the other switches still go in. */
 internal fun BytecodePatchContext.findFeedLikeButtonOrWarn(): FeedLikeButton? = try {
     findFeedLikeButton()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving a gap where a hidden Like button was.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving a gap where a hidden Like button was.")
     null
 }
 
@@ -772,12 +772,12 @@ internal fun BytecodePatchContext.findFeedCommentSpacing(like: FeedLikeButton): 
     return FeedCommentSpacing(like.method, comment.constructor, comment.register, heart, stub)
 }
 
-/** [findFeedCommentSpacing] for [like], or null with a warning, so the heart still goes. Null without [like]. */
+/** [findFeedCommentSpacing] for [like], or null with a note, so the heart still goes. Null without [like]. */
 internal fun BytecodePatchContext.findFeedCommentSpacingOrWarn(like: FeedLikeButton?): FeedCommentSpacing? = like?.let {
     try {
         findFeedCommentSpacing(it)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in leaving the Comment button's gap when the Like button is hidden.")
+        patchLog.info("${refusal.message}. $PATCH goes in leaving the Comment button's gap when the Like button is hidden.")
         null
     }
 }
@@ -931,11 +931,11 @@ internal class FeedLikeCount(val type: String, val writes: List<FeedStateWrite>,
     fun write() = change()
 }
 
-/** [findFeedLikeCount], or null with a warning, so Save and the Like button's switch still go in. */
+/** [findFeedLikeCount], or null with a note, so Save and the Like button's switch still go in. */
 internal fun BytecodePatchContext.findFeedLikeCountOrWarn(): FeedLikeCount? = try {
     findFeedLikeCount()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving the like count beside a hidden Like button.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving the like count beside a hidden Like button.")
     null
 }
 

@@ -754,7 +754,7 @@ internal fun BytecodePatchContext.findSharedMediaTextSites(card: Set<String>): C
         requireHooks(CARD_PAINT, CARD_TEXT)
         CardTextSites(paints, texts)
     } catch (changed: PatchException) {
-        patchLog.warning("${changed.message}. A video post or reel shared to a story keeps Instagram's font on its name.")
+        patchLog.info("${changed.message}. A video post or reel shared to a story keeps Instagram's font on its name.")
         null
     }
 }

@@ -55,8 +55,8 @@ class HomeHeaderTextPatchTest {
     @Test
     fun noHeaderOrOneThatWasntHookedLeavesNothingToDress() {
         val bare = PatchContexts.of(listOf(olderBar(withLongPress = false)))
-        PatchLogCapture.warnings { assertFalse(bare.hookLogoLongPress()) }
-        PatchLogCapture.warnings { assertFalse(bare.hookMergedLogoLongPress()) }
+        PatchLogCapture.notes { assertFalse(bare.hookLogoLongPress()) }
+        PatchLogCapture.notes { assertFalse(bare.hookMergedLogoLongPress()) }
         assertFalse(bare.headerLogoHooked())
     }
 

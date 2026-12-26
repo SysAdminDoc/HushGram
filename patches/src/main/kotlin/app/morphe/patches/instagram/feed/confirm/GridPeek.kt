@@ -105,11 +105,11 @@ internal fun BytecodePatchContext.findPeekLike(): PeekLikeTargets {
     return PeekLikeTargets(like, stub)
 }
 
-/** [findPeekLike], or null with a warning, so Ask before a like goes in without the held post's Like. */
+/** [findPeekLike], or null with a note, so Ask before a like goes in without the held post's Like. */
 internal fun BytecodePatchContext.findPeekLikeOrWarn(): PeekLikeTargets? = try {
     findPeekLike()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PEEK_PATCH goes in without asking for a post held up from a grid.")
+    patchLog.info("${refusal.message}. $PEEK_PATCH goes in without asking for a post held up from a grid.")
     null
 }
 
@@ -197,11 +197,11 @@ internal fun BytecodePatchContext.findPeekItems(): PeekItemsTargets {
     return PeekItemsTargets(mutableClassDefBy(controller.type).methods.single { it.sameShape(maker) }, sites)
 }
 
-/** [findPeekItems], or null with a warning, so Ask before a like goes in without leaving the held post's items out. */
+/** [findPeekItems], or null with a note, so Ask before a like goes in without leaving the held post's items out. */
 internal fun BytecodePatchContext.findPeekItemsOrWarn(): PeekItemsTargets? = try {
     findPeekItems()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PEEK_PATCH goes in with every item in the menu of a post held up from a grid.")
+    patchLog.info("${refusal.message}. $PEEK_PATCH goes in with every item in the menu of a post held up from a grid.")
     null
 }
 

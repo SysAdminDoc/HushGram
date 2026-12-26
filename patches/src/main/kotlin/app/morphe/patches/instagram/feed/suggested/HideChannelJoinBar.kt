@@ -120,7 +120,7 @@ internal fun BytecodePatchContext.findHideChannelJoinBar(): HideChannelJoinBar {
 internal fun BytecodePatchContext.hideChannelJoinBarOrWarn(): HideChannelJoinBar? = try {
     findHideChannelJoinBar()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide the Join bar on channel posts does nothing in this build.")
+    patchLog.info("${moved.message}. Hide the Join bar on channel posts does nothing in this build.")
     null
 }
 

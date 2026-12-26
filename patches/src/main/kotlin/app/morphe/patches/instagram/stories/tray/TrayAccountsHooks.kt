@@ -126,11 +126,11 @@ internal fun BytecodePatchContext.findReelMuted(tray: StoryTrayTargets): ReelMut
     return ReelMuted(tray.reelClass, ImmutableFieldReference(tray.reelClass, name, "Z"))
 }
 
-/** [findReelMuted], or null with a warning: the patch goes in, and Hide stories you've muted keeps every account. */
+/** [findReelMuted], or null with a note: the patch goes in, and Hide stories you've muted keeps every account. */
 internal fun BytecodePatchContext.findReelMutedOrWarn(tray: StoryTrayTargets): ReelMuted? = try {
     findReelMuted(tray)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without Hide stories you've muted.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories you've muted.")
     null
 }
 
@@ -152,11 +152,11 @@ internal fun BytecodePatchContext.findReelOwnerType(tray: StoryTrayTargets): Ree
     return ReelOwnerType(tray.reelClass, owner, professional, accountType)
 }
 
-/** [findReelOwnerType], or null with a warning: the patch goes in, and Hide stories from business and creator accounts keeps every account. */
+/** [findReelOwnerType], or null with a note: the patch goes in, and Hide stories from business and creator accounts keeps every account. */
 internal fun BytecodePatchContext.findReelOwnerTypeOrWarn(tray: StoryTrayTargets): ReelOwnerType? = try {
     findReelOwnerType(tray)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without Hide stories from business and creator accounts.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories from business and creator accounts.")
     null
 }
 

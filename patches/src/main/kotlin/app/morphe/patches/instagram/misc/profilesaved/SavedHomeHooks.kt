@@ -173,33 +173,33 @@ internal class SavedHomeHooks(
 
 /**
  * Finds every change first, and each one that can't be read leaves Instagram's code as it is, with a
- * warning in the patch log. The Search tab's Saved doesn't need the Saved screens, so it goes in
+ * note in the patch log. The Search tab's Saved doesn't need the Saved screens, so it goes in
  * without them.
  */
 internal fun BytecodePatchContext.hookSavedHome(): SavedHomeHooks {
     val explore = try {
         findExploreSaved()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. The Search tab keeps its Saved.")
+        patchLog.info("${refusal.message}. The Search tab keeps its Saved.")
         null
     }
     val screens = try {
         findSavedScreens()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. The bookmark opens the collections grid, the + stays, and Saved keeps its Reels tab.")
+        patchLog.info("${refusal.message}. The bookmark opens the collections grid, the + stays, and Saved keeps its Reels tab.")
         explore?.let(::hookExploreSaved)
         return SavedHomeHooks(false, 0, false, false, explore != null)
     }
     val tabs = try {
         findSavedTabs(screens)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Saved keeps its Reels tab.")
+        patchLog.info("${refusal.message}. Saved keeps its Reels tab.")
         null
     }
     val link = try {
         findLinkScreen(screens)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. The bookmark opens the collections grid.")
+        patchLog.info("${refusal.message}. The bookmark opens the collections grid.")
         null
     }
     val buttons = findNewCollectionButtons(screens)
@@ -208,7 +208,7 @@ internal fun BytecodePatchContext.hookSavedHome(): SavedHomeHooks {
         try {
             findBackArrow(screens.tabbed)
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. The bookmark's Saved has no back arrow, and Back still closes it.")
+            patchLog.info("${refusal.message}. The bookmark's Saved has no back arrow, and Back still closes it.")
             null
         }
     }
@@ -406,7 +406,7 @@ internal fun BytecodePatchContext.findLinkScreen(screens: SavedScreens): LinkScr
  * Each Saved screen sets up its top bar in one instance method taking the bar. Its first static call
  * of `(OnClickListener, X, bar)V` adds the +, with a configuration a static `()X` makes just before
  * (or that maker's own new X, written into the bar on 460's 386614099).
- * A screen whose bar can't be read keeps its +, with a warning. When both screens are read, their
+ * A screen whose bar can't be read keeps its +, with a note. When both screens are read, their
  * first buttons have to load the same label, or neither is changed.
  */
 internal fun BytecodePatchContext.findNewCollectionButtons(screens: SavedScreens): List<NewCollectionButton> {
@@ -414,13 +414,13 @@ internal fun BytecodePatchContext.findNewCollectionButtons(screens: SavedScreens
         try {
             findNewCollectionButton(screen)
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. The + stays on that Saved screen.")
+            patchLog.info("${refusal.message}. The + stays on that Saved screen.")
             null
         }
     }
     val labels = found.map { it.label }.distinct()
     if (found.size > 1 && (labels.size != 1 || labels.single() == null)) {
-        patchLog.warning("$SAVED_PATCH: the Saved screens' first top bar buttons load different labels ($labels), so the + stays")
+        patchLog.info("$SAVED_PATCH: the Saved screens' first top bar buttons load different labels ($labels), so the + stays")
         return emptyList()
     }
     return found

@@ -141,11 +141,11 @@ private fun site(method: Method, at: Int): ReplyTapSite {
     )
 }
 
-/** [findReplyTaps], or null with a warning, so Hide comments goes in leaving the Reply button's tap alone. */
+/** [findReplyTaps], or null with a note, so Hide comments goes in leaving the Reply button's tap alone. */
 internal fun BytecodePatchContext.findReplyTapsOrWarn(): List<ReplyTapSite>? = try {
     findReplyTaps()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $TAP_PATCH goes in leaving a tap on a comment's Reply as it is.")
+    patchLog.info("${refusal.message}. $TAP_PATCH goes in leaving a tap on a comment's Reply as it is.")
     null
 }
 

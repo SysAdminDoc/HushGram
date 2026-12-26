@@ -69,7 +69,7 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
  * from inside Instagram. It has no patch of its own: the seven Ghost mode patches depend on it, so
  * it goes in once, and the extension decides at press time whether anything is there to turn and
  * whether HushGram is paused. A build whose header it can't read keeps every Ghost mode switch in
- * HushGram's settings and loses only the shortcut, with a warning in the patch log.
+ * HushGram's settings and loses only the shortcut, with a note in the patch log.
  *
  * Instagram 450 has two inbox top bars and a server flag picks one per account. The older one is
  * built from button configurations, and the newer one (IgdsActionBar) from action models that have
@@ -130,7 +130,7 @@ internal fun BytecodePatchContext.addGhostEntries(): Boolean {
     val entries = try {
         findGhostEntries()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the older inbox top bar.")
+        patchLog.info("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the older inbox top bar.")
         return false
     }
     olderBars[this] = entries
@@ -175,7 +175,7 @@ internal fun BytecodePatchContext.addGhostAction(): Boolean {
     val found = try {
         findGhostAction()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the newer inbox top bar.")
+        patchLog.info("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the newer inbox top bar.")
         return false
     }
     newerBars[this] = found

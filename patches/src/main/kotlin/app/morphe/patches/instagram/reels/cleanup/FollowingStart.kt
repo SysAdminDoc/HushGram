@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -53,13 +54,13 @@ internal class FollowingStartSites(
 )
 
 /**
- * Finds both places before anything changes, or warns and gives null so the rest of the patch goes
+ * Finds both places before anything changes, or logs a note and gives null so the rest of the patch goes
  * in without Start Reels on Following.
  */
 internal fun BytecodePatchContext.findFollowingStartWhereItFits(): FollowingStartSites? = try {
     findFollowingStart()
 } catch (refusal: PatchException) {
-    System.err.println("WARNING: ${refusal.message}. Clean up Reels goes in without Start Reels on Following.")
+    patchLog.info("${refusal.message}. Clean up Reels goes in without Start Reels on Following.")
     null
 }
 

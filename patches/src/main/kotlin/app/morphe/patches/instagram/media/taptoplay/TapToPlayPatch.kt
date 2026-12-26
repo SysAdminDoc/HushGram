@@ -110,7 +110,7 @@ private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
  *
  * Everything is found before anything changes, so a build that differs stops the patch naming
  * what it couldn't find, and nothing is half done. The one exception is a build where nothing
- * loads the auto scroller's event, which gets every other hook and a warning in the patch log
+ * loads the auto scroller's event, which gets every other hook and a note in the patch log
  * ([findAutoScroll] says why).
  */
 @Suppress("unused")

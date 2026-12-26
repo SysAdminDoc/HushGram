@@ -52,13 +52,13 @@ internal const val TAB_LAYOUT = "Lcom/google/android/material/tabs/TabLayout;"
  * itself (`A01` on 386314286): an instance ()V calling ImageView.setImageTintList. The colors come from
  * the view's layout or from code, and every way to its tint ends there, a new image included. Many of
  * these views are given Instagram's text and icon color, the comment composer's buttons among them, so
- * the icon style never reached them (#187). Answers null with a warning when there isn't one. Refuses
+ * the icon style never reached them (#187). Answers null with a note when there isn't one. Refuses
  * when the extension lacks [TEXT_ICONS] or `this` is written over before a return.
  */
 internal fun BytecodePatchContext.findColorFilterTint(): MutableMethod? {
     val setters = classDefByOrNull(TAB_ICON_VIEW)?.methods?.filter { it.laysItsTint() }.orEmpty()
     val setter = setters.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: ${setters.size} methods of $TAB_ICON_VIEW lay its tint, not one, so its icons keep Instagram's text color")
+        patchLog.info("$PATCH: ${setters.size} methods of $TAB_ICON_VIEW lay its tint, not one, so its icons keep Instagram's text color")
         return null
     }
     requireHook(TEXT_ICONS)
@@ -93,13 +93,13 @@ internal class BadgedIconColor(val method: MutableMethod, val at: Int, val conte
  * constructor loads the icon by its resource and tints it with Context.getColor of the theme's text and
  * icon color, which the profile's top bar, the feed's, Explore's and others build theirs with: the bell,
  * the Threads icon, the menu and the back arrow on a profile (#187). Finds that constructor's one
- * getColor(int) with its answer taken right after. Answers null with a warning when there's no such
+ * getColor(int) with its answer taken right after. Answers null with a note when there's no such
  * class, constructor or read, a register past v15 holds the Context or the color, or something jumps
  * to right after the read, which would skip the hook. Refuses when the extension lacks [TEXT_ICON].
  */
 internal fun BytecodePatchContext.findBadgedIconColor(): BadgedIconColor? {
     fun skip(why: String): BadgedIconColor? {
-        patchLog.warning("$PATCH: $why, so the icons on a profile's top bar keep Instagram's text color")
+        patchLog.info("$PATCH: $why, so the icons on a profile's top bar keep Instagram's text color")
         return null
     }
     val bar = classDefByOrNull(IGDS_ACTION_BAR) ?: return skip("no $IGDS_ACTION_BAR")
@@ -147,13 +147,13 @@ internal class TabIndicatorRead(val method: MutableMethod, val at: Int, val tabs
  * stores) in a draw(Canvas) that tints a drawable with it within the next few instructions: the strip
  * drawing the line under the selected tab (`LX/0Ed0;->draw` on 386314286). Layouts and fragments give
  * that line Instagram's text and icon color, so it stayed white or black under the follow lists' tabs
- * (#187). Answers null with a warning when there isn't one such read, a register past v15 holds the
+ * (#187). Answers null with a note when there isn't one such read, a register past v15 holds the
  * strip or the color, or something jumps to right after the read. Refuses when the extension lacks
  * [TAB_INDICATOR].
  */
 internal fun BytecodePatchContext.findTabIndicatorRead(): TabIndicatorRead? {
     fun skip(why: String): TabIndicatorRead? {
-        patchLog.warning("$PATCH: $why, so the line under a selected tab keeps Instagram's text color")
+        patchLog.info("$PATCH: $why, so the line under a selected tab keeps Instagram's text color")
         return null
     }
     val layout = classDefByOrNull(TAB_LAYOUT) ?: return skip("no $TAB_LAYOUT")

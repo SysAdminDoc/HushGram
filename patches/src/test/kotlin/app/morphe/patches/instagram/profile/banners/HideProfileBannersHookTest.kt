@@ -143,13 +143,13 @@ class HideProfileBannersHookTest {
         }
     }
 
-    /** A links row that has moved leaves Hide links out with a warning, and the banners still go in. */
+    /** A links row that has moved leaves Hide links out with a note, and the banners still go in. */
     @Test
     fun aMovedLinksRowLeavesHideLinksOut() {
         val patch = PatchContexts.of(linksClasses(binder = false))
         var asked = false
         var found: ProfileLinks? = null
-        val warnings = PatchLogCapture.warnings {
+        val warnings = PatchLogCapture.notes {
             found = patch.profileLinksOrWarn()
             asked = true
         }

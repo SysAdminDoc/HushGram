@@ -39,13 +39,13 @@ internal class ReplyBarIconSite(val method: Method, val factory: Int, val color:
  * applies a chat theme model: in its one instance method setting the text box's hint color, the model's icon
  * color goes through a static (int) ColorFilter maker, and that one filter goes to the voice, gallery, sticker
  * and + buttons through the class's static (ColorFilter, ImageView) helper, at least [SHARED_FILTER_ICONS] times.
- * The camera button takes a filter of its own, on its own circle. Answers null with a warning when there isn't
+ * The camera button takes a filter of its own, on its own circle. Answers null with a note when there isn't
  * exactly one such place or something jumps onto the filter maker's call, and refuses without the extension's
  * hook.
  */
 internal fun BytecodePatchContext.findReplyBarIcons(): ReplyBarIconSite? {
     fun skip(why: String): ReplyBarIconSite? {
-        patchLog.warning("$PATCH: $why, so a reply bar over media in a chat keeps Instagram's white icons")
+        patchLog.info("$PATCH: $why, so a reply bar over media in a chat keeps Instagram's white icons")
         return null
     }
     val sites = classesCalling(TEXT_VIEW, "setHintTextColor").flatMap { classDef ->

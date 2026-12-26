@@ -92,11 +92,11 @@ internal fun BytecodePatchContext.findCaptionInComments(): CaptionInCommentsSite
     return reads.singleOrNull() ?: refuse("expected one read of the comments sheet's $SHOW_CAPTION_AS_COMMENT, found ${reads.size}")
 }
 
-/** [findCaptionInComments], or null with a warning, so the rest of Hide captions still goes in. */
+/** [findCaptionInComments], or null with a note, so the rest of Hide captions still goes in. */
 internal fun BytecodePatchContext.findCaptionInCommentsOrWarn(): CaptionInCommentsSite? = try {
     findCaptionInComments()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $CAPTION_SHEET_PATCH goes in without the caption at the top of reel comments.")
+    patchLog.info("${refusal.message}. $CAPTION_SHEET_PATCH goes in without the caption at the top of reel comments.")
     null
 }
 

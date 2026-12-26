@@ -244,7 +244,7 @@ internal fun BytecodePatchContext.findFeedCountdown(): Method {
 internal fun BytecodePatchContext.findFeedCountdownOrWarn(): Method? = try {
     findFeedCountdown()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with Instagram's countdown left as it is.")
+    patchLog.info("${unknown.message}. $PATCH goes in with Instagram's countdown left as it is.")
     null
 }
 
@@ -445,7 +445,7 @@ private fun BytecodePatchContext.findMediaType(): Method? = try {
         if (!AccessFlags.PUBLIC.isSet(it.accessFlags)) throw PatchException("$PATCH: $FEED_MEDIA->${it.name} isn't public")
     }
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in with a bar on photos with music too.")
+    patchLog.info("${unknown.message}. $PATCH goes in with a bar on photos with music too.")
     null
 }
 
@@ -461,7 +461,7 @@ private fun BytecodePatchContext.findScrubberSheet(): List<String>? = try {
         throughInterface(PATCH, SPRITE_CANDIDATES, PANDO_SPRITE_CANDIDATES, "default", SPRITESHEET_INFO),
     )
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $PATCH goes in reading a video's pictures from the post alone.")
+    patchLog.info("${unknown.message}. $PATCH goes in reading a video's pictures from the post alone.")
     null
 }
 

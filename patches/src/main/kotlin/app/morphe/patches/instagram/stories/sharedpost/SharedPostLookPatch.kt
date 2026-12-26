@@ -224,7 +224,7 @@ internal fun BytecodePatchContext.findSharedPostSites(): SharedPostSites {
 
     val nameFinish = findNameFinish(build, builder, nameAt)
     if (nameFinish == null) {
-        patchLog.warning("$PATCH: no single place to finish the name before the sticker is built. It keeps Instagram's size and shadow.")
+        patchLog.info("$PATCH: no single place to finish the name before the sticker is built. It keeps Instagram's size and shadow.")
     }
     return SharedPostSites(
         composer, sizer.reference(), widthAt, widthRegister,
@@ -452,7 +452,7 @@ internal fun BytecodePatchContext.findSharedPostAvatar(sticker: String): SharedP
 }
 
 private fun skipAvatar(why: String): SharedPostAvatarSites? {
-    patchLog.warning("$PATCH: $why. The look goes in without Hide the picture on shared posts.")
+    patchLog.info("$PATCH: $why. The look goes in without Hide the picture on shared posts.")
     return null
 }
 

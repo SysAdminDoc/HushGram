@@ -79,7 +79,7 @@ private val GIF_REPLY_BRIDGES: List<Pair<String, Pair<List<String>, String>>> = 
 internal fun BytecodePatchContext.gifReplyOrNull(surface: CommentSurface, classes: Map<String, ClassDef>): GifReplyPlan? = try {
     findGifReply(surface, classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in without Reply with a comment's GIF.")
+    patchLog.info("${unknown.message}. Save comment photo goes in without Reply with a comment's GIF.")
     null
 }
 

@@ -72,7 +72,7 @@ internal fun BytecodePatchContext.userAgentSource(): UserAgentSource? {
 /**
  * Writes the body of the extension's AppUserAgent.fromApp as a call to [userAgentSource], so each
  * save's request carries the User-Agent Instagram's own requests carry (piko #2304). A build where
- * it can't be found keeps the stub's null with a warning, and saves go out with no User-Agent of
+ * it can't be found keeps the stub's null with a note, and saves go out with no User-Agent of
  * their own, as they always did: nothing about the app changes, so nothing has to refuse.
  */
 internal fun BytecodePatchContext.handTheExtensionInstagramsUserAgent() {
@@ -81,14 +81,14 @@ internal fun BytecodePatchContext.handTheExtensionInstagramsUserAgent() {
             AccessFlags.STATIC.isSet(it.accessFlags)
     }
     if (stub == null) {
-        patchLog.warning("$APP_USER_AGENT has no $APP_USER_AGENT_READ(). Saves go out without Instagram's User-Agent.")
+        patchLog.info("$APP_USER_AGENT has no $APP_USER_AGENT_READ(). Saves go out without Instagram's User-Agent.")
         return
     }
     // A stub written already starts with its call rather than the null it answers as built.
     if (stub.implementation!!.instructions.first().opcode == Opcode.INVOKE_STATIC) return
     val source = userAgentSource()
     if (source == null) {
-        patchLog.warning(
+        patchLog.info(
             "No method of Instagram's builds its User-Agent from \"$USER_AGENT_FORMAT\". " +
                 "Saves go out without Instagram's User-Agent.",
         )

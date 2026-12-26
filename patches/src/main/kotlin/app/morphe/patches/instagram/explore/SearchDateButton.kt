@@ -144,7 +144,7 @@ internal fun BytecodePatchContext.searchDateButton(): (() -> Unit)? = try {
     }
     write
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide the Explore grid goes in without the date button on search results.")
+    patchLog.info("${moved.message}. Hide the Explore grid goes in without the date button on search results.")
     null
 }
 

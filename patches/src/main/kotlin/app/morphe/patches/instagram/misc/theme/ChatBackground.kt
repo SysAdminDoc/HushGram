@@ -55,13 +55,13 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 /**
  * The one method loading an id of [THREAD_BACKGROUND_IDS] that builds a LayerDrawable and hands it,
  * unchanged, to a static call taking a drawable, a view and an int (456's 04v3.A0D on 386214574, which
- * stacks the chat theme's color under its own layers). Answers none with a warning when there isn't
+ * stacks the chat theme's color under its own layers). Answers none with a note when there isn't
  * exactly one, and refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findChatBackground(): ChatBackgroundSite? {
     val sites = chatBackgroundSites()
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: found ${sites.size} methods painting a chat's background, so chats keep Instagram's black")
+        patchLog.info("$PATCH: found ${sites.size} methods painting a chat's background, so chats keep Instagram's black")
         return null
     }
     if (classDefByOrNull(ACCENT_THEME)?.methods?.any {
@@ -139,14 +139,14 @@ internal class ChatHeaderSite(val method: Method, val call: Int, val header: Int
 
 /**
  * The one method loading [CHAT_HEADER_TRACE] whose next static call ending in [COLORS_VIEW] takes it last,
- * with nothing jumping onto the instruction after that call. Answers none with a warning otherwise, and
+ * with nothing jumping onto the instruction after that call. Answers none with a note otherwise, and
  * refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findChatHeader(): ChatHeaderSite? {
     val sites = classesLoading(CHAT_HEADER_TRACE).flatMap { classDef -> classDef.methods.mapNotNull(::headerSite) }
         .distinctBy { "${it.method.definingClass}->${it.method.name}(${it.method.parameterTypes.joinToString("")})" }
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: found ${sites.size} methods coloring a chat's header, so chat headers keep Instagram's black")
+        patchLog.info("$PATCH: found ${sites.size} methods coloring a chat's header, so chat headers keep Instagram's black")
         return null
     }
     if (classDefByOrNull(ACCENT_THEME)?.methods?.any {

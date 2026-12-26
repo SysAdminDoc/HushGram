@@ -398,11 +398,11 @@ internal fun BytecodePatchContext.findTrayLiveParse(site: MethodSite): TrayItemP
     return readUnderKey(site, method, TRAY_BROADCASTS, "live broadcast", TRAY_BROADCAST_INTF).first
 }
 
-/** [findTrayLiveParse], or null with a warning: the patch goes in, and Hide lives in the Stories tray keeps every live. */
+/** [findTrayLiveParse], or null with a note: the patch goes in, and Hide lives in the Stories tray keeps every live. */
 internal fun BytecodePatchContext.findTrayLiveParseOrWarn(site: MethodSite): TrayItemParse? = try {
     findTrayLiveParse(site)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without Hide lives in the Stories tray.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without Hide lives in the Stories tray.")
     null
 }
 
@@ -554,11 +554,11 @@ internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
     return TrayCacheRead(MethodSite(TRAY_CACHE, method.name, method.parameterTypes.map(CharSequence::toString)), cast, (code[cast] as OneRegisterInstruction).registerA)
 }
 
-/** [findTrayCacheRead], or null with a warning: the patch goes in, and a stored tray shows as Instagram kept it. */
+/** [findTrayCacheRead], or null with a note: the patch goes in, and a stored tray shows as Instagram kept it. */
 internal fun BytecodePatchContext.findTrayCacheReadOrWarn(): TrayCacheRead? = try {
     findTrayCacheRead()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without filtering the tray stored on the phone.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without filtering the tray stored on the phone.")
     null
 }
 
@@ -601,11 +601,11 @@ internal fun BytecodePatchContext.findTrayOwner(): TrayOwner {
     return TrayOwner(owner, verified, userIdGetter(::refuse))
 }
 
-/** [findTrayOwner], or null with a warning: the patch goes in, and the verified filter keeps every story. */
+/** [findTrayOwner], or null with a note: the patch goes in, and the verified filter keeps every story. */
 internal fun BytecodePatchContext.findTrayOwnerOrWarn(): TrayOwner? = try {
     findTrayOwner()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without Filter the Stories tray by verified accounts.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without Filter the Stories tray by verified accounts.")
     null
 }
 
@@ -802,11 +802,11 @@ internal fun BytecodePatchContext.findViewerNextReel(): ViewerNextReel {
     )
 }
 
-/** [findViewerNextReel], or null with a warning: the patch goes in, and the story viewer closes on reels with no stories as Instagram has it. */
+/** [findViewerNextReel], or null with a note: the patch goes in, and the story viewer closes on reels with no stories as Instagram has it. */
 internal fun BytecodePatchContext.findViewerNextReelOrWarn(): ViewerNextReel? = try {
     findViewerNextReel()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hide suggested stories goes in without going past reels with no stories in the story viewer.")
+    patchLog.info("${moved.message}. Hide suggested stories goes in without going past reels with no stories in the story viewer.")
     null
 }
 

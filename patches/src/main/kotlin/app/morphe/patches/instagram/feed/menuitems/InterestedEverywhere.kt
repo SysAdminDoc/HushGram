@@ -230,11 +230,11 @@ internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering
     )
 }
 
-/** [findInterested], or null with a warning, so Three-dot menu items goes in without its Interested switch. */
+/** [findInterested], or null with a note, so Three-dot menu items goes in without its Interested switch. */
 internal fun BytecodePatchContext.findInterestedOrWarn(): InterestedPlan? = try {
     findInterested()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $INTERESTED_PATCH goes in without offering Interested everywhere.")
+    patchLog.info("${refusal.message}. $INTERESTED_PATCH goes in without offering Interested everywhere.")
     null
 }
 

@@ -195,10 +195,14 @@ try {
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
         $dropped = [System.Collections.Generic.List[string]]::new()
+        # A patch's line comes under one naming the time and its class, and its notes (a part this
+        # build lacks while the rest goes in) are INFO lines, so the line after a class line shows too.
+        $afterPatchClass = $false
         & $Java -jar $DesktopJar "@$argumentFile" 2>&1 | ForEach-Object {
             $line = [string]$_
             if (Select-DroppedSmali -Lines $line) { $dropped.Add($line) }
-            if ($ShowPatchLog -or $line -match 'SEVERE|ERROR|WARNING|Exception|Saved to|^\[\d+,\d+\] ') { Write-Host "[device] $line" }
+            if ($ShowPatchLog -or $afterPatchClass -or $line -match 'SEVERE|ERROR|WARNING|Exception|Saved to|^\[\d+,\d+\] ') { Write-Host "[device] $line" }
+            $afterPatchClass = $line -match ' app\.morphe\.patches\.\S+( \S+)?$'
         }
         $cliExitCode = $LASTEXITCODE
     } finally {

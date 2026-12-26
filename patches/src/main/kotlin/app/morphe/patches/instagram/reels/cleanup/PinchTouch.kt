@@ -48,7 +48,7 @@ internal class PinchTouch(val owner: String, val name: String, val first: Int)
  */
 internal fun BytecodePatchContext.findPinchTouch(): PinchTouch? {
     fun skip(why: String): PinchTouch? {
-        patchLog.warning("$PINCH_CLEAR_MODE_PART: $why. Pinch for clear mode goes in without keeping the list out of a spread.")
+        patchLog.info("$PINCH_CLEAR_MODE_PART: $why. Pinch for clear mode goes in without keeping the list out of a spread.")
         return null
     }
     val listeners = pinchListeners()

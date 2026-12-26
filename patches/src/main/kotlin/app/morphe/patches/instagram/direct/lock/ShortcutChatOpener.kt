@@ -100,13 +100,13 @@ internal class ShortcutChatOpenerTargets(
 )
 
 /**
- * [findShortcutChatOpener], or null with a warning in the patch log when this build's link screen has
+ * [findShortcutChatOpener], or null with a note in the patch log when this build's link screen has
  * moved: the shortcut chat's tab then says it couldn't open the chat, and the rest goes on.
  */
 internal fun BytecodePatchContext.findShortcutChatOpenerOrSkip(): ShortcutChatOpenerTargets? = try {
     findShortcutChatOpener()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. The shortcut chat's tab says it couldn't open the chat, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. The shortcut chat's tab says it couldn't open the chat, and the rest of the lock goes on.")
     null
 }
 

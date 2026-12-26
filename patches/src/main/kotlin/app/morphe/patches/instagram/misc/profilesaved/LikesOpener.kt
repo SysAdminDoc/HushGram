@@ -58,13 +58,13 @@ private fun refuseLikes(why: String): Nothing = throw PatchException("$SAVED_PAT
 internal class LikesOpenerTarget(val launch: MethodReference, val flag: Int)
 
 /**
- * [findLikesOpener], or null with a warning in the patch log when this build's link handler has moved:
+ * [findLikesOpener], or null with a note in the patch log when this build's link handler has moved:
  * Likes in the profile menu then isn't offered, and the rest of the patch goes on.
  */
 internal fun BytecodePatchContext.findLikesOpenerOrSkip(): LikesOpenerTarget? = try {
     findLikesOpener()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Likes in the profile menu isn't offered, and the rest of the patch goes on.")
+    patchLog.info("${e.message}. Likes in the profile menu isn't offered, and the rest of the patch goes on.")
     null
 }
 

@@ -64,7 +64,7 @@ internal class SectionPage(
 /**
  * The Explore page's parser, the one Hide the Explore grid empties, and the search results grid's
  * (#807). Both fill their sections through the same section reader, so a section is one row of the
- * grid however the page came. Either one that can't be told is left out with a warning, and the rest
+ * grid however the page came. Either one that can't be told is left out with a note, and the rest
  * of the patch goes in: Also in search then has fewer grids to take rows from.
  */
 internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
@@ -74,11 +74,11 @@ internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
             it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(LIST)
     } == true
     if (!hook) {
-        patchLog.warning("$PATCH: the extension has no public static $SEARCH_SECTIONS. Also in search does nothing.")
+        patchLog.info("$PATCH: the extension has no public static $SEARCH_SECTIONS. Also in search does nothing.")
         return emptyList()
     }
     if (!hasSearchModelStubs()) {
-        patchLog.warning("$PATCH: $CAPTION_WORD_SEARCH has no static String ${SEARCH_MODEL_STUBS.joinToString("() or ")}(). Also in search does nothing.")
+        patchLog.info("$PATCH: $CAPTION_WORD_SEARCH has no static String ${SEARCH_MODEL_STUBS.joinToString("() or ")}(). Also in search does nothing.")
         return emptyList()
     }
     val pages = mutableListOf<SectionPage>()
@@ -86,12 +86,12 @@ internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
         val explore = findExploreParser()
         pages += SectionPage("Explore", explore.type, explore.parameters, explore.register, explore.returnAt, explore.sections)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Also in search leaves the Explore grid alone.")
+        patchLog.info("${refusal.message}. Also in search leaves the Explore grid alone.")
     }
     try {
         pages += findSearchResultsPage()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Also in search leaves search results alone.")
+        patchLog.info("${refusal.message}. Also in search leaves search results alone.")
     }
     return pages
 }
@@ -183,7 +183,7 @@ internal class KeywordResults(val type: String, val name: String)
  * cached one each hand their whole list of blocks to one static (List)V that numbers the grid's
  * end-of-results rows (0D16.A01 on 456's 386214574): the one static method loading [SERP_END] that
  * takes a list and nothing else. Without the hook in the extension, with no such method or more than
- * one, or when something jumps to its start, it's left out with a warning, and the For you grid keeps
+ * one, or when something jumps to its start, it's left out with a note, and the For you grid keeps
  * every block.
  */
 internal fun BytecodePatchContext.findKeywordResults(): List<KeywordResults> {
@@ -195,14 +195,14 @@ internal fun BytecodePatchContext.findKeywordResults(): List<KeywordResults> {
         }.map { classDef to it }
     }
     val (owner, method) = found.singleOrNull() ?: run {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: expected one static (List)V loading $SERP_END, found ${found.size}. " +
                 "Also in search leaves the For you grid of a search alone.",
         )
         return emptyList()
     }
     if (0 in method.jumpTargets()) {
-        patchLog.warning("$PATCH: ${owner.type}->${method.name} jumps to its start. Also in search leaves the For you grid of a search alone.")
+        patchLog.info("$PATCH: ${owner.type}->${method.name} jumps to its start. Also in search leaves the For you grid of a search alone.")
         return emptyList()
     }
     return listOf(KeywordResults(owner.type, method.name))

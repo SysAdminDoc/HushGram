@@ -101,7 +101,7 @@ class FeedReelHeaderHookTest {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) { context.findFeedHeaderTaps() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.warnings { assertTrue("$expected: found some", context.findFeedHeaderTapsOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedHeaderTapsOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in for reels opened from Reels alone."))
             assertTrue("$expected: something was written", context.mutableClassDefBy(TAP).methods.single().code().none { it.referenceText() == FEED_OPENING })
@@ -160,7 +160,7 @@ class FeedReelHeaderHookTest {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) { context.findFeedProfileOpens() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.warnings { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in without the feed's name taps."))
             assertTrue("$expected: something was written", context.mutableClassDefBy(OPENS).methods.all { m -> m.code().none { it.referenceText() == FEED_OPENING } })
@@ -233,7 +233,7 @@ class FeedReelHeaderHookTest {
             val context = PatchContexts.of(classes + extension())
             val failure = assertThrows(expected, PatchException::class.java) { context.findFeedProfileOpens() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.warnings { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in without the feed's name taps."))
             val written = classes.map { it.type }.flatMap { context.mutableClassDefBy(it).methods }.filter { m -> m.code().any { it.referenceText() == FEED_OPENING } }

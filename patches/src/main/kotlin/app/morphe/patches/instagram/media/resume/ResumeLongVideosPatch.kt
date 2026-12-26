@@ -328,21 +328,21 @@ internal fun BytecodePatchContext.loopingCallbacks(player: ClassDef): List<Metho
 /**
  * The Reels viewer's video logger, as Tap to play finds it, for Keep your place in feed videos to
  * leave the Reels tab's players be. The extension reads the player's logger field and the logger's
- * class from outside Instagram's packages, so both must be public. Without them this warns and
+ * class from outside Instagram's packages, so both must be public. Without them this logs a note and
  * answers null, and the extension's reelsViewer stub keeps its own answer, which leaves the switch inert.
  */
 private fun BytecodePatchContext.findReelsLoggerOrWarn(player: ClassDef): ReelsLogger? {
     val logger = try {
         findReelsLogger(player.type)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in, but Keep your place in feed videos stays off.")
+        patchLog.info("${refusal.message}. $PATCH goes in, but Keep your place in feed videos stays off.")
         return null
     }
     val field = player.fields.single { it.name == logger.field.name && it.type == logger.field.type }
     val hidden = listOf(logger.field.toString() to field.accessFlags, logger.type to classDefBy(logger.type).accessFlags)
         .filter { !AccessFlags.PUBLIC.isSet(it.second) }.map { it.first }
     if (hidden.isNotEmpty()) {
-        patchLog.warning("$PATCH: the extension can't read ${hidden.joinToString()}, not public. $PATCH goes in, " +
+        patchLog.info("$PATCH: the extension can't read ${hidden.joinToString()}, not public. $PATCH goes in, " +
             "but Keep your place in feed videos stays off.")
         return null
     }

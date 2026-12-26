@@ -27,7 +27,7 @@ private val ON_VIEW_CREATED = listOf("Landroid/view/View;", "Landroid/os/Bundle;
  * The Reels long press sheet's onViewCreated (#1126): the fragment whose getModuleName answers
  * [LONG_PRESS_SHEET_MODULE] (0ZQV on 386614099) builds the sheet's rows as views in its onCreateView,
  * and its own onViewCreated gets that view. Only the module-name map elsewhere loads the string too, and
- * it has no onViewCreated. Null with a warning when there isn't exactly one, or something jumps to its
+ * it has no onViewCreated. Null with a note when there isn't exactly one, or something jumps to its
  * start: the rest of the patch still goes in, and a slide over the sheet picks nothing.
  */
 internal fun BytecodePatchContext.findLongPressSheetView(): Method? {
@@ -46,7 +46,7 @@ internal fun BytecodePatchContext.findLongPressSheetView(): Method? {
         else -> null
     }
     if (refusal != null) {
-        patchLog.warning("$SHEET_SLIDE_PATCH: $refusal. A slide over a reel's long press menu picks nothing in this build.")
+        patchLog.info("$SHEET_SLIDE_PATCH: $refusal. A slide over a reel's long press menu picks nothing in this build.")
         return null
     }
     return method

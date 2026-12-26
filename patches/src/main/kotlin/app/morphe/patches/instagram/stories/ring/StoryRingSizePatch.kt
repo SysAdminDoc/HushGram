@@ -176,27 +176,27 @@ internal fun BytecodePatchContext.findRingDraw(): Method {
 
 /**
  * The brush the chat list's story rings are made from ([findComposeRingBrush], #187), which never sees
- * the default ring's colors. None, with a warning, when it can't be found: Ring color then leaves only
+ * the default ring's colors. None, with a note, when it can't be found: Ring color then leaves only
  * the chat list's rings in Instagram's gradient, and the rest of the patch goes in.
  */
 internal fun BytecodePatchContext.findRingBrush(): ComposeRingBrush? =
     try {
         findComposeRingBrush()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in without coloring the rings on the chat list.")
+        patchLog.info("${refusal.message}. $PATCH goes in without coloring the rings on the chat list.")
         null
     }
 
 /**
  * The spinning ring around a group of profile pictures ([findGroupRing], #187), which pairs Compose's
- * colors with the default ring's stops itself. None, with a warning, when it can't be found: Ring
+ * colors with the default ring's stops itself. None, with a note, when it can't be found: Ring
  * color then leaves only that ring in Instagram's gradient, and the rest of the patch goes in.
  */
 internal fun BytecodePatchContext.findRingGroup(): GroupRing? =
     try {
         findGroupRing()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in without coloring the ring around a group of pictures.")
+        patchLog.info("${refusal.message}. $PATCH goes in without coloring the ring around a group of pictures.")
         null
     }
 

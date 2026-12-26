@@ -202,7 +202,7 @@ internal class StoryScrubberBinder(val type: String, val name: String, val compa
  * Instagram builds the list again when the reel isn't the one it last bound, or when its thumbnails don't
  * add up to the reel's items, which happens for a story opened from a profile before its items have all
  * loaded. Each bind on that path hides the scrubber, so it closed at every move through that reel.
- * Answers null, with a warning, when the binder can't be read: Scrub through stories then goes in
+ * Answers null, with a note, when the binder can't be read: Scrub through stories then goes in
  * without it, and the scrubber closes there as Instagram has it.
  */
 internal fun BytecodePatchContext.findStoryScrubberBinder(): StoryScrubberBinder? =
@@ -214,7 +214,7 @@ internal fun BytecodePatchContext.findStoryScrubberBinder(): StoryScrubberBinder
         }
         found.singleOrNull() ?: refuseScrubber("expected one story scrubber binder, found ${found.size}")
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Scrub through stories goes in without keeping the scrubber open through a reel's items.")
+        patchLog.info("${refusal.message}. Scrub through stories goes in without keeping the scrubber open through a reel's items.")
         null
     }
 

@@ -509,11 +509,11 @@ internal fun BytecodePatchContext.findBlockMessage(): BlockMessageSite {
     return BlockMessageSite(message, gone)
 }
 
-/** [findBlockMessage], or null with a warning, so the patch goes in without Skip the message after you block someone. */
+/** [findBlockMessage], or null with a note, so the patch goes in without Skip the message after you block someone. */
 internal fun BytecodePatchContext.findBlockMessageOrWarn(): BlockMessageSite? = try {
     findBlockMessage()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. $BLOCKED_PATCH goes in without Skip the message after you block someone.")
+    patchLog.info("${moved.message}. $BLOCKED_PATCH goes in without Skip the message after you block someone.")
     null
 }
 

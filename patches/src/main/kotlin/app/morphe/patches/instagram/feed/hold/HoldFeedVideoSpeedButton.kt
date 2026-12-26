@@ -272,13 +272,13 @@ internal fun BytecodePatchContext.addFeedSpeedButtonWhereItFits(lock: FeedLock) 
     val sites = try {
         findFeedSpeedButton(lock)
     } catch (moved: PatchException) {
-        patchLog.warning("${moved.message}. $BUTTON_PATCH goes in without the speed button on feed videos.")
+        patchLog.info("${moved.message}. $BUTTON_PATCH goes in without the speed button on feed videos.")
         return
     }
     try {
         hookFeedSpeedButton(sites)
     } catch (moved: PatchException) {
-        patchLog.warning("${moved.message}. $BUTTON_PATCH goes in without the speed button on feed videos.")
+        patchLog.info("${moved.message}. $BUTTON_PATCH goes in without the speed button on feed videos.")
         return
     }
     enableStatus(FEED_SPEED_STATUS)

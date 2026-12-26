@@ -98,11 +98,11 @@ internal fun BytecodePatchContext.findSheetHeights(): SheetHeights {
     return SheetHeights(face.type, view.name, shares, expand.name, findSettle(sheet, expand))
 }
 
-/** Where the sheet's height is asked, or null with a warning, so the people still go and the rest still goes in. */
+/** Where the sheet's height is asked, or null with a note, so the people still go and the rest still goes in. */
 internal fun BytecodePatchContext.findSheetHeightsOrWarn(): SheetHeights? = try {
     findSheetHeights()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $HEIGHT_PATCH goes in without the share sheet fitting the buttons while the people are hidden.")
+    patchLog.info("${refusal.message}. $HEIGHT_PATCH goes in without the share sheet fitting the buttons while the people are hidden.")
     null
 }
 

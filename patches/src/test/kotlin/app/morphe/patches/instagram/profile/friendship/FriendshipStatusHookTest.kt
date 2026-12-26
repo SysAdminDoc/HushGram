@@ -202,13 +202,13 @@ class FriendshipStatusHookTest {
         assertEquals(listOf(TREE, "$TREE->flag(I)Ljava/lang/Boolean;"), flag)
     }
 
-    /** Without the options sheet's read the label keeps the status kept on the account, with a warning. */
+    /** Without the options sheet's read the label keeps the status kept on the account, with a note. */
     @Test
     fun withoutTheOptionsSheetTheScreenIsLeftOut() {
         val context = PatchContexts.of(standIns(sheets = 0))
         assertThrows(PatchException::class.java) { context.findScreenAnswer() }
         var answer: ScreenAnswer? = null
-        val warnings = PatchLogCapture.warnings { answer = context.screenAnswerOrWarn() }
+        val warnings = PatchLogCapture.notes { answer = context.screenAnswerOrWarn() }
         assertEquals(null, answer)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().endsWith("The label goes by the follow status Instagram keeps on the account."))

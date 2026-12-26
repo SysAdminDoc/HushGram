@@ -112,11 +112,11 @@ internal fun BytecodePatchContext.findCommentAiLabel(): CommentAiLabelPlan = dis
     )
 }
 
-/** [findCommentAiLabel], or null with a warning, so Hide comments goes in leaving the AI label on comments alone. */
+/** [findCommentAiLabel], or null with a note, so Hide comments goes in leaving the AI label on comments alone. */
 internal fun BytecodePatchContext.findCommentAiLabelOrWarn(): CommentAiLabelPlan? = try {
     findCommentAiLabel()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $AI_LABEL_PATCH goes in leaving the AI label on comments alone.")
+    patchLog.info("${refusal.message}. $AI_LABEL_PATCH goes in leaving the AI label on comments alone.")
     null
 }
 

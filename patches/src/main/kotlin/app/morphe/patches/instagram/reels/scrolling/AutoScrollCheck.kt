@@ -53,7 +53,7 @@ private fun refuseCheck(detail: String): Nothing = throw PatchException("Stop Re
  * one local, which holds nothing before the method's own code runs, and a second for the scroller
  * when its parameter register is past v15. The scroller keeps the viewer's config one object away
  * ([viewerConfigPath]), which the extension reads off it, so a chat's reel opened as its Blend's is
- * told (#804); a build without that one public way gets a warning, and the check goes by the source.
+ * told (#804); a build without that one public way gets a note, and the check goes by the source.
  */
 internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
     val flag = "0x${SCROLLER_SHOULD_SCROLL_FLAG.toString(16)}"
@@ -83,7 +83,7 @@ internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
         if (!AccessFlags.PUBLIC.isSet(type.accessFlags)) throw PatchException("Stop Reels scrolling: $scroller isn't public")
         viewerConfigPath("Stop Reels scrolling: the auto scroller $scroller", scroller)
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. A chat's reel opened as its Blend's auto scrolls by its source.")
+        patchLog.info("${refusal.message}. A chat's reel opened as its Blend's auto scrolls by its source.")
         null
     }
     return AutoScrollCheck(scroller, check.name, field, config)

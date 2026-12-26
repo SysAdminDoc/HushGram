@@ -156,7 +156,7 @@ class SeekShapeSitesTest {
     @Test
     fun anOnDrawWritingOverItsCanvasGoesInWithoutTheEndCall() {
         val context = PatchContexts.of(listOf(bar(writesCanvas = true)))
-        val warnings = PatchLogCapture.warnings {
+        val warnings = PatchLogCapture.notes {
             val sites = context.findStoryBarShape()!!
             assertTrue("the end call was going in", !sites.ends)
             context.hookStoryBarShape(sites)

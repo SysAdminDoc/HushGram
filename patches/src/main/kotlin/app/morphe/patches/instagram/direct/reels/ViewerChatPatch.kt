@@ -34,7 +34,7 @@ private fun refuseViewerChat(detail: String): Nothing = throw PatchException("Re
  * Writes the extension's bridges reading whether a Reels viewer is a chat's, for every patch keyed on a
  * chat's viewer: Swipe through a chat's reels, Clean up Reels' reply bar, Stop Reels scrolling and Open
  * reel links on that reel. Each depends on it, so the bridges are written once whichever of them run.
- * A build it can't read keeps the stubs, which read no viewer as a chat's, with a warning, so the
+ * A build it can't read keeps the stubs, which read no viewer as a chat's, with a note, so the
  * patches depending on it still go in.
  */
 internal val viewerChatPatch = bytecodePatch {
@@ -44,7 +44,7 @@ internal val viewerChatPatch = bytecodePatch {
         val found = try {
             findViewerChat()
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. Reels opened from a chat are read as any other viewer's.")
+            patchLog.info("${refusal.message}. Reels opened from a chat are read as any other viewer's.")
             return@execute
         }
         readViewerChats(found)
@@ -122,7 +122,7 @@ private fun refuseChatModules(detail: String): Nothing = throw PatchException("R
  * filters, which keep to the Reels tab's viewers by that name, know a viewer opened from a chat (#982).
  * A reel tapped in a chat that has a Blend opens in a viewer named like the Blend's own, so the filters
  * took the chat's viewer for Instagram's picks and could take the tapped reel out, and the Blend's next
- * reel played instead. Every reel filter depends on it. A build it can't read gets a warning, and the
+ * reel played instead. Every reel filter depends on it. A build it can't read gets a note, and the
  * filters go in as they were.
  */
 internal val chatViewerModulesPatch = bytecodePatch {
@@ -132,7 +132,7 @@ internal val chatViewerModulesPatch = bytecodePatch {
         val found = try {
             findViewerModuleStore()
         } catch (refusal: PatchException) {
-            patchLog.warning("${refusal.message}. The reel filters read a reel opened from a chat with a Blend as the Blend's.")
+            patchLog.info("${refusal.message}. The reel filters read a reel opened from a chat with a Blend as the Blend's.")
             return@execute
         }
         keepChatViewerModules(found)

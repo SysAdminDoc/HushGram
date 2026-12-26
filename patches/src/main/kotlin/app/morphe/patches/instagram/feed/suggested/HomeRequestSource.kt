@@ -119,7 +119,7 @@ internal fun BytecodePatchContext.homeRequestSourceOrWarn(): HomeRequestSource? 
     }
     HomeRequestSource(method, site.at, site.register, site.hook, extrasAt, (code[extrasAt] as TwoRegisterInstruction).registerA)
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Hidden accounts leaves those posts out of Favorites too.")
+    patchLog.info("${moved.message}. Hidden accounts leaves those posts out of Favorites too.")
     null
 }
 

@@ -102,13 +102,13 @@ internal class HiddenChatMenuTargets(
 internal class RowsHandover(val method: MutableMethod, val at: Int, val rows: Int)
 
 /**
- * [findHiddenChatMenu], or null with a warning in the patch log when this build's menu has moved:
+ * [findHiddenChatMenu], or null with a note in the patch log when this build's menu has moved:
  * the menu row is the one part of the lock that can be left out, and the rest goes on without it.
  */
 internal fun BytecodePatchContext.findHiddenChatMenuOrSkip(): HiddenChatMenuTargets? = try {
     findHiddenChatMenu()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Hide chat stays out of the chat menu, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Hide chat stays out of the chat menu, and the rest of the lock goes on.")
     null
 }
 
@@ -134,7 +134,7 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     // (Add labels, Block, Delete, Mute) before its caller hands the finished list to the menu.
     val handovers = rowsHandovers(builder, methods)
     if (handovers.isEmpty()) {
-        patchLog.warning("$LOCK_PATCH: no caller of the chat menu builder hands the menu its rows the known way. The shortcut chat's row stays where the builder puts it.")
+        patchLog.info("$LOCK_PATCH: no caller of the chat menu builder hands the menu its rows the known way. The shortcut chat's row stays where the builder puts it.")
     }
 
     // The labels: the static method handing back the menu's labels for its rows, the one that

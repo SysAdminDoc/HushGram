@@ -226,7 +226,7 @@ private fun BytecodePatchContext.findPosition(player: String): String? {
     }
     val reader = readers.singleOrNull()
     if (reader == null || !AccessFlags.PUBLIC.isSet(playerClass.accessFlags) || !AccessFlags.PUBLIC.isSet(reader.accessFlags)) {
-        patchLog.warning(
+        patchLog.info(
             "$REEL_SCREEN_SLEEP_PATCH: expected one public int reader of $player loading $DAY_MS, found ${readers.size}. " +
                 "It goes in without letting the screen sleep once a reel stops at its end.",
         )

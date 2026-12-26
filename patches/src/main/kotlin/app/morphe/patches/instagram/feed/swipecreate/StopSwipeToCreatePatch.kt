@@ -115,13 +115,13 @@ val stopSwipeToCreatePatch = bytecodePatch(
 internal const val HOME_LEFT_SWIPE_STATUS = "homeLeftSwipe"
 
 /**
- * [findHomeLeftSwipeTouch], or null with a warning when the screens' touch dispatch has moved, so the
+ * [findHomeLeftSwipeTouch], or null with a note when the screens' touch dispatch has moved, so the
  * camera stop still goes in and only Swipe left for Messages stays out.
  */
 internal fun BytecodePatchContext.findHomeLeftSwipeTouchOrWarn(): MutableMethod? = try {
     findHomeLeftSwipeTouch()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. $PATCH goes in without Swipe left for Messages.")
+    patchLog.info("${moved.message}. $PATCH goes in without Swipe left for Messages.")
     null
 }
 

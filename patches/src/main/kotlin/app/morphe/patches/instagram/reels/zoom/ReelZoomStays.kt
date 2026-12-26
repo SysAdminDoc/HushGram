@@ -57,14 +57,14 @@ internal class ReelZoomLift(val handler: Method, val spring: Int, val overlay: F
 
 /**
  * Keep the zoom (#1233), when it fits: has the zoom overlay's touch handler ask [KEEP_ZOOM] before
- * it springs a zoom back and [ZOOM_LANDED] as a touch comes in. Answers false, with a warning, when
+ * it springs a zoom back and [ZOOM_LANDED] as a touch comes in. Answers false, with a note, when
  * the handler isn't as expected, and the patch goes in without it.
  */
 internal fun BytecodePatchContext.addReelZoomStays(): Boolean = try {
     keepZoomOnLift(findReelZoomLift())
     true
 } catch (failure: PatchException) {
-    patchLog.warning("${failure.message}. Pinch to zoom on Reels goes in without Keep the zoom.")
+    patchLog.info("${failure.message}. Pinch to zoom on Reels goes in without Keep the zoom.")
     false
 }
 

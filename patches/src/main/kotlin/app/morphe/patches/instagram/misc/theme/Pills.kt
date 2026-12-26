@@ -50,7 +50,7 @@ internal class FilterBackground(val method: MutableMethod, val at: Int, val draw
  * (Drawable, View, int)V call (Instagram's setBackground with a marker, `LX/01cE;->A03` in
  * `LX/0LXK;->A01` on 386314341) with no call and nothing writing the drawable or the tab in between.
  * A place something jumps onto, or one needing a register past v15, is left out. Answers none, with
- * a warning, when there's no such place, so the filters keep Instagram's colors. Refuses when the
+ * a note, when there's no such place, so the filters keep Instagram's colors. Refuses when the
  * extension lacks [SAVED_FILTER].
  */
 internal fun BytecodePatchContext.findSavedFilterBackgrounds(): List<FilterBackground> {
@@ -79,7 +79,7 @@ internal fun BytecodePatchContext.findSavedFilterBackgrounds(): List<FilterBackg
         }
     }
     if (sites.isEmpty()) {
-        patchLog.warning("$PATCH: nothing gives Saved's tabs their background, so Saved's filters keep Instagram's colors")
+        patchLog.info("$PATCH: nothing gives Saved's tabs their background, so Saved's filters keep Instagram's colors")
         return emptyList()
     }
     val present = classDefByOrNull(ACCENT_THEME)?.methods?.any {

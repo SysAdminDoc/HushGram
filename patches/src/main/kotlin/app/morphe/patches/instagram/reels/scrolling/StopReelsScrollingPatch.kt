@@ -214,7 +214,7 @@ internal fun BytecodePatchContext.findReelsScrolling(): ReelsScrollingSite {
         ?: refuse("$where has no local register up to v15 that nothing reads after storing its pager, and the hook needs 1")
     val bridged = classDefByOrNull(owner)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true && AccessFlags.PUBLIC.isSet(config.accessFlags)
     if (!bridged) {
-        patchLog.warning("$PATCH: $owner or its ${config.name}, the viewer's config, isn't public. A chat's reel opened as its Blend's goes by its source.")
+        patchLog.info("$PATCH: $owner or its ${config.name}, the viewer's config, isn't public. A chat's reel opened as its Blend's goes by its source.")
     }
 
     val pagerClass = classDefByOrNull(VIEW_PAGER) ?: refuse("$VIEW_PAGER isn't in this build")

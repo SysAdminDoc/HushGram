@@ -835,12 +835,12 @@ internal class SpeakerSite(
  * method of its own, so a hook first thing there hands the extension the controller of the reel on
  * screen. The icon's tap calls the controller's audio toggle from the extension, so the controller
  * must be public (the toggle already is), and the icon reads the sound state the way the volume key's
- * hook does, through whichever of its two routes the extension can reach. Null with a warning when any
+ * hook does, through whichever of its two routes the extension can reach. Null with a note when any
  * of it isn't so: the tap and the volume keys still go in.
  */
 internal fun BytecodePatchContext.findSpeakerSite(tap: ReelTapSite, volume: VolumeSite): SpeakerSite? {
     fun leftOut(why: String): SpeakerSite? {
-        patchLog.warning("$PATCH: $why. The speaker icon beside a reel does nothing in this build.")
+        patchLog.info("$PATCH: $why. The speaker icon beside a reel does nothing in this build.")
         return null
     }
     val controller = tap.controller
@@ -865,7 +865,7 @@ internal fun BytecodePatchContext.findSpeakerSite(tap: ReelTapSite, volume: Volu
     val audio = volume.audio
     val playerOpen = playerReachable(REEL_TAP_AND_VOLUME, audio.player)
     val sessionOpen = sessionReachable(REEL_TAP_AND_VOLUME, controller, audio)
-    if (!playerOpen && !sessionOpen) patchLog.warning("$PATCH: the extension can't read the Reels sound state, so the speaker icon always shows sound on.")
+    if (!playerOpen && !sessionOpen) patchLog.info("$PATCH: the extension can't read the Reels sound state, so the speaker icon always shows sound on.")
     return SpeakerSite(resume, controllerParameter, tap.toggle, controller, audio, playerOpen, sessionOpen)
 }
 
@@ -954,13 +954,13 @@ internal fun BytecodePatchContext.applySpeaker(site: SpeakerSite) {
 
 /**
  * IgFragmentActivity's own dispatchTouchEvent, which every touch on the Reels viewer passes through
- * first. Null with a warning when the build has no such method or something jumps to its start: the
+ * first. Null with a note when the build has no such method or something jumps to its start: the
  * rest still goes in, and with Keep playing a tap on the play icon keeps the reel playing like any
  * other tap.
  */
 internal fun BytecodePatchContext.findPlayIconTouch(): Method? {
     fun leftOut(why: String): Method? {
-        patchLog.warning("$PATCH: $why. With Keep playing, a tap on the play icon over a reel doesn't pause it in this build.")
+        patchLog.info("$PATCH: $why. With Keep playing, a tap on the play icon over a reel doesn't pause it in this build.")
         return null
     }
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: return leftOut("this build has no $FRAGMENT_ACTIVITY")

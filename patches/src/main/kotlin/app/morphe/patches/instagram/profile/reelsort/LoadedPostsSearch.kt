@@ -74,7 +74,7 @@ internal fun BytecodePatchContext.loadedSearch(): (() -> Unit)? = try {
     val altText = try {
         altTextBridge(LOADED_SEARCH_PATCH)
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. Search loaded posts goes in without alt text.")
+        patchLog.info("${unknown.message}. Search loaded posts goes in without alt text.")
         null
     }
     val write: () -> Unit = {
@@ -84,7 +84,7 @@ internal fun BytecodePatchContext.loadedSearch(): (() -> Unit)? = try {
     }
     write
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. $REEL_SORT_PATCH goes in without Search loaded posts.")
+    patchLog.info("${unknown.message}. $REEL_SORT_PATCH goes in without Search loaded posts.")
     null
 }
 

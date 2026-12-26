@@ -235,13 +235,13 @@ internal fun BytecodePatchContext.findFollowBackSection(): FollowBackSectionSite
 }
 
 /**
- * [findFollowBackSection], or null with a warning in the patch log when the build isn't one it can
+ * [findFollowBackSection], or null with a note in the patch log when the build isn't one it can
  * read, so the rest of the patch still goes in, the older reply's hook included.
  */
 internal fun BytecodePatchContext.findFollowBackSectionOrWarn(): FollowBackSectionSite? = try {
     findFollowBackSection()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding the newer notifications' People you don't follow back section.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding the newer notifications' People you don't follow back section.")
     null
 }
 

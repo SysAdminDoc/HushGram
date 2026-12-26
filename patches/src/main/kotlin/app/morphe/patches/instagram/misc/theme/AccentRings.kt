@@ -82,7 +82,7 @@ internal class AccentRingHooks(
  * chat list's rings take Compose's own yellow, orange, pink and purple and make their brush from them
  * in one static the finder for it reads (#683). Those rows draw a seen story's ring themselves, in a
  * gray from Compose's palette ([findComposeSeenRings]); a build where none is found goes in without
- * them, with a warning. So does one without the spinning ring around a group of profile pictures
+ * them, with a note. So does one without the spinning ring around a group of profile pictures
  * ([findGroupRing]), which pairs Compose's yellow, orange, pink and purple with the stops itself.
  */
 internal fun BytecodePatchContext.findAccentRings(): AccentRingHooks {
@@ -107,12 +107,12 @@ internal fun BytecodePatchContext.findAccentRings(): AccentRingHooks {
     }
     val composeSeen = findComposeSeenRings(brush)
     if (composeSeen.isEmpty()) {
-        patchLog.warning("Accent color: no chat list row reads a seen story ring's color. It goes in without those rings.")
+        patchLog.info("Accent color: no chat list row reads a seen story ring's color. It goes in without those rings.")
     }
     val group = try {
         findGroupRing("Accent color")
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. It goes in without the ring around a group of pictures.")
+        patchLog.info("${refusal.message}. It goes in without the ring around a group of pictures.")
         null
     }
     return AccentRingHooks(gradients, composeRing, brush, setter.parameterRegisterNumber(0), composeSeen, group)

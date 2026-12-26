@@ -61,7 +61,7 @@ class FavoritesFeedHookTest {
         for (stub in listOf("feedTypes", "show", "fragments")) assertEquals("$stub in $stubs", 1, stubs.count { it == stub })
     }
 
-    /** A build without Home's feed switch as the patch knows it warns and keeps the other switches. */
+    /** A build without Home's feed switch as the patch knows it logs a note and keeps the other switches. */
     @Test
     fun aBuildWithoutTheSwitchOnlyWarns() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(FAVORITES_TARGETS)))

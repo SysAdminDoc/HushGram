@@ -83,11 +83,11 @@ internal fun BytecodePatchContext.findMutualSuggestions(): MutualSuggestionsSite
     return reads.singleOrNull() ?: refuse("expected one read of the suggested accounts in $adapter, found ${reads.size}")
 }
 
-/** [findMutualSuggestions], or null with a warning, so the patch's other parts still go in. */
+/** [findMutualSuggestions], or null with a note, so the patch's other parts still go in. */
 internal fun BytecodePatchContext.findMutualSuggestionsOrWarn(): MutualSuggestionsSite? = try {
     findMutualSuggestions()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without hiding Suggested for you under the mutual followers list.")
+    patchLog.info("${refusal.message}. $PATCH goes in without hiding Suggested for you under the mutual followers list.")
     null
 }
 

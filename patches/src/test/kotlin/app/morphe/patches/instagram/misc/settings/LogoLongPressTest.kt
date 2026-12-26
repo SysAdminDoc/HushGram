@@ -103,7 +103,7 @@ class LogoLongPressTest {
         for ((classes, found) in cases) {
             val context = PatchContexts.of(classes)
             var hooked = true
-            val warnings = PatchLogCapture.warnings { hooked = context.hookMergedLogoLongPress() }
+            val warnings = PatchLogCapture.notes { hooked = context.hookMergedLogoLongPress() }
             assertFalse("$found stores: hooked anyway", hooked)
             assertTrue("$found stores: $warnings", warnings.single().contains("$found places keep the Instagram logo in Home's newer header"))
             for (original in classes) {
@@ -189,7 +189,7 @@ class LogoLongPressTest {
         for ((classes, found) in cases) {
             val context = PatchContexts.of(classes)
             var hooked = true
-            val warnings = PatchLogCapture.warnings { hooked = context.hookLogoLongPress() }
+            val warnings = PatchLogCapture.notes { hooked = context.hookLogoLongPress() }
             assertFalse("$found sites: hooked anyway", hooked)
             assertTrue("$found sites: $warnings", warnings.single().contains("$found places give the Instagram logo"))
             for (original in classes) {

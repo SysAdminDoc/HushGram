@@ -50,7 +50,7 @@ internal data class GifPickPlan(
 internal fun BytecodePatchContext.gifPickOrNull(reply: GifReplyPlan, classes: Map<String, ClassDef>): GifPickPlan? = try {
     findGifPick(reply, classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in without Send saved GIFs as GIFs.")
+    patchLog.info("${unknown.message}. Save comment photo goes in without Send saved GIFs as GIFs.")
     null
 }
 

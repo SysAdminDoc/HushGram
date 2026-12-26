@@ -57,7 +57,7 @@ internal class HomeLogoutHook(val controller: String, val body: String)
  */
 internal fun BytecodePatchContext.findHomeLogout(): HomeLogoutHook? {
     fun skip(why: String): HomeLogoutHook? {
-        patchLog.warning("$LOGOUT_PATCH: $why. The patch goes in without it.")
+        patchLog.info("$LOGOUT_PATCH: $why. The patch goes in without it.")
         return null
     }
     stub(LOGOUT_WIRED)

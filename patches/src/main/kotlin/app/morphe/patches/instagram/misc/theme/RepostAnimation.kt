@@ -55,20 +55,20 @@ internal class KeyframesSite(val drawable: String, val loader: Method, val draw:
 /**
  * The Keyframes drawable is the one Drawable whose code loads "capability ", naming a feature a file
  * asks for that it lacks, and the loader the one static method taking a Context and an int that makes
- * it. Null, with a warning, when there isn't exactly one of either.
+ * it. Null, with a note, when there isn't exactly one of either.
  */
 internal fun BytecodePatchContext.findKeyframes(): KeyframesSite? {
     val drawables = classesLoadingString(KEYFRAMES_CAPABILITY).filter { classDef ->
         classDef.superclass == KEYFRAMES_DRAWABLE && classDef.methods.any { it.isDraw() }
     }
     if (drawables.size != 1) {
-        patchLog.warning("$REPOST_PATCH: ${drawables.size} Keyframes drawables, not one, so the repost button keeps Instagram's color")
+        patchLog.info("$REPOST_PATCH: ${drawables.size} Keyframes drawables, not one, so the repost button keeps Instagram's color")
         return null
     }
     val drawable = drawables.single()
     val loaders = methodsCalling(drawable.type, "<init>").filter { it.isLoaderOf(drawable.type) }
     if (loaders.size != 1) {
-        patchLog.warning("$REPOST_PATCH: ${loaders.size} Keyframes loaders take a Context and a raw id, not one, so the repost button keeps Instagram's color")
+        patchLog.info("$REPOST_PATCH: ${loaders.size} Keyframes loaders take a Context and a raw id, not one, so the repost button keeps Instagram's color")
         return null
     }
     return KeyframesSite(drawable.type, loaders.single(), drawable.methods.single { it.isDraw() })

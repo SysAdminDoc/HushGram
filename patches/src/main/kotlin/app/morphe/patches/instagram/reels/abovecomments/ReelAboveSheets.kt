@@ -50,7 +50,7 @@ internal const val SHARE_STARTING = "$REEL_ABOVE_SHEETS->shareStarting(Ljava/lan
 internal const val SHARE_ROUTE = "$REEL_ABOVE_SHEETS->shareRoute(I)I"
 internal const val SHARE_OPENING = "$REEL_ABOVE_SHEETS->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V"
 
-/** The switch, for warnings. */
+/** The switch, for notes. */
 internal const val SHEETS_SWITCH = "Keep the reel above other sheets"
 
 /** The argument the Likes and plays list is opened with. The clips viewer's openers of the list load it. */
@@ -192,7 +192,7 @@ internal class ReelAboveSheetsSites(
 
 /**
  * Keep the reel above other sheets (#939), found before anything changes. Each sheet that doesn't
- * fit stays out with a warning naming it, and the rest of Control the reel above comments goes in.
+ * fit stays out with a note naming it, and the rest of Control the reel above comments goes in.
  *
  * The Reels share opener is the one static void method taking the button's View first that loads
  * [SHARE_ARGUMENT] (a string pool and a merged lambda asking it for the string load it too). Its
@@ -281,7 +281,7 @@ internal fun BytecodePatchContext.findReelAboveSheets(): ReelAboveSheetsSites {
 internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
     val pins = sites.pins ?: return
     // Each site is checked again first: a site something moved since it was found is left out with a
-    // warning, and a hook missing its partner does nothing (a sheet hook with no hide before it, a
+    // note, and a hook missing its partner does nothing (a sheet hook with no hide before it, a
     // Share sheet show with no opener handed over).
     sites.share?.let { shareHooks(it) }
     val hooks = buildList {
@@ -294,7 +294,7 @@ internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
         val code = method.code()
         inOwner.sortedByDescending { it.first.at }.forEach { (call, hook) ->
             if (code.getOrNull(call.at)?.methodReference()?.text() != call.called) {
-                return@forEach patchLog.warning("$SHEETS_SWITCH: ${call.called} moved in ${owner.text()}, so no hook goes in front of it")
+                return@forEach patchLog.info("$SHEETS_SWITCH: ${call.called} moved in ${owner.text()}, so no hook goes in front of it")
             }
             val invoke = if (call.range) "invoke-static/range" else "invoke-static"
             method.addInstructionsAtControlFlowLabel(call.at, "$invoke ${call.registers}, $hook")
@@ -314,7 +314,7 @@ private fun BytecodePatchContext.moreGrowthHooks(growth: List<MoreGrowth>) {
         inMethod.sortedByDescending { it.call.at }.forEach { site ->
             val call = site.call
             if (method.code().getOrNull(call.at)?.methodReference()?.text() != call.called) {
-                return@forEach patchLog.warning("$SHEETS_SWITCH: ${call.called} moved in ${owner.text()}, so the More menu grows there as Instagram has it")
+                return@forEach patchLog.info("$SHEETS_SWITCH: ${call.called} moved in ${owner.text()}, so the More menu grows there as Instagram has it")
             }
             val invoke = if (call.range) "invoke-static/range" else "invoke-static"
             method.addInstructionsAtControlFlowLabel(
@@ -333,7 +333,7 @@ private fun BytecodePatchContext.morePauseHook(pause: MorePause) {
     val check = pause.check
     val method = mutable(check.method)
     if (method.code().getOrNull(check.at)?.methodReference()?.text() != check.called) {
-        return patchLog.warning("$SHEETS_SWITCH: ${check.called} moved in ${check.method.text()}, so the More menu pauses the reel as Instagram has it")
+        return patchLog.info("$SHEETS_SWITCH: ${check.called} moved in ${check.method.text()}, so the More menu pauses the reel as Instagram has it")
     }
     val invoke = if (check.range) "invoke-static/range" else "invoke-static"
     method.addInstructionsAtControlFlowLabel(
@@ -353,7 +353,7 @@ private fun BytecodePatchContext.morePauseHook(pause: MorePause) {
 private fun BytecodePatchContext.morePlayerHook(player: Method) {
     val method = mutable(player)
     if (0 in method.jumpTargets()) {
-        return patchLog.warning("$SHEETS_SWITCH: something jumps back to the start of ${player.text()}, so a More menu's sheet pauses the reel as Instagram has it")
+        return patchLog.info("$SHEETS_SWITCH: something jumps back to the start of ${player.text()}, so a More menu's sheet pauses the reel as Instagram has it")
     }
     method.addInstructionsWithLabels(
         0,
@@ -373,7 +373,7 @@ private fun BytecodePatchContext.shareHooks(share: ShareSites) {
     val code = method.code()
     val routed = code.getOrNull(share.route)?.opcode == Opcode.MOVE_RESULT && code[share.route - 1].methodReference()?.text() == share.routeCall
     if (!routed || code.getOrNull(share.show.at)?.methodReference()?.text() != share.show.called) {
-        return patchLog.warning("$SHEETS_SWITCH: the Share sheet's route moved in ${share.opener.text()}, so it stays as Instagram has it")
+        return patchLog.info("$SHEETS_SWITCH: the Share sheet's route moved in ${share.opener.text()}, so it stays as Instagram has it")
     }
     val invoke = if (share.show.range) "invoke-static/range" else "invoke-static"
     method.addInstructionsAtControlFlowLabel(share.show.at, "$invoke ${share.show.registers}, $SHARE_OPENING")
@@ -391,7 +391,7 @@ private fun BytecodePatchContext.shareHooks(share: ShareSites) {
 private fun <T> soft(what: String, find: () -> T): T? = try {
     find()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Control the reel above comments goes in without $SHEETS_SWITCH for $what.")
+    patchLog.info("${unknown.message}. Control the reel above comments goes in without $SHEETS_SWITCH for $what.")
     null
 }
 

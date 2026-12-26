@@ -68,7 +68,7 @@ val showAllRecentSearchesPatch = bytecodePatch(
             hideRecentStoriesRows(findRecentStoriesRows())
             enableStatus(RECENT_STORIES_STATUS)
         } catch (moved: PatchException) {
-            patchLog.warning("${moved.message}. Show all recent searches goes in without Hide Recent stories in Search.")
+            patchLog.info("${moved.message}. Show all recent searches goes in without Hide Recent stories in Search.")
         }
         enableStatus("allRecentSearches")
     }

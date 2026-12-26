@@ -63,7 +63,7 @@ internal class SuggestedSectionHeader(
         // Found before the patch's other steps wrote anything: if one moved the title's setText, leave the header be.
         val now = bind.implementation?.instructions?.toList()?.takeIf { titleAt < it.size }?.let { titleSetAt(it, titleAt) }
         if (now == null || now.text != text || now.section != section) {
-            patchLog.warning("$PATCH: the Suggested for you header's title moved before it was hooked. " +
+            patchLog.info("$PATCH: the Suggested for you header's title moved before it was hooked. " +
                 "The header keeps its title when nothing is left under it.")
             return false
         }
@@ -122,7 +122,7 @@ internal fun BytecodePatchContext.findSuggestedSectionHeader(): SuggestedSection
 internal fun BytecodePatchContext.suggestedSectionHeaderOrWarn(): SuggestedSectionHeader? = try {
     findSuggestedSectionHeader()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. The Suggested for you header keeps its title when nothing is left under it.")
+    patchLog.info("${moved.message}. The Suggested for you header keeps its title when nothing is left under it.")
     null
 }
 

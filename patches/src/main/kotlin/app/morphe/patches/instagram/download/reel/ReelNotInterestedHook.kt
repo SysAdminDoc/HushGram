@@ -94,25 +94,25 @@ private fun methodReference(method: Method) =
  * Adds the Not interested button beside a reel (#191) next to the Download one when both columns
  * are as this patch knows them, then the Interested button in front of it (#1002) and the Block
  * button in front of that, which both borrow its delegate. Each is a step of its own: a build where
- * one doesn't fit gets a warning and keeps Download any reel and the Download button without it, and
+ * one doesn't fit gets a note and keeps Download any reel and the Download button without it, and
  * without the Interested and Block buttons when Not interested is the one that doesn't fit.
  */
 internal fun BytecodePatchContext.addNotInterestedButtonWhereItFits(site: ReelButtonSite) {
     val found = try {
         findNotInterestedSite(site).also { addNotInterestedButton(site, it) }
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Not interested, Interested or Block buttons beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Not interested, Interested or Block buttons beside a reel.")
         return
     }
     try {
         addInterestedButton(site, found, findInterestedSite(site, found))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Interested button beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Interested button beside a reel.")
     }
     try {
         addBlockButton(site, found, findBlockSite(found))
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Block button beside a reel.")
+        patchLog.info("${unknown.message}. $NI_PATCH goes in without the Block button beside a reel.")
     }
 }
 

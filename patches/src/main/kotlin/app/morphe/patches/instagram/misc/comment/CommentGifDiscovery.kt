@@ -56,7 +56,7 @@ internal fun commentGif(classes: Map<String, ClassDef>): CommentGifPlan {
 internal fun commentGifOrNull(classes: Map<String, ClassDef>): CommentGifPlan? = try {
     commentGif(classes)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in for photos, and a comment's GIF gets no Save.")
+    patchLog.info("${unknown.message}. Save comment photo goes in for photos, and a comment's GIF gets no Save.")
     null
 }
 
@@ -73,7 +73,7 @@ internal const val GIF_NAME_STATUS = "commentGifName"
 internal fun commentGifNameOrNull(classes: Map<String, ClassDef>): MethodReference? = try {
     gifGetters(classes, GIPHY, "title" to STRING).single()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Save comment photo goes in without the name of a comment's GIF.")
+    patchLog.info("${unknown.message}. Save comment photo goes in without the name of a comment's GIF.")
     null
 }
 

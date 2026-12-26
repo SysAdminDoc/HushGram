@@ -139,13 +139,13 @@ private fun missing(why: String): Nothing = throw LongPressMissing(why)
  * `(Context)V` it has. The builder shows which field of each row holds what: a plain row's
  * constructor takes a listener, a label and two ints, one of them a `getIconDrawable()` result; the
  * speed row gets a title, a list, a Function1 and two ints, the icon and the picked choice; a switch
- * row gets a checked listener, one boolean and two ints, its icon and its title. Null with a warning
+ * row gets a checked listener, one boolean and two ints, its icon and its title. Null with a note
  * when any of it differs: the rest of the patch still goes in, and a long press keeps the sheet.
  */
 internal fun BytecodePatchContext.findLongPressButtons(): LongPressSite? = try {
     longPressSite()
 } catch (missing: LongPressMissing) {
-    patchLog.warning("$LONG_PRESS_PATCH: ${missing.message}. A long press on a reel keeps Instagram's sheet in this build.")
+    patchLog.info("$LONG_PRESS_PATCH: ${missing.message}. A long press on a reel keeps Instagram's sheet in this build.")
     null
 }
 
@@ -237,13 +237,13 @@ private fun BytecodePatchContext.longPressSite(): LongPressSite {
  * (String, long, boolean, boolean, boolean) method, resumeCurrentPlayer; its one public boolean method
  * taking a player of Instagram's that its one public no-argument method answers, the playing check and
  * the current player. A tap on a reel pauses and resumes through those two, and a sheet opening over a
- * reel asks those last two. Null with a warning when any of it differs: the buttons still come up, and
+ * reel asks those last two. Null with a note when any of it differs: the buttons still come up, and
  * the reel plays on under them.
  */
 internal fun BytecodePatchContext.findLongPressPause(): LongPressPause? = try {
     longPressPause()
 } catch (missing: LongPressMissing) {
-    patchLog.warning("$LONG_PRESS_PATCH: ${missing.message}. The long press buttons leave the reel playing in this build.")
+    patchLog.info("$LONG_PRESS_PATCH: ${missing.message}. The long press buttons leave the reel playing in this build.")
     null
 }
 

@@ -108,7 +108,7 @@ internal fun BytecodePatchContext.logoLongPressSites(): List<LogoSite> =
 internal fun BytecodePatchContext.hookLogoLongPress(): Boolean {
     val sites = logoLongPressSites()
     val site = sites.singleOrNull() ?: run {
-        patchLog.warning(
+        patchLog.info(
             "HushGram settings: ${sites.size} places give the Instagram logo at the top of Home its long press, " +
                 "not one, so the logo doesn't open the settings",
         )
@@ -117,7 +117,7 @@ internal fun BytecodePatchContext.hookLogoLongPress(): Boolean {
     val method = mutableClassDefBy(site.method.definingClass).methods.single { it.sameShapeAs(site.method) }
     // Looked for again in the method as it stands now, since another patch may have written into it.
     val index = logoLongPressSitesIn(method).singleOrNull()?.index ?: run {
-        patchLog.warning(
+        patchLog.info(
             "HushGram settings: ${site.method.definingClass}->${site.method.name} changed before the logo's long press " +
                 "could be found again, so the logo doesn't open the settings",
         )
@@ -169,7 +169,7 @@ internal fun BytecodePatchContext.mergedLogoStores(): List<LogoSite> =
 internal fun BytecodePatchContext.hookMergedLogoLongPress(): Boolean {
     val stores = mergedLogoStores()
     val store = stores.singleOrNull() ?: run {
-        patchLog.warning(
+        patchLog.info(
             "HushGram settings: ${stores.size} places keep the Instagram logo in Home's newer header, " +
                 "not one, so that logo doesn't open the settings",
         )
@@ -178,7 +178,7 @@ internal fun BytecodePatchContext.hookMergedLogoLongPress(): Boolean {
     val method = mutableClassDefBy(store.method.definingClass).methods.single { it.sameShapeAs(store.method) }
     // Looked for again in the method as it stands now, since another patch may have written into it.
     val index = mergedLogoStoresIn(method).singleOrNull()?.index ?: run {
-        patchLog.warning(
+        patchLog.info(
             "HushGram settings: ${store.method.definingClass}->${store.method.name} changed before the newer header's " +
                 "logo could be found again, so that logo doesn't open the settings",
         )

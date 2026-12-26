@@ -163,10 +163,10 @@ internal fun BytecodePatchContext.findLoopSites(): LoopSites {
  * the media ID of what a player plays, and StopLooping.reloop, which hands a player's own flag back
  * to its setter so a loop chosen from a menu takes at once. Fills StopLooping.position, length and
  * restart too, which play a video that already ended again when it's looped from its menu, unless
- * the player's readers, seek or play can't be found, which only warns. With those, tells
+ * the player's readers, seek or play can't be found, which only leaves a note. With those, tells
  * StopLooping.playedToEnd each video that played to its end and fills StopLooping.view, for the
  * replay button, then calls [onReplay], unless the player's end callback or view can't be found,
- * which only warns. Answers why it couldn't, having changed nothing, or null.
+ * which only leaves a note. Answers why it couldn't, having changed nothing, or null.
  */
 internal fun BytecodePatchContext.stopVideoLooping(onReplay: () -> Unit = {}): String? {
     val loop = try {
@@ -279,11 +279,11 @@ internal fun BytecodePatchContext.findReplay(loop: LoopSites): ReplaySites {
     return ReplaySites(ended, returns, view)
 }
 
-/** [findReplay], or null with a warning in the patch log when the build isn't one it can read. */
+/** [findReplay], or null with a note in the patch log when the build isn't one it can read. */
 private fun BytecodePatchContext.findReplayOrWarn(loop: LoopSites): ReplaySites? = try {
     findReplay(loop)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without its replay button.")
+    patchLog.info("${refusal.message}. $PATCH goes in without its replay button.")
     null
 }
 
@@ -362,11 +362,11 @@ internal fun BytecodePatchContext.findRestart(loop: LoopSites): RestartSites {
     return RestartSites(position, length, seek, play)
 }
 
-/** [findRestart], or null with a warning in the patch log when the build isn't one it can read. */
+/** [findRestart], or null with a note in the patch log when the build isn't one it can read. */
 private fun BytecodePatchContext.findRestartOrWarn(loop: LoopSites): RestartSites? = try {
     findRestart(loop)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without playing an ended video again when it's looped from its menu.")
+    patchLog.info("${refusal.message}. $PATCH goes in without playing an ended video again when it's looped from its menu.")
     null
 }
 

@@ -66,19 +66,19 @@ private const val IME_OPTIONS = "Landroid/view/inputmethod/EditorInfo;->imeOptio
  * EditorInfo is read from whichever register still holds the parameter there. A build whose field
  * doesn't rewrite the keyboard's options there, holds a return inside a try block (where the call
  * could throw into a handler not expecting it) or keeps the EditorInfo nowhere sure is left out
- * with a warning. The hook itself only acts on a field the extension marked as the comment box.
+ * with a note. The hook itself only acts on a field the extension marked as the comment box.
  */
 internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
     val method = CreateInputConnectionFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { it.definingClass == COMMENT_FIELD }.distinctBy { it.name }.singleOrNull()
     if (method == null) {
-        patchLog.warning("$PATCH found no onCreateInputConnection in $COMMENT_FIELD to hand the keyboard's settings on from.")
+        patchLog.info("$PATCH found no onCreateInputConnection in $COMMENT_FIELD to hand the keyboard's settings on from.")
         return 0
     }
     val implementation = method.implementation!!
     val code = implementation.instructions.toList()
     if (code.none { it.opcode == Opcode.IPUT && (it as ReferenceInstruction).reference.toString() == IME_OPTIONS }) {
-        patchLog.warning("$PATCH: $COMMENT_FIELD no longer rewrites the keyboard's options. $PATCH goes in without its keyboard hook.")
+        patchLog.info("$PATCH: $COMMENT_FIELD no longer rewrites the keyboard's options. $PATCH goes in without its keyboard hook.")
         return 0
     }
     val addresses = IntArray(code.size + 1)
@@ -88,13 +88,13 @@ internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
         implementation.tryBlocks.any { block -> addresses[at] >= block.startCodeAddress && addresses[at] < block.startCodeAddress + block.codeUnitCount }
     }
     if (guarded.isNotEmpty()) {
-        patchLog.warning("$PATCH: $COMMENT_FIELD returns inside a try block at $guarded. $PATCH goes in without its keyboard hook.")
+        patchLog.info("$PATCH: $COMMENT_FIELD returns inside a try block at $guarded. $PATCH goes in without its keyboard hook.")
         return 0
     }
     val holders = try {
         returns.associateWith { method.parameterHeldAt(PATCH, 0, it) }
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. $PATCH goes in without its keyboard hook.")
+        patchLog.info("${refusal.message}. $PATCH goes in without its keyboard hook.")
         return 0
     }
     for (at in returns.sortedDescending()) {

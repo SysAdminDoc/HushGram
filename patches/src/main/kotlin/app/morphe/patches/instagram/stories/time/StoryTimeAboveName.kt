@@ -87,7 +87,7 @@ internal class AboveNameSites(
  */
 internal fun BytecodePatchContext.findAboveName(): AboveNameSites? {
     fun skip(why: String): AboveNameSites? {
-        patchLog.warning("$ABOVE: $why. Show a story's exact time goes in without putting the time above the name.")
+        patchLog.info("$ABOVE: $why. Show a story's exact time goes in without putting the time above the name.")
         return null
     }
     val hooks = classDefByOrNull(STORY_TIME) ?: throw PatchException("$ABOVE: the extension has no $STORY_TIME")

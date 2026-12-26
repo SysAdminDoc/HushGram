@@ -57,13 +57,13 @@ internal class PrismBackground(val method: MutableMethod, val fill: ChipColorRea
  * Drawable the chip makes, and in its constructor the one read of a ColorStateList from a Context and
  * an int it keeps in a field of its own, its fill for each state, and the one read of an int from a
  * Context and an int it keeps in an int field, its outline's color. The search tab's filters take those
- * from Instagram's theme, so they kept its gray with Filters in the accent color on (#187). Answers null with a warning when there's no such class, constructor or read,
+ * from Instagram's theme, so they kept its gray with Filters in the accent color on (#187). Answers null with a note when there's no such class, constructor or read,
  * a register past v15 holds a Context or a color, or something jumps to right after a read. Refuses
  * when the extension lacks [PRISM_FILL] or [PRISM_STROKE].
  */
 internal fun BytecodePatchContext.findPrismBackground(): PrismBackground? {
     fun skip(why: String): PrismBackground? {
-        patchLog.warning("$PATCH: $why, so the chips under a search keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so the chips under a search keep Instagram's colors")
         return null
     }
     val chip = classDefByOrNull(IGDS_PRISM_CHIP) ?: return skip("no $IGDS_PRISM_CHIP")
@@ -127,18 +127,18 @@ internal fun BytecodePatchContext.tintPrismBackgrounds() {
 /**
  * The methods of [IGDS_PRISM_CHIP] that hand the chip to [PRISM_CHIP] before each return: each
  * constructor that builds the chip rather than calling another of its own, and setSelected(boolean),
- * which sets the label's color again on some chips. Answers an empty list with a warning when the chip
+ * which sets the label's color again on some chips. Answers an empty list with a note when the chip
  * isn't there. Refuses when the extension lacks the hook, a method never returns or `this` is
  * written over before a return.
  */
 internal fun BytecodePatchContext.findPrismChipLabels(): List<MutableMethod> {
     val chip = classDefByOrNull(IGDS_PRISM_CHIP) ?: run {
-        patchLog.warning("$PATCH: no $IGDS_PRISM_CHIP, so the chips under a search keep Instagram's label colors")
+        patchLog.info("$PATCH: no $IGDS_PRISM_CHIP, so the chips under a search keep Instagram's label colors")
         return emptyList()
     }
     val methods = chip.methods.filter { it.isChipBuilder() || it.isSelectedSetter() }
     if (methods.none { it.isSelectedSetter() } || methods.none { it.isChipBuilder() }) {
-        patchLog.warning("$PATCH: $IGDS_PRISM_CHIP has no constructor or setSelected of its own, so its labels keep Instagram's colors")
+        patchLog.info("$PATCH: $IGDS_PRISM_CHIP has no constructor or setSelected of its own, so its labels keep Instagram's colors")
         return emptyList()
     }
     requireHook(PRISM_CHIP)
@@ -186,13 +186,13 @@ internal class ExplorePillFind(val method: MutableMethod, val at: Int, val view:
  * The one place loading [EXPLORE_SETTINGS_PILL] that hands it straight to a call answering a View and
  * takes the answer, where Explore's chip list makes the holder of its icon chip (`LX/0CUr;->A0c` on
  * 386314286). The chip's outline comes from its layout's background, not from the prism chips' drawable,
- * so [tintPrismBackgrounds] never reached it and it stayed gray (#187). Answers null with a warning
+ * so [tintPrismBackgrounds] never reached it and it stayed gray (#187). Answers null with a note
  * when there isn't one such place or something jumps to right after it. Refuses when the extension
  * lacks [EXPLORE_PILL].
  */
 internal fun BytecodePatchContext.findExplorePill(): ExplorePillFind? {
     fun skip(why: String): ExplorePillFind? {
-        patchLog.warning("$PATCH: $why, so the icon chip before Explore's chips keeps Instagram's outline")
+        patchLog.info("$PATCH: $why, so the icon chip before Explore's chips keeps Instagram's outline")
         return null
     }
     val sites = classesLoading(EXPLORE_SETTINGS_PILL.toLong()).distinctBy { it.type }.flatMap { it.methods }.flatMap { method ->

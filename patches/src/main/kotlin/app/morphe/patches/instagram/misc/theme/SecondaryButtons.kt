@@ -49,8 +49,8 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 
 /**
  * The methods of the one class loading both fills of a pair of [SECONDARY_FILL_PAIRS] that load either,
- * with their context register and their loads (#187). Leaves a method out with a warning when it takes no
- * context first, writes its context, or holds it or the fill past v15. Answers none with a warning when
+ * with their context register and their loads (#187). Leaves a method out with a note when it takes no
+ * context first, writes its context, or holds it or the fill past v15. Answers none with a note when
  * there's no one such class, and refuses without the extension's hook.
  */
 internal fun BytecodePatchContext.findSecondaryFills(): List<SecondaryFill> {
@@ -59,7 +59,7 @@ internal fun BytecodePatchContext.findSecondaryFills(): List<SecondaryFill> {
         classesLoading(filled).filter { it.type in lights }.map { it to setOf(filled, light) }
     }
     val (styles, ids) = classes.singleOrNull() ?: run {
-        patchLog.warning("$PATCH: found ${classes.size} classes answering a secondary button's fill, so Edit profile and Share profile keep Instagram's gray")
+        patchLog.info("$PATCH: found ${classes.size} classes answering a secondary button's fill, so Edit profile and Share profile keep Instagram's gray")
         return emptyList()
     }
     if (classDefByOrNull(ACCENT_THEME)?.methods?.any {
@@ -78,14 +78,14 @@ internal fun BytecodePatchContext.findSecondaryFills(): List<SecondaryFill> {
         if (loads.isEmpty()) return@mapNotNull null
         val where = "${method.definingClass}->${method.name}"
         if (method.parameterTypes.firstOrNull()?.toString() != CONTEXT) {
-            patchLog.warning("$PATCH: $where takes no context first, so its secondary buttons keep Instagram's gray")
+            patchLog.info("$PATCH: $where takes no context first, so its secondary buttons keep Instagram's gray")
             return@mapNotNull null
         }
         val context = method.localRegisterCount() + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
         when {
-            code.any { it.writes(context) } -> patchLog.warning("$PATCH: $where writes its context, so its secondary buttons keep Instagram's gray")
+            code.any { it.writes(context) } -> patchLog.info("$PATCH: $where writes its context, so its secondary buttons keep Instagram's gray")
             (loads.map { (code[it] as OneRegisterInstruction).registerA } + context).any { it > 15 } ->
-                patchLog.warning("$PATCH: $where holds its fill past v15, so its secondary buttons keep Instagram's gray")
+                patchLog.info("$PATCH: $where holds its fill past v15, so its secondary buttons keep Instagram's gray")
             else -> return@mapNotNull SecondaryFill(method, context, loads)
         }
         null

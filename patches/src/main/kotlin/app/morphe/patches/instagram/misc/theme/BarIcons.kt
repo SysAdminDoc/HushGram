@@ -73,12 +73,12 @@ internal class ActionBarIcons(val filters: List<Pair<MutableMethod, Int>>, val t
  * Finds [ActionBarIcons] in the one class loading [ACTION_BAR_MESSAGE]: each call to a static
  * `(int)ColorFilter` that makes a PorterDuffColorFilter in SRC_ATOP mode, the one the bar lays on its
  * back arrow and buttons with Instagram's text and icon color, and each ImageView.setColorFilter(int).
- * Answers null with a warning when there isn't one such class or it makes no icon's color, so the top
+ * Answers null with a note when there isn't one such class or it makes no icon's color, so the top
  * bars keep Instagram's colors. Refuses when the extension lacks a hook.
  */
 internal fun BytecodePatchContext.findActionBarIcons(): ActionBarIcons? {
     fun skip(why: String): ActionBarIcons? {
-        patchLog.warning("$PATCH: $why, so the icons on a screen's top bar keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so the icons on a screen's top bar keep Instagram's colors")
         return null
     }
     val bars = classesLoadingString(ACTION_BAR_MESSAGE).distinctBy { it.type }
@@ -140,13 +140,13 @@ private fun MutableMethod.callBarIconFilter(at: Int) {
  * and `->A05` on 386314286): in the one class [chatHeaderClasses] answers, each call to a static
  * `(int)ColorFilter` making a PorterDuffColorFilter in SRC_ATOP mode whose filter goes straight to
  * ImageView.setColorFilter(ColorFilter). The header colors them with the icon colors of the chat's theme,
- * white or black for the default one, which no icon style reaches. Answers null with a warning when
+ * white or black for the default one, which no icon style reaches. Answers null with a note when
  * there isn't one such class or it lays no such filter, so the header keeps Instagram's colors. Refuses
  * when the extension lacks [BAR_ICON_FILTER].
  */
 internal fun BytecodePatchContext.findChatHeaderIcons(): List<Pair<MutableMethod, Int>>? {
     fun skip(why: String): List<Pair<MutableMethod, Int>>? {
-        patchLog.warning("$PATCH: $why, so the icons on a chat's header keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so the icons on a chat's header keep Instagram's colors")
         return null
     }
     val headers = chatHeaderClasses()
@@ -194,12 +194,12 @@ private val COLOR_SETTERS = listOf("setNormalColor", "setActiveColor")
  * Finds [TAB_ICON_VIEW]'s setNormalColor(int) and setActiveColor(int). A chat's composer hands its
  * voice, gallery, sticker and + buttons the icon colors of the chat's theme through them (`LX/08Mo;->A00`
  * on 386314286 for the default composer), white or black for the default theme, which no icon style
- * reaches. Answers null with a warning when either is missing, so those buttons keep Instagram's colors.
+ * reaches. Answers null with a note when either is missing, so those buttons keep Instagram's colors.
  * Refuses when the extension lacks [COMPOSER_ICON].
  */
 internal fun BytecodePatchContext.findComposerIconSetters(): List<MutableMethod>? {
     fun skip(why: String): List<MutableMethod>? {
-        patchLog.warning("$PATCH: $why, so a chat composer's buttons keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so a chat composer's buttons keep Instagram's colors")
         return null
     }
     val view = classDefByOrNull(TAB_ICON_VIEW) ?: return skip("no $TAB_ICON_VIEW")
@@ -231,13 +231,13 @@ internal class ProfileTabColors(val method: MutableMethod, val reads: List<Int>)
 
 /**
  * Finds [PROFILE_TAB]'s setActiveColor(int) and each Context.getColor(int) in it with its answer
- * taken right after, the gray of a tab you aren't on. Answers null with a warning when there's no such
+ * taken right after, the gray of a tab you aren't on. Answers null with a note when there's no such
  * class or method, so the profile's tabs keep Instagram's colors. Refuses when the extension lacks
  * [BAR_ICONS].
  */
 internal fun BytecodePatchContext.findProfileTabColors(): ProfileTabColors? {
     fun skip(why: String): ProfileTabColors? {
-        patchLog.warning("$PATCH: $why, so a profile's tabs keep Instagram's colors")
+        patchLog.info("$PATCH: $why, so a profile's tabs keep Instagram's colors")
         return null
     }
     val tab = classDefByOrNull(PROFILE_TAB) ?: return skip("no $PROFILE_TAB")
@@ -276,13 +276,13 @@ internal class SearchSavedStore(val method: MutableMethod, val at: Int, val view
 
 /**
  * Finds the one store of an image view into a field of [EXPLORE_ACTION_BAR] after the one method
- * loading [EXPLORE_SAVED_STUB] loads it: the bookmark it just inflated. Answers null with a warning
+ * loading [EXPLORE_SAVED_STUB] loads it: the bookmark it just inflated. Answers null with a note
  * when there isn't one such method or store, so the bookmark keeps Instagram's color. Refuses when the
  * extension lacks [SEARCH_SAVED].
  */
 internal fun BytecodePatchContext.findSearchSavedStore(): SearchSavedStore? {
     fun skip(why: String): SearchSavedStore? {
-        patchLog.warning("$PATCH: $why, so the Search tab's Saved bookmark keeps Instagram's color")
+        patchLog.info("$PATCH: $why, so the Search tab's Saved bookmark keeps Instagram's color")
         return null
     }
     val bar = classDefByOrNull(EXPLORE_ACTION_BAR) ?: return skip("no $EXPLORE_ACTION_BAR")
@@ -329,12 +329,12 @@ internal class TaggedTabColors(val method: MutableMethod, val at: Int, val first
  * ColorStateList, in its range form, whose answer goes straight to ImageView.setImageTintList. Its
  * first int is the gray the theme holds for a tab you aren't on and the second the color of the one
  * you are. Tagged is made there rather than as a [PROFILE_TAB], so [tintProfileTabs] never reached it
- * (#187). Answers null with a warning when there isn't one such call. Refuses when the extension lacks
+ * (#187). Answers null with a note when there isn't one such call. Refuses when the extension lacks
  * [BAR_ICONS].
  */
 internal fun BytecodePatchContext.findTaggedTabColors(): TaggedTabColors? {
     fun skip(why: String): TaggedTabColors? {
-        patchLog.warning("$PATCH: $why, so a profile's Tagged tab keeps Instagram's gray")
+        patchLog.info("$PATCH: $why, so a profile's Tagged tab keeps Instagram's gray")
         return null
     }
     val makers = classesLoadingString(TOASTING_BADGE_CAST).distinctBy { it.type }.flatMap { it.methods }.filter { method ->
@@ -430,12 +430,12 @@ private class IconDraw(val bar: Method, val at: Int, val given: Boolean)
  * it. The bars read their gray from Compose's own palette, which no theme reaches, so with Icons in the
  * accent color on your messages' search icon stayed gray (#187). Each wrapper
  * reads the default color once, a long field of the palette it's handed. Answers null with a
- * warning when a bar draws either icon another way or a wrapper reads its color another way. Refuses
+ * note when a bar draws either icon another way or a wrapper reads its color another way. Refuses
  * when the extension lacks a hook.
  */
 internal fun BytecodePatchContext.findSearchBarIcons(): SearchBarIcons? {
     fun skip(why: String): SearchBarIcons? {
-        patchLog.warning("$PATCH: $why, so a search bar's search icon keeps Instagram's gray")
+        patchLog.info("$PATCH: $why, so a search bar's search icon keeps Instagram's gray")
         return null
     }
     val bars = classesLoading(INLINE_SEARCH_ICON.toLong()).distinctBy { it.type }.flatMap { it.methods }.filter { method ->

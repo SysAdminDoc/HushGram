@@ -149,11 +149,11 @@ internal fun BytecodePatchContext.findCommentSort(): CommentSortSites {
     return CommentSortSites(builder.reference(), commentType, getters, base.type, key.reference(), rows, writer.reference())
 }
 
-/** [findCommentSort], or null with a warning, so Search comments goes in without the sort. */
+/** [findCommentSort], or null with a note, so Search comments goes in without the sort. */
 internal fun BytecodePatchContext.findCommentSortOrWarn(): CommentSortSites? = try {
     findCommentSort()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without Sort comments by likes.")
+    patchLog.info("${refusal.message}. $PATCH goes in without Sort comments by likes.")
     null
 }
 

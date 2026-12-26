@@ -13,8 +13,15 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import java.util.logging.Logger
 
 /**
- * Where a patch writes at patch time. Morphe's desktop CLI prints every logger named under
- * `app.morphe`, a warning as a `WARNING:` line, and Morphe Manager shows them in its patch log.
+ * Where a patch writes at patch time. Morphe's desktop CLI (2.8.0) leaves this logger to Java's
+ * console handler, which prints each line on standard error as `INFO:` or `WARNING:` and the message,
+ * under a line naming the time and the class. Morphe Manager shows every line in its patch log, and
+ * from 2.11 it lists each warning of a run that worked as a numbered problem.
+ *
+ * So a warning is only for something the person patching can act on, and it says what to do. A part
+ * of a patch this build lacks while the rest goes in is a note at info level: nobody patching can
+ * change the build, and the declared build has every part, which a fixture test of a default run of
+ * every patch holds. What only someone troubleshooting needs goes at fine level.
  */
 internal val patchLog: Logger = Logger.getLogger("app.morphe.patches.instagram")
 
@@ -32,7 +39,7 @@ internal data class TargetCoverage(val targets: List<String>, val missing: List<
  * [handle] is asked about each target once, in order, and does the patch's work on it. It answers
  * null when the target was there and has been dealt with, or why it wasn't, naming the target. A
  * build with some of the list gets the protection that's left, and the patch log names each target
- * the patch went without, one warning apiece, so a partly renamed build no longer passes quietly.
+ * the patch went without, one note apiece, so a partly renamed build no longer passes quietly.
  * A build with none of them stops the patch, naming every one: applying then would claim a
  * protection the app doesn't get.
  *
@@ -68,7 +75,7 @@ internal fun <T> handleTargets(
     val result = TargetCoverage(labels.toList(), missing.toList())
     val handled = result.matched
     reasons.forEach { reason ->
-        patchLog.warning("$patch: $reason. The patch goes on with the $handled of ${targets.size} $what it found.")
+        patchLog.info("$patch: $reason. The patch goes on with the $handled of ${targets.size} $what it found.")
     }
     coverage(result)
     return handled

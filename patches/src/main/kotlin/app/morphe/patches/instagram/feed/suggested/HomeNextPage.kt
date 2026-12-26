@@ -178,7 +178,7 @@ internal class HomeNextPageTargets(
  * - The feed's paging source: the String field of the feed the show check compares with Following's.
  *
  * The way to Home's list view ([findHomeList]) is the one part it does without: a build that
- * doesn't show it warns and keeps the rest.
+ * doesn't show it logs a note and keeps the rest.
  *
  * Instagram 450's builder was an instance method of the adapter. 451's (385713073's LX/05cW->A05) is
  * static and takes the adapter as one of its parameters, the one of the adapter's type, which is what
@@ -255,7 +255,7 @@ internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
 }
 
 /**
- * The way from Home's adapter to its list view, or null with a warning where a build doesn't show
+ * The way from Home's adapter to its list view, or null with a note where a build doesn't show
  * one, and chains of next pages stop at their cap as before. The adapter's methods holding
  * [MOST_VISIBLE_GONE] read a field of the adapter, the host, and ask it right away for the list
  * with a call of the host's own that takes nothing. The list's class declares one instance method
@@ -264,7 +264,7 @@ internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
  */
 internal fun BytecodePatchContext.findHomeList(adapterClass: ClassDef): HomeListPath? {
     fun without(detail: String): HomeListPath? {
-        patchLog.warning("Home next page: $detail. Home stops asking for short pages at its cap, even at the end of its list.")
+        patchLog.info("Home next page: $detail. Home stops asking for short pages at its cap, even at the end of its list.")
         return null
     }
     val readers = adapterClass.methods.filter { loadsString(it, MOST_VISIBLE_GONE) }
@@ -315,13 +315,13 @@ private fun hostListRead(code: List<Instruction>, at: Int, adapter: String): Tri
 }
 
 /**
- * [findHomeNextPage], or a warning and Instagram's own paging where a build doesn't have what it
+ * [findHomeNextPage], or a note and Instagram's own paging where a build doesn't have what it
  * needs. Found before anything else in the patch changes.
  */
 internal fun BytecodePatchContext.homeNextPageOrWarn(): HomeNextPageTargets? = try {
     findHomeNextPage()
 } catch (refused: PatchException) {
-    patchLog.warning("${refused.message}. Home waits for the scroll after a page the switches left short.")
+    patchLog.info("${refused.message}. Home waits for the scroll after a page the switches left short.")
     null
 }
 

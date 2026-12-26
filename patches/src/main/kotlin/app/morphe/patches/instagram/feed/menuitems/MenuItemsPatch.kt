@@ -108,7 +108,7 @@ private var lateParts: List<MenuPart> = emptyList()
  * option is in the list one static (Z)List method makes, and sorts them by where the option stands
  * in that list (#1016). Download any video, Save in the post menu and Hide this account add their
  * options to that list before its returns, so the late change hands the list to the extension right
- * before each return after theirs, for Menu order. When the method moved, a warning says so and the
+ * before each return after theirs, for Menu order. When the method moved, a note says so and the
  * rest goes in.
  */
 internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
@@ -127,7 +127,7 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
     val reportOf = stub("reportOption", OBJECT)
     val shortList = menu.shortLists.singleOrNull()
     if (shortList == null) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: expected one list of the options the short feed menu keeps, found ${menu.shortLists.size}. " +
                 "Menu order leaves that menu's rows in Instagram's order.",
         )
@@ -196,7 +196,7 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     val register = 1 + parameters.take(option).sumOf { it.width() }
     val sheet = reelSheet(adder, parameters)
     if (sheet == null) {
-        patchLog.warning(
+        patchLog.info(
             "$PATCH: none of ${adder.where()}'s parameters is a reel menu's sheet with one list of rows the extension " +
                 "can read. Menu order goes in leaving the rows of reel menus in Instagram's order.",
         )
@@ -487,7 +487,7 @@ private fun BytecodePatchContext.stub(name: String, returns: String, vararg para
     } ?: refuse("$MENU_ITEMS has no static $returns $name(${parameters.joinToString()})")
 
 /**
- * Every menu part found, each one that moved left out with a warning, so the other menus still get
+ * Every menu part found, each one that moved left out with a note, so the other menus still get
  * their items left out. Throws when none was found, with each one's reason. Nothing is changed here.
  */
 internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
@@ -508,7 +508,7 @@ internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
     }
     if (parts.isEmpty()) throw PatchException("$PATCH: found none of the menus. ${refusals.joinToString(" ") { it.second }}")
     for ((menu, reason) in refusals) {
-        patchLog.warning("$reason. $PATCH goes in leaving the menu on $menu as Instagram builds it.")
+        patchLog.info("$reason. $PATCH goes in leaving the menu on $menu as Instagram builds it.")
     }
     return parts
 }

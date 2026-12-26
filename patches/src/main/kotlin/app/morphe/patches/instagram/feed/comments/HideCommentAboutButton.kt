@@ -158,11 +158,11 @@ internal fun BytecodePatchContext.findCommentAbout(): CommentAboutPlan = discove
     )
 }
 
-/** [findCommentAbout], or null with a warning, so Hide comments goes in leaving the (i) alone. */
+/** [findCommentAbout], or null with a note, so Hide comments goes in leaving the (i) alone. */
 internal fun BytecodePatchContext.findCommentAboutOrWarn(): CommentAboutPlan? = try {
     findCommentAbout()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $ABOUT_PATCH goes in leaving the (i) on comment sheets alone.")
+    patchLog.info("${refusal.message}. $ABOUT_PATCH goes in leaving the (i) on comment sheets alone.")
     null
 }
 
@@ -259,11 +259,11 @@ internal fun BytecodePatchContext.findCommentAboutRow(): CommentAboutRowPlan = d
     )
 }
 
-/** [findCommentAboutRow], or null with a warning, so Hide comments goes in leaving the reel row alone. */
+/** [findCommentAboutRow], or null with a note, so Hide comments goes in leaving the reel row alone. */
 internal fun BytecodePatchContext.findCommentAboutRowOrWarn(): CommentAboutRowPlan? = try {
     findCommentAboutRow()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $ABOUT_PATCH goes in leaving the row with an (i) in reels' comments alone.")
+    patchLog.info("${refusal.message}. $ABOUT_PATCH goes in leaving the row with an (i) in reels' comments alone.")
     null
 }
 

@@ -58,7 +58,7 @@ internal fun BytecodePatchContext.findFeedSubscribe(): FeedSubscribeSite? {
         owner.methods.filter { loadsString(it, FEED_HEADER_STATE) }
     }
     if (headers.isEmpty()) {
-        patchLog.warning("Hide Follow on feed posts: no feed header state; Subscribe keeps its native button.")
+        patchLog.info("Hide Follow on feed posts: no feed header state; Subscribe keeps its native button.")
         return null
     }
     val header = headers.singleOrNull() ?: refuse("expected one feed header state, found ${headers.size}")

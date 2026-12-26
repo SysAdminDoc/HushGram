@@ -58,14 +58,14 @@ internal class InboxPager(
 private fun refusePages(why: String): Nothing = throw PatchException("$LOCK_PATCH: $why")
 
 /**
- * [findInboxPager], or null with a warning in the patch log when this build's inbox has moved: the
+ * [findInboxPager], or null with a note in the patch log when this build's inbox has moved: the
  * hidden chats a double tap shows are then the ones the inbox has loaded, and the rest of the lock
  * goes on.
  */
 internal fun BytecodePatchContext.findInboxPagerOrSkip(): InboxPager? = try {
     findInboxPager()
 } catch (e: PatchException) {
-    patchLog.warning("${e.message}. Shown hidden chats stay the ones the inbox has loaded, and the rest of the lock goes on.")
+    patchLog.info("${e.message}. Shown hidden chats stay the ones the inbox has loaded, and the rest of the lock goes on.")
     null
 }
 

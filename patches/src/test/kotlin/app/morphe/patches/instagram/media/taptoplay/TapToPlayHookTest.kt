@@ -119,7 +119,7 @@ class TapToPlayHookTest {
     fun eachHookGoesFirst() {
         val context = PatchContexts.of(classes())
 
-        val warnings = PatchLogCapture.warnings { context.holdStartsWithoutATap() }
+        val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
 
         assertEquals("nothing went without", emptyList<String>(), warnings)
         assertGateFirst("playInternal", context.method(player, "A0J").code(), ALLOW_START, prefix = playInternalPrefix)
@@ -261,7 +261,7 @@ class TapToPlayHookTest {
     fun withoutTheAutoScrollerEventTheRestIsHookedAndTheLogSaysSo() {
         for (event in listOf(null, "${AUTOPLAY_SCROLL_EVENT}_v2")) {
             val context = PatchContexts.of(classes(scroller = Scroller(event = event)))
-            val warnings = PatchLogCapture.warnings { context.holdStartsWithoutATap() }
+            val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
             assertEquals("$event: one warning: $warnings", 1, warnings.size)
             assertTrue("$event: ${warnings.single()}", warnings.single().startsWith("$PATCH: no method loads") && AUTOPLAY_SCROLL_EVENT in warnings.single())
             assertTrue("$event: the move", context.method(scrollerType, "A03").code().none { it.referenceText() == AUTO_SCROLLED })

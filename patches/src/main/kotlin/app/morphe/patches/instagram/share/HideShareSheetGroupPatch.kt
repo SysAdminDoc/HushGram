@@ -515,11 +515,11 @@ private fun Instruction.isPickerCall(): Boolean {
     return call.returnType == "Ljava/util/List;" && (withMetadata || withHolder) && booleans.all { it == "Z" }
 }
 
-/** The row's list of button names, or null with a warning, so the group buttons still go in. */
+/** The row's list of button names, or null with a note, so the group buttons still go in. */
 internal fun BytecodePatchContext.findActionListOrWarn(): ActionListSite? = try {
     findActionList()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the share sheet button picker.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the share sheet button picker.")
     null
 }
 
@@ -564,11 +564,11 @@ internal fun BytecodePatchContext.findSearchBox(): SearchBoxSite {
     return SearchBoxSite(method.site(SHARE_SHEET), at, keep.registerA, keep.registerB)
 }
 
-/** Where the sheet keeps its search box, or null with a warning, so the group buttons still go in. */
+/** Where the sheet keeps its search box, or null with a note, so the group buttons still go in. */
 internal fun BytecodePatchContext.findSearchBoxOrWarn(): SearchBoxSite? = try {
     findSearchBox()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the switch hiding the search bar.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the switch hiding the search bar.")
     null
 }
 
@@ -611,11 +611,11 @@ internal fun BytecodePatchContext.findPeople(search: SearchBoxSite): PeopleSite 
     return PeopleSite(search, list)
 }
 
-/** Where the people's hook goes, or null with a warning, so the rest still goes in. */
+/** Where the people's hook goes, or null with a note, so the rest still goes in. */
 internal fun BytecodePatchContext.findPeopleOrWarn(search: SearchBoxSite): PeopleSite? = try {
     findPeople(search)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the switch hiding the people until you search.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the switch hiding the people until you search.")
     null
 }
 
@@ -848,11 +848,11 @@ private fun Method.readsIntField(type: String, name: String) = implementation?.i
     field.definingClass == type && field.name == name && field.type == "I"
 } == true
 
-/** The row a long press on Share opens, or null with a warning, so the rest still goes in. */
+/** The row a long press on Share opens, or null with a note, so the rest still goes in. */
 internal fun BytecodePatchContext.findQuickSendOrWarn(): QuickSendSites? = try {
     findQuickSend()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the switch filling the row a long press on Share opens.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the switch filling the row a long press on Share opens.")
     null
 }
 
@@ -876,7 +876,7 @@ internal fun BytecodePatchContext.findQuickSendTest(): List<FlagRead> {
 internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = try {
     findQuickSendTest()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the switch turning on the row a long press on Share opens.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the switch turning on the row a long press on Share opens.")
     null
 }
 
@@ -942,7 +942,7 @@ internal fun BytecodePatchContext.findQuickSendKept(): QuickSendKept {
 internal fun BytecodePatchContext.findQuickSendKeptOrWarn(): QuickSendKept? = try {
     findQuickSendKept()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without the switch retrying a hold whose row never opened.")
+    patchLog.info("${refusal.message}. $PATCH goes in without the switch retrying a hold whose row never opened.")
     null
 }
 
@@ -1029,7 +1029,7 @@ internal fun BytecodePatchContext.findQuickSendChecks(reads: List<FlagRead>): Qu
 internal fun BytecodePatchContext.findQuickSendChecksOrWarn(reads: List<FlagRead>): QuickSendChecks? = try {
     findQuickSendChecks(reads)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without Diagnostics saying what stopped a hold on a post's Share.")
+    patchLog.info("${refusal.message}. $PATCH goes in without Diagnostics saying what stopped a hold on a post's Share.")
     null
 }
 
@@ -1113,7 +1113,7 @@ private fun Method.inflatesALayout() = name == "<init>" && implementation?.instr
 internal fun BytecodePatchContext.findQuickSendFetchOrWarn(): FlagRead? = try {
     findQuickSendFetch().also { findQuickSendLayout(it) }
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without filling the row a long press on Share opens with people.")
+    patchLog.info("${refusal.message}. $PATCH goes in without filling the row a long press on Share opens with people.")
     null
 }
 
@@ -1157,7 +1157,7 @@ internal fun BytecodePatchContext.findQuickSendTouch(): QuickSendTouch {
 internal fun BytecodePatchContext.findQuickSendTouchOrWarn(): QuickSendTouch? = try {
     findQuickSendTouch()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in without lining the hold row up with your finger while the status bar is hidden.")
+    patchLog.info("${refusal.message}. $PATCH goes in without lining the hold row up with your finger while the status bar is hidden.")
     null
 }
 

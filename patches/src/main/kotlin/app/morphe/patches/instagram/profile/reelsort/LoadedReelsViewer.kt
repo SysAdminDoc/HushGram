@@ -65,7 +65,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_P
 internal fun BytecodePatchContext.reelsViewerOrNull(): ReelsViewerSites? = try {
     findReelsViewer()
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. The full screen reels opened from Most viewed keep Instagram's order.")
+    patchLog.info("${unknown.message}. The full screen reels opened from Most viewed keep Instagram's order.")
     null
 }
 

@@ -79,7 +79,7 @@ internal fun BytecodePatchContext.favoritesOrWarn(switches: List<FeedSwitch>): B
     writeFragmentList(manager, check, FAVORITES_TARGETS)
     true
 } catch (refused: PatchException) {
-    patchLog.warning("${refused.message}. $FAVORITES_PART isn't in this build, the other switches are.")
+    patchLog.info("${refused.message}. $FAVORITES_PART isn't in this build, the other switches are.")
     false
 }
 

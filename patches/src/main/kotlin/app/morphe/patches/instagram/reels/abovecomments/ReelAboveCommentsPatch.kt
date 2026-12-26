@@ -111,7 +111,7 @@ private const val LOCATION_IN_WINDOW = "Landroid/view/View;->getLocationInWindow
  *
  * Keep the reel above other sheets (#939) opens the Likes and plays list, the Share sheet and the
  * More menu the way the comments open, with the reel shrunk above them; see ReelAboveSheets.kt. Each
- * of the three that doesn't fit a build stays out with a warning, and the rest goes in.
+ * of the three that doesn't fit a build stays out with a note, and the rest goes in.
  */
 @Suppress("unused")
 val reelAboveCommentsPatch = bytecodePatch(

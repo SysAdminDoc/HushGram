@@ -67,7 +67,7 @@ internal const val HIGHLIGHT_NONE = "none"
 internal fun BytecodePatchContext.findHighlightReads(reelClass: String, menuClass: String? = null): (() -> Unit)? = try {
     highlightReads(reelClass, menuClass)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Download any story goes in without Highlight cover and details.")
+    patchLog.info("${unknown.message}. Download any story goes in without Highlight cover and details.")
     null
 }
 
@@ -89,7 +89,7 @@ internal fun BytecodePatchContext.menuReelRead(menuClass: String, reelClass: Str
         else -> null
     }
     if (why != null) {
-        patchLog.warning("$HIGHLIGHT_PATCH: $why. A highlight's three-dot menu goes without View the cover.")
+        patchLog.info("$HIGHLIGHT_PATCH: $why. A highlight's three-dot menu goes without View the cover.")
         return null
     }
     return HighlightRead("menuReel", HIGHLIGHT_OBJECT, menuClass, "iget-object p0, p0, $menuClass->${field!!.name}:$reelClass")

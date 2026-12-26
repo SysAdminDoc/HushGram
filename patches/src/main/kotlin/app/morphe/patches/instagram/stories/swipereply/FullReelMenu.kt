@@ -91,7 +91,7 @@ internal class FullReelSite(
  */
 internal fun BytecodePatchContext.findFullReelLines(): FullReelSite? {
     fun skip(why: String): FullReelSite? {
-        patchLog.warning("$FULL_REEL: $why. Watch full reel stays on the story.")
+        patchLog.info("$FULL_REEL: $why. Watch full reel stays on the story.")
         return null
     }
     val hook = classDefByOrNull(STORY_FULL_REEL) ?: throw PatchException("$FULL_REEL: the extension has no $STORY_FULL_REEL")

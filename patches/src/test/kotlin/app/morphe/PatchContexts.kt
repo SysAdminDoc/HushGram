@@ -64,6 +64,16 @@ internal object PatchContexts {
     }
 
     /**
+     * Lets go of the last run, a real [app.morphe.patcher.Patcher]'s included: every fingerprint's
+     * match, and the patcher's current run with the class pool it holds. A test that patches a whole
+     * build and compiles nothing calls it after, as the patcher would have once it compiled the dex.
+     */
+    fun release() {
+        clearFingerprints()
+        PatcherContext::class.java.getDeclaredField("current").apply { isAccessible = true }.set(null, null)
+    }
+
+    /**
      * Patcher 2.9.1's `Fingerprint.clearFingerprints()`, which its Patcher calls once a run's dex is
      * compiled. The companion holding it is internal to the patcher, so it's reached by its JVM name.
      */

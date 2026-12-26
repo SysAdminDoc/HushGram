@@ -23,7 +23,7 @@ import java.io.File
 /**
  * The extension's AppUserAgent.fromApp answers Instagram's own User-Agent on every declared build:
  * its body calls the getter Instagram keeps the built string in, the one whose answer the app hands
- * its network stack, and a build where none can be found keeps the stub's null with a warning.
+ * its network stack, and a build where none can be found keeps the stub's null with a note.
  */
 class AppUserAgentHookTest {
     @Test
@@ -37,7 +37,7 @@ class AppUserAgentHookTest {
     @Test
     fun aBuildWithoutTheBuilderKeepsTheStub() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(APP_USER_AGENT)))
-        val warnings = PatchLogCapture.warnings { context.handTheExtensionInstagramsUserAgent() }
+        val warnings = PatchLogCapture.notes { context.handTheExtensionInstagramsUserAgent() }
         val stub = context.mutableClassDefBy(APP_USER_AGENT).methods.single { it.name == APP_USER_AGENT_READ }
         assertTrue("the stub was written", stub.code().none { it.opcode == Opcode.INVOKE_STATIC })
         assertTrue("no warning: $warnings", warnings.any { "without Instagram's User-Agent" in it })

@@ -133,14 +133,14 @@ internal fun BytecodePatchContext.findFollowingPage(): FollowingPage {
 }
 
 /**
- * Writes [findFollowingPage]'s hooks, or warns and leaves them out, so Start Home on Favorites
+ * Writes [findFollowingPage]'s hooks, or logs a note and leaves them out, so Start Home on Favorites
  * still opens Home on Following and every other switch stays. Answers whether they're in.
  */
 internal fun BytecodePatchContext.favoritesStartOrWarn(): Boolean = try {
     findFollowingPage().write()
     true
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. Start Home on Favorites opens Home on Following instead.")
+    patchLog.info("${refusal.message}. Start Home on Favorites opens Home on Following instead.")
     false
 }
 
@@ -265,14 +265,14 @@ internal fun BytecodePatchContext.findHeaderFollowingTest(title: TitleLabel): He
 }
 
 /**
- * Writes [findHeaderFollowingTest]'s hook, or warns and leaves it out, so Home's header keeps the
+ * Writes [findHeaderFollowingTest]'s hook, or logs a note and leaves it out, so Home's header keeps the
  * logo over Favorites and every other switch stays. Answers whether it's in.
  */
 internal fun BytecodePatchContext.favoritesHeaderOrWarn(title: TitleLabel): Boolean = try {
     findHeaderFollowingTest(title).write()
     true
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. Home's header keeps Instagram's logo over Favorites.")
+    patchLog.info("${refusal.message}. Home's header keeps Instagram's logo over Favorites.")
     false
 }
 

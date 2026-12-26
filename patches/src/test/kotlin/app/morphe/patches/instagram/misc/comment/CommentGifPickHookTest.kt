@@ -111,7 +111,7 @@ class CommentGifPickHookTest {
         val untouched = listOf(screen, COMMENT_GIF_PICK)
         val before = CommentWorld.snapshot(patch, untouched)
         var plan: GifPickPlan? = null
-        val warnings = PatchLogCapture.warnings { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
         assertEquals(emptyList<String>(), warnings)
         val found = plan ?: error("the gallery pick wasn't found")
         val readAt = stock.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field()?.name == "path" }
@@ -156,7 +156,7 @@ class CommentGifPickHookTest {
         val renamed = "sget-object v4, LX/00h7;->A00:LX/00h7;"
         val patch = PatchContexts.of(world(pick.replace(unitExit, renamed)))
         var plan: GifPickPlan? = null
-        val warnings = PatchLogCapture.warnings { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
         assertEquals(emptyList<String>(), warnings)
         val found = plan ?: error("the gallery pick wasn't found")
         assertEquals(1, found.exit)
@@ -200,7 +200,7 @@ class CommentGifPickHookTest {
             val types = classes.map { it.type }
             val before = CommentWorld.snapshot(patch, types)
             var plan: GifPickPlan? = null
-            val warnings = PatchLogCapture.warnings { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+            val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
             assertNull(case, plan)
             assertEquals(case, listOf("$PHOTO_PATCH: $why. Save comment photo goes in without Send saved GIFs as GIFs."), warnings)
             assertEquals(case, before, CommentWorld.snapshot(patch, types))

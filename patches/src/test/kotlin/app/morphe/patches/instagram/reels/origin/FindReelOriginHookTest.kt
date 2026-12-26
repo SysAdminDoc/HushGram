@@ -135,7 +135,7 @@ class FindReelOriginHookTest {
         val input = ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses()
         val context = PatchContexts.of(input)
         val before = snapshot(input.single { it.type == MEDIA }.methods)
-        val warnings = PatchLogCapture.warnings { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
 
         assertTrue(warnings.toString(), warnings.none { "trial" in it })
         val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "activeTrial" }.code()
@@ -177,7 +177,7 @@ class FindReelOriginHookTest {
         val before = input.associate { it.type to snapshot(it.methods) }
         val gridResume = ReelOriginFixture.postsGrid().methods.single { it.name == "onResume" }.code()
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        val warnings = PatchLogCapture.warnings { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("$REEL_ORIGIN_PATCH: ") && reason in warnings.single() &&
@@ -391,7 +391,7 @@ class FindReelOriginHookTest {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        val warnings = PatchLogCapture.warnings { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("$REEL_ORIGIN_PATCH: ") && reason in warnings.single() &&

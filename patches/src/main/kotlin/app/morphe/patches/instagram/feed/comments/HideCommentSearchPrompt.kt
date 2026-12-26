@@ -75,11 +75,11 @@ internal fun BytecodePatchContext.findCommentSearchPrompt(): CommentSearchPrompt
     return CommentSearchPrompt(mutableClassDefBy(owner.type).methods.single { it.isPromptRun() })
 }
 
-/** [findCommentSearchPrompt], or null with a warning, so the other switches still go in. */
+/** [findCommentSearchPrompt], or null with a note, so the other switches still go in. */
 internal fun BytecodePatchContext.findCommentSearchPromptOrWarn(): CommentSearchPrompt? = try {
     findCommentSearchPrompt()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $SEARCH_PROMPT_PATCH goes in leaving the room a hidden search suggestion keeps.")
+    patchLog.info("${refusal.message}. $SEARCH_PROMPT_PATCH goes in leaving the room a hidden search suggestion keeps.")
     null
 }
 

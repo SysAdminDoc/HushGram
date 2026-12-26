@@ -553,13 +553,13 @@ private fun BytecodePatchContext.profileLinksAt(method: Method, at: Int, field: 
 }
 
 /**
- * [findProfileLinks], or null with a warning when the links row has moved. Hide profile banners then
+ * [findProfileLinks], or null with a note when the links row has moved. Hide profile banners then
  * goes in with its banner switches only, and settings don't offer Hide links.
  */
 internal fun BytecodePatchContext.profileLinksOrWarn(): ProfileLinks? = try {
     findProfileLinks()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. $PATCH goes in without Hide links.")
+    patchLog.info("${moved.message}. $PATCH goes in without Hide links.")
     null
 }
 

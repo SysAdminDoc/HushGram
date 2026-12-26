@@ -127,11 +127,11 @@ private fun BytecodePatchContext.controlByFooter(): Method {
         ?: refuse("expected one method holding the $REELS_CONTROL_MARKER marker, or one of the footer loading \"$REELS_FOOTER_KEY\" answering the component loading \"$REELS_CONTROLS_LAYOUT\", found ${found.size}")
 }
 
-/** [findReelsInterestControl], or null with a warning: Reels keeps its question and Home is still hooked. */
+/** [findReelsInterestControl], or null with a note: Reels keeps its question and Home is still hooked. */
 internal fun BytecodePatchContext.reelsInterestControlOrWarn(): ReelsInterestControl? = try {
     findReelsInterestControl()
 } catch (moved: PatchException) {
-    patchLog.warning("${moved.message}. Reels keep their 'Are you interested?' row in this build.")
+    patchLog.info("${moved.message}. Reels keep their 'Are you interested?' row in this build.")
     null
 }
 

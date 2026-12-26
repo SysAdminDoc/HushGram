@@ -78,14 +78,14 @@ internal class ExitButtonParts(
 private fun stopPinch(detail: String): Nothing = throw PatchException("$PINCH_CLEAR_MODE_PART: $detail")
 
 /**
- * What [findPinchClearMode] finds, or null with a warning when the build differs, so Clean up Reels
+ * What [findPinchClearMode] finds, or null with a note when the build differs, so Clean up Reels
  * goes in without Pinch for clear mode rather than not at all. An exit button that doesn't fit
  * leaves only Hide the exit button in clear mode out.
  */
 internal fun BytecodePatchContext.findPinchClearModeWhereItFits(clearMode: ClearModeHooks?): PinchClearModeHooks? = try {
     findPinchClearMode(clearMode)
 } catch (unknown: PatchException) {
-    patchLog.warning("${unknown.message}. Clean up Reels goes in without Pinch for clear mode.")
+    patchLog.info("${unknown.message}. Clean up Reels goes in without Pinch for clear mode.")
     null
 }
 
@@ -93,7 +93,7 @@ internal fun BytecodePatchContext.findPinchClearModeWhereItFits(clearMode: Clear
  * The Reels viewer's pinch listener ([pinchListeners], one of them), its one scale end, which nothing
  * may jump back to the start of and which needs a local for the hook, and the listener's one field
  * holding the reel Keep clear mode on found. Then the exit button's parts in the render [clearMode]
- * found, or null with a warning where they don't fit. Fails before anything changes when the
+ * found, or null with a note where they don't fit. Fails before anything changes when the
  * listener isn't so, or when Keep clear mode on wasn't found, since its handler is what turns clear
  * mode on and off.
  */
@@ -107,7 +107,7 @@ internal fun BytecodePatchContext.findPinchClearMode(clearMode: ClearModeHooks?)
     val parts = try {
         button.exitButtonParts()
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. Pinch for clear mode goes in without Hide the exit button in clear mode.")
+        patchLog.info("${unknown.message}. Pinch for clear mode goes in without Hide the exit button in clear mode.")
         null
     }
     return PinchClearModeHooks(listener, item, button.takeIf { parts != null }, parts)

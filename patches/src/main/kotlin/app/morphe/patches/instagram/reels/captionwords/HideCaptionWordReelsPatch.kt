@@ -200,7 +200,7 @@ internal fun BytecodePatchContext.findCommentWords(): CommentWordsPlan = discove
 internal fun BytecodePatchContext.findCommentWordsOrWarn(): CommentWordsPlan? = try {
     findCommentWords()
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in leaving comments alone.")
+    patchLog.info("${refusal.message}. $PATCH goes in leaving comments alone.")
     null
 }
 
