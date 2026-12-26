@@ -287,6 +287,7 @@ Every HushGram release, newest first.
 * With `Ask before sending a voice message` on, Cancel also deletes the recording, so dropped voice messages don't pile up in Instagram's storage.
 * A reel or post you open from a link shows even when a HushGram filter would hide it, such as `Hide reels you've seen` or `Hide videos`. With the Reels tab hidden, a reel link opens over Home.
 * Building HushGram from source no longer needs a GitHub token: the Morphe patcher now comes from Maven Central. The patches themselves don't change.
+* Morphe Manager no longer lists routine patch notes as warnings. When an Instagram build lacks part of a patch, the patch log says so as a note, and a default patch run on Instagram 460 logs no warnings.
 
 ## 0.0.27 (2026-12-24)
 
