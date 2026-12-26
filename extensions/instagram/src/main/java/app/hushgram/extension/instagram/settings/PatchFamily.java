@@ -236,7 +236,7 @@ public enum PatchFamily {
     SAVED_ON_PROFILE(FamilyNames.SAVED_ON_PROFILE, "savedOnProfile", null, Settings.SAVED_ON_PROFILE,
             Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS,
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED,
-            Settings.LIKES_SHORTCUT, Settings.SAVED_TILE_UNSAVE),
+            Settings.LIKES_SHORTCUT, Settings.LIKED_FEED, Settings.SAVED_TILE_UNSAVE),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
@@ -1082,6 +1082,23 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likesShortcut();
     }
 
+    /** Whether a test says this build can open the liked feed, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean likedFeedForTests;
+
+    /**
+     * Whether this build can open Instagram's liked feed from a row (#1120). Saved on your profile goes
+     * in without it when the feed's maker, its arguments or its registry name didn't match, so its
+     * switch isn't offered then.
+     */
+    public static boolean likedFeedInBuild() {
+        Boolean forced = likedFeedForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(SAVED_ON_PROFILE);
+        return SAVED_ON_PROFILE.inBuild() && SettingsStatus.likedFeed();
+    }
+
     /** Whether a test says this build can put the unsave button on Saved's posts, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean savedTileUnsaveForTests;
@@ -1458,6 +1475,9 @@ public enum PatchFamily {
         }
         if (family == SAVED_ON_PROFILE && !likesShortcutInBuild()) {
             parts.add("Likes in the profile menu: not in this build (the launch Bloks links use didn't match)");
+        }
+        if (family == SAVED_ON_PROFILE && !likedFeedInBuild()) {
+            parts.add("Likes feed in the profile menu: not in this build (Instagram's liked feed didn't match)");
         }
         if (family == SAVED_ON_PROFILE && !savedTileUnsaveInBuild()) {
             parts.add("Unsave button in Saved: not in this build (the save call or Saved's tile binds didn't match)");

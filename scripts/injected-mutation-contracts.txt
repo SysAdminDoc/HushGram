@@ -420,6 +420,11 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 # Bloks launch Instagram's link handler calls the context, the link, the session and the handler's
 # own number, and that the launch makes the screen's data through the same maker Your activity's
 # hub hands the Likes screen's id.
+# The Likes feed row (LikedFeed.open, #1120) has no rule: the patch changes no code at all for it.
+# The extension starts ModalActivity on Instagram's liked feed by its registry name, and the patch
+# only checks the feed's maker, its required arguments, the registry entry and ModalActivity's
+# extras, keeping the switch hidden with a note when one has moved. LikedFeedOpenerHookTest proves
+# on every build that the maker requires exactly the three arguments the row hands it.
 # The unsave button in Saved (SavedUnsave.tileBound at the top of each of Saved's tile binds, #1142)
 # has no rule: the patch leaves Saved's tiles alone with a warning when a build's save call or tile
 # binds have moved, so a required call would fail a build the patch handles. Its two bridges

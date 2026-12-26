@@ -300,6 +300,12 @@ final class ProfilesCategory {
                             L10n.t("Adds Likes to the top of the screen the three lines on your profile open. It opens "
                                     + "the posts and reels you liked, the same screen Your activity shows.")));
                 }
+                if (PatchFamily.likedFeedInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.LIKED_FEED, L10n.t("Likes feed in the profile menu"),
+                            L10n.t("Adds Likes feed to the top of the screen the three lines on your profile open. It "
+                                    + "opens the posts and reels you liked as one feed, newest first, and older likes "
+                                    + "load as you scroll.")));
+                }
                 if (PatchFamily.savedTileUnsaveInBuild()) {
                     profiles.addPreference(toggle(context, Settings.SAVED_TILE_UNSAVE, L10n.t("Unsave button in Saved"),
                             L10n.t("Adds a bookmark to the corner of each post in Saved and your collections. Tap it to "

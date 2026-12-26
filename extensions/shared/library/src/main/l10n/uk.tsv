@@ -3216,6 +3216,14 @@ Adds Likes to the top of the screen the three lines on your profile open. It ope
 Likes	Вподобання
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Не вдалося відкрити вподобання.
+# context: Profiles settings: title of the switch that adds a Likes feed row to the top of Settings and activity, the screen the three lines on your own profile open (#1120). The row opens the posts and reels you liked as one scrolling feed. Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes feed in the profile menu	Стрічка вподобань у меню профілю
+# context: Profiles settings: help text for Likes feed in the profile menu (#1120). The three lines are the menu button at the top of your own profile; use the same name for Likes feed as its row label
+Adds Likes feed to the top of the screen the three lines on your profile open. It opens the posts and reels you liked as one feed, newest first, and older likes load as you scroll.	Додає «Стрічку вподобань» вгорі екрана, який відкривають три лінії у вашому профілі. Відкриває дописи й Reels, які вам сподобалися, однією стрічкою, спершу нові, а старіші вподобання довантажуються під час гортання.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens the posts and reels you liked as one scrolling feed, newest first (#1120); keep it short
+Likes feed	Стрічка вподобань
+# context: Toast when the Likes feed row couldn't open the feed (#1120); keep it short, two lines of 28 characters at most
+Couldn't open Likes feed.	Не вдалося відкрити стрічку вподобань.
 # context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
 Tap a shared reel to pause	Натискання на Reels в історії для паузи
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language

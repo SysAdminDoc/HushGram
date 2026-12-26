@@ -18,6 +18,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -31,6 +32,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.hushgram.extension.instagram.misc.LikedFeed;
 import app.hushgram.extension.instagram.misc.LikesShortcut;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -49,6 +51,8 @@ final class SettingsScreenRow {
     static final String TAG = "hushgram_settings_row";
     /** The Likes row's tag (#1030). */
     static final String LIKES_TAG = "hushgram_likes_row";
+    /** The Likes feed row's tag (#1120). */
+    static final String LIKED_FEED_TAG = "hushgram_liked_feed_row";
 
     private SettingsScreenRow() {
     }
@@ -66,16 +70,16 @@ final class SettingsScreenRow {
      * it's already in a layout of its own.
      */
     static View above(View screen) {
-        return above(screen, true, false);
+        return above(screen, true, false, false);
     }
 
     /**
-     * [screen] under the HushGram settings row when [settings], then the Likes row when [likes] (#1030),
-     * each with a line under it, in a column that takes [screen]'s place. [screen] as it came when it's
-     * already in a layout of its own or neither row goes in.
+     * [screen] under the HushGram settings row when [settings], then the Likes row when [likes] (#1030)
+     * and the Likes feed row when [likedFeed] (#1120), each with a line under it, in a column that takes
+     * [screen]'s place. [screen] as it came when it's already in a layout of its own or no row goes in.
      */
-    static View above(View screen, boolean settings, boolean likes) {
-        if (screen.getParent() != null || (!settings && !likes)) return screen;
+    static View above(View screen, boolean settings, boolean likes, boolean likedFeed) {
+        if (screen.getParent() != null || (!settings && !likes && !likedFeed)) return screen;
         Context context = screen.getContext();
         Colors colors = Colors.of(context);
         LinearLayout column = new LinearLayout(context);
@@ -83,6 +87,7 @@ final class SettingsScreenRow {
         column.setBackgroundColor(colors.background);
         if (settings) addWithLine(column, row(context, colors), colors);
         if (likes) addWithLine(column, likesRow(context, colors), colors);
+        if (likedFeed) addWithLine(column, likedFeedRow(context, colors), colors);
         column.addView(screen, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return column;
     }
@@ -111,6 +116,26 @@ final class SettingsScreenRow {
             Activity activity = activityOf(tapped.getContext());
             if (activity == null) Logger.printInfo(() -> "Likes row: no activity behind the row's context");
             LikesShortcut.open(activity);
+        });
+        return row;
+    }
+
+    /** The Likes feed row: a heart in a post's frame, Likes feed, and the chevron, opening Instagram's liked feed. */
+    private static View likedFeedRow(Context context, Colors colors) {
+        LinearLayout row = frame(context, colors, LIKED_FEED_TAG);
+        ImageView icon = new ImageView(context);
+        int size = dp(context, 28);
+        icon.setImageDrawable(new FeedHeart(colors.title, dp(context, 2)));
+        icon.setPadding(dp(context, 3), dp(context, 3), dp(context, 3), dp(context, 3));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(size, size);
+        iconSize.setMarginEnd(dp(context, 16));
+        row.addView(icon, iconSize);
+        finish(row, L10n.t(context, "Likes feed"), colors);
+        row.setOnClickListener(tapped -> {
+            Activity activity = activityOf(tapped.getContext());
+            if (activity == null) Logger.printInfo(() -> "Likes feed row: no activity behind the row's context");
+            LikedFeed.open(activity);
         });
         return row;
     }
@@ -225,6 +250,52 @@ final class SettingsScreenRow {
         @Override
         public void setColorFilter(ColorFilter filter) {
             paint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** A post's rounded frame with a heart in it, the colour of the row's text, for the Likes feed row. */
+    static final class FeedHeart extends Drawable {
+        final int color;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Heart heart;
+        private final RectF frame = new RectF();
+
+        FeedHeart(int color, float stroke) {
+            this.color = color;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setColor(color);
+            heart = new Heart(color, stroke);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) return;
+            float inset = paint.getStrokeWidth() / 2;
+            frame.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset);
+            float corner = Math.min(bounds.width(), bounds.height()) / 5f;
+            canvas.drawRoundRect(frame, corner, corner, paint);
+            int pad = Math.min(bounds.width(), bounds.height()) / 4;
+            heart.setBounds(bounds.left + pad, bounds.top + pad, bounds.right - pad, bounds.bottom - pad);
+            heart.draw(canvas);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            heart.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+            paint.setColorFilter(filter);
+            heart.setColorFilter(filter);
         }
 
         @Override

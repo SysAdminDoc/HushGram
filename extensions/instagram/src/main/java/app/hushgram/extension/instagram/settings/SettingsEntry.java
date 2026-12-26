@@ -86,6 +86,7 @@ import app.hushgram.extension.instagram.reels.ReelNameShadow;
 import app.hushgram.extension.instagram.reels.ReelsTopBar;
 import app.hushgram.extension.instagram.reels.ScrollBreak;
 import app.hushgram.extension.instagram.reels.TabStart;
+import app.hushgram.extension.instagram.misc.LikedFeed;
 import app.hushgram.extension.instagram.misc.LikesShortcut;
 import app.hushgram.extension.instagram.misc.ProfileSaved;
 import app.hushgram.extension.instagram.misc.SavedFastScroll;
@@ -1075,17 +1076,19 @@ public final class SettingsEntry {
      * answers that view with the HushGram settings row above it; on every other screen, and when
      * anything goes wrong, the view as it came. With {@link Settings#HIDE_MENU_ROW} on, the row
      * is left out while another way can open HushGram instead ({@link #menuRowLeftOut}). With Likes in
-     * the profile menu on, a Likes row goes under it, or on its own when it's left out (#1030).
+     * the profile menu on, a Likes row goes under it, or on its own when it's left out (#1030), and with
+     * Likes feed in the profile menu on, a Likes feed row under those (#1120).
      */
     public static View withSettingsRow(Bundle arguments, View screen) {
         try {
             if (screen == null || !SettingsScreenRow.isMainScreen(arguments)) return screen;
             boolean likes = LikesShortcut.rowOn();
+            boolean likedFeed = LikedFeed.rowOn();
             if (menuRowLeftOut()) {
                 Logger.printInfo(() -> "Settings entry: menu row left out, another way opens HushGram");
-                return SettingsScreenRow.above(screen, false, likes);
+                return SettingsScreenRow.above(screen, false, likes, likedFeed);
             }
-            return SettingsScreenRow.above(screen, true, likes);
+            return SettingsScreenRow.above(screen, true, likes, likedFeed);
         } catch (Throwable t) {
             Logger.printException(() -> "Settings entry: could not add the row to Instagram's settings", t);
             return screen;

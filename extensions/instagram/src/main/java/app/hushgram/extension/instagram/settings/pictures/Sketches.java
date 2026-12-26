@@ -147,6 +147,7 @@ public final class Sketches {
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
+        toggle("hushgram_liked_feed", Sketches::likedFeed);
         toggle("hushgram_saved_tile_unsave", Sketches::savedTileUnsave);
         // Layout.
         toggle("hushgram_phone_width_in_landscape", Sketches::phoneWidthInLandscape);
@@ -1072,6 +1073,32 @@ public final class Sketches {
             p.circle(11.5f, middle - 1, 1.7f, p.accent);
             p.chevronDown(10, middle + 3, p.accent);
             p.text(18, middle, 16, p.accent);
+            p.rect(0, top + 12, WIDTH, top + 12.4f, 0, p.block);
+            top += 13;
+        }
+        p.searchBox(top);
+        for (float row = top + 16; row < HEIGHT - NAVIGATION - 4; row += 12) {
+            p.circle(10, row, 2.5f, p.block);
+            p.text(18, row, 34, p.line);
+        }
+        p.navigationBar(false);
+    }
+
+    /**
+     * Settings and activity, as for the Likes row. On, a Likes feed row with a heart in a frame sits at the top above
+     * a line, and the rest moves down (#1120).
+     */
+    private static void likedFeed(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 30, p.line);
+        float top = STATUS + 12;
+        if (on) {
+            float middle = top + 6;
+            p.outline(3.5f, middle - 5.5f, 16.5f, middle + 5, 1.5f, 0.6f, p.accent);
+            p.circle(8.8f, middle - 1, 1.3f, p.accent);
+            p.circle(11.2f, middle - 1, 1.3f, p.accent);
+            p.chevronDown(10, middle + 2.4f, p.accent);
+            p.text(18, middle, 22, p.accent);
             p.rect(0, top + 12, WIDTH, top + 12.4f, 0, p.block);
             top += 13;
         }

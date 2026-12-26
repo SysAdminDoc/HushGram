@@ -3432,6 +3432,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LIKES_SHORTCUT = new BooleanSetting("hushgram_likes_shortcut", FALSE);
 
     /**
+     * A Likes feed row at the top of Settings and activity that opens Instagram's own liked feed, your
+     * liked posts and reels in one feed, newest first, paging on as you scroll
+     * ({@link app.hushgram.extension.instagram.misc.LikedFeed}, #1120). Read each time that screen
+     * opens, so it takes no restart. Off to start.
+     */
+    public static final BooleanSetting LIKED_FEED = new BooleanSetting("hushgram_liked_feed", FALSE);
+
+    /**
      * A bookmark in the corner of each post in Saved, All and every collection, that unsaves that one
      * post with a tap and saves it again with the next ({@link app.hushgram.extension.instagram.misc.SavedUnsave},
      * #1142). One post a tap, never a batch. Read each time a tile binds, so it takes no restart. Off to start.
