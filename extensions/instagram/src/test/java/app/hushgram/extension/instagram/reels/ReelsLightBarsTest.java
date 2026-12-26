@@ -31,6 +31,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /**
  * #1173: Instagram's dark look for the window returns at once, leaving the bars light, only for the Reels tab
  * or its own viewer, in the light theme, with Light bars on Reels on and See-through status bar on Reels off.
+ * The main activity's resume leaves the bars alone while the Reels tab that turned them dark is resumed there.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -79,7 +80,17 @@ public class ReelsLightBarsTest {
         }
     }
 
+    /** Stands in for the Reels tab, with Fragment's own isResumed(). Held here, since the extension holds it weakly. */
+    public static final class Tab {
+        boolean resumed = true;
+
+        public boolean isResumed() {
+            return resumed;
+        }
+    }
+
     private Activity activity;
+    private Tab tab;
 
     @Before
     public void light() {
@@ -91,6 +102,8 @@ public class ReelsLightBarsTest {
         Settings.REELS_LIGHT_BARS.save(true);
         RuntimeEnvironment.setQualifiers("notnight");
         activity = Robolectric.buildActivity(Activity.class).setup().get();
+        tab = new Tab();
+        ReelsLightBars.resetForTests();
     }
 
     @After
@@ -100,6 +113,7 @@ public class ReelsLightBarsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ReelLinkTabBar.resetForTests();
+        ReelsLightBars.resetForTests();
     }
 
     @Test
@@ -139,5 +153,56 @@ public class ReelsLightBarsTest {
         RuntimeEnvironment.setQualifiers("night");
         Activity dark = Robolectric.buildActivity(Activity.class).setup().get();
         assertFalse("the dark theme", ReelsLightBars.keepLight(dark, new Object(), 1));
+    }
+
+    @Test
+    public void theResumeLeavesTheResumedReelsTabDark() {
+        Settings.REELS_LIGHT_BARS.save(false);
+        assertFalse("before the tab asks", ReelsLightBars.keepDark(activity));
+        assertFalse("the tab turns the window dark", ReelsLightBars.keepLight(activity, tab, 1));
+        assertTrue("Reels shown: the resume keeps the tab's dark bars", ReelsLightBars.keepDark(activity));
+        tab.resumed = false;
+        assertFalse("Home shown: the resume sets the bars as before", ReelsLightBars.keepDark(activity));
+        tab.resumed = true;
+        assertTrue("Reels back", ReelsLightBars.keepDark(activity));
+    }
+
+    @Test
+    public void onlyTheTabCountsAndOnlyInItsActivity() {
+        Settings.REELS_LIGHT_BARS.save(false);
+        ReelsLightBars.keepLight(activity, new Viewer(Source.CLIPS_TAB), 0);
+        assertFalse("the tab's viewer asking isn't the tab", ReelsLightBars.keepDark(activity));
+        ReelsLightBars.keepLight(activity, tab, 1);
+        Activity other = Robolectric.buildActivity(Activity.class).setup().get();
+        assertFalse("another activity, as after a theme change", ReelsLightBars.keepDark(other));
+        assertFalse("no activity", ReelsLightBars.keepDark(null));
+        Object noLifecycle = new Object();
+        ReelsLightBars.keepLight(activity, noLifecycle, 1);
+        assertFalse("a tab without isResumed()", ReelsLightBars.keepDark(activity));
+    }
+
+    @Test
+    public void lightBarsOnReelsTheDarkThemeAndPauseLeaveTheResumeToInstagram() {
+        Settings.REELS_LIGHT_BARS.save(false);
+        ReelsLightBars.keepLight(activity, tab, 1);
+        assertTrue(ReelsLightBars.keepDark(activity));
+
+        Settings.REELS_LIGHT_BARS.save(true);
+        assertFalse("Light bars on Reels keeps the tab light", ReelsLightBars.keepDark(activity));
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+        assertTrue("See-through status bar on Reels keeps the tab dark", ReelsLightBars.keepDark(activity));
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.save(false);
+        Settings.REELS_LIGHT_BARS.save(false);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", ReelsLightBars.keepDark(activity));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        RuntimeEnvironment.setQualifiers("night");
+        Activity dark = Robolectric.buildActivity(Activity.class).setup().get();
+        ReelsLightBars.keepLight(dark, tab, 1);
+        assertFalse("the dark theme", ReelsLightBars.keepDark(dark));
     }
 }

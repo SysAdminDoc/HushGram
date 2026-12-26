@@ -6412,6 +6412,13 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(La
 once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
 start-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;F*)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
 once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepLight(Landroid/app/Activity;Ljava/lang/Object;I)Z in (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;F*)V pooled class-holding DarkWindowThemeHelper.setDarkTheme
+# Under Light bars on Reels: the main activity's resume (A2M on 460's 386614099) and the static copy of
+# it that A2M may run instead (A0s) each ask ReelsLightBars.keepDark with the activity before they set
+# the status bar and the navigation bar for the theme, and skip that on a yes, while the Reels tab that
+# turned the window dark is resumed. Left out, a cold start into Reels in the light theme shows dark
+# icons on the black bars. ReelsLightBarsHookTest checks every build.
+once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepDark(Landroid/app/Activity;)Z in instance (LX/*;)V holding InstagramMainActivity.onResumePostSuper
+once-call Lapp/hushgram/extension/instagram/reels/ReelsLightBars;->keepDark(Landroid/app/Activity;)Z in static (LX/*;Lcom/instagram/mainactivity/InstagramMainActivity;)V holding InstagramMainActivity.onResumePostSuper
 # The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
 # constructor reads the status bar's height Instagram keeps once and asks
 # FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with
