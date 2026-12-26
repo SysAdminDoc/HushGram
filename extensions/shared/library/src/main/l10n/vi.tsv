@@ -4351,3 +4351,4 @@ Block button on follow lists	Nút Chặn trong danh sách theo dõi
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Đặt nút Chặn cho từng tài khoản trong mọi danh sách Người theo dõi hoặc Đang theo dõi. Một lần chạm mở màn hình chặn của chính Instagram cho tài khoản đó, và không gì bị chặn cho đến khi bạn xác nhận ở đó.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Không mở được màn hình chặn
+Other patch bundles in this app: %1$s	Gói bản vá khác trong ứng dụng này: %1$s

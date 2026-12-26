@@ -4438,3 +4438,4 @@ Block button on follow lists	追蹤名單中的封鎖按鈕
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	在任何粉絲或追蹤中名單的每個帳號旁加上封鎖按鈕。點一下會開啟 Instagram 自己針對該帳號的封鎖畫面，在那裡確認前不會封鎖任何人。
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	無法開啟封鎖畫面
+Other patch bundles in this app: %1$s	此應用程式中的其他修補程式套件：%1$s

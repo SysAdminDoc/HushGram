@@ -4435,3 +4435,4 @@ Block button on follow lists	Takip listelerinde Engelle düğmesi
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Herhangi bir Takipçiler veya Takip edilenler listesindeki her hesaba bir Engelle düğmesi koyar. Dokunmak o hesap için Instagram'ın kendi engelleme ekranını açar ve sen orada onaylayana kadar hiçbir şey engellenmez.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Engelleme ekranı açılamadı
+Other patch bundles in this app: %1$s	Bu uygulamadaki diğer yama paketleri: %1$s

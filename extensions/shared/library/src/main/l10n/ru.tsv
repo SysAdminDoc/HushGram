@@ -3581,3 +3581,4 @@ Block button on follow lists	Кнопка «Заблокировать» в сп
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Добавляет кнопку «Заблокировать» к каждому аккаунту в любом списке подписчиков или подписок. Нажатие открывает экран блокировки самого Instagram для этого аккаунта, и ничего не блокируется, пока вы не подтвердите там.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Не удалось открыть экран блокировки
+Other patch bundles in this app: %1$s	Другие наборы патчей в этом приложении: %1$s

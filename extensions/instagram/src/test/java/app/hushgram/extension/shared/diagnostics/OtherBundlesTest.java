@@ -5,6 +5,7 @@
 package app.hushgram.extension.shared.diagnostics;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -69,6 +70,7 @@ public class OtherBundlesTest {
         OtherBundles.useApksForTests(Collections.singletonList(apk));
 
         assertEquals("none found", OtherBundles.line());
+        assertEquals("Patch health names nothing", "", OtherBundles.found());
         assertTrue(report(), report().contains("\nother_bundles: none found\n"));
     }
 
@@ -90,6 +92,7 @@ public class OtherBundlesTest {
         String expected = "app.otherbundle.extension.instagram (2 classes), app.otherbundle.extension.shared (1 class),"
                 + " app.revanced.extension.shared (1 class)";
         assertEquals(expected, OtherBundles.line());
+        assertEquals("Patch health names the same ones", expected, OtherBundles.found());
         assertTrue(report(), report().contains("\nother_bundles: " + expected + "\n"));
     }
 
@@ -114,6 +117,7 @@ public class OtherBundlesTest {
         Files.write(notZip.toPath(), "not an apk".getBytes(StandardCharsets.UTF_8));
         OtherBundles.useApksForTests(Collections.singletonList(notZip));
         assertEquals("couldn't read the app's code (ZipException)", OtherBundles.line());
+        assertNull("Patch health names nothing it couldn't read", OtherBundles.found());
 
         byte[] notDex = new byte[0x70];
         System.arraycopy("dey\n035\0".getBytes(StandardCharsets.ISO_8859_1), 0, notDex, 0, 8);
@@ -130,6 +134,19 @@ public class OtherBundlesTest {
         assertEquals("app.someone.extension.instagram", OtherBundles.packageOf("Lapp/someone/extension/instagram/glass/Bar;"));
         assertEquals("app.someone", OtherBundles.packageOf("Lapp/someone/Hook;"));
         assertEquals("app", OtherBundles.packageOf("Lapp/Hook;"));
+    }
+
+    /**
+     * Has the report and Patch health read one APK at [file] whose dex defines [classes], in place of
+     * the app's, for tests in other packages. {@link #readInstalledApp} puts the app's back.
+     */
+    public static void readAppDefining(File file, String... classes) throws IOException {
+        OtherBundles.useApksForTests(Collections.singletonList(apk(file, entry("classes.dex", dex(Arrays.asList(classes))))));
+    }
+
+    /** Has the report and Patch health read the installed app's code again. */
+    public static void readInstalledApp() {
+        OtherBundles.useApksForTests(null);
     }
 
     private static String report() {
@@ -160,7 +177,11 @@ public class OtherBundlesTest {
 
     /** An APK holding [entries], stored as Instagram's dex files are. */
     private File apk(Entry... entries) throws IOException {
-        File file = folder.newFile();
+        return apk(folder.newFile(), entries);
+    }
+
+    /** [file] made an APK holding [entries]. */
+    private static File apk(File file, Entry... entries) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
             for (Entry entry : entries) {
                 ZipEntry zipEntry = new ZipEntry(entry.name);

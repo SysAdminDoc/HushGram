@@ -22,6 +22,8 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -32,6 +34,7 @@ import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticRedactor;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.diagnostics.OtherBundles;
 import app.hushgram.extension.shared.ui.Dim;
 
 /**
@@ -64,6 +67,8 @@ public final class PatchHealthPage {
     final Dialog dialog;
     final ListView list;
     final TextView copy;
+    /** The top line naming other patch bundles in the app, shown once they're found. */
+    final TextView others;
     final List<Entry> entries;
     private final ScreenColors palette = ScreenColors.current();
 
@@ -99,6 +104,15 @@ public final class PatchHealthPage {
         copy.setOnClickListener(v -> copy());
         bar.addView(copy, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Dim.dp(48)));
         root.addView(bar);
+
+        // Another bundle's hooks can break what a patch here does, so the page says first that one's there.
+        others = new TextView(context);
+        others.setTextColor(palette.title);
+        others.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        others.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        others.setPaddingRelative(Dim.dp(18), 0, Dim.dp(18), Dim.dp(8));
+        others.setVisibility(View.GONE);
+        root.addView(others);
 
         TextView hint = new TextView(context);
         hint.setText(summary(context));
@@ -136,13 +150,39 @@ public final class PatchHealthPage {
     static PatchHealthPage open(Context context) {
         PatchHealthPage page = new PatchHealthPage(context, entries(PatchFamily.inThisBuild()));
         page.dialog.show();
+        page.readOthers();
         return page;
     }
 
-    /** Puts the list on the clipboard and says so. */
+    /**
+     * Names the other patch bundles on the top line, from the diagnostic report's scan of the app's
+     * code, read off the main thread the first time.
+     */
+    private void readOthers() {
+        Utils.runOnBackgroundThread(() -> {
+            String found = OtherBundles.found();
+            if (found == null || found.isEmpty()) return;
+            Utils.runOnMainThread(() -> {
+                others.setText(L10n.f(others.getContext(), "Other patch bundles in this app: %1$s", L10n.isolate(found)));
+                others.setVisibility(View.VISIBLE);
+            });
+        });
+    }
+
+    /** Puts the list on the clipboard with the report's other_bundles line, and says so. */
     void copy() {
         Context context = dialog.getContext();
-        Utils.setClipboard(context, L10n.t(context, "Patch health"), copyText(entries));
+        // The line reads the app's code the first time, so not on the main thread.
+        if (!Utils.runOnBackgroundThread(() -> {
+            String text = copyText(entries, OtherBundles.line());
+            Utils.runOnMainThread(() -> copied(context, text));
+        })) {
+            copied(context, copyText(entries, null));
+        }
+    }
+
+    private static void copied(Context context, String text) {
+        Utils.setClipboard(context, L10n.t(context, "Patch health"), text);
         Utils.showToastShort(L10n.t("Copied"));
     }
 
@@ -183,10 +223,11 @@ public final class PatchHealthPage {
     }
 
     /**
-     * The list as plain text for a bug report: which app and patches, then a line per patch with what
-     * it's missing under it, redacted as the diagnostic report is.
+     * The list as plain text for a bug report: which app and patches, the other patch bundles as
+     * [others] names them when it was read, then a line per patch with what it's missing under it,
+     * redacted as the diagnostic report is.
      */
-    static String copyText(List<Entry> entries) {
+    static String copyText(List<Entry> entries, @Nullable String others) {
         int[] counts = new int[State.values().length];
         for (Entry entry : entries) counts[entry.state.ordinal()]++;
         StringBuilder text = new StringBuilder("HushGram patch health\n");
@@ -195,8 +236,9 @@ public final class PatchHealthPage {
             text.append("app: ").append(context.getPackageName()).append(' ').append(Utils.getAppVersionName())
                     .append(" (").append(Utils.getAppVersionCode()).append(")\n");
         }
-        text.append("morphe: ").append(Utils.getPatchesReleaseVersion()).append('\n')
-                .append(counts[State.MISSING.ordinal()]).append(" missing, ")
+        text.append("morphe: ").append(Utils.getPatchesReleaseVersion()).append('\n');
+        if (others != null) text.append("other_bundles: ").append(DiagnosticRedactor.redact(others)).append('\n');
+        text.append(counts[State.MISSING.ordinal()]).append(" missing, ")
                 .append(counts[State.PART_MISSING.ordinal()]).append(" part missing, ")
                 .append(counts[State.ATTACHED.ordinal()]).append(" attached, ")
                 .append(counts[State.NOT_IN_BUILD.ordinal()]).append(" not in this build\n");

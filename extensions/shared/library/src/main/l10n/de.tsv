@@ -4435,3 +4435,4 @@ Block button on follow lists	Blockieren-Taste in Follower-Listen
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Setzt eine Blockieren-Taste an jedes Konto in jeder Follower- oder Gefolgt-Liste. Ein Tippen öffnet Instagrams eigenen Blockieren-Bildschirm für dieses Konto, und nichts wird blockiert, bevor du dort bestätigst.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Blockieren-Bildschirm ging nicht auf
+Other patch bundles in this app: %1$s	Andere Patch-Bundles in dieser App: %1$s

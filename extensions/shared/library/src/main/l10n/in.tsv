@@ -4435,3 +4435,4 @@ Block button on follow lists	Tombol Blokir di daftar pengikut
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Menaruh tombol Blokir di setiap akun dalam daftar Pengikut atau Mengikuti mana pun. Satu ketukan membuka layar blokir milik Instagram untuk akun itu, dan tidak ada yang diblokir sampai kamu mengonfirmasi di sana.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Layar blokir tidak bisa dibuka
+Other patch bundles in this app: %1$s	Paket tambalan lain di aplikasi ini: %1$s

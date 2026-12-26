@@ -4432,3 +4432,4 @@ Block button on follow lists	ปุ่มบล็อกในรายการ
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	ใส่ปุ่มบล็อกให้ทุกบัญชีในรายการผู้ติดตามหรือกำลังติดตามใดก็ได้ แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Instagram เองสำหรับบัญชีนั้น และจะไม่มีการบล็อกจนกว่าคุณจะยืนยันที่นั่น
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	เปิดหน้าจอบล็อกไม่ได้
+Other patch bundles in this app: %1$s	ชุดแพตช์อื่นในแอปนี้: %1$s

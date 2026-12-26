@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -17,6 +18,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -31,6 +33,7 @@ import java.util.List;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.diagnostics.OtherBundlesTest;
 
 /**
  * Patch health lists each patch as missing, part missing, attached or not in this build, the missing
@@ -41,11 +44,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public class PatchHealthPageTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
-    @Before public void start() {
+    @Rule public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Before public void start() throws Exception {
         HookStatus.clear();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED, PatchFamily.COMMENT_COPY);
         // Copy comment went in without the comment's author, so three of its parts are missing.
         PatchFamily.commentAuthorForTests = false;
+        OtherBundlesTest.readAppDefining(folder.newFile("alone.apk"), HUSHGRAM);
     }
 
     @After public void restore() throws Exception {
@@ -53,6 +59,44 @@ public class PatchHealthPageTest {
         HookStatus.clear();
         PatchFamily.inBuildForTests = null;
         PatchFamily.commentAuthorForTests = null;
+        OtherBundlesTest.readInstalledApp();
+    }
+
+    /** A class of HushGram's own, all a HushGram build defines under app. */
+    private static final String HUSHGRAM = "Lapp/hushgram/extension/instagram/settings/Settings;";
+
+    /** Another bundle's classes patched into the same app are named on the top line, and Copy carries them. */
+    @Test public void anotherBundleIsNamedOnTheTopLineAndCopyCarriesIt() throws Exception {
+        OtherBundlesTest.readAppDefining(folder.newFile("two.apk"), HUSHGRAM,
+                "Lapp/otherbundle/extension/instagram/Hooks;", "Lapp/otherbundle/extension/instagram/glass/Bar;");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PatchHealthPage page = PatchHealthPage.open(controller.get());
+            settle();
+            assertEquals(View.VISIBLE, page.others.getVisibility());
+            assertEquals("Other patch bundles in this app: app.otherbundle.extension.instagram (2 classes)",
+                    page.others.getText().toString().replaceAll("[\u2066-\u2069]", ""));
+            LinearLayout root = (LinearLayout) page.others.getParent();
+            assertEquals("the line under the bar, above the rest", 1, root.indexOfChild(page.others));
+
+            assertTrue(page.copy.performClick());
+            settle();
+            String copied = copied(controller.get());
+            assertTrue(copied, copied.contains("\nother_bundles: app.otherbundle.extension.instagram (2 classes)\n"));
+            assertTrue("before the patches", copied.indexOf("other_bundles: ") < copied.indexOf(" missing, "));
+            page.dialog.dismiss();
+        }
+    }
+
+    private static void settle() throws Exception {
+        for (int pass = 0; pass < 2; pass++) {
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private static String copied(Context context) {
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        return clipboard.getPrimaryClip().getItemAt(0).getText().toString();
     }
 
     @Test public void aHookThatMissedPutsItsPatchFirstAndCopySaysWhatItMissed() throws Exception {
@@ -89,11 +133,13 @@ public class PatchHealthPageTest {
             LinearLayout fourth = (LinearLayout) page.list.getAdapter().getView(3, null, page.list);
             assertEquals("Attached", ((TextView) ((LinearLayout) fourth.getChildAt(1)).getChildAt(1)).getText().toString());
 
+            settle();
+            assertEquals("HushGram alone names no other bundle", View.GONE, page.others.getVisibility());
             assertTrue(page.copy.performClick());
-            ShadowLooper.idleMainLooper();
-            ClipboardManager clipboard = (ClipboardManager) controller.get().getSystemService(Context.CLIPBOARD_SERVICE);
-            String copied = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
+            settle();
+            String copied = copied(controller.get());
             assertTrue(copied, copied.startsWith("HushGram patch health\n"));
+            assertTrue(copied, copied.contains("\nother_bundles: none found\n"));
             assertTrue(copied, copied.contains("2 missing, 1 part missing, 1 attached, "
                     + (PatchFamily.values().length - 3) + " not in this build\n"));
             assertTrue(copied, copied.contains(FamilyNames.HIDE_ADS + ": missing\n  view id 'feed_ad_row'\n"));

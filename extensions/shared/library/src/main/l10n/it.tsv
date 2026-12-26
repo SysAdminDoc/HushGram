@@ -4435,3 +4435,4 @@ Block button on follow lists	Pulsante Blocca negli elenchi dei follower
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	Mette un pulsante Blocca su ogni account in qualsiasi elenco di follower o seguiti. Un tocco apre la schermata di blocco di Instagram per quell'account, e nulla viene bloccato finché non confermi lì.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Impossibile aprire la schermata di blocco
+Other patch bundles in this app: %1$s	Altri pacchetti di patch in questa app: %1$s

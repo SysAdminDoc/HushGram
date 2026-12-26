@@ -39,6 +39,8 @@ public final class OtherBundles {
 
     private static final Object LOCK = new Object();
     @Nullable private static String known;
+    /** The packages {@link #known} names, empty for none, null until the app's code was read. */
+    @Nullable private static String found;
     @Nullable private static volatile List<File> apksForTests;
 
     private OtherBundles() {
@@ -56,12 +58,27 @@ public final class OtherBundles {
             if (apks == null) return "not read, the app wasn't ready";
             String line;
             try {
-                line = describe(count(apks, ownRoot()));
+                Map<String, Integer> counts = count(apks, ownRoot());
+                line = describe(counts);
+                found = counts.isEmpty() ? "" : line;
             } catch (Throwable failure) {
                 line = "couldn't read the app's code (" + failure.getClass().getSimpleName() + ")";
             }
             known = line;
             return line;
+        }
+    }
+
+    /**
+     * The other bundles' packages with their class counts, as {@link #line} names them, empty when
+     * there's none, or null when the app's code couldn't be read. The same one read as the line's,
+     * so not on the main thread the first time. Never throws.
+     */
+    @Nullable
+    public static String found() {
+        synchronized (LOCK) {
+            line();
+            return found;
         }
     }
 
@@ -131,6 +148,7 @@ public final class OtherBundles {
         synchronized (LOCK) {
             apksForTests = apks;
             known = null;
+            found = null;
         }
     }
 }

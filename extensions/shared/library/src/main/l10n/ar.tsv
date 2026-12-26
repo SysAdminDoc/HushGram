@@ -3972,3 +3972,4 @@ Block button on follow lists	زر الحظر في قوائم المتابعة
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	يضع زر حظر على كل حساب في أي قائمة متابِعين أو متابَعين. تفتح النقرة شاشة الحظر الخاصة بإنستغرام لذلك الحساب، ولا يُحظر شيء حتى تؤكد هناك.
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	تعذر فتح شاشة الحظر
+Other patch bundles in this app: %1$s	حزم باتشات أخرى في هذا التطبيق: %1$s

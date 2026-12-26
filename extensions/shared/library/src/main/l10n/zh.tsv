@@ -4438,3 +4438,4 @@ Block button on follow lists	关注列表中的屏蔽按钮
 Puts a Block button on each account in any Followers or Following list. A tap opens Instagram's own block screen for that account, and nothing is blocked until you confirm there.	在任何粉丝或关注列表的每个账号旁加上屏蔽按钮。点一下会打开 Instagram 自己针对该账号的屏蔽页面，在那里确认之前不会屏蔽任何人。
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	无法打开屏蔽页面
+Other patch bundles in this app: %1$s	此应用中的其他补丁包：%1$s
