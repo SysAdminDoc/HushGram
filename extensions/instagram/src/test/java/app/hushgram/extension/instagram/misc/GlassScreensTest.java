@@ -64,6 +64,8 @@ public class GlassScreensTest {
     private static final int INBOX_BAR_ID = 0x7f0c0008;
     private static final int EXPLORE_BAR_ID = 0x7f0c0009;
     private static final int PROFILE_BAR_ID = 0x7f0c000a;
+    private static final int SEARCH_TAB_ID = 0x7f0c000b;
+    private static final int FEED_TAB_ID = 0x7f0c000c;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -108,6 +110,8 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.INBOX_BAR, null);
         GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, null);
         GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, null);
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, null);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, null);
         resetAll();
     }
 
@@ -344,6 +348,63 @@ public class GlassScreensTest {
         GlassScreens.frame(activity);
         assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
         assertEquals("the band follows the bar at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+    }
+
+    /**
+     * #1083: with Frosted edges on Home and Search on, Search's bar slides away as Explore scrolls, and the band under
+     * it follows on every frame, not only on each search 400 ms apart, which made the fade jump after the bar. Home's
+     * header, with See-through top bar off, slides away the same way and its band follows it too.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderSearchsBarAndHomesHeaderFollowsThemEveryFrame() {
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, SEARCH_TAB_ID);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, FEED_TAB_ID);
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View searchBar = new View(activity);
+        searchBar.setId(EXPLORE_BAR_ID);
+        screen.addView(searchBar, new FrameLayout.LayoutParams(MATCH, 160));
+        View header = new View(activity);
+        header.setId(HOME_BAR_ID);
+        screen.addView(header, new FrameLayout.LayoutParams(MATCH, 150));
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setId(TAB_BAR_ID);
+        View feedTab = new View(activity);
+        feedTab.setId(FEED_TAB_ID);
+        View searchTab = new View(activity);
+        searchTab.setId(SEARCH_TAB_ID);
+        tabBar.addView(feedTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        tabBar.addView(searchTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        searchTab.setSelected(true);
+        layout();
+        Settings.GLASS_SCREEN_EDGES.save(true);
+
+        GlassScreens.frame(activity);
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertEquals("under Search's bar", 160, bands.topFrom);
+        int length = bands.topTo - bands.topFrom;
+        searchBar.setTranslationY(-60);
+        GlassScreens.frame(activity);
+        assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
+        assertEquals("the band follows Search's bar at once", 100, bands.topFrom);
+        assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+
+        searchBar.setTranslationY(0);
+        searchTab.setSelected(false);
+        feedTab.setSelected(true);
+        GlassScreens.check(decor());
+        assertEquals("under Home's header", 150, bands.topFrom);
+        header.setTranslationY(-50);
+        GlassScreens.frame(activity);
+        assertEquals("the band follows Home's header at once", 100, bands.topFrom);
         assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
     }
 

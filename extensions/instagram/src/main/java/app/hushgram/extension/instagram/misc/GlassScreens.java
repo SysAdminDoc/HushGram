@@ -200,7 +200,7 @@ public final class GlassScreens {
     private static boolean onActivity;
     /** Whether the top band sits under the Messages, Explore or profile top bar now, counted once each time (#1070). */
     private static boolean onTopBar;
-    /** The Messages, Explore or profile top bar the top band sits under, followed each frame (#1160). */
+    /** The top bar, Search's bar or Home's header the top band sits under, followed each frame (#1160, #1083). */
     private static WeakReference<View> topBarAnchor = new WeakReference<>(null);
     /** The sheet holder, the backgrounds thinned in the sheet showing in it, and the views blurred behind it. */
     private static WeakReference<View> sheetHolder = new WeakReference<>(null);
@@ -785,19 +785,28 @@ public final class GlassScreens {
 
     /**
      * Where the frosted top band starts on [screen]: under Home's header when its see-through top bar is off (it
-     * has its own soft edge when on), or under Search's bar, or -1 for no band.
+     * has its own soft edge when on), or under Search's bar, or -1 for no band. The band then follows that header
+     * or bar every frame ({@link #followTopBar}): both slide away as their screen scrolls, and a band placed only on
+     * each search jumped after them in steps (#1083).
      */
     static int topBandStart(View decor, View screen) {
+        topBarAnchor = new WeakReference<>(null);
         if (tabPicked(decor, FEED_TAB)) {
             if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return -1;
-            View header = firstOnScreen(decor, HOME_BAR);
-            return header == null ? -1 : bottomOn(header, screen);
+            return startUnder(firstOnScreen(decor, HOME_BAR), screen);
         }
         for (String name : SEARCH_BARS) {
             View bar = firstOnScreen(decor, name);
-            if (bar != null) return bottomOn(bar, screen);
+            if (bar != null) return startUnder(bar, screen);
         }
         return -1;
+    }
+
+    /** Where the top band starts on [screen] under [bar], which it follows from now on, or -1 with no bar. */
+    private static int startUnder(@Nullable View bar, View screen) {
+        if (bar == null) return -1;
+        topBarAnchor = new WeakReference<>(bar);
+        return bottomOn(bar, screen);
     }
 
     /** [view]'s bottom edge in [screen]'s coordinates, 0 when it's above it, or -1 when it's past its foot. */
@@ -829,9 +838,10 @@ public final class GlassScreens {
     }
 
     /**
-     * Keeps the top band under the Messages, Explore or profile top bar it was put under as that bar moves, every
-     * frame. A profile's bar moves as its page scrolls, and a band placed only on each search, 400 ms apart, jumped
-     * after it in steps (#1160). A bar that left the screen leaves the band where it was until the next search.
+     * Keeps the top band under the bar it was put under as that bar moves, every frame: the Messages, Explore or
+     * profile top bar, Search's bar or Home's header. A profile's bar moves as its page scrolls, and Search's bar
+     * and Home's header slide away, and a band placed only on each search, 400 ms apart, jumped after them in steps
+     * (#1160, #1083). A bar that left the screen leaves the band where it was until the next search.
      */
     static void followTopBar(Bands drawn, View host) {
         View anchor = topBarAnchor.get();
