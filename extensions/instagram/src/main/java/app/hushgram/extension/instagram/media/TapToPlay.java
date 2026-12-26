@@ -69,7 +69,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * only when Instagram knows you paused it yourself, so a tap on a held reel would go down the pause
  * path and do nothing: {@link #resumeOnTap} sends a tap on a reel that's waiting down the resume
  * path instead. The story viewer resumes on the release of a press and hold only a story it paused
- * while it played, and {@link #resumeHeldStory} gives a story this patch held the same resume.
+ * while it played, and {@link #resumeHeldStory} gives a story this patch held the same resume. A
+ * carousel swiped to a video page stopped the page before only through the new page's start, so
+ * {@link #carouselPageWaits} stops a video page before when the new page waits.
  *
  * <p>{@link Settings#TAP_TO_PLAY_SCOPE} can leave the Reels viewer out, or everything but it (#39),
  * and the Explore tab the same way (#762). playInternal's hook says whether its IgVideoPlayerImpl
@@ -79,8 +81,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * in Explore while the window the last tap landed on has Explore's tab selected with no reel over
  * it ({@link #exploreOnScreen}), asked only when the choice treats Explore unlike the rest. A start
  * the choice leaves out goes ahead untouched, and the Reels tap and auto scroller, or the story
- * release, the feed's play button and the autoplay check, do what Instagram decided wherever the
- * choice leaves them out.
+ * release, the feed's play button, the carousel's page change and the autoplay check, do what
+ * Instagram decided wherever the choice leaves them out.
  *
  * <p>Off, paused, before the settings are ready, or when anything here throws, every start goes ahead
  * and the check answers what Instagram decided, as it would unpatched.
@@ -477,6 +479,48 @@ public final class TapToPlay {
         }
     }
 
+    /**
+     * The hook in the feed carousel's page listener, right after it asks the autoplay check about
+     * the video page you swiped to, with the listener, that page and the page before (#229). On a yes
+     * Instagram starts the new page, and its start stops the page before. While the switch holds
+     * starts outside Reels the check answers no, so Instagram only drew the new page's play button
+     * and left the page before playing out of sight, sound and all, until a tap started the new page.
+     * Now a video page before stops then, the way Instagram stops it when the new page is a photo.
+     * Off, paused, before the settings are ready, on the same page, or when anything here throws,
+     * the page change does what Instagram decided.
+     */
+    public static void carouselPageWaits(@Nullable Object listener, int page, int before) {
+        try {
+            HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
+            RuntimeException failure = failNext;
+            if (failure != null) {
+                failNext = null;
+                throw failure;
+            }
+            if (listener == null || page == before || !onOutsideReels()) return;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, "carousel page");
+            Object stopped = carouselPages.stopIfVideo(listener, before);
+            if (stopped == NOT_PATCHED) {
+                HookStatus.missingMember(FamilyNames.TAP_TO_PLAY, "method", "the carousel's page listener", "the stop of the page before");
+                return;
+            }
+            if (!Boolean.TRUE.equals(stopped)) return;
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: carousel page " + (page + 1)
+                    + " waits for a tap, so page " + (before + 1) + " stops");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "carousel page", failure);
+        }
+    }
+
+    /** Stops a carousel's page when it's a video. Tests put their own in. */
+    interface CarouselPages {
+        /** {@link Boolean#TRUE} when the page was a video and its stop was asked for, {@link Boolean#FALSE} when it's no video, or {@link #NOT_PATCHED}. */
+        Object stopIfVideo(Object listener, int page);
+    }
+
+    /** Reaches the reader only through this, from inside {@link #carouselPageWaits}'s try, as {@link #reelStates}. */
+    static CarouselPages carouselPages = CarouselPageReader::stopIfVideo;
+
     /** The IgGrootPlayer of the story player a release landed on. Tests put their own in. */
     interface StoryPlayers {
         /** The story player's IgGrootPlayer, null when it has none, or {@link #NOT_PATCHED}. */
@@ -725,6 +769,7 @@ public final class TapToPlay {
         HELD.clear();
         REELS.clear();
         storyPlayers = StoryPlayerReader::grootOf;
+        carouselPages = CarouselPageReader::stopIfVideo;
         PlayButtons.forget();
         synchronized (TAP_LOCK) {
             usedTap = TapClock.NO_TAP;

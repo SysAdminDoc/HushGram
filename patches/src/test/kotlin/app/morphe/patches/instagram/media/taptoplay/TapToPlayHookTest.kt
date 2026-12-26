@@ -73,6 +73,16 @@ class TapToPlayHookTest {
     private val upNext = "Lfixture/UpNextNavigator;"
     private val dataSaver = "Lfixture/DataSaverDialog;->A00(Landroid/content/Context;Lfixture/Module;$session$function0)V"
 
+    /** The feed carousel's page listener, what it holds and asks, and the feed's video controller it stops. */
+    private val carouselListener = "Lfixture/CarouselPageListener;"
+    private val carouselType = "Lfixture/Carousel;"
+    private val carouselHelper = "Lfixture/CarouselHelper;"
+    private val carouselMedia = "Lfixture/CarouselMedia;"
+    private val lazyType = "Lfixture/Lazy;"
+    private val feedController = "Lfixture/FeedVideoController;"
+    private val feedPlayer = "Lfixture/FeedVideoPlayer;"
+    private val booleanOf = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;"
+
     /** The players' video logger, the Reels viewer's, one the feed makes, and a Reels helper that's no logger. */
     private val logger = "Lfixture/VideoLogger;"
     private val reelsLogger = "Lfixture/ClipsVideoLogger;"
@@ -92,7 +102,7 @@ class TapToPlayHookTest {
     /** Every hook the patch writes is in the extension the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
-        for (hook in listOf(ALLOW_START, ALLOW_DIRECT_START, PAUSED, REBOUND, AUTOPLAY_ALLOWED, TOUCH, RESUME_ON_TAP, PLAY_BUTTON_TAPPED, RESUME_HELD_STORY, AUTO_SCROLLED)) {
+        for (hook in listOf(ALLOW_START, ALLOW_DIRECT_START, PAUSED, REBOUND, AUTOPLAY_ALLOWED, TOUCH, RESUME_ON_TAP, PLAY_BUTTON_TAPPED, RESUME_HELD_STORY, AUTO_SCROLLED, CAROUSEL_PAGE_WAITS)) {
             val type = hook.substringBefore("->")
             val declared = ExtensionDex.classDef(type).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -108,6 +118,11 @@ class TapToPlayHookTest {
         val grootOf = ExtensionDex.classDef(STORY_PLAYER_READER).methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("the stub $GROOT_OF is not in the extension: $grootOf", "$GROOT_OF($objectType)$objectType" in grootOf)
+        val carouselStubs = ExtensionDex.classDef(CAROUSEL_PAGE_READER).methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        for (stub in listOf("$VIDEO_PAGE(${objectType}I)$objectType", "$STOP_VIDEO($objectType)$objectType")) {
+            assertTrue("the stub $stub is not in the extension: $carouselStubs", stub in carouselStubs)
+        }
     }
 
     /**
@@ -180,6 +195,80 @@ class TapToPlayHookTest {
         val pagerRead = scroll[scroll.indexOfFirst { it.referenceText() == AUTO_SCROLLED } - 2] as TwoRegisterInstruction
         assertEquals("the second read of the pager, off the scroller in v8", listOf("$scrollerBase->A02:$pager", 8), listOf((pagerRead as ReferenceInstruction).reference.toString(), pagerRead.registerB))
         assertTrue("Up next's own move to the next reel", context.method(upNext, "A00").code().none { it.referenceText() == AUTO_SCROLLED })
+        // `this` is v8, past the listener's eight locals.
+        assertCarouselPageHooked(context.method(carouselListener, "G1V").code(), "$checker->A01()Z", thisRegister = 8)
+        assertEquals(
+            listOf(carouselListener, "$carouselListener->A04:$carouselType", "$carouselMedia->A08(${carouselType}I)Z", booleanOf),
+            filled(context, VIDEO_PAGE, CAROUSEL_PAGE_READER),
+        )
+        assertEquals(
+            listOf(
+                carouselListener, "$carouselListener->A06:$carouselHelper", "$carouselHelper->A07:$lazyType",
+                "$lazyType->getValue()$objectType", feedController, "$feedController->A0U()V",
+            ),
+            filled(context, STOP_VIDEO, CAROUSEL_PAGE_READER),
+        )
+    }
+
+    /**
+     * The carousel's page listener hands itself and both pages to the extension right after the
+     * autoplay check's answer is moved into a register, in front of the branch on it, and nothing
+     * jumps to the hook.
+     */
+    private fun assertCarouselPageHooked(code: List<Instruction>, check: String, thisRegister: Int, what: String = "the carousel page change") {
+        val hook = code.indices.single { code[it].referenceText() == CAROUSEL_PAGE_WAITS }
+        assertEquals("$what: right after the autoplay check", check, code[hook - 2].referenceText())
+        assertEquals("$what: and its answer", Opcode.MOVE_RESULT, code[hook - 1].opcode)
+        val call = code[hook] as RegisterRangeInstruction
+        assertEquals("$what: this and the two pages", listOf(thisRegister, 3), listOf(call.startRegister, call.registerCount))
+        val answer = (code[hook - 1] as OneRegisterInstruction).registerA
+        assertEquals("$what: in front of the branch on the answer", listOf(Opcode.IF_EQZ, answer), listOf(code[hook + 1].opcode, (code[hook + 1] as OneRegisterInstruction).registerA))
+        code.indices.filter { code[it] is OffsetInstruction && code[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA) }
+            .forEach { assertTrue("$what: the branch at $it lands on the hook", code.target(it) != hook) }
+    }
+
+    /** Each carousel page listener the patch can't hook safely fails at patch time with what it found, before anything is written. */
+    @Test
+    fun aCarouselPageListenerThePatchCantReadFailsBeforeAnythingChanges() {
+        val cases = listOf(
+            Carousel(secondListener = true) to "expected one method loading \"$CAROUSELS_SWIPED\" and asking the autoplay check, found 2",
+            Carousel(static = true) to "isn't an instance void (int, int, boolean)",
+            Carousel(secondAsk = true) to "expected one call of the autoplay check",
+            Carousel(jumpToHook = true) to "right after the autoplay check's answer",
+            Carousel(pageWrittenOver = true) to "writes over parameter 1 (v10)",
+            Carousel(stopWithoutReason = true) to "loading \"$SCROLL_STOP\", found 0",
+            Carousel(unguardedStop = true) to "only when the page before is a video",
+            Carousel(secondCarouselField = true) to "to hold one carousel field of $carouselType",
+            Carousel(hiddenLazy = true) to "the extension can't reach $carouselHelper->A07:$lazyType",
+        )
+        for ((carousel, expected) in cases) {
+            val context = PatchContexts.of(classes(carousel = carousel))
+            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            assertTrue("$carousel: ${failure.message}", failure.message!!.startsWith("$PATCH: the carousel page change: "))
+            assertTrue("$carousel: ${failure.message}", failure.message!!.contains(expected))
+            assertUntouched(context)
+        }
+    }
+
+    /**
+     * A build where nothing loads the carousel's swipe count, or where it's renamed, still gets every
+     * other hook, and the patch log says the page before plays on. Nothing goes into the listener and
+     * the stubs stay as they are.
+     */
+    @Test
+    fun withoutTheCarouselsSwipeCountTheRestIsHookedAndTheLogSaysSo() {
+        for (swiped in listOf(null, "${CAROUSELS_SWIPED}_v2")) {
+            val context = PatchContexts.of(classes(carousel = Carousel(swiped = swiped)))
+            val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
+            assertEquals("$swiped: one warning: $warnings", 1, warnings.size)
+            assertTrue("$swiped: ${warnings.single()}", warnings.single().startsWith("$PATCH: no method loads Instagram's $CAROUSELS_SWIPED"))
+            assertTrue("$swiped: the listener", context.method(carouselListener, "G1V").code().none { it.referenceText() == CAROUSEL_PAGE_WAITS })
+            for (stub in listOf(VIDEO_PAGE, STOP_VIDEO)) {
+                assertEquals("$swiped: the stub $stub", Opcode.SGET_OBJECT, context.method(CAROUSEL_PAGE_READER, stub).code().first().opcode)
+            }
+            assertGateFirst("$swiped: playInternal", context.method(player, "A0J").code(), ALLOW_START, prefix = playInternalPrefix)
+            assertAutoScrollHooked(context.method(scrollerType, "A03").code(), "$swiped: the auto scroll")
+        }
     }
 
     /**
@@ -596,14 +685,21 @@ class TapToPlayHookTest {
                 classDef.methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == CLIPS_VIEWER_CONFIG }
             }
         }
+        // The carousel's page listener with the pools it asks (460's armeabi-v7a asks one for the swipe
+        // count), and the classes its methods name: its carousel and helper, the helper's field, the
+        // page check and the feed's video controller.
+        val carousels = FixtureDex.classesLoading(bundle, CAROUSELS_SWIPED)
+        val carouselNamed = FixtureDex.classes(bundle, carousels.flatMap { it.methods }.flatMap { it.namedTypes() }.toSet()).values.toList()
         val classes = (
             FixtureDex.classesHolding(bundle, PLAY_INTERNAL) + FixtureDex.classesHolding(bundle, GROOT_PREPARE) +
                 FixtureDex.classesHolding(bundle, AUTOPLAY_CHECKER.last()) +
                 listOfNotNull(FixtureDex.classes(bundle, setOf(FRAGMENT_ACTIVITY))[FRAGMENT_ACTIVITY]) +
                 reel + near + returned + held + playButtonClasses(bundle) + viewer + storyPlayers + scrollToNextReelClasses(bundle) + madeWithConfig +
+                carousels + carouselNamed +
                 // Some builds ask Redex's string pool for the story viewer's resume strings.
                 FixtureDex.withStringPools(bundle, viewer) +
-                ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER)
+                ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER) +
+                ExtensionDex.classDef(CAROUSEL_PAGE_READER)
             ).distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val hooks = context.findPlayerHooks()
@@ -647,6 +743,31 @@ class TapToPlayHookTest {
         val loggerClass = madeWithConfig.single { it.type == hooks.reelsLogger.type }
         assertEquals("$label: the Reels viewer's logger extends the field's type", hooks.reelsLogger.field.type, loggerClass.superclass)
         assertTrue("$label: and keeps its config", loggerClass.fields.any { it.type == CLIPS_VIEWER_CONFIG })
+        val checkCall = "${hooks.checker.definingClass}->${hooks.checker.name}()Z"
+        val carouselPage = context.findCarouselPage(hooks.checker)
+            ?: throw AssertionError("$label: no page listener loads $CAROUSELS_SWIPED and asks the autoplay check")
+        // The stop the patch found by its shape is the feed's video controller's: it hands "scroll" to a (String, boolean) stop.
+        val stopMethod = carouselNamed.single { it.type == carouselPage.stop.definingClass }.methods
+            .single { it.name == carouselPage.stop.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
+        assertTrue("$label: ${carouselPage.stop} stops for \"scroll\"", SCROLL_STOP in stopMethod.strings())
+        assertTrue("$label: ${carouselPage.stop} hands it to a (String, boolean) stop", stopMethod.code().any { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.parameterTypes.map(Any::toString) == listOf(string, "Z") && call.returnType == "V"
+        })
+        // The page check reads the carousel's media at the page and answers a boolean.
+        val pageCheck = carouselNamed.single { it.type == carouselPage.videoPage.definingClass }.methods
+            .single { it.name == carouselPage.videoPage.name && it.parameterTypes.map(Any::toString) == carouselPage.videoPage.parameterTypes.map(Any::toString) }
+        assertTrue("$label: ${carouselPage.videoPage} reads the carousel", pageCheck.code().any {
+            it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass == carouselPage.carousel.type
+        })
+        // What the carouselPageWaits rule in scripts/injected-mutation-contracts.txt picks: of every method in
+        // the build loading the swipe count, itself or through a pool, the one instance (int, int, boolean) void.
+        val byType = carousels.associateBy { it.type }
+        val picked = carousels.flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf("I", "I", "Z") && FixtureDex.loads(method, CAROUSELS_SWIPED, byType)
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$label: the contract rule picks the listener alone", listOf("${carouselPage.listener.definingClass}->${carouselPage.listener.name}"), picked)
 
         context.holdStartsWithoutATap()
 
@@ -699,6 +820,23 @@ class TapToPlayHookTest {
         val scroll = after(autoScroll.move)
         assertAutoScrollHooked(scroll, "$label: the auto scroll")
         assertEquals("$label: the hook is in front of the call found", moveCall.toString(), scroll[scroll.indexOfFirst { it.referenceText() == AUTO_SCROLLED } + 1].referenceText())
+        // `this` is the first register past the locals: the count less the three declared parameters and itself.
+        assertCarouselPageHooked(
+            after(carouselPage.listener), checkCall, carouselPage.listener.implementation!!.registerCount - 4, "$label: the carousel page change",
+        )
+        assertEquals(
+            "$label: the video page stub",
+            listOf(carouselPage.listener.definingClass, carouselPage.carousel.toString(), carouselPage.videoPage.toString(), booleanOf),
+            filled(context, VIDEO_PAGE, CAROUSEL_PAGE_READER),
+        )
+        assertEquals(
+            "$label: the stop stub",
+            listOf(
+                carouselPage.listener.definingClass, carouselPage.helper.toString(), carouselPage.lazy.toString(),
+                carouselPage.controller.toString(), carouselPage.stop.definingClass, carouselPage.stop.toString(),
+            ),
+            filled(context, STOP_VIDEO, CAROUSEL_PAGE_READER),
+        )
     }
 
     private fun assertGateFirst(what: String, code: List<Instruction>, hook: String, prefix: List<Opcode> = emptyList()) {
@@ -713,7 +851,7 @@ class TapToPlayHookTest {
     }
 
     private fun assertUntouched(context: BytecodePatchContext) {
-        val hooks = setOf(ALLOW_START, ALLOW_DIRECT_START, PAUSED, REBOUND, AUTOPLAY_ALLOWED, TOUCH, RESUME_ON_TAP, PLAY_BUTTON_TAPPED, RESUME_HELD_STORY, AUTO_SCROLLED)
+        val hooks = setOf(ALLOW_START, ALLOW_DIRECT_START, PAUSED, REBOUND, AUTOPLAY_ALLOWED, TOUCH, RESUME_ON_TAP, PLAY_BUTTON_TAPPED, RESUME_HELD_STORY, AUTO_SCROLLED, CAROUSEL_PAGE_WAITS)
         for ((type, name) in listOf(player to "A0J", groot to "A0X", groot to "A0V", groot to "A0S", checker to "A01", navigator to "A01", lambdas to "invoke")) {
             assertTrue("$type->$name changed", context.method(type, name).code().none { it.referenceText() in hooks })
         }
@@ -724,7 +862,10 @@ class TapToPlayHookTest {
         context.classDefByOrNull(storyPlayer)?.let { player ->
             assertTrue("$storyPlayer->Gk2 changed", player.methods.first { it.name == "Gk2" }.code().none { it.referenceText() in hooks })
         }
-        for (type in listOf(scrollerType, "Lfixture/OtherScroller;", upNext)) {
+        for (stub in listOf(VIDEO_PAGE, STOP_VIDEO)) {
+            assertEquals("the stub $stub was filled", Opcode.SGET_OBJECT, context.method(CAROUSEL_PAGE_READER, stub).code().first().opcode)
+        }
+        for (type in listOf(scrollerType, "Lfixture/OtherScroller;", upNext, carouselListener, "Lfixture/OtherCarouselListener;")) {
             context.classDefByOrNull(type)?.methods?.forEach { method ->
                 assertTrue("$type->${method.name} changed", method.code().none { it.referenceText() in hooks })
             }
@@ -817,6 +958,7 @@ class TapToPlayHookTest {
         outlinedClick: OutlinedCall? = null,
         story: Story = Story(),
         scroller: Scroller = Scroller(),
+        carousel: Carousel = Carousel(),
         reelsLoggers: Int = 1,
         twoLoggerFields: Boolean = false,
         playInternalRegisters: Int = 6,
@@ -940,8 +1082,9 @@ class TapToPlayHookTest {
         )
         return listOfNotNull(videoPlayer, grootPlayer, autoplayChecker, if (activity) fragmentActivity else null) + loggers +
             reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, mergedVoidClick, outlinedClick) + storyClasses(story) +
-            scrollerClasses(scroller) +
-            ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER)
+            scrollerClasses(scroller) + carouselClasses(carousel) +
+            ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER) +
+            ExtensionDex.classDef(CAROUSEL_PAGE_READER)
     }
 
     /**
@@ -1391,6 +1534,126 @@ class TapToPlayHookTest {
             return-void
         """))) else null
         return listOfNotNull(base, scrollerClass, upNextClass, other)
+    }
+
+    /** How a test's carousel stand-ins differ from 460's. */
+    private data class Carousel(
+        /** What the listener counts swipes under, null for nothing at all. */
+        val swiped: String? = CAROUSELS_SWIPED,
+        /** A second listener elsewhere loading the count and asking the check. */
+        val secondListener: Boolean = false,
+        val static: Boolean = false,
+        /** The listener asks the check a second time. */
+        val secondAsk: Boolean = false,
+        /** A branch lands right after the check's answer, where the hook would go. */
+        val jumpToHook: Boolean = false,
+        /** The listener writes over the page before ahead of the check. */
+        val pageWrittenOver: Boolean = false,
+        /** The controller's stop loads no "scroll". */
+        val stopWithoutReason: Boolean = false,
+        /** The listener stops the feed's video whatever the page before is. */
+        val unguardedStop: Boolean = false,
+        /** The listener holds a second field of the carousel's type. */
+        val secondCarouselField: Boolean = false,
+        /** The helper's field holding the controller isn't public. */
+        val hiddenLazy: Boolean = false,
+    )
+
+    /**
+     * The feed carousel's page listener, shaped like 460's 046f.G1V: (page, page before, flag), twelve
+     * registers, `this` in v8. When the new page is a video it asks the autoplay check, and on a yes
+     * asks the feed's video controller (through a field of its helper) whether it's suspended, where
+     * Instagram starts the page. When the new page is a photo it asks whether the page before is a
+     * video and, if so, has the controller stop the feed's video, which hands the player "scroll".
+     */
+    private fun carouselClasses(c: Carousel): List<ClassDef> {
+        val pageCheck = "$carouselMedia->A08(${carouselType}I)Z"
+        val controllerOf = { register: String -> """
+            iget-object $register, v5, $carouselHelper->A07:$lazyType
+            invoke-interface { $register }, $lazyType->getValue()$objectType
+            move-result-object $register
+            check-cast $register, $feedController
+        """ }
+        val listen = method(carouselListener, "G1V", listOf("I", "I", "Z"), "V", 12, static = c.static, body = """
+            move-object v7, p0
+            iget-object v6, v7, $carouselListener->A04:$carouselType
+            iget-object v5, v7, $carouselListener->A06:$carouselHelper
+            ${if (c.pageWrittenOver) "const/4 p2, 0x0" else ""}
+            move v4, p2
+            ${c.swiped?.let { "const-string v0, \"$it\"" } ?: ""}
+            ${if (c.jumpToHook) "if-eqz v4, :answered" else ""}
+            invoke-static { v6, p1 }, $pageCheck
+            move-result v0
+            if-eqz v0, :photo
+            sget-object v0, $checker->instance:$checker
+            invoke-virtual { v0 }, $checker->A01()Z
+            move-result v0
+            ${if (c.jumpToHook) ":answered" else ""}
+            if-eqz v0, :waits
+            ${if (c.secondAsk) "invoke-virtual { v1 }, $checker->A01()Z" else ""}
+            ${controllerOf("v1")}
+            invoke-virtual { v1 }, $feedController->A0e()Z
+            :waits
+            return-void
+            :photo
+            ${if (c.unguardedStop) "" else "invoke-static { v6, v4 }, $pageCheck"}
+            ${if (c.unguardedStop) "" else "move-result v0"}
+            ${if (c.unguardedStop) "" else "if-eqz v0, :done"}
+            ${controllerOf("v0")}
+            invoke-virtual { v0 }, $feedController->A0U()V
+            :done
+            return-void
+        """)
+        val field = { owner: String, name: String, type: String, flags: Int -> ImmutableField(owner, name, type, flags, null, null, null) }
+        val shown = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        val listener = classDef(
+            carouselListener, listOf(listen),
+            listOfNotNull(
+                field(carouselListener, "A04", carouselType, shown),
+                field(carouselListener, "A06", carouselHelper, shown),
+                if (c.secondCarouselField) field(carouselListener, "A09", carouselType, shown) else null,
+            ),
+        )
+        val helper = classDef(
+            carouselHelper, emptyList(),
+            listOf(
+                field(carouselHelper, "A04", session, shown),
+                field(carouselHelper, "A07", lazyType, if (c.hiddenLazy) AccessFlags.PRIVATE.value or AccessFlags.FINAL.value else shown),
+            ),
+        )
+        val media = classDef(carouselMedia, listOf(method(carouselMedia, "A08", listOf(carouselType, "I"), "Z", 3, static = true, body = """
+            const/4 v0, 0x0
+            return v0
+        """)))
+        val lazy = ImmutableClassDef(
+            lazyType, AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value, objectType, null, null, null,
+            emptyList(), listOf(abstractMethod(lazyType, "getValue", emptyList(), objectType)),
+        )
+        val controllerClass = classDef(
+            feedController,
+            listOf(
+                method(feedController, "A0U", emptyList(), "V", 4, static = false, body = """
+                    iget-object v0, p0, $feedController->A0J:$feedPlayer
+                    const-string v1, "${if (c.stopWithoutReason) "pause" else SCROLL_STOP}"
+                    const/4 v2, 0x0
+                    invoke-virtual { v0, v1, v2 }, $feedPlayer->A0R(Ljava/lang/String;Z)V
+                    return-void
+                """),
+                method(feedController, "A0e", emptyList(), "Z", 2, static = false, body = """
+                    const/4 v0, 0x0
+                    return v0
+                """),
+            ),
+            listOf(field(feedController, "A0J", feedPlayer, shown)),
+        )
+        val other = if (c.secondListener) classDef("Lfixture/OtherCarouselListener;", listOf(
+            method("Lfixture/OtherCarouselListener;", "A00", emptyList(), "V", 2, static = false, body = """
+                const-string v0, "$CAROUSELS_SWIPED"
+                invoke-virtual { p0 }, $checker->A01()Z
+                return-void
+            """),
+        )) else null
+        return listOfNotNull(listener, helper, classDef(carouselType, emptyList()), media, lazy, controllerClass, other)
     }
 
     private fun abstractMethod(owner: String, name: String, parameters: List<String>, returns: String): Method = ImmutableMethod(

@@ -2871,6 +2871,19 @@ single-call Lapp/hushgram/extension/instagram/media/TapToPlay;->playButtonTapped
 # of the pager's smooth scroll to the next item.
 # 456 drops the marker; the scroller loads its event and reason (0AMZ.A04 on 386214574).
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->autoScrolled()V in static (L*;Z)V holding instagram_clips_viewer_autoplay_scroll from_timer
+# The feed carousel's page listener hands itself and both pages to carouselPageWaits() right after
+# its autoplay check answers (#229), in front of the branch on the answer, so the call isn't first
+# and follows the check's call. The listener is the one instance method taking two pages and a flag
+# that loads the carousels' swipe count, which 460's armeabi-v7a asks a pool for (046f.G1V on
+# 386614099, 065y.GAB on 386614098, 04DU.G2I on 386614100). Left out, a carousel swiped from a
+# playing video page to one Tap to play holds plays the page before on until the new page is tapped;
+# twice or elsewhere, it isn't the hook the patch wrote. TapToPlayHookTest checks on each declared
+# build that it sits right after the check's answer and that this rule picks the listener alone. The
+# two stubs the extension stops the page before through call out of it first: the carousel's page
+# check, and the call giving the feed's video controller.
+once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->carouselPageWaits(Ljava/lang/Object;II)V in instance (IIZ)V pooled holding number_of_carousels_swiped
+first-call Lapp/hushgram/extension/instagram/media/CarouselPageReader;->videoPage(Ljava/lang/Object;I)Ljava/lang/Object; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/media/CarouselPageReader;->stopVideo(Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 #
 # Resume long videos tells the extension first thing in IgVideoPlayerImpl's playback-started
 # callback, its stop, its pause, its bind and its seek, and where a video plays to its end or loops.

@@ -105,13 +105,17 @@ private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
  * Instagram's own auto scroll in Reels moves on to the next reel, the move tells the extension just
  * before the pager moves, and the extension counts it as a tap on the reel it moves to, so auto scroll
  * carries on reel after reel instead of stopping at the first reel the gate held ([hookAutoScroll]).
+ * A feed carousel swiped to a video page stopped the page before only through the new page's start,
+ * so its page listener tells the extension of the change after the autoplay check, and the extension
+ * stops a video page before the way Instagram does for a photo page ([hookCarouselPage]).
  * playInternal also tells the extension whether its player is the Reels viewer's ([findReelsLogger]),
  * so the extension's choice of where Tap to play holds starts can leave Reels out, or everything else.
  *
  * Everything is found before anything changes, so a build that differs stops the patch naming
- * what it couldn't find, and nothing is half done. The one exception is a build where nothing
- * loads the auto scroller's event, which gets every other hook and a note in the patch log
- * ([findAutoScroll] says why).
+ * what it couldn't find, and nothing is half done. The exceptions are a build where nothing
+ * loads the auto scroller's event and one where no page listener loads the carousel's swipe count
+ * and asks the autoplay check, which get every other hook and a note in the patch log
+ * ([findAutoScroll] and [findCarouselPage] say why).
  */
 @Suppress("unused")
 val tapToPlayPatch = bytecodePatch(
@@ -170,6 +174,7 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     val reelTap = findReelTap()
     val storyRelease = findStoryRelease(hooks.prepare.definingClass)
     val autoScroll = findAutoScroll()
+    val carouselPage = findCarouselPage(hooks.checker)
 
     mutable(hooks.playInternal).apply {
         requireLocals(PATCH, 2)
@@ -234,6 +239,7 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     hookReelTap(reelTap)
     hookStoryRelease(storyRelease)
     autoScroll?.let { hookAutoScroll(it) }
+    carouselPage?.let { hookCarouselPage(it) }
 }
 
 /**

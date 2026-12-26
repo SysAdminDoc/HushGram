@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -1103,8 +1104,8 @@ public class TapToPlayTest {
         TapClock.record(MotionEvent.ACTION_MOVE, 300, 500, now - 9_950, 8);
         TapClock.record(MotionEvent.ACTION_UP, 100, 500, now - 9_900, 8);
         assertFalse("page 2 waits for its tap", TapToPlay.decide(page2, "autoplay", now - 9_800, ""));
-        // Instagram pauses page 1 when the page changes.
-        TapToPlay.paused(page1, "carousel_page_changed");
+        // The page change stops page 1 (carouselPageWaits, below), with the feed controller's reason.
+        TapToPlay.paused(page1, "scroll");
         assertFalse("page 1 is no longer armed once Instagram paused it", TapToPlay.armed(page1));
 
         tapAt(now);
@@ -1113,6 +1114,92 @@ public class TapToPlayTest {
         assertFalse("page 1 stays stopped: nothing of ours started it", TapToPlay.armed(page1));
         assertFalse("a held start of page 1 from before the swipe isn't released by page 2's tap later on",
                 TapToPlay.decide(page1, "autoplay", now + TapToPlay.TAP_WINDOW_MS + 500, ""));
+    }
+
+    /**
+     * #229: a swipe from page 1, a video that plays, to page 2, a video that waits. Instagram's page
+     * listener stopped page 1 only through page 2's start, which the autoplay check's no never made,
+     * so page 1 played on out of sight. The hook after that check stops the page before, page 1
+     * (index 0), and Debug logging says so in one line.
+     */
+    @Test
+    public void aCarouselSwipeToAVideoPageThatWaitsStopsThePageBefore() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Object listener = new Object();
+        List<Object> asked = new ArrayList<>();
+        TapToPlay.carouselPages = (heard, page) -> {
+            asked.add(heard);
+            asked.add(page);
+            return Boolean.TRUE;
+        };
+        assertFalse("page 2's check answers no", TapToPlay.autoplayAllowed(true));
+        TapToPlay.carouselPageWaits(listener, 1, 0);
+        assertEquals("the listener and the page before are asked for the stop", Arrays.asList(listener, 0), asked);
+        String report = LogBufferManager.buildExportText();
+        assertEquals(report, 1, occurrences(report, "Tap to play: carousel page 2 waits for a tap, so page 1 stops"));
+        assertEquals(Collections.emptyList(), HookStatus.missing(FamilyNames.TAP_TO_PLAY));
+    }
+
+    /** A page before that's a photo has nothing to stop, and the log stays quiet about it. */
+    @Test
+    public void aCarouselPageBeforeThatIsNoVideoStopsNothing() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        TapToPlay.carouselPages = (heard, page) -> Boolean.FALSE;
+        TapToPlay.carouselPageWaits(new Object(), 2, 1);
+        String report = LogBufferManager.buildExportText();
+        assertFalse(report, report.contains("Tap to play: carousel page"));
+        assertEquals(Collections.emptyList(), HookStatus.missing(FamilyNames.TAP_TO_PLAY));
+    }
+
+    /**
+     * Off, paused, before the settings are ready, with Reels the only place that waits, on the same
+     * page or with no listener, the page change does what Instagram decided: the autoplay check
+     * answered yes, and the new page's start stops the page before itself.
+     */
+    @Test
+    public void offPausedNotReadyOrLeftOutACarouselPageChangeDoesWhatInstagramDecided() {
+        TapToPlay.carouselPages = (heard, page) -> {
+            throw new AssertionError("asked to stop a page Instagram's own start stops");
+        };
+        Settings.TAP_TO_PLAY.save(false);
+        TapToPlay.carouselPageWaits(new Object(), 1, 0);
+        Settings.TAP_TO_PLAY.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        TapToPlay.carouselPageWaits(new Object(), 1, 0);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> TapToPlay.carouselPageWaits(new Object(), 1, 0));
+        Settings.TAP_TO_PLAY_SCOPE.save(TapToPlayScope.ONLY_REELS);
+        TapToPlay.carouselPageWaits(new Object(), 1, 0);
+        Settings.TAP_TO_PLAY_SCOPE.resetToDefault();
+        TapToPlay.carouselPageWaits(new Object(), 1, 1);
+        TapToPlay.carouselPageWaits(null, 1, 0);
+        assertEquals("nothing went wrong", Collections.emptyList(), HookStatus.missing(FamilyNames.TAP_TO_PLAY));
+
+        List<Integer> asked = new ArrayList<>();
+        TapToPlay.carouselPages = (heard, page) -> {
+            asked.add(page);
+            return Boolean.TRUE;
+        };
+        TapToPlay.carouselPageWaits(new Object(), 0, 1);
+        assertEquals("the control: on, a swipe back to page 1 stops page 2", Collections.singletonList(1), asked);
+    }
+
+    @Test
+    public void anUnfilledCarouselReaderOrAFailureLeavesThePageChangeToInstagram() {
+        // forget() put back the reader whose stubs the patch fills in.
+        TapToPlay.carouselPageWaits(new Object(), 1, 0);
+        List<String> missing = HookStatus.missing(FamilyNames.TAP_TO_PLAY);
+        assertTrue(missing.toString(), missing.contains("method the carousel's page listener#the stop of the page before"));
+
+        TapToPlay.carouselPages = (heard, page) -> {
+            throw new IllegalStateException("the carousel failed");
+        };
+        TapToPlay.carouselPageWaits(new Object(), 1, 0);
+        missing = HookStatus.missing(FamilyNames.TAP_TO_PLAY);
+        assertTrue(missing.toString(), missing.contains("a working 'carousel page' hook (it threw "
+                + IllegalStateException.class.getName() + ")"));
     }
 
     private static int occurrences(String text, String part) {
