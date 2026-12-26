@@ -409,13 +409,14 @@ public class GlassScreensTest {
     }
 
     /**
-     * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
-     * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
-     * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.
+     * #1070: with See-through top bar on, the Messages inbox and a profile get the frosted top band alone, starting
+     * under their own bar, counted once each time it goes there. It comes off with the switch, while paused, and with
+     * no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be. Search's bar over Explore
+     * gets none from it: that band is Frosted edges on Home and Search's (#1000).
      */
     @Test
     @Config(qualifiers = "w1080dp-h2000dp")
-    public void messagesExploreAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
+    public void messagesAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
         FrameLayout parent = new FrameLayout(activity);
         FrameLayout screen = new FrameLayout(activity);
         View inboxBar = new View(activity);
@@ -476,8 +477,7 @@ public class GlassScreensTest {
         assertEquals(220, GlassScreens.bandsForTests().topFrom);
         inboxBar.setId(EXPLORE_BAR_ID);
         GlassScreens.check(decor());
-        assertNotNull("Explore's bar", GlassScreens.bandsForTests());
-        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+        assertNull("Search's bar is Frosted edges on Home and Search's (#1000)", GlassScreens.bandsForTests());
 
         inboxBar.setId(View.NO_ID);
         GlassScreens.check(decor());
@@ -488,6 +488,70 @@ public class GlassScreensTest {
         Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
         GlassScreens.check(decor());
         assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1000: on Search, with Frosted edges on Home and Search off, no frosted band shows under Search's bar, See-through
+     * top bar on or not, and none is counted as a top bar's. Turning Frosted edges on Home and Search on puts it there
+     * and off takes it away again. A profile pushed on the Search tab keeps See-through top bar's band under its bar.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theBandUnderSearchsBarFollowsFrostedEdgesOnHomeAndSearchAlone() {
+        GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, SEARCH_TAB_ID);
+        GlassTabBar.idForTests(GlassScreens.FEED_TAB, FEED_TAB_ID);
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View searchBar = new View(activity);
+        searchBar.setId(EXPLORE_BAR_ID);
+        screen.addView(searchBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 160;
+        screen.addView(new View(activity), under);
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setId(TAB_BAR_ID);
+        View feedTab = new View(activity);
+        feedTab.setId(FEED_TAB_ID);
+        View searchTab = new View(activity);
+        searchTab.setId(SEARCH_TAB_ID);
+        tabBar.addView(feedTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        tabBar.addView(searchTab, new LinearLayout.LayoutParams(0, MATCH, 1f));
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        searchTab.setSelected(true);
+        layout();
+
+        GlassScreens.check(decor());
+        assertNull("every glass switch off", GlassScreens.bandsForTests());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        GlassScreens.check(decor());
+        assertNull("See-through top bar puts none under Search's bar", GlassScreens.bandsForTests());
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND));
+
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("Frosted edges on Home and Search's band", bands);
+        assertSame(screen, GlassScreens.bandsHostForTests());
+        assertEquals("under Search's bar", 160, bands.topFrom);
+        assertTrue("with the foot band too", bands.bottomTo > bands.bottomFrom);
+        Settings.GLASS_SCREEN_EDGES.save(false);
+        GlassScreens.check(decor());
+        assertNull("its switch off takes it away", GlassScreens.bandsForTests());
+
+        searchBar.setId(PROFILE_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull("a profile pushed on Search keeps See-through top bar's band", GlassScreens.bandsForTests());
+        assertEquals(160, GlassScreens.bandsForTests().topFrom);
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 1"));
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
+        GlassScreens.check(decor());
+        assertNull(GlassScreens.bandsForTests());
     }
 
     /**

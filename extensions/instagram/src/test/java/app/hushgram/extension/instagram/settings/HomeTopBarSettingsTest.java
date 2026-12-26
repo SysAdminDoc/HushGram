@@ -114,12 +114,15 @@ public class HomeTopBarSettingsTest {
         assertTrue("the glass goes on as Home hands its header over", Settings.SEE_THROUGH_HOME_TOP_BAR.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_HOME_TOP_BAR.key));
     }
-    /** #1070: with the glass tab bar's patch in too, the row says the Messages, Explore and profile top bars frost as well. */
+    /**
+     * #1070: with the glass tab bar's patch in too, the row says the Messages and profile top bars frost as well, and
+     * no longer names Explore, whose band is Frosted edges on Home and Search's (#1000).
+     */
     @Test public void seeThroughNamesTheOtherTopBarsWithTheGlassTabBarsPatch() throws Exception {
         open(EnumSet.of(PatchFamily.HOME_TOP_BAR, PatchFamily.GLASS_TAB_BAR));
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_HOME_TOP_BAR.key);
         assertNotNull(row);
-        assertEquals("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles "
+        assertEquals("Shows your feed blurred under Home's top bar, like frosted glass. Messages and profiles "
                 + "blur softly just under their top bars too.", row.getSummary().toString());
     }
     @Test public void missingPatchHasNoSeeThroughSwitch() throws Exception {

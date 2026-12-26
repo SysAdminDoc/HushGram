@@ -3973,8 +3973,8 @@ Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbl
 Skip the map's introduction	Passer l'introduction de la carte
 # context: Messages settings: description of Skip the map's introduction (#995)
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram considère son introduction à la carte comme déjà vue : elle n'apparaît plus quand vous ouvrez Messages ou la carte. La carte s'ouvre toujours.
-# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
-Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Affiche votre fil flouté sous la barre du haut de l'Accueil, comme du verre dépoli. Messages, Explorer et les profils se floutent aussi doucement juste sous leur barre du haut.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages and profile top bars get a frosted edge under them (#1070), while Search's bar follows Frosted edges on Home and Search instead (#1000)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages and profiles blur softly just under their top bars too.	Affiche votre fil flouté sous la barre du haut de l'Accueil, comme du verre dépoli. Messages et les profils se floutent aussi doucement juste sous leur barre du haut.
 # context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Messages au-dessus de la barre d'onglets
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name

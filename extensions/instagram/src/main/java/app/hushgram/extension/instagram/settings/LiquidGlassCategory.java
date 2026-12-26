@@ -86,8 +86,8 @@ final class LiquidGlassCategory {
         if (build.contains(PatchFamily.HOME_TOP_BAR)) {
             glass.addPreference(toggle(context, Settings.SEE_THROUGH_HOME_TOP_BAR, L10n.t("See-through top bar"),
                     build.contains(PatchFamily.GLASS_TAB_BAR)
-                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore "
-                                    + "and profiles blur softly just under their top bars too.")
+                            ? L10n.t("Shows your feed blurred under Home's top bar, like frosted glass. Messages and "
+                                    + "profiles blur softly just under their top bars too.")
                             : L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
         }
         if (build.contains(PatchFamily.HOME_TOP_BAR) || build.contains(PatchFamily.GLASS_CHAT)) {

@@ -80,9 +80,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       just under its bar. On a phone that bar is Instagram's own top bar over every pushed screen, on a tablet
  *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in. On 458 the
  *       heart opens Activity with the tab bar hidden, so the top band goes on alone, under Instagram's top bar.</li>
- *   <li>Frosted edges under the Messages inbox's, Explore's and a profile's top bars (#1070), with See-through top
- *       bar on: those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly
- *       instead just under the bar as it scrolls up to it, the top band alone.</li>
+ *   <li>Frosted edges under the Messages inbox's and a profile's top bars (#1070), with See-through top bar on:
+ *       those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly instead
+ *       just under the bar as it scrolls up to it, the top band alone. Search's bar is left to Frosted edges on Home
+ *       and Search (#1000).</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -117,8 +118,13 @@ public final class GlassScreens {
     /** Search's box, by the names Instagram's Search screens give it, the first one on screen wins. */
     static final String[] SEARCH_BOXES = {"explore_action_bar_container", "action_bar_search_hints_text_layout",
             "inline_search_box", "search_bar_rounded_background", "search_box"};
+    /**
+     * Search's own top bar over Explore. Its frosted band is Frosted edges on Home and Search's alone, so it stays off
+     * with that switch off whatever See-through top bar says (#1000).
+     */
+    static final String EXPLORE_BAR = "explore_action_bar";
     /** The bars holding Search's box: Explore's own, and the one over search results. The top edge starts under it. */
-    static final String[] SEARCH_BARS = {"explore_action_bar", "action_bar_container"};
+    static final String[] SEARCH_BARS = {EXPLORE_BAR, "action_bar_container"};
     static final String FEED_TAB = "feed_tab";
     /**
      * Activity's list, the box NewsfeedFragment puts its You list in on 457, which tells Activity is on screen, and
@@ -129,14 +135,14 @@ public final class GlassScreens {
     static final String ACTION_BAR = "action_bar_container";
     static final String[] ACTIVITY_BARS = {ACTIVITY_BAR, ACTION_BAR};
     /**
-     * The top bars of the Messages inbox, Explore and a profile on 457 (#1070). Each sits above its list rather than
-     * over it, so with See-through top bar on the list blurs softly as it scrolls up under the bar, the way Activity's
-     * does under its own; the first on screen wins.
+     * The top bars of the Messages inbox and a profile on 457 (#1070). Each sits above its list rather than over it,
+     * so with See-through top bar on the list blurs softly as it scrolls up under the bar, the way Activity's does
+     * under its own; the first on screen wins. Search's bar isn't one: its band follows Frosted edges on Home and
+     * Search (#1000).
      */
     static final String INBOX_BAR = "direct_inbox_action_bar";
-    static final String EXPLORE_BAR = "explore_action_bar";
     static final String PROFILE_BAR = "profile_action_bar";
-    static final String[] TOP_BARS = {INBOX_BAR, EXPLORE_BAR, PROFILE_BAR};
+    static final String[] TOP_BARS = {INBOX_BAR, PROFILE_BAR};
     static final String COUNT_TOP_BAR_BAND = "frosted edges put under a top bar";
 
     /** How long a search for the views waits between tries, so a screen isn't searched every frame. */
@@ -198,7 +204,7 @@ public final class GlassScreens {
     @Nullable private static Bands bands;
     /** Whether the top band sits under Activity's bar now, so each time it goes there is counted once. */
     private static boolean onActivity;
-    /** Whether the top band sits under the Messages, Explore or profile top bar now, counted once each time (#1070). */
+    /** Whether the top band sits under the Messages or profile top bar now, counted once each time (#1070). */
     private static boolean onTopBar;
     /** The top bar, Search's bar or Home's header the top band sits under, followed each frame (#1160, #1083). */
     private static WeakReference<View> topBarAnchor = new WeakReference<>(null);
@@ -253,7 +259,7 @@ public final class GlassScreens {
         return wanted(Settings.GLASS_ACTIVITY_EDGES);
     }
 
-    /** Whether the Messages, Explore and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
+    /** Whether the Messages and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
     static boolean topBarsOn() {
         return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
     }
@@ -655,7 +661,7 @@ public final class GlassScreens {
     /**
      * Puts the frosted bands on the screen drawn under the tab bar while Home or Search is the tab picked, or Activity
      * is on screen with its own switch on, and no reel or story shows over it, and takes them off otherwise. With
-     * See-through top bar on, the Messages inbox, Explore and a profile get the top band alone, under their bar (#1070).
+     * See-through top bar on, the Messages inbox and a profile get the top band alone, under their bar (#1070).
      */
     private static void screenBands(View decor) {
         boolean screens = screenEdgesOn();
@@ -713,8 +719,8 @@ public final class GlassScreens {
     }
 
     /**
-     * Where the frosted top band starts on [screen] under the first of the Messages, Explore or profile top bars on
-     * screen, or -1 with none (#1070).
+     * Where the frosted top band starts on [screen] under the first of the Messages or profile top bars on screen, or
+     * -1 with none (#1070).
      */
     static int topBarBandStart(View decor, View screen) {
         for (String name : TOP_BARS) {
@@ -838,8 +844,8 @@ public final class GlassScreens {
     }
 
     /**
-     * Keeps the top band under the bar it was put under as that bar moves, every frame: the Messages, Explore or
-     * profile top bar, Search's bar or Home's header. A profile's bar moves as its page scrolls, and Search's bar
+     * Keeps the top band under the bar it was put under as that bar moves, every frame: the Messages or profile top
+     * bar, Search's bar or Home's header. A profile's bar moves as its page scrolls, and Search's bar
      * and Home's header slide away, and a band placed only on each search, 400 ms apart, jumped after them in steps
      * (#1160, #1083). A bar that left the screen leaves the band where it was until the next search.
      */
