@@ -185,13 +185,14 @@ try {
     } finally {
         $ErrorActionPreference = $preference
     }
-    # The patches log through Java's console handler: each line comes under one naming the time and
-    # the patch's class. Their notes are INFO lines, a part of a patch this build lacks while the
-    # rest goes in, so the line after such a class line is shown too, whatever its level.
+    # The CLI writes its own and the patcher's warnings as WARN: lines. The patches log through Java's
+    # console handler: each line comes under one naming the time and the patch's class. Their notes
+    # are INFO lines, a part of a patch this build lacks while the rest goes in, so the line after
+    # such a class line is shown too, whatever its level.
     $afterPatchClass = $false
     $cliOutput | ForEach-Object {
         $line = [string]$_
-        if ($afterPatchClass -or $line -match 'SEVERE|ERROR|WARNING|Exception|result saved|Saved to|^\[\d+,\d+\] ') { Write-Host "[verify] $line" }
+        if ($afterPatchClass -or $line -match 'SEVERE|ERROR|WARN|Exception|result saved|Saved to|^\[\d+,\d+\] ') { Write-Host "[verify] $line" }
         $afterPatchClass = $line -match ' app\.morphe\.patches\.\S+( \S+)?$'
     }
 

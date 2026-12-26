@@ -209,7 +209,14 @@ foreach ($build in $builds) {
             } finally {
                 $ErrorActionPreference = $preference
             }
-            $entry.warnings = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '\b(WARNING|SEVERE)\b' } | ForEach-Object { $_.Trim() })
+            # Morphe's CLI (2.8.0) writes its own and the patcher's lines as WARN: and ERROR:, and Java's
+            # console handler writes the patches' own as WARNING: and SEVERE:, under a line naming the class.
+            # The two lines --verify-with-sdk always warns with (a DEX file d8 fails on in the original too, and
+            # apksigner refusing the APK nothing has signed yet) are judged by Get-SdkVerification instead.
+            $entry.warnings = @(Get-Content -LiteralPath $log | Where-Object {
+                    $_ -match '\b(WARN|WARNING|ERROR|SEVERE)\b' -and
+                    $_ -notmatch 'd8 cannot check \S+, because it also fails on the original|SDK DEX Verification warning: apksigner failed on '
+                } | ForEach-Object { $_.Trim() })
             $entry.sdkVerification = Get-SdkVerification -Lines @(Get-Content -LiteralPath $log) -CliExitCode $entry.cliExit
         }
         if (Test-Path -LiteralPath $result -PathType Leaf) {

@@ -301,6 +301,8 @@ $apkIn = $args[$args.Count - 1]
 $forced = [int]($args -contains '-f')
 Add-Content -LiteralPath $env:HUSHGRAM_HELPERS_LOG -Value "patch $(Split-Path -Leaf (Split-Path -Parent $apkIn))/$(Split-Path -Leaf $apkIn) forced=$forced"
 [Console]::Error.WriteLine("WARNING: a stand-in warning for $(Split-Path -Leaf $apkIn)")
+# The CLI's own and the patcher's warnings start WARN:, not WARNING:.
+[Console]::Error.WriteLine("WARN: a stand-in patcher warning for $(Split-Path -Leaf $apkIn)")
 if ($apkIn -like '*384510833*') { exit 3 }
 # From the command line itself: pwsh -File splits an argument like -name:value at the colon.
 $sdk = [regex]::Match([Environment]::CommandLine, '--verify-with-sdk=(\S+)')
@@ -413,13 +415,14 @@ function Get-BuildQueueMask { param([int]$Slot) [System.Diagnostics.Process]::Ge
         $olderEntry.sdkVerification.passed -eq $false -and $run.Output -like "*Android SDK check passed on 3 DEX files*") `
         "The summary doesn't record what the Android SDK check found: $($summary.builds.sdkVerification | ConvertTo-Json -Compress)"
     Assert-True ($declaredEntry.ok -and $declaredEntry.applied -eq $patchNames.Count -and -not $declaredEntry.forced -and
-        $declaredEntry.kind -eq 'bundle' -and @($declaredEntry.warnings).Count -eq 1 -and $declaredEntry.warnings[0] -like 'WARNING: a stand-in warning*') `
+        $declaredEntry.kind -eq 'bundle' -and @($declaredEntry.warnings).Count -eq 2 -and $declaredEntry.warnings[0] -like 'WARNING: a stand-in warning*' -and
+        $declaredEntry.warnings[1] -like 'WARN: a stand-in patcher warning*') `
         "The declared build's report is wrong: $($declaredEntry | ConvertTo-Json -Compress -Depth 4)"
     Assert-True (-not $splitEntry.ok -and -not $splitEntry.broken -and $splitEntry.forced -and $splitEntry.applied -eq ($patchNames.Count - 1) -and
         @($splitEntry.failed).Count -eq 1 -and $splitEntry.failed[0].name -eq $patchNames[0] -and $splitEntry.failed[0].reason -eq 'Could not find the target.' -and
         $splitEntry.kind -eq 'base split') "The other build's failed patch isn't reported: $($splitEntry | ConvertTo-Json -Compress -Depth 4)"
     Assert-True ($olderEntry.broken -and $olderEntry.cliExit -eq 3 -and $run.Output -like '*refused: 439.0.0.37.89-384510833 did not finish*' -and
-        $run.Output -like "*$declared-${otherCode} ($declared ${otherCode}, forced, from its base split alone): $($patchNames.Count - 1)/$($patchNames.Count) applied, 1 failed, 1 WARNING lines*") `
+        $run.Output -like "*$declared-${otherCode} ($declared ${otherCode}, forced, from its base split alone): $($patchNames.Count - 1)/$($patchNames.Count) applied, 1 failed, 2 WARNING lines*") `
         "The broken run didn't fail the whole, or the lines don't say what happened: $($run.Output)"
     Assert-True (@(Get-ChildItem -LiteralPath $out -Recurse -Filter 'patched.apk').Count -eq 0 -and
         @(Get-ChildItem -LiteralPath $out -Recurse -Directory -Filter 'work').Count -eq 0 -and
