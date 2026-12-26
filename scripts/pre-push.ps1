@@ -70,12 +70,13 @@ $ErrorActionPreference = 'Stop'
 # defaults of an advanced script started with -File.
 if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 
-# The patch that -Path belongs to in -Commit, named as Morphe lists it: the bytecodePatch the file
-# declares, else those its folder declares, else the path itself.
+# The patch that -Path belongs to in -Commit, named as Morphe lists it: the patch() the file
+# declares (a bytecodePatch() in a commit from before patcher 2.3.0's patch()), else those its
+# folder declares, else the path itself.
 function Get-HookPatchName([string]$Commit, [string]$Path) {
     $folder = $Path.Substring(0, $Path.LastIndexOf('/') + 1)
     foreach ($scope in @($Path, $folder)) {
-        $declared = @(& git -C $Root grep -h -A4 -E 'bytecodePatch\(' $Commit -- $scope 2>$null | ForEach-Object {
+        $declared = @(& git -C $Root grep -h -A4 -E '(^|[^A-Za-z0-9_.])(patch|bytecodePatch)\(' $Commit -- $scope 2>$null | ForEach-Object {
             if ("$_" -match '^\s*name\s*=\s*"([^"]+)"') { $Matches[1] }
         } | Select-Object -Unique)
         if ($declared.Count -gt 0) { return $declared -join ', ' }
