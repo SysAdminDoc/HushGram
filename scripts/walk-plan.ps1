@@ -436,7 +436,7 @@ function Get-WalkSlidTabBar {
 
 function Get-WalkCategoryChipTitles {
     param([object[]]$Visible)
-    # Since 0.0.24 a category's own page leaves the bar beside Back empty (HushgramPreferenceFragment.showTitle)
+    # Since 0.0.24 a category's own page leaves the bar beside Back empty (HushgramPreferenceFragment.showTitle, in SettingsListCore.java)
     # and names itself in its hero and in the chip strip, where its own chip is the one selected
     # (CategoryStrip: chip.setSelected(open)). Once the page scrolls, the strip's pinned copy over the list
     # keeps that chip on screen (S25 walk a1720897 capture-0014). A chip is a Button in the strip's row,
@@ -517,7 +517,7 @@ function Test-WalkDestinationContent {
         return Get-WalkContentFailure 'Loading or error content covers the destination.'
     }
     # SettingsDialog.java:154-199,276-279 creates a Back/title bar outside the preference
-    # ListView. HushgramPreferenceFragment Heading/Row/Toggle bind android.R.id.title.
+    # ListView. HushgramPreferenceFragment Heading/Row (SettingsRowBasics.java) and Toggle (SettingsListCore.java) bind android.R.id.title.
     # Requiring that context prevents a feed caption or preference summary imitating a row.
     $preferenceLists = @(Get-WalkIdNode 'android:id/list' | Where-Object { $_.GetAttribute('class') -ceq 'android.widget.ListView' })
     $barTitles = @($nodes | Where-Object {
