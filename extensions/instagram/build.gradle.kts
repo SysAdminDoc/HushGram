@@ -1499,10 +1499,16 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            // Each SDK and graphics mode a test asks for gets its own sandbox in this one JVM (six SDKs
-            // so far). At 3877 tests 1g ran out loading SDK 32's resources for the last class to ask for it,
-            // at 10644 so did 1536m, and at about 13800 (the 0.0.24 gate, in SettingsRelockTest) so did 2g.
-            it.maxHeapSize = "3g"
+            // Robolectric builds a sandbox (about 35 MB of heap and 45 MB of metaspace) for each SDK,
+            // graphics mode and set of shadows a test class asks for, and keeps every one until its JVM
+            // ends (from SDK 35 up each loads Robolectric's native runtime, whose JNI references hold it
+            // for good). In one JVM for the whole suite the heap grew with the test count: at 3877 tests
+            // 1g ran out, at 10644 1536m, and at about 13800 (the 0.0.24 gate, in SettingsRelockTest) 2g.
+            // A new JVM every 50 classes holds each one to what its 50 classes need (under 500 MB after a
+            // full GC over the first 120 classes, where one JVM reached 620 MB and kept growing), for
+            // about 10 s per new JVM. 1536m leaves room for that, and fails a run whose heap grows again.
+            it.maxHeapSize = "1536m"
+            it.setForkEvery(50L)
             // LicenseNoticeTest holds NOTICE against the copy generated into the payload, and
             // NOTICE is outside this module, so without this Gradle calls the task up to date
             // after NOTICE changes and the comparison never runs.
