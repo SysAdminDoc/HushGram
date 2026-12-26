@@ -63,11 +63,25 @@ public class ChatMediaWalkTest {
         boolean paged;
         String post;
         int postType;
+        /** What a current shared album's attachment holds, one for each photo, or null where it holds none. */
+        List<Child> photos;
 
         Message(String id, String kind, long time) {
             this.id = id;
             this.kind = kind;
             this.time = time;
+        }
+    }
+
+    /** One of the attachments a shared album's own holds: the photo's name for the asserts, the post it shows, its picture. */
+    private static final class Child {
+        final String name;
+        final String post;
+        final Object image = new Object();
+
+        Child(String name, String post) {
+            this.name = name;
+            this.post = post;
         }
     }
 
@@ -155,7 +169,7 @@ public class ChatMediaWalkTest {
         }
 
         @Override public String sharedId(Object attachment) {
-            return ((Message) attachment).post;
+            return attachment instanceof Child ? ((Child) attachment).post : ((Message) attachment).post;
         }
 
         @Override public int sharedType(Object attachment) {
@@ -164,6 +178,15 @@ public class ChatMediaWalkTest {
 
         @Override public Object image(Object page) {
             return ((Page) page).image;
+        }
+
+        @Override public List<?> children(Object attachment) {
+            return ((Message) attachment).photos;
+        }
+
+        @Override public Object childPage(Object message, Object child) {
+            assertSame("a photo's page is made with its album's message", Message.class, message.getClass());
+            return new Page(null, ((Child) child).name, 0, ((Child) child).image);
         }
     }
 
@@ -633,6 +656,45 @@ public class ChatMediaWalkTest {
         assertEquals(1, tapPost("reel"));
         assertEquals(Arrays.asList("first", "album", "reel", "unshown"), ids(delegate.opened));
         assertEquals(2, ChatMediaWalk.startIndex());
+    }
+
+    /**
+     * This viewer shows only an album's cover, so a current shared album gets a page for each attachment
+     * its own holds, in its order, and a tap on it opens on its first photo, which up goes on from (#350).
+     */
+    @Test public void aTapOnASharedAlbumOpensOnItsFirstPhotoAndWalksThroughEachPhoto() {
+        Message album = paged("album", 20, "7001", ChatMediaWalk.ALBUM);
+        album.photos = Arrays.asList(new Child("album 1", "7001"), new Child("album 2", "7002"), new Child("album 3", "7003"));
+        Delegate delegate = delegate(plain("last", 30), album, plain("first", 10));
+        delegate.copies = true;
+
+        assertEquals(1, tapPost("album"));
+
+        assertEquals("album 1", ((Page) delegate.shown).name);
+        assertEquals(Arrays.asList("first", "album 1", "album 2", "album 3", "last"), ids(delegate.opened));
+        assertEquals("it opens on the album's first photo", 1, ChatMediaWalk.startIndex());
+        assertSame("the viewer gets the copy its delegate handed it", delegate.handed, delegate.opened.get(1));
+        assertEquals("the viewer's opener takes the pages the tap read", 1, delegate.chat.reads);
+    }
+
+    /**
+     * A walk opened elsewhere shows an album's photos too, minus any that shows no post. An album with
+     * none to show keeps its cover, and a tap on it stays Instagram's.
+     */
+    @Test public void anAlbumShowingNoPhotosKeepsItsCoverAndItsTapStaysInstagrams() {
+        Message album = paged("album", 20, "7001", ChatMediaWalk.ALBUM);
+        album.photos = Arrays.asList(new Child("album 1", "7001"), new Child("unshown", null), null, new Child("album 2", "7002"));
+        Message bare = paged("bare", 25, "8001", ChatMediaWalk.ALBUM);
+        bare.photos = Collections.singletonList(new Child("nothing", null));
+        Message empty = paged("empty", 26, "9001", ChatMediaWalk.ALBUM);
+        empty.photos = Collections.emptyList();
+        Delegate delegate = delegate(plain("first", 10), album, bare, empty, plain("last", 30));
+
+        assertEquals(Arrays.asList("first", "album 1", "album 2", "bare", "empty", "last"),
+                ids(ChatMediaWalk.open(VIEWER, KEY, tap("first"), 0)));
+        assertEquals(0, tapPost("bare"));
+        assertEquals(0, tapPost("empty"));
+        assertEquals(0, delegate.shows);
     }
 
     /** What an attachment's product type tells a shared post's tap. */

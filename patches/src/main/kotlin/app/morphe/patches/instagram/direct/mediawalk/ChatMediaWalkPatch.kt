@@ -31,7 +31,9 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
@@ -484,7 +486,12 @@ private fun BytecodePatchContext.forwarded(
  * The attachment a current shared post holds, and how a page is made of one: through media made of it
  * where the build has a converter ([preview]), from the attachment's own image where it doesn't ([paged]).
  */
-private class SharedPost(val attachment: MethodReference, val preview: SharedPreview?, val paged: AttachmentPage?)
+private class SharedPost(
+    val attachment: MethodReference,
+    val preview: SharedPreview?,
+    val paged: AttachmentPage?,
+    val album: AlbumChildren? = null,
+)
 
 /** Instagram's converter of an attachment to media, and the id and image of the post it previews. */
 private class SharedPreview(val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
@@ -533,7 +540,7 @@ private fun BytecodePatchContext.sharedPost(page: PageCall): SharedPost {
         val anywhere = mutableListOf<String>()
         classDefForEach { owner -> owner.methods.filter { it.converts() }.mapTo(anywhere) { it.text() } }
         if (anywhere.isNotEmpty()) refuse("no method making media of an attachment asks the media cache, but $anywhere make it some other way")
-        return SharedPost(getter, null, attachmentPage(page, attachment))
+        return SharedPost(getter, null, attachmentPage(page, attachment), albumChildren(attachment))
     }
     val converter = converters.singleOrNull() ?: refuse("no one method makes media of an attachment: ${converters.map { it.text() }}")
     val code = converter.code()
@@ -616,6 +623,46 @@ private fun BytecodePatchContext.postOf(page: PageCall, attachment: String, imag
     }
     val product = products.singleOrNull() ?: refuse("$attachment has no one getter of its $PRODUCT_TYPE: ${products.map { it.text() }}")
     return Triple(post, held, product)
+}
+
+/** Loaded where the attachment's reader reads the attachments one holds itself, which a shared album's holds one of for each photo. */
+internal const val CHILDREN = "children"
+
+/** The attachments a current shared album's own holds (#350): the list of their entries, and the field of an entry holding one. */
+private class AlbumChildren(val list: FieldReference, val held: FieldReference)
+
+/**
+ * Where the attachment's reader reads [CHILDREN] (460: 02Yy, into 02Za.A27 on 386614099), it reads each
+ * entry through a reader of its own, a singleton (0A1c), and puts the entries in a list of the
+ * attachment. That reader makes an entry (0CmN) of one field, the attachment it holds. Optional: an album
+ * this can't read keeps its cover in a walk, and a tap on it stays Instagram's.
+ */
+private fun BytecodePatchContext.albumChildren(attachment: String): AlbumChildren? {
+    val reads = classesLoadingString(CHILDREN).flatMap { it.methods }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { stringLoadedAt(code, it) == CHILDREN }.mapNotNull { at ->
+            val case = (at + 1 until code.size).takeWhile { stringLoadedAt(code, it) == null }.map { code[it] }
+            val list = case.firstOrNull { it.opcode == Opcode.IPUT_OBJECT && it.field()?.definingClass == attachment }?.field()
+                ?.takeIf { it.type == LIST } ?: return@mapNotNull null
+            // The case also reads the JSON reader's token constants, singletons of their own type too.
+            val held = case.mapNotNull { step -> step.takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.type == it.definingClass }?.type }
+                .distinct().mapNotNull { reader -> entryOf(reader, attachment) }.distinctBy { it.text() }.singleOrNull()
+                ?: return@mapNotNull null
+            AlbumChildren(list, held)
+        }
+    }.distinctBy { "${it.list.text()} ${it.held.text()}" }
+    return reads.singleOrNull() ?: run {
+        patchLog.warning("$PATCH: no one list of $attachment is read as its \"$CHILDREN\" with an entry of one (${reads.size}), so a shared album keeps its cover.")
+        null
+    }
+}
+
+/** The one field of an entry [reader] makes, when that's an [attachment] in a class of that one field, or null. */
+private fun BytecodePatchContext.entryOf(reader: String, attachment: String): FieldReference? {
+    val holds = (classDefByOrNull(reader)?.methods ?: emptyList()).flatMap { it.code() }
+        .filter { it.opcode == Opcode.IPUT_OBJECT && it.field()?.type == attachment && it.field()?.definingClass != attachment }
+        .mapNotNull { it.field() }.distinctBy { it.text() }
+    return holds.singleOrNull()?.takeIf { field -> classDefByOrNull(field.definingClass)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) } == 1 }
 }
 
 /** The registers a call reads, in order. */
@@ -925,11 +972,11 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
     for (type in listOf(
         MEDIA_VIEWER, REBOUND_VIEW_PAGER, MEDIA, USER_SESSION, page.builder, page.message, page.item, attachmentType, store.type, directionType,
         tap.show.definingClass, tap.rectMaker.definingClass, tap.keyGet.definingClass, tap.store.definingClass, tap.find.definingClass, MESSAGE_ID,
-    )) requireClassReachable(type)
+    ) + listOfNotNull(shared.album?.held?.definingClass)) requireClassReachable(type)
     for (field in listOf(
         session, activity, page.kind, page.sender, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
     ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview, shared.paged?.url, shared.paged?.sizes, shared.paged?.kind,
-        shared.paged?.post, shared.paged?.held)) requireReachable(field)
+        shared.paged?.post, shared.paged?.held, shared.album?.list, shared.album?.held)) requireReachable(field)
     for (method in listOf(
         builderOf, page.read, page.call, page.wrap, page.type, page.time, page.firstText, page.secondText, page.expiring,
         shared.attachment, store.read, store.get, legacy, direction, reverse, mediaType,
@@ -1115,7 +1162,8 @@ private fun stubs(
             move-result-object v0
             return-object v0
         """),
-    ) + previewStubs(shared.preview, attachment) + shared.paged?.let { listOf(attachmentItem(page, attachment, it)) + postStubs(page, attachment, it) }.orEmpty() + listOf(
+    ) + previewStubs(shared.preview, attachment) + shared.paged?.let { listOf(attachmentItem(page, attachment, it)) + postStubs(page, attachment, it) }.orEmpty() +
+        albumStubs(attachment, shared.album) + listOf(
         sharedItem(page, itemMedia),
         WalkStub("itemMedia", 2, """
             check-cast p0, ${page.item}
@@ -1237,6 +1285,28 @@ private fun postStubs(page: PageCall, attachment: String, made: AttachmentPage):
     WalkStub("itemImage", 2, """
         check-cast p0, ${page.item}
         iget-object v0, p0, ${made.held.text()}
+        return-object v0
+    """),
+)
+
+/**
+ * What a current shared album's attachment holds ([albumChildren]): the list of entries, and the
+ * attachment an entry holds, null for anything else in the list.
+ */
+private fun albumStubs(attachment: String, album: AlbumChildren?): List<WalkStub> = if (album == null) emptyList() else listOf(
+    WalkStub("albumEntries", 2, """
+        check-cast p0, $attachment
+        iget-object v0, p0, ${album.list.text()}
+        return-object v0
+    """),
+    WalkStub("childAttachment", 2, """
+        instance-of v0, p0, ${album.held.definingClass}
+        if-nez v0, :held
+        const/4 v0, 0x0
+        return-object v0
+        :held
+        check-cast p0, ${album.held.definingClass}
+        iget-object v0, p0, ${album.held.text()}
         return-object v0
     """),
 )

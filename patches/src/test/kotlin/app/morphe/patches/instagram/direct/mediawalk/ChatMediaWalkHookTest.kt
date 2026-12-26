@@ -271,6 +271,12 @@ class ChatMediaWalkHookTest {
             assertEquals("$label: by the type's name", "Ljava/lang/Enum;->name()Ljava/lang/String;", product.last())
             val image = calls("itemImage").last()
             assertEquals("$label: itemImage reads the page's own image", "${called.returnType}:${parts.image.returnType}", "${image.substringBefore("->")}:${image.substringAfterLast(":")}")
+            // A shared album's photos: the list of entries its attachment holds, and the attachment each entry holds.
+            val entries = calls("albumEntries").last()
+            assertTrue("$label: albumEntries reads a list of the attachment: $entries", entries.startsWith("$attachmentType->") && entries.endsWith(":Ljava/util/List;"))
+            val child = calls("childAttachment")
+            assertTrue("$label: childAttachment reads the attachment an entry holds: $child", child.last().endsWith(":$attachmentType") && !child.last().startsWith("$attachmentType->"))
+            assertEquals("$label: childAttachment checks the entry's class first", child.last().substringBefore("->"), child.first())
         }
 
         // A shared post's tap reads the delegate's own key, session and lookup, and opens through the delegate's photo opener.
@@ -560,8 +566,16 @@ class ChatMediaWalkHookTest {
         val typing = FixtureDex.classes(bundle, FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == MEDIA_TYPE } }) { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == MEDIA_TYPE && method.parameterTypes.size == 1
         }.map { it.definingClass }.toSet())
+        // A shared album's photos: every class loading "children", the singletons they read, and what those touch.
+        val childrenReaders = FixtureDex.classesLoading(bundle, CHILDREN)
+        val singletons = FixtureDex.classes(bundle, childrenReaders.flatMap { classDef ->
+            classDef.methods.flatMap { method ->
+                method.code().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { ((it as ReferenceInstruction).reference as FieldReference).takeIf { field -> field.type == field.definingClass }?.type }
+            }
+        }.toSet())
+        val entries = FixtureDex.classes(bundle, singletons.values.flatMap { classDef -> classDef.methods.flatMap { it.typesTouched() } }.toSet())
         val loaded = (named.values + held.values + typing.values + anchored + reached.values + convertersOwners.values + fromAnchors.values + fieldsOwners.values +
-            tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values).distinctBy { it.type }
+            tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values + childrenReaders + singletons.values + entries.values).distinctBy { it.type }
         return FixtureDex.withStringPools(bundle, (loaded + supers(bundle, loaded)).distinctBy { it.type }).distinctBy { it.type }
     }
 
@@ -610,9 +624,10 @@ class ChatMediaWalkHookTest {
             "session", "factory", "messages", "kind", "time", "expiring", "plainItem", "legacyMedia", "attachment",
             "previewId", "preview", "previewMedia", "attachmentItem", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
             "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage", "postId", "postType", "itemImage",
+            "albumEntries", "childAttachment",
         )
         val PREVIEW_STUBS = setOf("previewId", "preview", "previewMedia")
-        val PAGED_STUBS = setOf("attachmentItem", "postId", "postType", "itemImage")
+        val PAGED_STUBS = setOf("attachmentItem", "postId", "postType", "itemImage", "albumEntries", "childAttachment")
 
         /** The stubs calling the page builder with a row of its arguments, which takes more than a small frame. */
         val BUILDER_ROWS = setOf("sharedItem", "attachmentItem")
