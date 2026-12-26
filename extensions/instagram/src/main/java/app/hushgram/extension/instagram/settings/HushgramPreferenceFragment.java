@@ -80,6 +80,12 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
     /** Framework fragment callbacks run on the main thread. Never reuse a code across pages. */
     private static int documentSequence = PICK_FONT;
 
+    {
+        // The rows look settings up by key (Setting.getSettingFromPath), which finds only settings
+        // already built: build them all, as reading any one did while Settings was one class.
+        Settings.buildAll();
+    }
+
     @Override
     public void onCreate(Bundle state) {
         if (state != null) {

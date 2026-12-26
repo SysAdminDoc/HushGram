@@ -1097,4 +1097,14 @@ public class Settings extends TabBarReelPlaySettings {
      */
     public static final StringSetting FILENAME_TEMPLATE =
             new StringSetting("hushgram_filename_template", FileNameTemplate.DEFAULT);
+
+    /**
+     * Builds every setting, as the first read of any of them did while Settings was one class. A
+     * field read builds only the part that declares the field and the parts above it (JVMS 5.5);
+     * calling a method declared here builds Settings and so every part, in their order.
+     * {@link app.hushgram.extension.shared.settings.Setting#getSettingFromPath} finds only settings
+     * already built.
+     */
+    public static void buildAll() {
+    }
 }
