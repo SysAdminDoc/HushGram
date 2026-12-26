@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -304,13 +305,7 @@ internal fun BytecodePatchContext.fillReelKinds(site: ReelLineSite) {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_KINDS.substringAfter("->") &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuse("the extension has no static $REEL_KINDS")
-    stub.addInstructions(
-        0,
-        """
-            const-string v0, "$table"
-            return-object v0
-        """,
-    )
+    stub.returnEarly(table)
 }
 
 /**
