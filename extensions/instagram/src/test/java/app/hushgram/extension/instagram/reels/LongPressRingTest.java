@@ -78,7 +78,7 @@ public class LongPressRingTest {
     private static final Screen SMALL = new Screen("720x1600 at 320", 720, 1600, 320);
     private static final Screen LARGE = new Screen("1080x2340 at 450", 1080, 2340, 450);
 
-    /** The longest string in the twelve tables wraps past one line of a label even at a narrow average letter. */
+    /** The longest string in the fifteen tables wraps past one line of a label even at a narrow average letter. */
     @Test
     public void theLongestLabelFillsBothLines() throws IOException {
         String longest = longestTranslation();
@@ -224,11 +224,11 @@ public class LongPressRingTest {
         return "[" + r[0] + "," + r[1] + "][" + r[2] + "," + r[3] + "]";
     }
 
-    /** The longest translation in the twelve tables. */
+    /** The longest translation in the fifteen tables. */
     private static String longestTranslation() throws IOException {
         File tables = new File(root(), "extensions/shared/library/src/main/l10n");
         File[] files = tables.listFiles((dir, name) -> name.endsWith(".tsv"));
-        assertTrue("the tables at " + tables, files != null && files.length == 14);
+        assertTrue("the tables at " + tables, files != null && files.length == 15);
         String longest = "";
         for (File file : files) {
             try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {

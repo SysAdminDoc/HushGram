@@ -38,6 +38,7 @@ public final class L10nLanguages {
         NAMES.put("ar", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629");
         NAMES.put("de", "Deutsch");
         NAMES.put("es", "Espa\u00f1ol");
+        NAMES.put("fr", "Fran\u00e7ais");
         NAMES.put("in", "Bahasa Indonesia");
         NAMES.put("it", "Italiano");
         NAMES.put("ko", "\ud55c\uad6d\uc5b4");
