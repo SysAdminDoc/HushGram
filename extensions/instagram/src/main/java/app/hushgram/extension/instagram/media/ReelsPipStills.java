@@ -28,7 +28,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.download.PictureFetch;
@@ -605,11 +604,7 @@ public final class ReelsPipStills {
         }
         synchronized (LOCK) {
             if (fetcher == null) {
-                fetcher = Executors.newSingleThreadExecutor(task -> {
-                    Thread thread = new Thread(task, "HushGram window pictures");
-                    thread.setDaemon(true);
-                    return thread;
-                });
+                fetcher = Utils.singleThreadPool("HushGram window pictures");
             }
             fetcher.execute(work);
         }

@@ -264,6 +264,28 @@ public class Utils {
             },
             new ThreadPoolExecutor.AbortPolicy());
 
+    static {
+        // Idle workers end, like the save pools'. A worker that never ends holds this class's loader
+        // for good, and in the unit tests that loader is a whole Robolectric sandbox.
+        backgroundThreadPool.allowCoreThreadTimeOut(true);
+    }
+
+    /**
+     * A pool of one daemon thread named {@code name}, which ends after ten seconds with nothing to
+     * do and starts again for the next task. Executors.newSingleThreadExecutor's thread never ends,
+     * so it holds its class loader for good: in the unit tests, a whole Robolectric sandbox.
+     */
+    public static ThreadPoolExecutor singleThreadPool(String name) {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS,
+                new java.util.concurrent.LinkedBlockingQueue<>(), task -> {
+                    Thread thread = new Thread(task, name);
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+
     private static final java.util.concurrent.atomic.AtomicInteger backgroundTasksInFlight =
             new java.util.concurrent.atomic.AtomicInteger();
 

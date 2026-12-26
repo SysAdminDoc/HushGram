@@ -25,7 +25,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -82,11 +81,7 @@ public final class CaptionLanguage {
     static volatile long mainWaitMillis = MAIN_WAIT_MILLIS;
 
     /** The classifier's thread for main-thread callers, so a slow system call can't hold up a page. */
-    private static final ExecutorService CLASSIFIER = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "HushGram caption language");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ExecutorService CLASSIFIER = Utils.singleThreadPool("HushGram caption language");
 
     /** The language the classifier thinks a text is in, and how sure it is. */
     static final class Guess {
