@@ -65,7 +65,7 @@ Loading older messages. %1$d messages so far.	Đang tải tin nhắn cũ hơn. �
 Lock these settings	Khóa các cài đặt này
 Mark a chat seen when you reply	Đánh dấu đã xem khi bạn trả lời
 Mark a chat seen when you react	Đánh dấu đã xem khi bạn bày tỏ cảm xúc
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Hàng, công tắc và màu sắc đơn giản như phần cài đặt của chính Instagram, tối hoặc sáng theo Instagram. Thay cho Trang cài đặt màu đen và Trang cài đặt màu sáng khi đang bật.
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	Hàng, công tắc và màu sắc đơn giản như phần cài đặt của chính Instagram, tối hoặc sáng theo Instagram. Thay cho Trang cài đặt màu đen và Trang cài đặt màu sáng khi đang bật.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Khi bạn bày tỏ cảm xúc với một tin nhắn trong cuộc trò chuyện, người kia sẽ thấy bạn đã đọc đến tin nhắn đó. Những gì họ gửi sau đó vẫn chưa được xem.
 No messages found to save.	Không có tin nhắn nào để lưu.
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
@@ -1639,7 +1639,7 @@ Loading the picture...	Đang tải ảnh...
 Report a problem	Báo cáo sự cố
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Mở báo cáo GitHub với sẵn phiên bản và cài đặt của bạn. Hãy thêm điều đã xảy ra.
 Hide the reply bar on reels from chats	Ẩn thanh trả lời trên reel từ cuộc trò chuyện
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Ô Trả lời bên dưới reel bạn mở từ cuộc trò chuyện, cùng các cảm xúc và nút dấu cộng. Ô tin nhắn của chính cuộc trò chuyện vẫn giữ.
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Ẩn ô Trả lời bên dưới reel bạn mở từ cuộc trò chuyện, cùng các cảm xúc và nút dấu cộng. Ô tin nhắn của chính cuộc trò chuyện vẫn giữ.
 Font	Phông chữ
 Text size	Cỡ chữ
 Instagram's font	Phông chữ của Instagram
@@ -1753,14 +1753,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	Mở Trang cá nhân đã lưu bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở Trang cá nhân đã lưu.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	Nhấn giữ %1$s để mở Trang cá nhân bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Trang cá nhân đã lưu. Nếu cùng tab mở HushGram, chọn chất lượng phát hoặc bật tắt Chế độ ẩn thì mục đó được ưu tiên.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	Nhấn giữ %1$s để mở Trang cá nhân bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Trang cá nhân đã lưu. Nếu cùng tab mở HushGram, chọn chất lượng phát hoặc bật tắt Chế độ ẩn thì mục đó được ưu tiên.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Giữ thanh tab trong Yêu thích
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Instagram ẩn thanh tab khi mở Yêu thích từ đầu trang chủ. Tùy chọn này giữ lại thanh tab, nên Tìm kiếm và Tin nhắn vẫn chỉ cách một lần nhấn.
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	Mở Yêu thích bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở Yêu thích.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Nhấn giữ %1$s để mở Yêu thích thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu thì mục đó được ưu tiên.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	Nhấn giữ %1$s để mở Yêu thích thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu thì mục đó được ưu tiên.
 Buttons on the share sheet	Nút trên bảng chia sẻ
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Mọi nút bên dưới danh sách người trên bảng chia sẻ đều hiện. Bỏ tích những nút bạn không dùng.
 Left off the share sheet: %1$s.	Đã bỏ khỏi bảng chia sẻ: %1$s.
@@ -2862,7 +2862,7 @@ Hide the speed lock message	Ẩn thông báo khóa tốc độ
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	Không hiện thông báo Instagram đưa ra khi bạn khóa tốc độ của reel và khi hết khóa. Tính năng khóa vẫn hoạt động.
 Remove hidden data from saved photos	Xóa dữ liệu ẩn khỏi ảnh đã lưu
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Gỡ thẻ theo dõi FBMD của Meta khỏi mỗi ảnh bạn lưu, cùng mọi thông tin về máy ảnh, địa điểm và thời gian. Hình ảnh và màu sắc vẫn giữ nguyên. Khi bật Thêm nguồn vào ảnh và video đã lưu, nguồn vẫn được ghi vào sau đó. Chỉ áp dụng cho ảnh JPEG.
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	Gỡ thẻ theo dõi FBMD của Meta khỏi mỗi ảnh bạn lưu, cùng mọi thông tin về máy ảnh, địa điểm và thời gian. Hình ảnh và màu sắc vẫn giữ nguyên. Khi bật Thêm nguồn vào ảnh và video đã lưu, nguồn vẫn được ghi vào sau đó. Chỉ áp dụng cho ảnh JPEG.
 Ask for VP9 instead of AV1	Yêu cầu VP9 thay vì AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	Yêu cầu VP9 thất bại. Đã lưu bản của ứng dụng.
@@ -3679,7 +3679,7 @@ Open Saved with a tab long press	Mở Đã lưu bằng cách nhấn giữ tab
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở bài viết và thước phim bạn đã lưu.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Đã đặt cuộc trò chuyện lối tắt
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3691,7 +3691,7 @@ Open the shortcut chat with a tab long press	Mở cuộc trò chuyện lối t�
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở cuộc trò chuyện lối tắt của bạn.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Lối tắt
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -4150,7 +4150,7 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 # context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
 Keep the counts on comments	Giữ số đếm trên bình luận
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
-With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Khi bật Ẩn Trả lời hoặc Ẩn lượt thích trên bình luận, mỗi bình luận vẫn giữ trái tim, số lượt thích và số trả lời, và chạm vào chúng không làm gì cả.
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Khi bật Ẩn Trả lời hoặc Ẩn lượt thích trên bình luận, mỗi bình luận vẫn giữ trái tim, số lượt thích và số trả lời, và chạm vào chúng không làm gì cả.
 # context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
 Items in the comment menu	Mục trong menu bình luận
 # context: Comments: the summary of Items in the comment menu while every item shows (#1114)

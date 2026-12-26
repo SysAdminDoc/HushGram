@@ -65,7 +65,7 @@ Loading older messages. %1$d messages so far.	Eski mesajlar yükleniyor. Şimdil
 Lock these settings	Bu ayarları kilitle
 Mark a chat seen when you reply	Yanıt verdiğinde sohbeti görüldü olarak işaretle
 Mark a chat seen when you react	Tepki verdiğinde sohbeti görüldü olarak işaretle
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram'ın kendi ayarlarındaki gibi sade satırlar, anahtarlar ve renkler, Instagram nasılsa koyu ya da açık. Açıkken Siyah ve Açık ayarlar sayfasının yerini alır.
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	Instagram'ın kendi ayarlarındaki gibi sade satırlar, anahtarlar ve renkler, Instagram nasılsa koyu ya da açık. Açıkken Siyah ve Açık ayarlar sayfasının yerini alır.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Bir sohbette bir mesaja tepki vermen, karşı tarafın o mesaja kadar okuduğunu görmesini sağlar. Sonrasında yazdıkları onlar için görülmemiş kalır.
 No messages found to save.	Kaydedilecek mesaj yok.
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
@@ -1671,7 +1671,7 @@ Loading the picture...	Fotoğraf yükleniyor...
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların önceden doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
 Hide the reply bar on reels from chats	Sohbetlerden açılan reels'te yanıt çubuğunu gizle
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Bir sohbetten açtığın reels'in altındaki yanıt kutusu, tepkileri ve artı düğmesiyle birlikte. Sohbetin kendi mesaj kutusu kalır.
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Bir sohbetten açtığın reels'in altındaki yanıt kutusunu, tepkileri ve artı düğmesiyle birlikte gizler. Sohbetin kendi mesaj kutusu kalır.
 # context: Layout list title; it picks the font Instagram's text draws in
 Font	Yazı tipi
 Text size	Yazı boyutu
@@ -1808,14 +1808,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	Sekmeye uzun basarak Kaydedilen profilleri aç
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine Kaydedilen profilleri açmak için bir sekme seç.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	Sekmenin normal işlemi yerine Kaydettiğin profilleri açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Kaydedilen profiller açık olmalı. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor ya da Hayalet modunu değiştiriyorsa o öncelikli olur.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	Sekmenin normal işlemi yerine Kaydettiğin profilleri açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Kaydedilen profiller açık olmalı. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor ya da Hayalet modunu değiştiriyorsa o öncelikli olur.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Sekme çubuğunu Favoriler'de tut
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Favoriler Ana Sayfa'nın üstünden açılınca Instagram sekme çubuğunu gizler. Bu seçenek çubuğu tutar, böylece Ara ve Mesajlar bir dokunuş uzakta kalır.
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	Sekmeye uzun basarak Favoriler'i aç
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine Favoriler'i açmak için bir sekme seç.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Sekmenin normal işlemi yerine Favoriler'i açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri açıyorsa o öncelikli olur.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	Sekmenin normal işlemi yerine Favoriler'i açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri açıyorsa o öncelikli olur.
 Buttons on the share sheet	Paylaşım sayfasındaki düğmeler
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Paylaşım sayfasında kişilerin altındaki tüm düğmeler görünür. Kullanmadıklarının işaretini kaldır.
 Left off the share sheet: %1$s.	Paylaşım sayfasından çıkarıldı: %1$s.
@@ -2945,7 +2945,7 @@ Hide the speed lock message	Hız kilidi mesajını gizle
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	Bir reel'in hızını kilitlediğinde ve kilit bittiğinde Instagram'ın gösterdiği mesajı ekrandan uzak tutar. Kilit çalışmaya devam eder.
 Remove hidden data from saved photos	Kayıtlı fotoğraflardaki gizli verileri kaldır
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Kaydettiğin her fotoğraftan Meta'nın FBMD izleme etiketini, varsa kamera, yer ve zaman bilgileriyle birlikte çıkarır. Resim ve renkleri aynı kalır. Kayıtlı fotoğraf ve videolara kaynağı ekle açıkken kaynak yine sonrasında yazılır. Yalnızca JPEG fotoğraflar.
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	Kaydettiğin her fotoğraftan Meta'nın FBMD izleme etiketini, varsa kamera, yer ve zaman bilgileriyle birlikte çıkarır. Resim ve renkleri aynı kalır. Kayıtlı fotoğraf ve videolara kaynağı ekle açıkken kaynak yine sonrasında yazılır. Yalnızca JPEG fotoğraflar.
 Ask for VP9 instead of AV1	AV1 yerine VP9 iste
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	VP9 isteği başarısız. Uygulama kopyası kaydedildi.
@@ -3762,7 +3762,7 @@ Open Saved with a tab long press	Sekmeye uzun basarak Kaydedilenler'i aç
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kaydettiğin gönderileri ve reels videolarını açmak için bir sekme seç.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Sekmenin normal işlemi yerine kaydettiğin gönderileri ve reels videolarını açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri veya Favoriler'i açıyorsa o öncelikli olur.
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	Sekmenin normal işlemi yerine kaydettiğin gönderileri ve reels videolarını açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri veya Favoriler'i açıyorsa o öncelikli olur.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Kısayol sohbeti ayarlandı
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3774,7 +3774,7 @@ Open the shortcut chat with a tab long press	Sekmeye uzun basarak kısayol sohbe
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kısayol sohbetini açmak için bir sekme seç.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Sekmenin normal işlemi yerine kısayol sohbetini açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri, Favoriler'i veya Kaydedilenler'i açıyorsa o öncelikli olur.
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	Sekmenin normal işlemi yerine kısayol sohbetini açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri, Favoriler'i veya Kaydedilenler'i açıyorsa o öncelikli olur.
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Kısayol
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -4233,7 +4233,7 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 # context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
 Keep the counts on comments	Yorumlardaki sayıları koru
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
-With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Yorumlarda Yanıtla'yı gizle veya beğenileri gizle açıkken her yorum kalbini, beğeni ve yanıt sayısını korur ve bunlara dokunmak hiçbir şey yapmaz.
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	Yorumlarda Yanıtla'yı gizle veya beğenileri gizle açıkken her yorum kalbini, beğeni ve yanıt sayısını korur ve bunlara dokunmak hiçbir şey yapmaz.
 # context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
 Items in the comment menu	Yorum menüsündeki öğeler
 # context: Comments: the summary of Items in the comment menu while every item shows (#1114)

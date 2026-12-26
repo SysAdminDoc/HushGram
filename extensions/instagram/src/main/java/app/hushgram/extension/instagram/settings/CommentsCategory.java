@@ -101,8 +101,8 @@ final class CommentsCategory {
                 }
                 if (PatchFamily.commentReplyInBuild() || PatchFamily.commentLikesInBuild()) {
                     comments.addPreference(toggle(context, Settings.COMMENT_KEEP_COUNTS, L10n.t("Keep the counts on comments"),
-                            L10n.t("With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and "
-                                    + "reply count, and tapping them does nothing.")));
+                            L10n.t("While Hide Reply on comments or Hide likes on comments is on, each comment keeps its "
+                                    + "heart, like count and reply count, and tapping them does nothing.")));
                 }
                 if (PatchFamily.commentAiLabelInBuild()) {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_AI_LABELS, L10n.t("Hide AI labels on comments"),

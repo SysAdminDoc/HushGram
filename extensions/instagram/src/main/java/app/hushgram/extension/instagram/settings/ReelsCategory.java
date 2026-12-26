@@ -242,7 +242,7 @@ final class ReelsCategory {
                             + "like the ones you open from Explore or a profile, so the reel, its buttons and the seek "
                             + "bar don't move down.")));
             reels.add(toggle(context, Settings.HIDE_REEL_REPLY_BAR, L10n.t("Hide the reply bar on reels from chats"),
-                    L10n.t("The Reply to box under a reel you open from a chat, with its reactions and plus button. "
+                    L10n.t("Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. "
                             + "The chat's own message box stays.")));
             reels.add(toggle(context, Settings.HIDE_REELS_TOP_BAR, L10n.t("Hide the top bar on the Reels tab"),
                     L10n.t("Takes away the row at the top of the Reels tab, with the Reels title, the camera button and "

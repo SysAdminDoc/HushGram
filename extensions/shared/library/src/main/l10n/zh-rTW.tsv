@@ -70,7 +70,7 @@ Loading older messages. %1$d messages so far.	正在載入較舊的訊息。目�
 Lock these settings	鎖定這些設定
 Mark a chat seen when you reply	回覆時將聊天標示為已讀
 Mark a chat seen when you react	回應時將聊天標示為已讀
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	與 Instagram 本身設定相同的簡潔列、開關與顏色，隨 Instagram 顯示深色或淺色。開啟時取代黑色設定頁面和淺色設定頁面。
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	與 Instagram 本身設定相同的簡潔列、開關與顏色，隨 Instagram 顯示深色或淺色。開啟時取代黑色設定頁面和淺色設定頁面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中對訊息傳送心情回應後，對方會看到你已讀到該則訊息。之後傳來的內容，對方仍看不到已讀。
 No messages found to save.	沒有可儲存的訊息。
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
@@ -1629,7 +1629,7 @@ Loading the picture...	正在載入圖片…
 Report a problem	回報問題
 Opens a GitHub report with your versions and settings filled in. Add what happened.	開啟已填入版本與設定的 GitHub 問題回報，請補充發生的情況。
 Hide the reply bar on reels from chats	隱藏從聊天開啟的 Reels 回覆列
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	隱藏從聊天開啟的 Reel 下方的回覆框、心情回應與加號按鈕。聊天本身的訊息輸入框仍會保留。
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	隱藏從聊天開啟的 Reel 下方的回覆框、心情回應與加號按鈕。聊天本身的訊息輸入框仍會保留。
 # context: Layout list title; it picks the font Instagram's text draws in
 Font	字型
 Text size	文字大小
@@ -1766,14 +1766,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	長按分頁開啟已儲存的個人檔案
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟已儲存的個人檔案。
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	長按 %1$s 會開啟你儲存的個人檔案，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需開啟「已儲存的個人檔案」。若同一分頁也用來開啟 HushGram、選擇播放畫質或切換幽靈模式，會優先執行那些操作。
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	長按 %1$s 會開啟你儲存的個人檔案，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需開啟「已儲存的個人檔案」。若同一分頁也用來開啟 HushGram、選擇播放畫質或切換幽靈模式，會優先執行那些操作。
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	在「最愛」保留分頁列
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	從首頁頂端開啟「最愛」時，Instagram 會隱藏分頁列。這個選項會保留分頁列，讓「搜尋」和「私訊」隨時一點就到。
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	長按分頁開啟「最愛」
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟「最愛」。
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	長按 %1$s 會開啟「最愛」，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案，會優先執行那些操作。
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	長按 %1$s 會開啟「最愛」，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案，會優先執行那些操作。
 Buttons on the share sheet	分享表單按鈕
 Every button under the people on the share sheet shows. Untick the ones you don't use.	分享表單中聯絡人下方的所有按鈕皆會顯示。取消勾選用不到的按鈕。
 Left off the share sheet: %1$s.	分享表單中已隱藏：%1$s。
@@ -2948,7 +2948,7 @@ Hide the speed lock message	隱藏速度鎖定訊息
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	鎖定 Reel 的播放速度和解除鎖定時，不顯示 Instagram 的提示訊息。鎖定仍然有效.
 Remove hidden data from saved photos	移除已儲存照片中的隱藏資料
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	從你儲存的每張照片中移除 Meta 的 FBMD 追蹤標記，以及相機、地點和時間等資訊。圖片和色彩保持不變。開啟「在儲存的照片和影片中加入來源資訊」時，之後仍會寫入來源。僅適用於 JPEG 照片。
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	從你儲存的每張照片中移除 Meta 的 FBMD 追蹤標記，以及相機、地點和時間等資訊。圖片和色彩保持不變。開啟「在儲存的照片和影片中加入來源資訊」時，之後仍會寫入來源。僅適用於 JPEG 照片。
 Ask for VP9 instead of AV1	改要求 VP9 而非 AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	VP9 請求失敗，已儲存應用程式的版本。
@@ -3765,7 +3765,7 @@ Open Saved with a tab long press	長按分頁開啟「已儲存」
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你儲存的貼文和 Reels。
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	已設定快捷聊天
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3777,7 +3777,7 @@ Open the shortcut chat with a tab long press	長按分頁開啟快捷聊天
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你的快捷聊天。
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	快捷聊天
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -4236,7 +4236,7 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 # context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
 Keep the counts on comments	保留留言的數字
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
-With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	開啟隱藏留言的回覆或讚時，每則留言保留愛心、讚數和回覆數，點按它們不會有任何作用。
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	開啟隱藏留言的回覆或讚時，每則留言保留愛心、讚數和回覆數，點按它們不會有任何作用。
 # context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
 Items in the comment menu	留言選單中的項目
 # context: Comments: the summary of Items in the comment menu while every item shows (#1114)

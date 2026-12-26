@@ -205,7 +205,8 @@ public class InstagramSettingsPageTest {
         SwitchPreference instagram = instagramSwitch();
         assertEquals("Instagram settings page", instagram.getTitle().toString());
         assertEquals("Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. "
-                + "Takes the place of Black and Light settings page while it's on.", instagram.getSummary().toString());
+                + "Takes the place of Black settings page and Light settings page while it's on.",
+                instagram.getSummary().toString());
         assertFalse("off to start", instagram.isChecked());
         assertSame(ScreenColors.BLACK, ScreenColors.current());
         Preference light = page.findPreference(Settings.SETTINGS_LIGHT_LOOK.key);

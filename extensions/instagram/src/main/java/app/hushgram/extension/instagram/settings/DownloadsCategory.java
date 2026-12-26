@@ -210,8 +210,8 @@ final class DownloadsCategory {
             downloads.addPreference(toggle(context, Settings.SAVE_PHOTO_SCRUB,
                     L10n.t("Remove hidden data from saved photos"),
                     L10n.t("Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place "
-                            + "and time details. The picture and its colors stay the same. With Add the source on, "
-                            + "the source still goes in afterward. JPEG photos only.")));
+                            + "and time details. The picture and its colors stay the same. With Add the source to saved "
+                            + "photos and videos on, the source still goes in afterward. JPEG photos only.")));
             // Only the saves of a post, a reel or a story know the media's id, which the list keeps.
             if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.STORY_DOWNLOAD)
                     || build.contains(PatchFamily.VIDEO_DOWNLOAD)) {

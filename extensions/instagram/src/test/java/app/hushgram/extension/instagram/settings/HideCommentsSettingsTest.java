@@ -178,8 +178,8 @@ public class HideCommentsSettingsTest {
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_KEEP_COUNTS.key);
         assertNotNull(row);
         assertEquals("Keep the counts on comments", row.getTitle().toString());
-        assertEquals("With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply "
-                + "count, and tapping them does nothing.", row.getSummary().toString());
+        assertEquals("While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like "
+                + "count and reply count, and tapping them does nothing.", row.getSummary().toString());
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(section);
         assertEquals("right after Hide likes on comments", Settings.HIDE_COMMENT_LIKES.key,

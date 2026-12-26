@@ -66,7 +66,7 @@ Loading older messages. %1$d messages so far.	กำลังโหลดข้�
 Lock these settings	ล็อกการตั้งค่าเหล่านี้
 Mark a chat seen when you reply	ทำเครื่องหมายว่าอ่านแชทแล้วเมื่อคุณตอบกลับ
 Mark a chat seen when you react	ทำเครื่องหมายว่าอ่านแชทแล้วเมื่อคุณแสดงความรู้สึก
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	แถว สวิตช์ และสีเรียบๆ แบบการตั้งค่าของ Instagram เอง มืดหรือสว่างตาม Instagram ใช้แทนหน้าการตั้งค่าสีดำและหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	แถว สวิตช์ และสีเรียบๆ แบบการตั้งค่าของ Instagram เอง มืดหรือสว่างตาม Instagram ใช้แทนหน้าการตั้งค่าสีดำและหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	การแสดงความรู้สึกต่อข้อความในแชทจะทำให้อีกฝ่ายเห็นว่าคุณได้อ่านถึงข้อความนั้นแล้ว ส่วนข้อความที่พวกเขาส่งมาหลังจากนั้นจะยังคงไม่ขึ้นว่าอ่านแล้วสำหรับพวกเขา
 No messages found to save.	ไม่พบข้อความที่จะบันทึก
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
@@ -1651,7 +1651,7 @@ Loading the picture...	กำลังโหลดรูปภาพ...
 Report a problem	รายงานปัญหา
 Opens a GitHub report with your versions and settings filled in. Add what happened.	เปิดรายงานบน GitHub พร้อมกรอกเวอร์ชันและการตั้งค่าของคุณไว้ล่วงหน้า โปรดระบุสิ่งที่เกิดขึ้นเพิ่มเติม
 Hide the reply bar on reels from chats	ซ่อนแถบตอบกลับบนรีลส์จากแชท
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	กล่อง "ตอบกลับ..." ใต้รีลส์ที่คุณเปิดจากแชท รวมถึงการแสดงความรู้สึกและปุ่มบวก โดยกล่องข้อความของแชทเองจะยังคงอยู่
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	ซ่อนกล่อง "ตอบกลับ..." ใต้รีลส์ที่คุณเปิดจากแชท รวมถึงการแสดงความรู้สึกและปุ่มบวก โดยกล่องข้อความของแชทเองจะยังคงอยู่
 # context: Layout list title; it picks the font Instagram's text draws in
 Font	แบบอักษร
 Text size	ขนาดข้อความ
@@ -1787,14 +1787,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	เปิดโปรไฟล์ที่บันทึกไว้ด้วยการกดค้างที่แท็บ
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดโปรไฟล์ที่บันทึกไว้แทน
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	กดค้างที่ %1$s เพื่อเปิดโปรไฟล์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม ต้องเปิดโปรไฟล์ที่บันทึกไว้ก่อน หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น หรือสลับโหมด Ghost การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	กดค้างที่ %1$s เพื่อเปิดโปรไฟล์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม ต้องเปิดโปรไฟล์ที่บันทึกไว้ก่อน หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น หรือสลับโหมด Ghost การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	คงแถบแท็บไว้ใน "รายการโปรด"
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Instagram จะซ่อนแถบแท็บเมื่อเปิด "รายการโปรด" จากด้านบนของหน้าหลัก ตัวเลือกนี้จะคงแถบไว้ ค้นหาและข้อความจึงอยู่ห่างแค่แตะเดียว
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	เปิด "รายการโปรด" ด้วยการกดค้างที่แท็บ
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิด "รายการโปรด" แทน
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	กดค้างที่ %1$s เพื่อเปิด "รายการโปรด" แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	กดค้างที่ %1$s เพื่อเปิด "รายการโปรด" แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
 Buttons on the share sheet	ปุ่มในแผ่นเมนูการแชร์
 Every button under the people on the share sheet shows. Untick the ones you don't use.	ปุ่มทั้งหมดที่อยู่ใต้รายชื่อบุคคลในแผ่นเมนูการแชร์จะแสดงขึ้น ยกเลิกการเลือกปุ่มที่คุณไม่ได้ใช้งาน
 Left off the share sheet: %1$s.	นำออกจากแผ่นเมนูการแชร์: %1$s
@@ -2942,7 +2942,7 @@ Hide the speed lock message	ซ่อนข้อความล็อกคว�
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	ไม่แสดงข้อความที่ Instagram แสดงเมื่อคุณล็อกความเร็วของรีลส์และเมื่อการล็อกสิ้นสุดลง การล็อกยังคงทำงานได้ตามปกติ
 Remove hidden data from saved photos	ลบข้อมูลที่ซ่อนอยู่ออกจากรูปภาพที่บันทึก
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	นำแท็กติดตาม FBMD ของ Meta ออกจากรูปภาพทุกรูปที่คุณบันทึก รวมถึงข้อมูลกล้อง สถานที่ และเวลา ภาพและสีของภาพจะเหมือนเดิม เมื่อเปิด "เพิ่มแหล่งที่มาลงในรูปภาพและวิดีโอที่บันทึก" แหล่งที่มาจะยังถูกเขียนลงไปหลังจากนั้น เฉพาะรูปภาพ JPEG เท่านั้น
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	นำแท็กติดตาม FBMD ของ Meta ออกจากรูปภาพทุกรูปที่คุณบันทึก รวมถึงข้อมูลกล้อง สถานที่ และเวลา ภาพและสีของภาพจะเหมือนเดิม เมื่อเปิด "เพิ่มแหล่งที่มาลงในรูปภาพและวิดีโอที่บันทึก" แหล่งที่มาจะยังถูกเขียนลงไปหลังจากนั้น เฉพาะรูปภาพ JPEG เท่านั้น
 Ask for VP9 instead of AV1	ขอ VP9 แทน AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	ขอ VP9 ไม่สำเร็จ จึงบันทึกสำเนาจากแอปไว้แทน
@@ -3759,7 +3759,7 @@ Open Saved with a tab long press	เปิด "บันทึกแล้ว" �
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทน
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	กดค้างที่ %1$s เพื่อเปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้หรือ "รายการโปรด" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	กดค้างที่ %1$s เพื่อเปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้หรือ "รายการโปรด" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	ตั้งแชทลัดแล้ว
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3771,7 +3771,7 @@ Open the shortcut chat with a tab long press	เปิดแชทลัดด�
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดแชทลัดของคุณแทน
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	กดค้างที่ %1$s เพื่อเปิดแชทลัดของคุณแทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ "รายการโปรด" หรือ "บันทึกแล้ว" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	กดค้างที่ %1$s เพื่อเปิดแชทลัดของคุณแทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ "รายการโปรด" หรือ "บันทึกแล้ว" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	แชทลัด
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -4230,7 +4230,7 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 # context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
 Keep the counts on comments	เก็บตัวเลขไว้ในความคิดเห็น
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
-With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	เมื่อเปิดซ่อนตอบกลับหรือซ่อนการถูกใจในความคิดเห็น แต่ละความคิดเห็นจะยังมีหัวใจ จำนวนถูกใจและจำนวนการตอบกลับ และการแตะจะไม่ทำอะไร
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	เมื่อเปิดซ่อนตอบกลับหรือซ่อนการถูกใจในความคิดเห็น แต่ละความคิดเห็นจะยังมีหัวใจ จำนวนถูกใจและจำนวนการตอบกลับ และการแตะจะไม่ทำอะไร
 # context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
 Items in the comment menu	รายการในเมนูความคิดเห็น
 # context: Comments: the summary of Items in the comment menu while every item shows (#1114)

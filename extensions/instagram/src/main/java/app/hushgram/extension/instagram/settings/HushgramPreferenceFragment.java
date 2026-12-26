@@ -12822,7 +12822,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.")
                         : L10n.f("Long press %1$s to open Your saved profiles instead of that tab's usual action. "
                                 + "Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab "
-                                + "opens HushGram, picks the playback quality or turns Ghost mode, that comes first.",
+                                + "opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes "
+                                + "first.",
                                 navigationLabel(target));
                 setSummary(summary);
                 return;
@@ -12832,7 +12833,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open Favorites instead.")
                         : L10n.f("Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and "
                                 + "other tabs stay the same. If the same tab opens HushGram, picks the playback quality, "
-                                + "turns Ghost mode or opens Saved profiles, that comes first.", navigationLabel(target));
+                                + "turns Ghost mode on or off, or opens Saved profiles, that comes first.",
+                                navigationLabel(target));
                 setSummary(summary);
                 return;
             }
@@ -12841,7 +12843,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.")
                         : L10n.f("Long press %1$s to open your Saved posts and reels instead of that tab's usual action. "
                                 + "Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the "
-                                + "playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.",
+                                + "playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, "
+                                + "that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
                 return;
@@ -12853,7 +12856,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.")
                         : L10n.f("Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal "
                                 + "taps and other tabs stay the same. If the same tab opens HushGram, picks the playback "
-                                + "quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.",
+                                + "quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, "
+                                + "that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
                 return;

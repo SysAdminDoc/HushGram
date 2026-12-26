@@ -70,7 +70,7 @@ Loading older messages. %1$d messages so far.	正在加载较旧的消息。目�
 Lock these settings	锁定这些设置
 Mark a chat seen when you reply	回复时将聊天标示为已读
 Mark a chat seen when you react	回应时将聊天标示为已读
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	与 Instagram 自身设置相同的简洁列、开关和颜色，随 Instagram 显示深色或浅色。开启时取代黑色设置页面和浅色设置页面。
+Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black settings page and Light settings page while it's on.	与 Instagram 自身设置相同的简洁列、开关和颜色，随 Instagram 显示深色或浅色。开启时取代黑色设置页面和浅色设置页面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中对消息发送心情回应后，对方会看到你已读到该条消息。之后传来的内容，对方仍看不到已读。
 No messages found to save.	没有可保存的消息。
 # context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
@@ -1629,7 +1629,7 @@ Loading the picture...	正在加载图片…
 Report a problem	上报问题
 Opens a GitHub report with your versions and settings filled in. Add what happened.	打开已填入版本与设置的 GitHub 问题上报，请补充发生的情况。
 Hide the reply bar on reels from chats	隐藏从聊天打开的 Reels 回复栏
-The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	隐藏从聊天打开的 Reel 下方的回复框、心情回应与加号按钮。聊天本身的消息输入框仍会保留。
+Hides the Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	隐藏从聊天打开的 Reel 下方的回复框、心情回应与加号按钮。聊天本身的消息输入框仍会保留。
 # context: Layout list title; it picks the font Instagram's text draws in
 Font	字体
 Text size	文字大小
@@ -1766,14 +1766,14 @@ Long press %1$s to turn Ghost mode on or off instead of that tab's usual action,
 # context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Saved profiles with a tab long press	长按标签页打开已保存的主页
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开已保存的主页。
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	长按 %1$s 会打开你保存的主页，取代该标签页原本的操作。一般点击与其他标签页不受影响。需打开“已保存的主页”。若同一标签页也用来打开 HushGram、选择播放画质或切换幽灵模式，会优先运行那些操作。
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode on or off, that comes first.	长按 %1$s 会打开你保存的主页，取代该标签页原本的操作。一般点击与其他标签页不受影响。需打开“已保存的主页”。若同一标签页也用来打开 HushGram、选择播放画质或切换幽灵模式，会优先运行那些操作。
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	在“特别关注”保留标签栏
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	从首页顶端打开“特别关注”时，Instagram 会隐藏标签栏。这个选项会保留标签栏，让“搜索”和“消息”随时一点就到。
 # context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
 Open Favorites with a tab long press	长按标签页打开“特别关注”
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开“特别关注”。
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	长按 %1$s 会打开“特别关注”，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页，会优先运行那些操作。
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.	长按 %1$s 会打开“特别关注”，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页，会优先运行那些操作。
 Buttons on the share sheet	分享表单按钮
 Every button under the people on the share sheet shows. Untick the ones you don't use.	分享表单中联系人下方的所有按钮皆会显示。取消勾选用不到的按钮。
 Left off the share sheet: %1$s.	分享表单中已隐藏：%1$s。
@@ -2948,7 +2948,7 @@ Hide the speed lock message	隐藏速度锁定消息
 # context: Summary of Hide the speed lock message (#702)
 Keeps the message Instagram shows when you lock a reel's speed, and when the lock ends, off the screen. The lock still works.	锁定 Reel 的播放速度和解除锁定时，不显示 Instagram 的提示消息。锁定仍然有效.
 Remove hidden data from saved photos	移除已保存照片中的隐藏数据
-Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	从你保存的每张照片中移除 Meta 的 FBMD 跟踪标记，以及相机、地点和时间等信息。图片和色彩保持不变。打开“在保存的照片和视频中加入来源信息”时，之后仍会写入来源。仅适用于 JPEG 照片。
+Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source to saved photos and videos on, the source still goes in afterward. JPEG photos only.	从你保存的每张照片中移除 Meta 的 FBMD 跟踪标记，以及相机、地点和时间等信息。图片和色彩保持不变。打开“在保存的照片和视频中加入来源信息”时，之后仍会写入来源。仅适用于 JPEG 照片。
 Ask for VP9 instead of AV1	改为请求 VP9 而非 AV1
 # context: Downloads: a toast after a save when Ask for VP9 instead of AV1 couldn't get the VP9 copy from Instagram's website, so the save kept the copy the app had (two short lines at most)
 VP9 request failed. Saved the app's copy.	VP9 请求失败，已保存应用里的版本。
@@ -3765,7 +3765,7 @@ Open Saved with a tab long press	长按标签页打开“已收藏”
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开你收藏的帖子和 Reels。
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	长按 %1$s 会打开你收藏的帖子和 Reels，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页或“特别关注”，会优先运行那些操作。
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles or Favorites, that comes first.	长按 %1$s 会打开你收藏的帖子和 Reels，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页或“特别关注”，会优先运行那些操作。
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	已设置快捷聊天
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3777,7 +3777,7 @@ Open the shortcut chat with a tab long press	长按标签页打开快捷聊天
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开你的快捷聊天。
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	长按 %1$s 会打开你的快捷聊天，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页、“特别关注”或“已收藏”，会优先运行那些操作。
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, Favorites or Saved, that comes first.	长按 %1$s 会打开你的快捷聊天，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页、“特别关注”或“已收藏”，会优先运行那些操作。
 # context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	快捷聊天
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
@@ -4236,7 +4236,7 @@ Writes each tab's name under its icon, the way Instagram names it in your langua
 # context: Comments: the Keep the counts on comments switch under Hide likes on comments (#1082)
 Keep the counts on comments	保留评论的数字
 # context: Comments: the summary under the Keep the counts on comments switch (#1082)
-With Hide Reply or Hide likes on comments on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	开启隐藏评论的回复或赞时，每条评论保留爱心、赞数和回复数，点按它们不会有任何作用。
+While Hide Reply on comments or Hide likes on comments is on, each comment keeps its heart, like count and reply count, and tapping them does nothing.	开启隐藏评论的回复或赞时，每条评论保留爱心、赞数和回复数，点按它们不会有任何作用。
 # context: Comments: the row that opens the list of items to keep in the menu you get holding a comment (#1114)
 Items in the comment menu	评论菜单中的项目
 # context: Comments: the summary of Items in the comment menu while every item shows (#1114)
