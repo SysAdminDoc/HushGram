@@ -150,6 +150,41 @@ public class OpenedLinkTest {
     }
 
     /**
+     * A story's web link names the story by its whole pk, and keeps that story only: no other story,
+     * a shorter pk whose code starts the same among them, and no post or reel. A highlight's link
+     * names none.
+     */
+    @Test
+    public void aStoryLinkKeepsThatStoryOnly() {
+        assertEquals(CODE, story("https://www.instagram.com/stories/someone/" + PK + "/?igsh=abc"));
+        assertEquals(CODE, story("https://instagram.com/stories/someone/" + PK));
+        assertNull("a highlight", story("https://www.instagram.com/stories/highlights/" + PK + "/"));
+        assertNull("an account's stories", story("https://www.instagram.com/stories/someone/"));
+        assertNull("a code isn't a story's pk", story("https://www.instagram.com/stories/someone/" + CODE + "/"));
+        assertNull("another host", story("https://example.com/stories/someone/" + PK + "/"));
+        assertNull("a post", story("https://www.instagram.com/p/" + CODE + "/"));
+        assertNull(OpenedLink.storyCodeIn(null));
+
+        OpenedLink.launched(launcher("https://www.instagram.com/stories/someone/" + PK + "/"));
+        assertTrue(OpenedLink.keepsStory(ID, "route", "filter"));
+        assertFalse("another story", OpenedLink.keepsStory("3456789012345678902_25025320", "route", "filter"));
+        String shorter = String.valueOf(Long.parseLong(PK) / 64);
+        assertEquals(CODE.substring(0, 10), OpenedLink.codeOfId(shorter));
+        assertFalse("a shorter pk whose code starts the same", OpenedLink.keepsStory(shorter, "route", "filter"));
+        assertFalse(OpenedLink.keepsStory(null, "route", "filter"));
+        assertFalse("a story's link keeps no post or reel", OpenedLink.keeps(ID, "route", "filter"));
+        assertFalse(OpenedLink.keepsId(PK, "route", "filter"));
+        assertFalse(OpenedLink.active());
+
+        now.addAndGet(OpenedLink.KEEP_MS + 1);
+        assertFalse(OpenedLink.keepsStory(ID, "route", "filter"));
+
+        OpenedLink.launched(launcher("https://www.instagram.com/p/" + CODE + "/"));
+        assertTrue(OpenedLink.keeps(ID, "route", "filter"));
+        assertFalse("a post's link keeps no story", OpenedLink.keepsStory(ID, "route", "filter"));
+    }
+
+    /**
      * With Hide the Reels tab on, a clips_home link naming a reel opens it over Home, the answer
      * Instagram gives a link whose reel opens there. Off, or for a link naming no reel, the answer
      * stays. The reel is kept either way.
@@ -172,6 +207,10 @@ public class OpenedLinkTest {
 
     private static String code(String link) {
         return OpenedLink.codeIn(Uri.parse(link));
+    }
+
+    private static String story(String link) {
+        return OpenedLink.storyCodeIn(Uri.parse(link));
     }
 
     private static Activity launcher(String link) {

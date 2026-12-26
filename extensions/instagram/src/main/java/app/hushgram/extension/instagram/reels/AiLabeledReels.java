@@ -275,7 +275,8 @@ public final class AiLabeledReels {
      * post as the loop takes it. Answers 1 for a story carrying Instagram's AI label, by the same
      * test {@link #page} makes, while Hide AI-labeled reels and Hide AI-labeled posts on Home are both
      * on, and the loop then leaves it out the way it leaves out a story it doesn't show, noting its
-     * time so the ring's seen state stays right. Answers 0 otherwise. Never throws.
+     * time so the ring's seen state stays right. Answers 0 otherwise, and for the story a link just
+     * opened ({@link OpenedLink#keepsStory}). Never throws.
      */
     public static int story(Object media) {
         return story(media, PATCHED, AiLabeledReels::postsSwitchedOn);
@@ -286,6 +287,7 @@ public final class AiLabeledReels {
         try {
             HookStatus.invoked(FamilyNames.AI_LABELED_REELS);
             if (!on.getAsBoolean() || !labeled(media, reader)) return 0;
+            if (OpenedLink.keepsStory(media, STORY_ROUTE, "AI-labeled stories")) return 0;
             FeedFilterCounters.removed(STORY_ROUTE, 1, LABELED);
             Logger.printDebug(() -> "AI-labeled posts: left a story out");
             return 1;

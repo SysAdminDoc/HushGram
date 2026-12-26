@@ -45,6 +45,10 @@ import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
  * <p>A post is told by its shortcode, the media pk written in the URL alphabet, so the link's code
  * is all that's kept, and never logged. A private post's link carries a longer code that starts with
  * the post's own.
+ *
+ * <p>A link to a story, stories then the account's name then the story's media pk, is kept the same
+ * way, as that pk's code, and only {@link #keepsStory} answers for it: Hide AI-labeled posts on Home
+ * leaves that one story in its account's stories, and no post, reel or other story is kept for it.
  */
 public final class OpenedLink {
     /** How long after a link came the item it named is left in, in milliseconds. */
@@ -65,14 +69,22 @@ public final class OpenedLink {
     private static final Set<String> ITEM_PATHS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "p", "reel", "reels", "tv")));
 
-    /** A link's code and when it came. */
+    /** The path part a story's link starts with, before the account's name and the story's pk. */
+    private static final String STORIES_PATH = "stories";
+
+    /** What follows stories in a highlight's link, whose number isn't a story's pk. */
+    private static final String HIGHLIGHTS_PATH = "highlights";
+
+    /** A link's code, when it came, and whether it named a story rather than a post or a reel. */
     private static final class Held {
         final String code;
         final long at;
+        final boolean story;
 
-        Held(String code, long at) {
+        Held(String code, long at, boolean story) {
             this.code = code;
             this.at = at;
+            this.story = story;
         }
     }
 
@@ -87,18 +99,29 @@ public final class OpenedLink {
     }
 
     /**
-     * Injected first thing in the URL launcher's onCreate. Keeps the code of the post or reel its
-     * link names, or forgets the last one for a link that names none. Never throws.
+     * Injected first thing in the URL launcher's onCreate. Keeps the code of the post, reel or story
+     * its link names, or forgets the last one for a link that names none. Never throws.
      */
     public static void launched(@Nullable Activity activity) {
         try {
             Intent intent = activity == null ? null : activity.getIntent();
-            String code = codeIn(intent == null ? null : intent.getData());
-            hold(code);
-            if (code != null) Logger.printDebug(() -> "Opened link: a link opened a post or a reel");
+            boolean named = read(intent == null ? null : intent.getData());
+            if (named) Logger.printDebug(() -> "Opened link: a link opened a post, a reel or a story");
         } catch (Throwable failure) {
             Logger.printException(() -> "Opened link: the launch link read failed", failure);
         }
+    }
+
+    /** Keeps the code of the post, reel or story [link] names, or forgets the last one; whether it named one. */
+    private static boolean read(@Nullable Uri link) {
+        String story = storyCodeIn(link);
+        if (story != null) {
+            held = new Held(story, clock.getAsLong(), true);
+            return true;
+        }
+        String code = codeIn(link);
+        hold(code);
+        return code != null;
     }
 
     /**
@@ -124,19 +147,20 @@ public final class OpenedLink {
         }
     }
 
-    /** Whether a link opened a post or a reel within {@link #KEEP_MS}. Never throws. */
+    /** Whether a link opened a post or a reel within {@link #KEEP_MS}, a story's link not counted. Never throws. */
     public static boolean active() {
         Held link = held;
-        return link != null && fresh(link);
+        return link != null && !link.story && fresh(link);
     }
 
     /**
      * Whether [media] is the post or reel a link opened within {@link #KEEP_MS}, which [filter] then
-     * leaves in, counted on [route]. False for null and when anything goes wrong. Never throws.
+     * leaves in, counted on [route]. False after a story's link, for null and when anything goes
+     * wrong. Never throws.
      */
     public static boolean keeps(@Nullable Object media, String route, String filter) {
         Held link = held;
-        if (link == null || media == null) return false;
+        if (link == null || link.story || media == null) return false;
         try {
             return fresh(link) && left(link, idOf.apply(media), route, filter);
         } catch (Throwable failure) {
@@ -148,11 +172,30 @@ public final class OpenedLink {
     /** {@link #keeps} for a post known by its media id, or by the media pk alone. Never throws. */
     public static boolean keepsId(@Nullable String mediaId, String route, String filter) {
         Held link = held;
-        if (link == null || mediaId == null) return false;
+        if (link == null || link.story || mediaId == null) return false;
         try {
             return fresh(link) && left(link, mediaId, route, filter);
         } catch (Throwable failure) {
             Logger.printException(() -> "Opened link: the post's id read failed", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether [media] is the story a link opened within {@link #KEEP_MS}, which [filter] then leaves
+     * in, counted on [route]. Only that story, by its whole pk: no other story of its account, and
+     * false after a post's or a reel's link, for null and when anything goes wrong. Never throws.
+     */
+    public static boolean keepsStory(@Nullable Object media, String route, String filter) {
+        Held link = held;
+        if (link == null || !link.story || media == null) return false;
+        try {
+            if (!fresh(link) || !link.code.equals(codeOfId(idOf.apply(media)))) return false;
+            FeedFilterCounters.sawKind(route, KEPT);
+            Logger.printDebug(() -> filter + ": left in the story a link opened");
+            return true;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Opened link: the story's id read failed", failure);
             return false;
         }
     }
@@ -170,7 +213,26 @@ public final class OpenedLink {
     }
 
     private static void hold(@Nullable String code) {
-        held = code == null ? null : new Held(code, clock.getAsLong());
+        held = code == null ? null : new Held(code, clock.getAsLong(), false);
+    }
+
+    /**
+     * The code of the story [link] names: an Instagram web link to stories, the account's name, then
+     * the story's media pk. Null for any other link, a highlight's among them, whose number isn't a
+     * story's.
+     */
+    @Nullable
+    static String storyCodeIn(@Nullable Uri link) {
+        if (link == null || !link.isHierarchical()) return null;
+        String scheme = lower(link.getScheme());
+        if (!"http".equals(scheme) && !"https".equals(scheme)) return null;
+        String host = lower(link.getHost());
+        if (host == null || !WEB_HOSTS.contains(host)) return null;
+        List<String> path = link.getPathSegments();
+        if (path == null || path.size() < 3 || !STORIES_PATH.equals(lower(path.get(0)))) return null;
+        if (HIGHLIGHTS_PATH.equals(lower(path.get(1)))) return null;
+        String code = codeOfId(path.get(2));
+        return code == null || code.length() < SHORTEST_CODE ? null : code;
     }
 
     /**
@@ -265,6 +327,6 @@ public final class OpenedLink {
 
     /** Keeps [link]'s code as a launch does, for tests. */
     public static void openForTests(@Nullable Uri link) {
-        hold(codeIn(link));
+        read(link);
     }
 }

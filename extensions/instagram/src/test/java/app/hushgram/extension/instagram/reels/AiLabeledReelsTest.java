@@ -195,6 +195,35 @@ public class AiLabeledReelsTest {
         }
     }
 
+    /**
+     * The story a stories link just opened shows though it's labeled, its account's other labeled
+     * stories still go, and the held story keeps no post or reel, its own pk's included.
+     */
+    @Test
+    public void theStoryALinkOpenedShows() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Clip opened = clip(true, "AI info");
+        Clip labeled = clip(true, "AI info");
+        Clip plain = new Clip(new Post(null));
+        OpenedLink.useForTests(media -> media == opened.post ? "3456789012345678901_77" : "3456789012345678902_77", null);
+        try {
+            OpenedLink.openForTests(Uri.parse("https://www.instagram.com/stories/someone/3456789012345678901/?igsh=abc"));
+            assertEquals(0, story(opened.post));
+            assertEquals(1, story(labeled.post));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains("AI-labeled stories: 0 lists, 0 items, 1 removed"));
+            assertTrue(report, report.contains(OpenedLink.KEPT));
+
+            assertNull("a held story keeps no post", feedItem(opened));
+            assertEquals("nor a reel", Collections.singletonList(plain), page(Arrays.asList(opened, labeled, plain)));
+
+            OpenedLink.openForTests(Uri.parse("https://www.instagram.com/p/" + code("3456789012345678901") + "/"));
+            assertEquals("a post's link keeps no story", 1, story(opened.post));
+        } finally {
+            OpenedLink.useForTests(null, null);
+        }
+    }
+
     /** The shortcode of the media pk [pk], as Instagram writes it in a link. */
     static String code(String pk) {
         String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
