@@ -257,6 +257,8 @@ Every HushGram release, newest first.
 * A story you open from an instagram.com/stories/ link now shows even when it carries the AI label and `Hide AI-labeled posts on Home` is on. That account's other labeled stories still stay hidden. Asked for in #174.
 * On Android 17, feed and story videos under the floating `Glass tab bar` keep their HDR, AV1 ones included, and the pill blurs them where they play. With the bar's blur off or in the Material look, videos no longer lose HDR. Reported in #1209.
 * On Android 17, the blur on a video under the glass pill turns off and back on with the phone's blur setting, battery saver included, even while nothing on screen moves. Reported in #1209.
+* The glass buttons at the top of Home no longer show a thin ring around them while you scroll, with `Glass buttons on Home's header` on. Each disc now takes the place of Instagram's own round chip. Reported in #1083.
+* With `Frosted edges on Home and Search` on, the frosted fade under Search's bar and Home's header moves with the bar as it slides away instead of jumping behind it. Reported in #1083.
 
 ### Improvements
 
