@@ -27,6 +27,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -85,6 +87,93 @@ public class LargerPhotosTest {
         assertEquals("a wider ask", 2048, LargerPhotos.wanted(2048, 1080, ON));
         assertEquals("an unknown screen", 1080, LargerPhotos.wanted(1080, 0, ON));
         assertEquals("switch off", 1080, LargerPhotos.wanted(1080, 1080, OFF));
+    }
+
+    /**
+     * #1192: a 10-page carousel on Home with only Ask for larger photos on. On 460 each page is a
+     * Media of its own with the sizes the server listed for it, and Instagram's picker (00pJ.A02,
+     * handing on to 00pK.A00 on 386614099) is handed one page's sizes and the width it shows at,
+     * which the hook raises to 1440 on a 1080 phone. Every page, the third and later included,
+     * still gets one of its own sizes, and neither the pages nor their sizes change in number.
+     */
+    @Test
+    public void everyPageOfATenPageCarouselKeepsItsOwnPhoto() {
+        List<List<Picture>> carousel = new ArrayList<>();
+        for (int page = 1; page <= 10; page++) carousel.add(page(page));
+        List<List<Picture>> before = new ArrayList<>();
+        for (List<Picture> sizes : carousel) before.add(new ArrayList<>(sizes));
+
+        for (int at = 0; at < carousel.size(); at++) {
+            List<Picture> sizes = carousel.get(at);
+            String page = "page " + (at + 1);
+            for (Kind kind : Kind.values()) {
+                Picture on = pick(kind, sizes, LargerPhotos.wanted(1080, 1080, ON));
+                Picture off = pick(kind, sizes, LargerPhotos.wanted(1080, 1080, OFF));
+                assertTrue(page + " " + kind + " got " + on, sizes.stream().anyMatch(size -> size == on));
+                assertTrue(page + " " + kind + " got " + off, sizes.stream().anyMatch(size -> size == off));
+                assertEquals(page + " " + kind, at == 6 ? 1440 : 1080, on.width);
+                assertEquals(page + " " + kind, 1080, off.width);
+            }
+            assertEquals(page, before.get(at), sizes);
+        }
+        assertEquals(10, carousel.size());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(LargerPhotos.ASKED + " " + 10 * Kind.values().length));
+        assertTrue(report, HookStatus.missing(FamilyNames.FULL_RESOLUTION).isEmpty());
+    }
+
+    /** A size as Instagram's ExtendedImageUrl has it: an address, a width and a height. */
+    private static final class Picture {
+        final String url;
+        final int width;
+        final int height;
+
+        Picture(String url, int width, int height) {
+            this.url = url;
+            this.width = width;
+            this.height = height;
+        }
+
+        @Override
+        public String toString() {
+            return url + " " + width + "x" + height;
+        }
+    }
+
+    /** The picker's mode: any size, a square one, or one that isn't square. */
+    private enum Kind { ANY, SQUARE, OTHER }
+
+    /**
+     * A page's sizes as the server lists them for a screen reported at 1440 (#500: 1080 and 480
+     * wide), portrait, square or landscape in turn. Page 7 also lists a 1440 one.
+     */
+    private static List<Picture> page(int page) {
+        int[] heights = {1350, 1080, 608};
+        int tall = heights[(page - 1) % heights.length];
+        List<Picture> sizes = new ArrayList<>();
+        if (page == 7) sizes.add(new Picture("p" + page + "_1440", 1440, tall * 1440 / 1080));
+        sizes.add(new Picture("p" + page + "_1080", 1080, tall));
+        sizes.add(new Picture("p" + page + "_480", 480, tall * 480 / 1080));
+        return sizes;
+    }
+
+    /**
+     * 460's picker, 00pK.A00 on 386614099: of the sizes of [kind], the one whose width is nearest
+     * [width] plus a twentieth, the narrower on a tie, and of any kind when none is of [kind].
+     */
+    private static Picture pick(Kind kind, List<Picture> sizes, int width) {
+        Picture best = null;
+        int nearest = Integer.MAX_VALUE;
+        for (Picture size : sizes) {
+            Kind its = size.width == size.height ? Kind.SQUARE : Kind.OTHER;
+            if (kind != Kind.ANY && kind != its) continue;
+            int distance = Math.abs(width + width / 20 - size.width);
+            if (distance < nearest || (best != null && distance == nearest && size.width < best.width)) {
+                best = size;
+                nearest = distance;
+            }
+        }
+        return best == null && kind != Kind.ANY ? pick(Kind.ANY, sizes, width) : best;
     }
 
     @Test
