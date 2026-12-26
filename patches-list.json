@@ -2285,7 +2285,7 @@
     },
     {
       "name": "Hide Instants",
-      "description": "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for sharing quick photos with friends. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for sharing quick photos with friends. Two more switches keep Instants: one hides the add Instants card while there are none, one closes Instants after the last one. All start off. Turn them on in HushGram settings > Messages.",
       "category": "Messages",
       "use": true,
       "dependencies": [
