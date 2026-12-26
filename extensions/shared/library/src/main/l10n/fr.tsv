@@ -746,7 +746,7 @@ Set a phone screen lock so HushGram can lock Instagram.	Verrouillage d'écran re
 Set a phone screen lock so HushGram can lock messages.	Verrouillage d'écran requis pour les messages.
 Set a phone screen lock so HushGram can lock Saved.	Verrouillage d'écran requis pour les Enregistrements.
 Hides the cards between posts that ask you to rate what you saw.	Masque les cartes entre les publications qui vous demandent d'évaluer ce que vous avez vu.
-Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Masque les rangées de produits à acheter et d'achats en direct qu'Instagram place entre les publications, ainsi que les vignettes de boutique dans Explorer. Les publications avec des produits identifiés n'affichent pas le sac d'achat.
+Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a tap brings up or the View shop bar, and profiles don't show the Shop button.	Masque les rangées de produits à acheter et d'achats en direct qu'Instagram place entre les publications, ainsi que les vignettes de boutique dans Explorer. Les publications n'affichent ni le sac d'achat, ni les étiquettes de produits qu'un appui fait apparaître, ni la barre de la boutique, et les profils n'affichent pas le bouton de la boutique.
 Unlock	Déverrouiller
 Unlock Instagram	Déverrouiller Instagram
 Unlock your messages	Déverrouiller vos messages

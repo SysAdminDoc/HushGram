@@ -2182,6 +2182,22 @@ except 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram
 on 386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/*; sites 2 class-holding itas-android
 except 386421780,386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
 #
+# Hide shopping also hands a post's tags to ProductTags.tags right before they go to the view a tap
+# on the photo shows, through TagsLayout.setTags' overload taking the post's state and page, in the
+# two methods that call it: the feed photo's binder (044c.A04 on 386614099) and a merged lambda
+# binding the same view (0Jua.A0F). The overload taking a list, a boolean and the session, which
+# making a post uses, gets nothing. It asks ProductTags.shopBar once, between the static check of
+# whether a post gets the View shop bar and the branch to the bar enum's SHOPPING constant, in the
+# post's bar picker holding both schema names (05wX.A04). And it runs a profile's button kinds
+# through ProductTags.profileButtons first thing in the split that sorts them with Instagram's
+# order and makes the row of the first three (0Bff.A00), the one method of its shape sorting with a
+# Comparator. None of the three holds a string of its own besides the bar picker.
+once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->tags(Ljava/util/List;)Ljava/util/List; in instance (Lcom/instagram/common/session/UserSession;LX/*;Z)V holding Lcom/instagram/tagging/widget/TagsLayout;->setTags(Ljava/util/List;LX/*;LX/*;IZZLcom/instagram/common/session/UserSession;)V
+once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->tags(Ljava/util/List;)Ljava/util/List; in static (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; holding Lcom/instagram/tagging/widget/TagsLayout;->setTags(Ljava/util/List;LX/*;LX/*;IZZLcom/instagram/common/session/UserSession;)V
+once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->shopBar(I)I in instance (LX/*;LX/*;LX/*;LX/*;LX/*;)V holding ig4a-instagram-schema itas-android LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)Z
+start-call Lapp/hushgram/extension/instagram/feed/ProductTags;->profileButtons(Ljava/util/List;)Ljava/util/List; in instance (LX/*;LX/*;LX/*;Ljava/util/List;ZZ)LX/*; holding LX/*;->*(Ljava/lang/Iterable;Ljava/util/Comparator;)Ljava/util/List;
+once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->profileButtons(Ljava/util/List;)Ljava/util/List; in instance (LX/*;LX/*;LX/*;Ljava/util/List;ZZ)LX/*; holding LX/*;->*(Ljava/lang/Iterable;Ljava/util/Comparator;)Ljava/util/List;
+#
 # Hide 'Are you interested?' bubbles asks FeedInterest once in Home's row builder, where its two
 # module checks meet and the question's row is about to be added, and a yes goes on to the builder's
 # return. The builder is the one instance method of the shape (adapter list, Object, Object)V that

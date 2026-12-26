@@ -116,6 +116,11 @@ val hideSuggestedPostsPatch = bytecodePatch(
         val caughtUpCard = hideCaughtUpCardOrWarn()
         // Hide the Join bar on channel posts (#625). A build without it keeps the bar.
         val channelJoinBar = hideChannelJoinBarOrWarn()
+        // What else Hide shopping takes away: the products a tap on a post shows, the View shop bar
+        // under it and the Shop button on profiles. A build without one of them keeps that one.
+        val productTagLists = productTagListsOrWarn()
+        val shopBar = shopBarBranchOrWarn()
+        val profileShop = profileButtonSplitOrWarn()
         filterSuggestedFeedItems()
         endFollowingAtItsCard()
         // The Older Posts page's loading row, a separate builder; a build without it keeps Instagram's row.
@@ -128,6 +133,10 @@ val hideSuggestedPostsPatch = bytecodePatch(
         channelJoinBar?.write(this)
         exploreShops.write(this)
         productTags.forEach { it.write(this) }
+        // Each reads its method again as it is now, so the writes above don't move it.
+        productTagLists?.write(this)
+        shopBar?.write(this)
+        profileShop?.write(this)
         interest.write(this)
         groupedInterest.write(this)
         reelsInterest?.write(this)

@@ -146,8 +146,8 @@ final class FeedCategory {
                             + "to expire. Pull down on Home to refresh after changing it.")));
             feed.addPreference(toggle(context, Settings.HIDE_FEED_SHOPPING, L10n.t("Hide shopping"),
                     L10n.t("Hides the rows of products to shop and live shopping that Instagram puts between posts, "
-                            + "and the shop tiles in Explore. Posts with tagged products don't show the shopping "
-                            + "bag.")));
+                            + "and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a "
+                            + "tap brings up or the View shop bar, and profiles don't show the Shop button.")));
             feed.addPreference(toggle(context, Settings.HIDE_FEED_INTEREST, L10n.t("Hide 'Are you interested?' bubbles"),
                     L10n.t("Hides the bubble under a post that asks 'Are you interested in this post?' with Not "
                             + "interested and Interested buttons. Nothing is answered for you.")));

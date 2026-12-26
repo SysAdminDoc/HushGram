@@ -2583,8 +2583,8 @@ public final class TableFr_1 {
                 "Masque de la barre des stories en haut de l'Accueil les cartes rewind, qui ram\u00e8nent d'anciennes stories \u00e0 la une.");
         table.put("Hides the rows of accounts, shops and hashtags Instagram suggests you follow.",
                 "Masque les rang\u00e9es de comptes, boutiques et hashtags qu'Instagram vous sugg\u00e8re de suivre.");
-        table.put("Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.",
-                "Masque les rang\u00e9es de produits \u00e0 acheter et d'achats en direct qu'Instagram place entre les publications, ainsi que les vignettes de boutique dans Explorer. Les publications avec des produits identifi\u00e9s n'affichent pas le sac d'achat.");
+        table.put("Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts don't show the shopping bag, the product labels a tap brings up or the View shop bar, and profiles don't show the Shop button.",
+                "Masque les rang\u00e9es de produits \u00e0 acheter et d'achats en direct qu'Instagram place entre les publications, ainsi que les vignettes de boutique dans Explorer. Les publications n'affichent ni le sac d'achat, ni les \u00e9tiquettes de produits qu'un appui fait appara\u00eetre, ni la barre de la boutique, et les profils n'affichent pas le bouton de la boutique.");
         table.put("Hides the rows of stories that Instagram puts between posts, like stories that are about to expire. Pull down on Home to refresh after changing it.",
                 "Masque les rang\u00e9es de stories qu'Instagram place entre les publications, comme les stories sur le point d'expirer. Tirez l'Accueil vers le bas pour l'actualiser apr\u00e8s un changement.");
         table.put("Hides the status bar and the navigation bar while Explore shows. Swipe in from the edge to bring them back for a moment.",
