@@ -236,6 +236,7 @@ public class BadDexFixture {
     private static final String WINDOW = "Landroid/view/Window;";
     private static final String PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;";
     private static final String COMPONENT_NAME = "Landroid/content/ComponentName;";
+    private static final String TOAST = "Landroid/widget/Toast;";
     private static final String SETTINGS_ENTRY = "Lapp/hushgram/extension/fixture/settings/SettingsEntry;";
     private static final String OVERRIDE_TABLE = "Lcom/facebook/mobileconfig/MobileConfigOverridesTableHolder;";
     private static final String OVERRIDE_WRITER = "Lcom/facebook/mobileconfig/troubleshooting/MobileConfigOverridesWriterHolder;";
@@ -486,6 +487,9 @@ public class BadDexFixture {
             "no-call Landroid/app/NotificationManager;->cancel(Ljava/lang/String;I)V outside Lapp/hushgram/extension/",
             "no-call Landroid/content/pm/PackageManager;->setComponentEnabledSetting(Landroid/content/ComponentName;II)V outside Lapp/hushgram/extension/",
             "no-call Landroid/content/pm/PackageManager;->setComponentEnabledSettings(Ljava/util/List;)V outside Lapp/hushgram/extension/",
+            "no-call Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast; outside Lapp/hushgram/extension/",
+            "no-call Landroid/widget/Toast;->makeText(Landroid/content/Context;II)Landroid/widget/Toast; outside Lapp/hushgram/extension/",
+            "no-call Landroid/widget/Toast;->cancel()V outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->entered(Ljava/lang/Object;Ljava/lang/Object;)V outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->hideSection()Z outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z outside Lapp/hushgram/extension/",
@@ -535,8 +539,9 @@ public class BadDexFixture {
      * One of the framework calls a patch sends to an extension stand-in (the settings patch's
      * ShortcutManager calls, Group notifications' NotificationManager.notify and cancel, Allow
      * screenshots' Window.setFlags and Window.addFlags, Spoof location's Location reads, Turn off
-     * HDR brightness boosts' headroom and color mode calls and Pick the app icon's PackageManager
-     * component calls): the manager it's made on, its name,
+     * HDR brightness boosts' headroom and color mode calls, Pick the app icon's PackageManager
+     * component calls and Toasts above the tab bar's Toast.makeText and Toast.cancel): the manager
+     * it's made on (for a static call like makeText, the class it's made of), its name,
      * what it answers, the publisher method that makes it, whether that method makes it as a range
      * call and what it takes after the manager. Its bad build is "bad-shortcut-[caseName]-left".
      * The case name tells calls of one name apart.
@@ -549,9 +554,16 @@ public class BadDexFixture {
         final String caller;
         final String caseName;
         final boolean range;
+        /** Made on the manager, or false for a static call, which takes no manager. */
+        final boolean onManager;
 
         ShortcutCall(String manager, String name, String answers, String caller, String caseName, boolean range,
                 String... takes) {
+            this(manager, name, answers, caller, caseName, range, true, takes);
+        }
+
+        private ShortcutCall(String manager, String name, String answers, String caller, String caseName,
+                boolean range, boolean onManager, String[] takes) {
             this.manager = manager;
             this.name = name;
             this.takes = takes;
@@ -559,10 +571,18 @@ public class BadDexFixture {
             this.caller = caller;
             this.caseName = caseName;
             this.range = range;
+            this.onManager = onManager;
         }
 
-        /** The manager, then what the call takes. */
+        /** A static call of [owner]'s, which its stand-in takes the same parameters for. */
+        static ShortcutCall ofStatic(String owner, String name, String answers, String caller, String caseName,
+                String... takes) {
+            return new ShortcutCall(owner, name, answers, caller, caseName, false, false, takes);
+        }
+
+        /** The manager when the call is made on one, then what the call takes. */
         String[] parameters() {
+            if (!onManager) return takes.clone();
             String[] all = new String[takes.length + 1];
             all[0] = manager;
             System.arraycopy(takes, 0, all, 1, takes.length);
@@ -573,13 +593,16 @@ public class BadDexFixture {
             return method(manager, name, answers, takes);
         }
 
-        /** The stand-in: static, of the same name, the manager first, the same answer. */
+        /** The stand-in: static, of the same name, the manager first if any, the same answer. */
         ImmutableMethodReference standIn() {
             return method(SETTINGS_ENTRY, name, answers, parameters());
         }
     }
 
-    /** All twenty-one, as the contract file names them. The update and the transaction's two calls go as range calls. */
+    /**
+     * All twenty-four, as the contract file names them. The update and the transaction's two calls go
+     * as range calls. Both makeText calls are static, so the publisher makes them on no toast.
+     */
     private static final List<ShortcutCall> SHORTCUT_CALLS = Arrays.asList(
             new ShortcutCall(SHORTCUT_MANAGER, "pushDynamicShortcut", "V", "push", "push", false, SHORTCUT_INFO),
             new ShortcutCall(SHORTCUT_MANAGER, "addDynamicShortcuts", "Z", "add", "add", false, SHORTCUT_LIST),
@@ -607,7 +630,11 @@ public class BadDexFixture {
             new ShortcutCall(PACKAGE_MANAGER, "setComponentEnabledSetting", "V", "componentSetting", "component-setting",
                     false, COMPONENT_NAME, "I", "I"),
             new ShortcutCall(PACKAGE_MANAGER, "setComponentEnabledSettings", "V", "componentSettings", "component-settings",
-                    false, "Ljava/util/List;"));
+                    false, "Ljava/util/List;"),
+            ShortcutCall.ofStatic(TOAST, "makeText", TOAST, "makeText", "toast-make-text",
+                    CONTEXT, "Ljava/lang/CharSequence;", "I"),
+            ShortcutCall.ofStatic(TOAST, "makeText", TOAST, "makeTextId", "toast-make-text-id", CONTEXT, "I", "I"),
+            new ShortcutCall(TOAST, "cancel", "V", "cancelToast", "toast-cancel", false));
 
     /** A real native override boundary, with a receiver followed by its exact typed arguments. */
     private static final class OverrideCall {
@@ -1741,22 +1768,24 @@ public class BadDexFixture {
     }
 
     /**
-     * [call] made on a method's parameters, the manager first: the framework's virtual call, or,
-     * when [sent], the stand-in's static one, as the settings patch writes it. A method that
-     * answers keeps its answer in v0, so its parameters start at v1.
+     * [call] made on a method's parameters, the manager first: the framework's virtual call (or
+     * static, for a call made on no manager), or, when [sent], the stand-in's static one, as the
+     * settings patch writes it. A method that answers keeps its answer in v0, so its parameters
+     * start at v1.
      */
     private static Instruction shortcutInvoke(ShortcutCall call, boolean sent) {
         int first = width(call.answers);
         int count = 0;
         for (String parameter : call.parameters()) count += width(parameter);
         ImmutableMethodReference callee = sent ? call.standIn() : call.framework();
+        boolean isStatic = sent || !call.onManager;
         if (call.range) {
-            return new ImmutableInstruction3rc(sent ? Opcode.INVOKE_STATIC_RANGE : Opcode.INVOKE_VIRTUAL_RANGE,
+            return new ImmutableInstruction3rc(isStatic ? Opcode.INVOKE_STATIC_RANGE : Opcode.INVOKE_VIRTUAL_RANGE,
                     first, count, callee);
         }
         int[] r = new int[5];
         for (int i = 0; i < count; i++) r[i] = first + i;
-        return new ImmutableInstruction35c(sent ? Opcode.INVOKE_STATIC : Opcode.INVOKE_VIRTUAL, count,
+        return new ImmutableInstruction35c(isStatic ? Opcode.INVOKE_STATIC : Opcode.INVOKE_VIRTUAL, count,
                 r[0], r[1], r[2], r[3], r[4], callee);
     }
 
@@ -1766,7 +1795,7 @@ public class BadDexFixture {
         return type.equals("J") || type.equals("D") ? 2 : 1;
     }
 
-    /** A static method of [owner] taking what [call] takes, the manager first: [invoke], then its answer returned. */
+    /** A static method of [owner] taking what [call] takes, the manager first if any: [invoke], then its answer returned. */
     private static Method shortcutMethod(String owner, String name, ShortcutCall call, Instruction invoke) {
         int answer = width(call.answers);
         List<Instruction> instructions = new ArrayList<>();
