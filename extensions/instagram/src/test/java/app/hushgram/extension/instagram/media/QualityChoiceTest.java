@@ -8,6 +8,7 @@ package app.hushgram.extension.instagram.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -31,6 +32,7 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
@@ -51,7 +53,7 @@ public class QualityChoiceTest {
     /** Instagram's evaluator as far as the hook sees it: its tracks and the track it keeps to. */
     private static final class Evaluator {
         String customTrack;
-        final Format[] formats;
+        Format[] formats;
 
         Evaluator(String... labels) {
             formats = new Format[labels.length];
@@ -115,6 +117,11 @@ public class QualityChoiceTest {
         public void setCustomQuality(Object evaluator, String label) {
             ((Evaluator) evaluator).setCustomQuality(setterKeepsNothing ? "no such label" : label);
         }
+
+        @Override
+        public void setFormats(Object evaluator, Object[] formats) {
+            ((Evaluator) evaluator).formats = (Format[]) formats;
+        }
     }
 
     private FakeAccess access;
@@ -137,6 +144,7 @@ public class QualityChoiceTest {
         Settings.DEFAULT_PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY_STEPS_DOWN.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
     }
@@ -298,10 +306,127 @@ public class QualityChoiceTest {
         assertNull(QualityReader.trackFormats(new Object()));
         assertNull(QualityReader.formatLabel(new Object()));
         QualityReader.setCustomQuality(new Object(), "720p");
+        QualityReader.setTrackFormats(new Object(), new Object[0]);
         QualityChoice.access = QualityChoice.PATCHED;
         Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P720);
         QualityChoice.firstChoice(new Object());
         assertEquals(FamilyNames.PLAYBACK_QUALITY + ": invoked 1, 0 found, 0 missing", statusLine());
+    }
+
+    /**
+     * A new video's first choice as Instagram's player makes it: the choice comes with the whole
+     * track group, then the evaluator keeps the first [kept] of those tracks, the ones Instagram's
+     * caps left it, and the hook runs. Answers the label of the track it keeps to.
+     */
+    private static String firstChoiceOfGroup(Evaluator video, int kept) {
+        Format[] group = video.formats;
+        video.formats = null;
+        QualityChoice.eachChoice(video, null, null, null, null, null, null, Arrays.copyOf(group, kept), group, 1f, 0L, 0L, 0L);
+        video.formats = Arrays.copyOf(group, kept);
+        QualityChoice.firstChoice(video);
+        return video.playing();
+    }
+
+    /**
+     * The acceptance (#761): Instagram's first choice keeps only the tracks its own caps leave,
+     * such as one by width or one while the feed scrolls, and never looks at the rest again, so
+     * Highest with Drop quality to keep playing off stayed under the video's top rung for its
+     * whole length. Highest now plays the top of the whole track group the choice is handed, and
+     * the log names what played, what the video offered and what Instagram's first choice had.
+     */
+    @Test
+    public void highestPlaysTheTopOfTheWholeGroupNotOfTheFirstChoice() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Settings.PLAYBACK_QUALITY_STEPS_DOWN.save(false);
+        BaseSettings.DEBUG.save(true);
+        Evaluator video = new Evaluator(REEL);
+        Format[] group = video.formats;
+        assertEquals("1080p", firstChoiceOfGroup(video, 7));
+        assertSame("the evaluator chooses among the whole group", group, video.formats);
+        String report = LogBufferManager.buildExportText();
+        String line = QualityChoice.PREFIX + "highest started a video at 1080p of " + String.join(", ", REEL)
+                + ", where Instagram's first choice had only 240p, 270p, 360p, 480p, 540p, 640p, 720p.";
+        assertTrue(report, report.contains(line));
+        assertEquals("1080p", choice(video, 1000, 1000, 100));
+
+        // A quality the first choice already has plays from the tracks it kept.
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P720);
+        Evaluator has = new Evaluator(REEL);
+        assertEquals("720p", firstChoiceOfGroup(has, 7));
+        assertEquals(7, has.formats.length);
+        LogBufferManager.clearLogBuffer();
+
+        // With the step down on, a video held under a recent step down can still climb to the top.
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Settings.PLAYBACK_QUALITY_STEPS_DOWN.save(true);
+        Evaluator held = new Evaluator(REEL);
+        assertEquals("1080p", firstChoiceOfGroup(held, 8));
+        assertEquals("1080p", choice(held, 0, 0, 2000));
+        assertEquals("1080p", choice(held, 1000, 1000, 1600));
+        assertEquals("720p", choice(held, 2000, 2000, 1200));
+        Evaluator next = new Evaluator(REEL);
+        Format[] nextGroup = next.formats;
+        next.formats = null;
+        QualityChoice.eachChoice(next, null, null, null, null, null, null, null, nextGroup, 1f, 0L, 0L, 0L);
+        next.formats = Arrays.copyOf(nextGroup, 6);
+        assertEquals("held under the step down, from the whole group", "720p", firstChoice(next, 3000));
+        assertSame("and able to climb back to its top", nextGroup, next.formats);
+    }
+
+    /**
+     * The group is used only when it holds every track the first choice kept, the same tracks, and
+     * a setter that keeps nothing from it puts the first choice's tracks back.
+     */
+    @Test
+    public void onlyTheEvaluatorsOwnGroupIsChosenFrom() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator("240p", "480p", "720p");
+        Format[] kept = video.formats;
+        Format[] other = new Evaluator(REEL).formats;
+        video.formats = null;
+        QualityChoice.eachChoice(video, null, null, null, null, null, null, kept, other, 1f, 0L, 0L, 0L);
+        video.formats = kept;
+        assertEquals("another video's group", "720p", firstChoice(video));
+        assertSame(kept, video.formats);
+
+        Evaluator unlike = new Evaluator(REEL);
+        Format[] lookalike = new Evaluator(REEL).formats;
+        Format[] ownKept = Arrays.copyOf(unlike.formats, 7);
+        unlike.formats = null;
+        QualityChoice.eachChoice(unlike, null, null, null, null, null, null, ownKept, lookalike, 1f, 0L, 0L, 0L);
+        unlike.formats = ownKept;
+        assertEquals("labels alike, tracks not the same", "720p", firstChoice(unlike));
+
+        Evaluator stale = new Evaluator(REEL);
+        Format[] staleGroup = stale.formats;
+        stale.formats = null;
+        QualityChoice.eachChoice(stale, null, null, null, null, null, null, null, "not tracks", 1f, 0L, 0L, 0L);
+        stale.formats = Arrays.copyOf(staleGroup, 7);
+        assertEquals("no group handed over", "720p", firstChoice(stale));
+
+        Evaluator later = new Evaluator(REEL);
+        Format[] laterGroup = later.formats;
+        later.formats = Arrays.copyOf(laterGroup, 7);
+        QualityChoice.eachChoice(later, null, null, null, null, null, null, null, laterGroup, 1f, 0L, 0L, 0L);
+        assertEquals("handed over once the evaluator already had tracks", "720p", firstChoice(later));
+        assertNotSame(laterGroup, later.formats);
+
+        access.setterKeepsNothing = true;
+        Evaluator refused = new Evaluator(REEL);
+        Format[] refusedGroup = refused.formats;
+        refused.formats = null;
+        QualityChoice.eachChoice(refused, null, null, null, null, null, null, null, refusedGroup, 1f, 0L, 0L, 0L);
+        Format[] refusedKept = Arrays.copyOf(refusedGroup, 7);
+        refused.formats = refusedKept;
+        assertNull(firstChoice(refused));
+        assertSame("the first choice's tracks are back", refusedKept, refused.formats);
+        access.setterKeepsNothing = false;
+
+        HookStatus.clear();
+        access.failure = new IllegalStateException("the stub failed");
+        QualityChoice.eachChoice(new Evaluator(REEL), null, null, null, null, null, null, null, other, 1f, 0L, 0L, 0L);
+        assertTrue(HookStatus.missing(FamilyNames.PLAYBACK_QUALITY).get(0)
+                .startsWith("a working 'each choice' hook (it threw "));
     }
 
     /** A choice the evaluator makes [atMs] into the video's clock, at [positionMs] with [bufferedMs] buffered; then the rung it keeps to. */

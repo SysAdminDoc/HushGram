@@ -78,6 +78,7 @@ class DefaultPlaybackQualityTest {
             "$FORMATS_STUB($objectType)[$objectType",
             "$LABEL_STUB($objectType)$string",
             "$SETTER_STUB($objectType$string)V",
+            "$FORMATS_SETTER_STUB($objectType[$objectType)V",
         )) {
             assertTrue("the stub $stub is not in the extension: $stubs", stub in stubs)
         }
@@ -115,6 +116,7 @@ class DefaultPlaybackQualityTest {
         assertEquals(listOf(evaluator, "$evaluator->A0J:$tracks"), filled(context, FORMATS_STUB))
         assertEquals(listOf(format, "$info->A00($format)$info", "$info->A0A:$string"), filled(context, LABEL_STUB))
         assertEquals(listOf(evaluator, "$evaluator->A05($string)V"), filled(context, SETTER_STUB))
+        assertEquals(listOf(evaluator, tracks, "$evaluator->A0J:$tracks"), filled(context, FORMATS_SETTER_STUB))
 
         val status = context.method(SETTINGS_STATUS, "defaultPlaybackQuality").code()
         assertEquals("SettingsStatus.defaultPlaybackQuality() isn't switched on", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
@@ -135,6 +137,7 @@ class DefaultPlaybackQualityTest {
             Shape(publicKept = false) to "$evaluator->A0I:$string isn't public",
             Shape(publicInfo = false) to "$info isn't public",
             Shape(choiceTakes = false) to "->BHS takes ($objectType${tracks}J), not eight objects",
+            Shape(finalTracks = true) to "$evaluator->A0J:$tracks is final",
         )
         for ((shape, expected) in cases) {
             val context = PatchContexts.of(classes(shape) + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -160,6 +163,7 @@ class DefaultPlaybackQualityTest {
         assertEquals(listOf(evaluator, "$evaluator->A0I:$string"), filled(context, CUSTOM_TRACK_STUB))
         assertEquals(listOf(evaluator, "$evaluator->A0J:$tracks"), filled(context, FORMATS_STUB))
         assertEquals(listOf(format, "$info->A00($format)$info", "$info->A0A:$string"), filled(context, LABEL_STUB))
+        assertEquals(listOf(evaluator, tracks, "$evaluator->A0J:$tracks"), filled(context, FORMATS_SETTER_STUB))
 
         val choice = context.method(evaluator, "BHS").code()
         assertEquals("the hook on every choice first", EACH_CHOICE, choice[0].referenceText())
@@ -283,6 +287,11 @@ class DefaultPlaybackQualityTest {
 
         val taken = anchors.firstChoice.parameterTypes.map(Any::toString)
         assertEquals("$name: the choice's parameters", listOf("F", "J", "J", "J"), taken.takeLast(4))
+        // 460: the seventh is the tracks the first choice keeps, the eighth the whole group they're
+        // kept from, which the extension picks from (#761).
+        if ("386614099" in name) {
+            assertEquals("$name: the kept tracks, then the whole group", listOf(anchors.formats.type, anchors.formats.type), taken.subList(6, 8))
+        }
         val words = 1 + taken.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
         val registers = anchors.firstChoice.implementation!!.registerCount
         assertEquals("$name: the hook on every choice first", EACH_CHOICE, choice[0].referenceText())
@@ -295,6 +304,8 @@ class DefaultPlaybackQualityTest {
         assertEquals("$name: the label stub", listOf(formatType, labelOf.toString(), label.toString()), filled(context, LABEL_STUB))
         val setterName = setter?.name ?: SYNTHESIZED_SETTER
         assertEquals("$name: the setter stub", listOf(anchors.evaluator.type, "${anchors.evaluator.type}->$setterName($string)V"), filled(context, SETTER_STUB))
+        assertEquals("$name: the tracks setter stub", listOf(anchors.evaluator.type, anchors.formats.type, anchors.formats.toString()),
+            filled(context, FORMATS_SETTER_STUB))
         val written = context.classDefBy(anchors.evaluator.type).methods.filter { it.name == SYNTHESIZED_SETTER }
         assertEquals("$name: a setter is written only onto an evaluator with none", if (setter == null) 1 else 0, written.size)
         written.forEach {
@@ -339,7 +350,7 @@ class DefaultPlaybackQualityTest {
         }
         val reader = context.classDefBy(QUALITY_READER)
         val original = ExtensionDex.classDef(QUALITY_READER)
-        for (stub in listOf(CUSTOM_TRACK_STUB, FORMATS_STUB, LABEL_STUB, SETTER_STUB)) {
+        for (stub in listOf(CUSTOM_TRACK_STUB, FORMATS_STUB, LABEL_STUB, SETTER_STUB, FORMATS_SETTER_STUB)) {
             assertEquals("the stub $stub was filled", original.methods.single { it.name == stub }.code().map { it.opcode },
                 reader.methods.single { it.name == stub }.code().map { it.opcode })
         }
@@ -404,6 +415,7 @@ class DefaultPlaybackQualityTest {
         val idFromTrack: Boolean = true,
         val publicId: Boolean = true,
         val callsSetter: Boolean = true,
+        val finalTracks: Boolean = false,
     )
 
     /**
@@ -523,7 +535,7 @@ class DefaultPlaybackQualityTest {
                 """) else null,
             ),
             listOf(
-                ImmutableField(evaluator, "A0J", tracks, AccessFlags.PUBLIC.value or AccessFlags.VOLATILE.value, null, null, null),
+                ImmutableField(evaluator, "A0J", tracks, AccessFlags.PUBLIC.value or (if (shape.finalTracks) AccessFlags.FINAL.value else AccessFlags.VOLATILE.value), null, null, null),
                 ImmutableField(evaluator, "A0K", tracks, AccessFlags.PUBLIC.value, null, null, null),
                 ImmutableField(evaluator, "A0I", string, keptFlags or AccessFlags.VOLATILE.value, null, null, null),
                 ImmutableField(evaluator, "A0L", string, AccessFlags.PUBLIC.value, null, null, null),

@@ -2991,8 +2991,9 @@ once-call Lapp/hushgram/extension/instagram/media/PipWindowWidths;->captionsMade
 # choice of a track first keeps its tracks, so the call isn't first. The choice is the one method
 # holding "initializeCachedInitSegments" on 449, and "CachedSegmentManager" with it. Left out,
 # every video plays at the quality Instagram picks; twice or elsewhere, it isn't the hook the patch
-# wrote. The four QualityReader stubs the patch fills are the extension's own methods, read and
-# called only by QualityChoice, so they're no hook into Instagram and get no rule;
+# wrote. The five QualityReader stubs the patch fills are the extension's own methods, read and
+# called only by QualityChoice, so they're no hook into Instagram and get no rule; the fifth writes
+# the evaluator's tracks when its first choice lacks the rung picked (#761).
 # DefaultPlaybackQualityTest checks them on each declared build.
 once-call Lapp/hushgram/extension/instagram/media/QualityChoice;->firstChoice(Ljava/lang/Object;)V in instance (*)V holding initializeCachedInitSegments CachedSegmentManager
 # The same choice tells eachChoice() first thing, with the evaluator and every parameter where it

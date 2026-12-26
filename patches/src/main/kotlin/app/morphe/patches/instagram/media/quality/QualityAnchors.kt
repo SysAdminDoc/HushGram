@@ -62,6 +62,15 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * - (Read from 459, 2026-12-15.) The setter is back. The evaluator (LX/08ko) has its own A04(String)V,
  *   which the Hero method (LX/04Nk;->A1T) calls and which reads the tracks, looks the label up and
  *   keeps the id, as 457's did. So on 459 the anchors come from that setter and nothing is written.
+ * - (Read from 460, 2026-12-26, #761.) The choice (LX/08jb;->AwI) has one caller, the DASH chunk
+ *   source's LX/04Yx;->AZX. Its seventh parameter, the array the first choice keeps (A0P), is the
+ *   track group's tracks less the ones that chunk source blacklists first: those at or over a width
+ *   cap from Instagram's server settings, those over a cap while the feed scrolls (LX/0JqM), and
+ *   more. Its eighth is every track of the group, the same track objects, which the track selector
+ *   already limited to what the phone can play. The choice finds the kept id only among A0P, and
+ *   the chunk source finds the chosen track among the whole group by id. So the extension picks
+ *   from the eighth and, when the first choice lacks the rung picked, writes it to A0P through
+ *   [FORMATS_SETTER_STUB].
  */
 
 internal const val QUALITY_CHOICE = "$EXTENSION_PACKAGE/media/QualityChoice;"
@@ -78,6 +87,7 @@ internal const val CUSTOM_TRACK_STUB = "customTrack"
 internal const val FORMATS_STUB = "trackFormats"
 internal const val LABEL_STUB = "formatLabel"
 internal const val SETTER_STUB = "setCustomQuality"
+internal const val FORMATS_SETTER_STUB = "setTrackFormats"
 
 /** The custom-quality setter the patch writes onto an evaluator that has none of its own (458; 459 has one again). */
 internal const val SYNTHESIZED_SETTER = "${HELD_GETTER_PREFIX}setCustomQuality"

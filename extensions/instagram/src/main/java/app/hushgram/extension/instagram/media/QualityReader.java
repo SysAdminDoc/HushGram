@@ -47,4 +47,12 @@ final class QualityReader {
      */
     static void setCustomQuality(Object evaluator, @Nullable String label) {
     }
+
+    /**
+     * Filled in by the patch: makes [formats] the tracks the evaluator chooses among, which its
+     * custom-quality setter looks a label up in and it finds the kept track in. Only an evaluator,
+     * and an array of Instagram's own tracks, may be passed.
+     */
+    static void setTrackFormats(Object evaluator, Object[] formats) {
+    }
 }

@@ -175,8 +175,9 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
     listOf(evaluator, formatClass, labelClass, infoClass).distinctBy { it.type }.forEach {
         if (!AccessFlags.PUBLIC.isSet(it.accessFlags)) refuse("${it.type} isn't public, so the extension can't reach it")
     }
+    val formatsFlags = evaluator.fields.singleOrNull { it.name == formats.name && it.type == formats.type }?.accessFlags
     val members = listOfNotNull(
-        formats.toString() to evaluator.fields.singleOrNull { it.name == formats.name && it.type == formats.type }?.accessFlags,
+        formats.toString() to formatsFlags,
         customTrack.toString() to evaluator.fields.singleOrNull { it.name == customTrack.name && it.type == STRING }?.accessFlags,
         label.toString() to infoClass.fields.singleOrNull { it.name == label.name && it.type == label.type }?.accessFlags,
         labelOf.toString() to labelClass.methods.singleOrNull {
@@ -188,6 +189,8 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
     members.forEach { (name, flags) ->
         if (flags == null || !AccessFlags.PUBLIC.isSet(flags)) refuse("$name isn't public, so the extension can't reach it")
     }
+    // The extension writes the tracks when the first choice lacks the rung picked (#761).
+    if (formatsFlags != null && AccessFlags.FINAL.isSet(formatsFlags)) refuse("$formats is final, so the extension can't write it")
     // The setter the patch writes runs in the evaluator, which reads a track's id as the Hero method does.
     if (trackId != null) {
         val idFlags = classDefByOrNull(trackId.definingClass)?.fields?.singleOrNull { it.name == trackId.name && it.type == STRING }?.accessFlags
@@ -200,6 +203,7 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
         Triple(FORMATS_STUB, listOf(OBJECT), "[$OBJECT"),
         Triple(LABEL_STUB, listOf(OBJECT), STRING),
         Triple(SETTER_STUB, listOf(OBJECT, STRING), "V"),
+        Triple(FORMATS_SETTER_STUB, listOf(OBJECT, "[$OBJECT"), "V"),
     ).forEach { (name, parameters, answer) ->
         if (reader.stub(name, parameters, answer) == null) {
             refuse("$QUALITY_READER has no static $answer $name(${parameters.joinToString("")})")
@@ -323,6 +327,15 @@ private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
         """
             check-cast p0, $evaluator
             invoke-virtual { p0, p1 }, $evaluator->${anchors.setter}(Ljava/lang/String;)V
+            return-void
+        """,
+    )
+    stub(FORMATS_SETTER_STUB).addInstructions(
+        0,
+        """
+            check-cast p0, $evaluator
+            check-cast p1, ${anchors.formats.type}
+            iput-object p1, p0, ${anchors.formats}
             return-void
         """,
     )
