@@ -40,8 +40,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * shows.
  *
  * <p>Hide AI-labeled posts on Home, under the same switch, takes the posts carrying that label out
- * of Home and the chain of posts Explore opens, by the same test ({@link #feedItem}). Stories and
- * Explore's grid don't go through that read, so their posts stay.
+ * of Home and the chain of posts Explore opens, by the same test ({@link #feedItem}). It also leaves
+ * a story carrying the label out of its account's stories ({@link #story}), and the tiles carrying
+ * it out of Explore's grid sections ({@link #labeledPost}, read by
+ * {@link app.hushgram.extension.instagram.explore.ExploreGrid}).
  *
  * <p>A page where every reel would go keeps every item, so the viewer always has a reel to show,
  * and the report counts it. The viewer's data source adds those pages and inserts reels on its own,
@@ -61,6 +63,9 @@ public final class AiLabeledReels {
 
     /** The counter route of the posts the feed item helper reads, Home's and Explore's chain among them. */
     static final String FEED_ROUTE = "AI-labeled posts";
+
+    /** The counter route of the stories an account's story list leaves out. */
+    static final String STORY_ROUTE = "AI-labeled stories";
 
     /** The reason, and kind, of an item whose post carries Instagram's AI label. */
     static final String LABELED = "AI label";
@@ -263,6 +268,60 @@ public final class AiLabeledReels {
     /** Whether both switches are on, read only once the settings are; false while paused. */
     static boolean postsSwitchedOn() {
         return switchedOn() && Settings.HIDE_AI_LABELED_POSTS.get();
+    }
+
+    /**
+     * Injected in the loop where Instagram builds an account's stories from its posts, with each
+     * post as the loop takes it. Answers 1 for a story carrying Instagram's AI label, by the same
+     * test {@link #page} makes, while Hide AI-labeled reels and Hide AI-labeled posts on Home are both
+     * on, and the loop then leaves it out the way it leaves out a story it doesn't show, noting its
+     * time so the ring's seen state stays right. Answers 0 otherwise. Never throws.
+     */
+    public static int story(Object media) {
+        return story(media, PATCHED, AiLabeledReels::postsSwitchedOn);
+    }
+
+    static int story(Object media, Reader reader, BooleanSupplier on) {
+        if (media == null) return 0;
+        try {
+            HookStatus.invoked(FamilyNames.AI_LABELED_REELS);
+            if (!on.getAsBoolean() || !labeled(media, reader)) return 0;
+            FeedFilterCounters.removed(STORY_ROUTE, 1, LABELED);
+            Logger.printDebug(() -> "AI-labeled posts: left a story out");
+            return 1;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AI_LABELED_REELS, "story", failure);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether Explore's grid leaves out its posts carrying Instagram's AI label: Hide AI-labeled
+     * reels and Hide AI-labeled posts on Home both on. Read only once the settings are; false while
+     * paused. Never throws.
+     */
+    public static boolean hidesLabeledPosts() {
+        try {
+            return postsSwitchedOn();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AI_LABELED_REELS, "explore switch", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether an Explore grid tile's post carries Instagram's AI label, by the same test
+     * {@link #page} makes. False for null, before the patch fills the label stubs, or when
+     * anything throws. Never throws.
+     */
+    public static boolean labeledPost(Object media) {
+        if (media == null) return false;
+        try {
+            return labeled(media, PATCHED);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AI_LABELED_REELS, "explore tile", failure);
+            return false;
+        }
     }
 
     /**

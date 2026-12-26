@@ -4428,7 +4428,7 @@ List restored.	Liste geri yüklendi.
 # context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
 Hide AI-labeled posts on Home	Ana sayfada yapay zeka etiketli gönderileri gizle
 # context: the line under the Hide AI-labeled posts on Home switch
-Also leaves out posts with that label on Home and in the posts Explore opens.	Bu etiketi taşıyan gönderileri Ana sayfada ve Keşfet'in açtığı gönderilerde de dışarıda bırakır.
+Also leaves out posts with that label on Home and in Explore, and stories that carry it.	Bu etiketi taşıyan gönderileri Ana sayfada ve Keşfet'te, onu taşıyan hikayeleri de dışarıda bırakır.
 # context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
 Block button on follow lists	Takip listelerinde Engelle düğmesi
 # context: the line under the Block button on follow lists switch

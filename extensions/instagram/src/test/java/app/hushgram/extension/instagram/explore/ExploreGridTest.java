@@ -324,6 +324,8 @@ public class ExploreGridTest {
         final String product;
         final String title;
         final Double seconds;
+        /** Whether the post carries Instagram's AI label, as AiLabeledReels reads it. */
+        boolean aiLabel;
 
         StockMedia(Integer type, Integer width, Integer height, String product, String title, Double seconds) {
             this.type = type;
@@ -333,6 +335,13 @@ public class ExploreGridTest {
             this.title = title;
             this.seconds = seconds;
         }
+    }
+
+    /** A post like [base] carrying Instagram's AI label. */
+    private static StockMedia aiLabeled(StockMedia base) {
+        StockMedia labeled = new StockMedia(base.type, base.width, base.height, base.product, base.title, base.seconds);
+        labeled.aiLabel = true;
+        return labeled;
     }
 
     private static StockMedia video(int width, int height) {
@@ -432,6 +441,11 @@ public class ExploreGridTest {
         public Double duration(Object media) {
             return ((StockMedia) media).seconds;
         }
+
+        @Override
+        public boolean aiLabeled(Object media) {
+            return ((StockMedia) media).aiLabel;
+        }
     }
 
     /** The report's line for [route], or "" when it has none. */
@@ -456,6 +470,77 @@ public class ExploreGridTest {
             ExploreModel.reader = ExploreModel.PATCHED;
             FeedFilterCounters.clear();
         }
+    }
+
+    /**
+     * Runs [check] on a kept grid with Hide AI-labeled reels on and Hide AI-labeled posts on Home set
+     * to [posts], the wide switch off, the stand-in reader in, and the counters clear.
+     */
+    private static void withLabelSwitch(boolean posts, Runnable check) {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        Settings.HIDE_AI_LABELED_REELS.save(true);
+        Settings.HIDE_AI_LABELED_POSTS.save(posts);
+        ExploreModel.reader = new StockReader();
+        FeedFilterCounters.clear();
+        try {
+            check.run();
+        } finally {
+            Settings.HIDE_AI_LABELED_REELS.resetToDefault();
+            Settings.HIDE_AI_LABELED_POSTS.resetToDefault();
+            Settings.HIDE_EXPLORE_GRID.save(true);
+            ExploreModel.reader = ExploreModel.PATCHED;
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /**
+     * #174: with Hide AI-labeled posts on Home, a grid section's posts carrying Instagram's AI label
+     * leave it, and so do the posts at its end that keep its last row full. A section laid out around
+     * a tall reel keeps its tiles.
+     */
+    @Test
+    public void aiLabeledPostsLeaveAGridSection() {
+        withLabelSwitch(true, () -> {
+            StockGridSection grid = grid(StockLayout.MEDIA_GRID, null,
+                    PHOTO, aiLabeled(PHOTO), SQUARE, PHOTO, aiLabeled(reel(1080, 1920)), TALL, PHOTO);
+            StockGridSection tall = grid(StockLayout.ONE_BY_TWO_LEFT, null, aiLabeled(PHOTO), PHOTO, PHOTO);
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, tall));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID[0, 2, 3, 5], ONE_BY_TWO_LEFT[0, 1, 2]]", sections.toString());
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 1 lists, 7 items, 3 removed"));
+            assertTrue(items, items.contains("AI label 2") && items.contains("row fill 1"));
+        });
+    }
+
+    /** #174: a grid section whose posts all carry the label goes whole, counted on the page's line. */
+    @Test
+    public void aGridSectionOfOnlyAiLabeledPostsGoesWhole() {
+        withLabelSwitch(true, () -> {
+            List<Object> sections = new ArrayList<>(Arrays.asList(
+                    grid(StockLayout.MEDIA_GRID_WITH_AD, 1, aiLabeled(PHOTO), PHOTO, aiLabeled(SQUARE)),
+                    grid(StockLayout.DYNAMIC_GRID, null, PHOTO, SQUARE, TALL)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[DYNAMIC_GRID[0, 1, 2]]", sections.toString());
+            String page = line(ExploreGrid.ROUTE);
+            assertTrue(page, page.contains("1 removed") && page.contains("Removed: AI label 1"));
+        });
+    }
+
+    /** #174: with only Hide AI-labeled reels on, Explore's labeled posts stay. */
+    @Test
+    public void withOnlyTheReelsSwitchLabeledPostsStay() {
+        withLabelSwitch(false, () -> {
+            StockGridSection grid = grid(StockLayout.MEDIA_GRID, null, aiLabeled(PHOTO), PHOTO, aiLabeled(SQUARE));
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, new StockSection(StockLayout.ONE_BY_TWO_LEFT)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID[0, 1, 2], ONE_BY_TWO_LEFT]", sections.toString());
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 1 lists, 3 items, 0 removed"));
+        });
     }
 
     /**

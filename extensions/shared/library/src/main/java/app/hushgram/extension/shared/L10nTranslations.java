@@ -832,8 +832,8 @@ public final class L10nTranslations {
                     "\u0623\u064a\u0636\u064b\u0627 \u0641\u064a \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a");
             table.put("Also in search",
                     "\u0641\u064a \u0627\u0644\u0628\u062d\u062b \u0623\u064a\u0636\u064b\u0627");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u064a\u062e\u0641\u064a \u0623\u064a\u0636\u064b\u0627 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u062d\u0645\u0644 \u0647\u0630\u0627 \u0627\u0644\u0648\u0633\u0645 \u0641\u064a \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0648\u0641\u064a \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u062a\u064a \u064a\u0641\u062a\u062d\u0647\u0627 Explore.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u064a\u062e\u0641\u064a \u0623\u064a\u0636\u064b\u0627 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u062d\u0645\u0644 \u0647\u0630\u0627 \u0627\u0644\u0648\u0633\u0645 \u0641\u064a \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0648\u0641\u064a \u0627\u0644\u0627\u0633\u062a\u0643\u0634\u0627\u0641\u060c \u0648\u0627\u0644\u0642\u0635\u0635 \u0627\u0644\u062a\u064a \u062a\u062d\u0645\u0644\u0647.");
             table.put("Also on Home",
                     "\u0623\u064a\u0636\u064b\u0627 \u0641\u064a \u0627\u0644\u0635\u0641\u062d\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629");
             table.put("Always Home",
@@ -7796,8 +7796,8 @@ public final class L10nTranslations {
                     "Auch in Kommentaren");
             table.put("Also in search",
                     "Auch in der Suche");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "L\u00e4sst auch Beitr\u00e4ge mit diesem Label auf der Startseite und in den Beitr\u00e4gen weg, die Entdecken \u00f6ffnet.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "L\u00e4sst auch Beitr\u00e4ge mit diesem Label auf der Startseite und in Entdecken weg, und Stories, die es tragen.");
             table.put("Also on Home",
                     "Auch auf der Startseite");
             table.put("Always Home",
@@ -14760,8 +14760,8 @@ public final class L10nTranslations {
                     "Tambi\u00e9n en los comentarios");
             table.put("Also in search",
                     "Tambi\u00e9n en la b\u00fasqueda");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "Tambi\u00e9n omite las publicaciones con esa etiqueta en Inicio y en las publicaciones que abre Explorar.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "Tambi\u00e9n omite las publicaciones con esa etiqueta en Inicio y en Explorar, y las historias que la llevan.");
             table.put("Also on Home",
                     "Tambi\u00e9n en Inicio");
             table.put("Always Home",
@@ -21724,8 +21724,8 @@ public final class L10nTranslations {
                     "Juga di komentar");
             table.put("Also in search",
                     "Juga di pencarian");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "Juga menghilangkan postingan dengan label itu di Beranda dan di postingan yang dibuka Jelajahi.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "Juga menghilangkan postingan dengan label itu di Beranda dan di Jelajahi, serta cerita yang memilikinya.");
             table.put("Also on Home",
                     "Juga di Beranda");
             table.put("Always Home",
@@ -28688,8 +28688,8 @@ public final class L10nTranslations {
                     "Anche nei commenti");
             table.put("Also in search",
                     "Anche nella ricerca");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "Toglie anche i post con quell'etichetta dalla Home e dai post che apre Esplora.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "Toglie anche i post con quell'etichetta dalla Home e da Esplora, e le storie che la portano.");
             table.put("Also on Home",
                     "Anche nella Home");
             table.put("Always Home",
@@ -35652,8 +35652,8 @@ public final class L10nTranslations {
                     "\ub313\uae00\uc5d0\ub3c4 \uc801\uc6a9");
             table.put("Also in search",
                     "\uac80\uc0c9\uc5d0\ub3c4 \uc801\uc6a9");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\ud648\uacfc \ud0d0\uc0c9\uc5d0\uc11c \uc5ec\ub294 \uac8c\uc2dc\ubb3c\uc5d0\uc11c\ub3c4 \uadf8 \ub77c\ubca8\uc774 \uc788\ub294 \uac8c\uc2dc\ubb3c\uc744 \ube8d\ub2c8\ub2e4.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\ud648\uacfc \ud0d0\uc0c9\uc5d0\uc11c \uadf8 \ub77c\ubca8\uc774 \uc788\ub294 \uac8c\uc2dc\ubb3c\uc744 \ube7c\uace0, \uadf8 \ub77c\ubca8\uc774 \uc788\ub294 \uc2a4\ud1a0\ub9ac\ub3c4 \ube8d\ub2c8\ub2e4.");
             table.put("Also on Home",
                     "\ud648\uc5d0\ub3c4 \uc801\uc6a9");
             table.put("Always Home",
@@ -42616,8 +42616,8 @@ public final class L10nTranslations {
                     "Tamb\u00e9m nos coment\u00e1rios");
             table.put("Also in search",
                     "Tamb\u00e9m na pesquisa");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "Tamb\u00e9m tira os posts com esse r\u00f3tulo do In\u00edcio e dos posts que o Explorar abre.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "Tamb\u00e9m tira os posts com esse r\u00f3tulo do In\u00edcio e do Explorar, e os stories que o t\u00eam.");
             table.put("Also on Home",
                     "Tamb\u00e9m no In\u00edcio");
             table.put("Always Home",
@@ -49584,8 +49584,8 @@ public final class L10nTranslations {
                     "\u0422\u0430\u043a\u0436\u0435 \u0432 \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u044f\u0445");
             table.put("Also in search",
                     "\u0422\u0430\u043a\u0436\u0435 \u0432 \u043f\u043e\u0438\u0441\u043a\u0435");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u0422\u0430\u043a\u0436\u0435 \u0443\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438 \u0441 \u044d\u0442\u043e\u0439 \u043c\u0435\u0442\u043a\u043e\u0439 \u043d\u0430 \u0413\u043b\u0430\u0432\u043d\u043e\u0439 \u0438 \u0432 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044f\u0445, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u00ab\u0418\u043d\u0442\u0435\u0440\u0435\u0441\u043d\u043e\u0435\u00bb.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u0422\u0430\u043a\u0436\u0435 \u0443\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438 \u0441 \u044d\u0442\u043e\u0439 \u043c\u0435\u0442\u043a\u043e\u0439 \u043d\u0430 \u0413\u043b\u0430\u0432\u043d\u043e\u0439 \u0438 \u0432 \u00ab\u0418\u043d\u0442\u0435\u0440\u0435\u0441\u043d\u043e\u043c\u00bb, \u0438 \u0438\u0441\u0442\u043e\u0440\u0438\u0438 \u0441 \u043d\u0435\u0439.");
             table.put("Also on Home",
                     "\u0422\u0430\u043a\u0436\u0435 \u043d\u0430 \u00ab\u0413\u043b\u0430\u0432\u043d\u043e\u0439\u00bb");
             table.put("Always Home",
@@ -56548,8 +56548,8 @@ public final class L10nTranslations {
                     "\u0e43\u0e19\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e14\u0e49\u0e27\u0e22");
             table.put("Also in search",
                     "\u0e43\u0e19\u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e14\u0e49\u0e27\u0e22");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u0e0b\u0e48\u0e2d\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e1b\u0e49\u0e32\u0e22\u0e01\u0e33\u0e01\u0e31\u0e1a\u0e19\u0e35\u0e49\u0e43\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e2b\u0e25\u0e31\u0e01\u0e41\u0e25\u0e30\u0e43\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e2a\u0e33\u0e23\u0e27\u0e08\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e49\u0e27\u0e22");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u0e0b\u0e48\u0e2d\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e1b\u0e49\u0e32\u0e22\u0e01\u0e33\u0e01\u0e31\u0e1a\u0e19\u0e35\u0e49\u0e43\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e2b\u0e25\u0e31\u0e01\u0e41\u0e25\u0e30\u0e43\u0e19\u0e2a\u0e33\u0e23\u0e27\u0e08 \u0e23\u0e27\u0e21\u0e16\u0e36\u0e07\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e17\u0e35\u0e48\u0e21\u0e35\u0e1b\u0e49\u0e32\u0e22\u0e19\u0e35\u0e49\u0e14\u0e49\u0e27\u0e22");
             table.put("Also on Home",
                     "\u0e1a\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e2b\u0e25\u0e31\u0e01\u0e14\u0e49\u0e27\u0e22\u0e40\u0e0a\u0e48\u0e19\u0e01\u0e31\u0e19");
             table.put("Always Home",
@@ -63512,8 +63512,8 @@ public final class L10nTranslations {
                     "Yorumlarda da");
             table.put("Also in search",
                     "Aramada da");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "Bu etiketi ta\u015f\u0131yan g\u00f6nderileri Ana sayfada ve Ke\u015ffet'in a\u00e7t\u0131\u011f\u0131 g\u00f6nderilerde de d\u0131\u015far\u0131da b\u0131rak\u0131r.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "Bu etiketi ta\u015f\u0131yan g\u00f6nderileri Ana sayfada ve Ke\u015ffet'te, onu ta\u015f\u0131yan hikayeleri de d\u0131\u015far\u0131da b\u0131rak\u0131r.");
             table.put("Also on Home",
                     "Ana Sayfa'da da");
             table.put("Always Home",
@@ -70492,8 +70492,8 @@ public final class L10nTranslations {
                     "\u0422\u0430\u043a\u043e\u0436 \u0443 \u043a\u043e\u043c\u0435\u043d\u0442\u0430\u0440\u044f\u0445");
             table.put("Also in search",
                     "\u0422\u0430\u043a\u043e\u0436 \u0443 \u043f\u043e\u0448\u0443\u043a\u0443");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u0422\u0430\u043a\u043e\u0436 \u043f\u0440\u0438\u0431\u0438\u0440\u0430\u0454 \u0434\u043e\u043f\u0438\u0441\u0438 \u0437 \u0446\u0456\u0454\u044e \u043c\u0456\u0442\u043a\u043e\u044e \u043d\u0430 \u0413\u043e\u043b\u043e\u0432\u043d\u0456\u0439 \u0456 \u0432 \u0434\u043e\u043f\u0438\u0441\u0430\u0445, \u044f\u043a\u0456 \u0432\u0456\u0434\u043a\u0440\u0438\u0432\u0430\u0454 \u00ab\u0426\u0456\u043a\u0430\u0432\u0435\u00bb.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u0422\u0430\u043a\u043e\u0436 \u043f\u0440\u0438\u0431\u0438\u0440\u0430\u0454 \u0434\u043e\u043f\u0438\u0441\u0438 \u0437 \u0446\u0456\u0454\u044e \u043c\u0456\u0442\u043a\u043e\u044e \u043d\u0430 \u0413\u043e\u043b\u043e\u0432\u043d\u0456\u0439 \u0456 \u0432 \u00ab\u0426\u0456\u043a\u0430\u0432\u043e\u043c\u0443\u00bb, \u0456 \u0406\u0441\u0442\u043e\u0440\u0456\u0457 \u0437 \u043d\u0435\u044e.");
             table.put("Also on Home",
                     "\u0422\u0430\u043a\u043e\u0436 \u043d\u0430 \u0413\u043e\u043b\u043e\u0432\u043d\u0456\u0439");
             table.put("Always Home",
@@ -77464,8 +77464,8 @@ public final class L10nTranslations {
                     "C\u1ea3 trong b\u00ecnh lu\u1eadn");
             table.put("Also in search",
                     "C\u1ea3 trong t\u00ecm ki\u1ebfm");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "C\u0169ng b\u1ecf qua c\u00e1c b\u00e0i vi\u1ebft c\u00f3 nh\u00e3n \u0111\u00f3 tr\u00ean trang ch\u1ee7 v\u00e0 trong c\u00e1c b\u00e0i vi\u1ebft m\u00e0 Kh\u00e1m ph\u00e1 m\u1edf.");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "C\u0169ng b\u1ecf qua c\u00e1c b\u00e0i vi\u1ebft c\u00f3 nh\u00e3n \u0111\u00f3 tr\u00ean trang ch\u1ee7 v\u00e0 trong Kh\u00e1m ph\u00e1, c\u00f9ng c\u00e1c tin c\u00f3 nh\u00e3n \u0111\u00f3.");
             table.put("Also on Home",
                     "C\u1ea3 tr\u00ean trang ch\u1ee7");
             table.put("Always Home",
@@ -84428,8 +84428,8 @@ public final class L10nTranslations {
                     "\u540c\u65f6\u5e94\u7528\u81f3\u8bc4\u8bba");
             table.put("Also in search",
                     "\u540c\u65f6\u5e94\u7528\u81f3\u641c\u7d22");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u4e5f\u4f1a\u7565\u8fc7\u9996\u9875\u548c\u63a2\u7d22\u6253\u5f00\u7684\u5e16\u5b50\u4e2d\u5e26\u6709\u8be5\u6807\u7b7e\u7684\u5e16\u5b50\u3002");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u4e5f\u4f1a\u7565\u8fc7\u9996\u9875\u548c\u63a2\u7d22\u4e2d\u5e26\u6709\u8be5\u6807\u7b7e\u7684\u5e16\u5b50\uff0c\u4ee5\u53ca\u5e26\u6709\u8be5\u6807\u7b7e\u7684\u5feb\u62cd\u3002");
             table.put("Also on Home",
                     "\u540c\u65f6\u5e94\u7528\u81f3\u9996\u9875");
             table.put("Always Home",
@@ -91392,8 +91392,8 @@ public final class L10nTranslations {
                     "\u540c\u6642\u5957\u7528\u81f3\u7559\u8a00");
             table.put("Also in search",
                     "\u540c\u6642\u5957\u7528\u81f3\u641c\u5c0b");
-            table.put("Also leaves out posts with that label on Home and in the posts Explore opens.",
-                    "\u4e5f\u6703\u7565\u904e\u9996\u9801\u548c\u63a2\u7d22\u958b\u555f\u7684\u8cbc\u6587\u4e2d\u5e36\u6709\u8a72\u6a19\u7c64\u7684\u8cbc\u6587\u3002");
+            table.put("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
+                    "\u4e5f\u6703\u7565\u904e\u9996\u9801\u548c\u63a2\u7d22\u4e2d\u5e36\u6709\u8a72\u6a19\u7c64\u7684\u8cbc\u6587\uff0c\u4ee5\u53ca\u5e36\u6709\u8a72\u6a19\u7c64\u7684\u9650\u6642\u52d5\u614b\u3002");
             table.put("Also on Home",
                     "\u540c\u6642\u5957\u7528\u81f3\u9996\u9801");
             table.put("Always Home",

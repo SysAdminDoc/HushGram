@@ -1730,6 +1730,12 @@ once-call Lapp/hushgram/extension/instagram/ads/Ads;->feedItem(Ljava/lang/Object
 # Hide AI-labeled posts on Home takes the labeled posts out of Home and Explore's chain of posts.
 # Left out, those posts stay while the switch is on.
 once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->feedItem(Ljava/lang/Object;)Ljava/lang/Object; in static (L*;)LX/*; calling L*;->parseFromJsonParser(*)Ljava/lang/Object; class-holding feedContent feedItemType
+# It also hands each post to AiLabeledReels.story once, right after the loop building an account's
+# stories casts it to Media (04sp.A0j on 386614099, the one instance method taking the session and
+# answering a List that holds both strings below), so a story carrying the label goes the way one
+# Instagram doesn't show goes (#174). Left out, those stories stay while the switch is on; twice or
+# elsewhere, it isn't the hook the patch wrote. HideAiLabeledReelsHookTest checks where it lands.
+once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->story(Ljava/lang/Object;)I in instance (Lcom/instagram/common/session/UserSession;)Ljava/util/List; pooled holding _cloned election:hallpass
 # Stop swiping between tabs hands the main tabs' pager to TabSwipe.mainPager() right after the
 # method that sets it up (the one holding both log lines below) stores it, once. It also passes the
 # input flag each touch method of a pager's own list reads (the list class ViewPager2 makes, whose

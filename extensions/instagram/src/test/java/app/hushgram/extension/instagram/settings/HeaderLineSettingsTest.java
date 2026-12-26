@@ -224,7 +224,7 @@ public class HeaderLineSettingsTest {
         SwitchPreference posts = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_AI_LABELED_POSTS.key);
         assertNotNull(posts);
         assertEquals("Hide AI-labeled posts on Home", posts.getTitle().toString());
-        assertEquals("Also leaves out posts with that label on Home and in the posts Explore opens.",
+        assertEquals("Also leaves out posts with that label on Home and in Explore, and stories that carry it.",
                 posts.getSummary().toString());
         assertEquals("the posts' switch sits right under the reels' one", reels.getOrder() + 1, posts.getOrder());
         assertFalse(posts.isChecked());

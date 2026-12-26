@@ -4428,7 +4428,7 @@ List restored.	Daftar dipulihkan.
 # context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
 Hide AI-labeled posts on Home	Sembunyikan postingan berlabel AI di Beranda
 # context: the line under the Hide AI-labeled posts on Home switch
-Also leaves out posts with that label on Home and in the posts Explore opens.	Juga menghilangkan postingan dengan label itu di Beranda dan di postingan yang dibuka Jelajahi.
+Also leaves out posts with that label on Home and in Explore, and stories that carry it.	Juga menghilangkan postingan dengan label itu di Beranda dan di Jelajahi, serta cerita yang memilikinya.
 # context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
 Block button on follow lists	Tombol Blokir di daftar pengikut
 # context: the line under the Block button on follow lists switch

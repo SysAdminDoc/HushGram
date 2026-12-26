@@ -4326,7 +4326,9 @@ public class Settings extends BaseSettings {
     /**
      * With {@link #HIDE_AI_LABELED_REELS}, the posts carrying the same label leave Home and the chain
      * of posts Explore opens too, read as Instagram reads each post of a page
-     * ({@link app.hushgram.extension.instagram.reels.AiLabeledReels#feedItem}). Off to start.
+     * ({@link app.hushgram.extension.instagram.reels.AiLabeledReels#feedItem}), and the stories
+     * carrying it leave an account's stories ({@link app.hushgram.extension.instagram.reels.AiLabeledReels#story}),
+     * and the posts Explore's grid sections ({@link app.hushgram.extension.instagram.explore.ExploreGrid}). Off to start.
      */
     public static final BooleanSetting HIDE_AI_LABELED_POSTS =
             new BooleanSetting("hushgram_hide_ai_labeled_posts", FALSE, parent(HIDE_AI_LABELED_REELS));

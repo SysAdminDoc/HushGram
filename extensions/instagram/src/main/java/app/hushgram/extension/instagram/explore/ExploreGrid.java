@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.hushgram.extension.instagram.reels.AiLabeledReels;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -36,7 +37,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * button on the empty grid. Search, recent searches and search results come from other requests and
  * stay. With the grid kept, Hide tall reels in Explore takes the sections built around a tall reel
  * out of each page instead, and Hide wide videos in Explore the wide video sections and the single
- * wide videos in its grid sections ({@link #drop}), read through {@link ExploreModel}.
+ * wide videos in its grid sections ({@link #drop}), read through {@link ExploreModel}. Hide
+ * AI-labeled posts on Home takes the grid sections' posts carrying Instagram's AI label out the
+ * same way (#174).
  */
 public final class ExploreGrid {
     /** The Explore fragments' load more row states. Their classes keep Object's identity equals. */
@@ -50,8 +53,9 @@ public final class ExploreGrid {
      * true while Hide the Explore grid is on, and false otherwise, or when anything goes wrong.
      * With the grid kept, it counts the page's layouts ({@link #countLayouts}), and with Hide tall
      * reels in Explore or Hide wide videos in Explore on it takes those sections out of [sections]
-     * itself ({@link #drop}) and answers false. Never throws, and never waits for the settings:
-     * before they're ready the page stays.
+     * itself ({@link #drop}) and answers false, as it does with the grid's posts carrying
+     * Instagram's AI label while Hide AI-labeled posts on Home is on. Never throws, and never waits
+     * for the settings: before they're ready the page stays.
      */
     public static boolean hide(List<?> sections) {
         try {
@@ -61,7 +65,8 @@ public final class ExploreGrid {
                 countLayouts(sections);
                 boolean tall = Settings.HIDE_EXPLORE_TALL_REELS.get();
                 boolean wide = Settings.HIDE_EXPLORE_WIDE_VIDEOS.get();
-                if (tall || wide) drop(sections, tall, wide);
+                boolean labeled = AiLabeledReels.hidesLabeledPosts();
+                if (tall || wide || labeled) drop(sections, tall, wide, labeled);
                 return false;
             }
             int count = sections == null ? 0 : sections.size();
@@ -145,6 +150,12 @@ public final class ExploreGrid {
 
     /** What the diagnostic report counts for each wide video a grid section loses (#985). */
     static final String DROPPED_WIDE_ITEMS = "Explore wide videos left out of a grid section";
+
+    /** Why a grid post left, on {@link #ITEM_ROUTE}'s line, and a section that lost every post to it, on {@link #ROUTE}'s: its AI label. */
+    static final String LABELED_REASON = "AI label";
+
+    /** What the diagnostic report counts for each post carrying Instagram's AI label a grid section loses (#174). */
+    static final String DROPPED_LABELED_ITEMS = "Explore AI-labeled posts left out of a grid section";
 
     /** What it counts for each page with a grid section on a build whose items couldn't be read. */
     static final String ITEMS_UNREAD = "Explore grid items unreadable on this build";
@@ -255,14 +266,17 @@ public final class ExploreGrid {
         /** The item the section's ad takes the place of, or -1. It never leaves. */
         final int ad;
         final int wide;
+        /** The posts leaving for their AI label, wide videos among them counted as wide. */
+        final int labeled;
         final int filler;
 
-        GridCut(Object content, List<?> items, boolean[] going, int ad, int wide, int filler) {
+        GridCut(Object content, List<?> items, boolean[] going, int ad, int wide, int labeled, int filler) {
             this.content = content;
             this.items = items;
             this.going = going;
             this.ad = ad;
             this.wide = wide;
+            this.labeled = labeled;
             this.filler = filler;
         }
 
@@ -286,8 +300,11 @@ public final class ExploreGrid {
         }
     }
 
-    /** The cut [section] takes when it's a grid section holding a wide video, or null. */
-    static GridCut cut(ExploreModel.Reader reader, Object section) throws IllegalAccessException {
+    /**
+     * The cut [section] takes when it's a grid section holding a wide video, with [wide], or a post
+     * carrying Instagram's AI label, with [labeled] (#174), or null.
+     */
+    static GridCut cut(ExploreModel.Reader reader, Object section, boolean wide, boolean labeled) throws IllegalAccessException {
         if (!isGrid(section)) return null;
         Object content = contentOf(reader, section);
         List<?> items = content == null ? null : reader.items(content);
@@ -296,21 +313,30 @@ public final class ExploreGrid {
         Integer slot = reader.adSlot(content);
         int ad = slot == null || slot < 0 || slot >= size ? -1 : slot;
         boolean[] going = new boolean[size];
-        int wide = 0;
+        int wideGoing = 0;
+        int labeledGoing = 0;
         for (int i = 0; i < size; i++) {
             Object item = items.get(i);
-            if (i == ad || item == null || !isWideVideo(reader, reader.media(item))) continue;
+            if (i == ad || item == null) continue;
+            Object media = reader.media(item);
+            if (wide && isWideVideo(reader, media)) {
+                wideGoing++;
+            } else if (labeled && media != null && reader.aiLabeled(media)) {
+                labeledGoing++;
+            } else {
+                continue;
+            }
             going[i] = true;
-            wide++;
         }
-        if (wide == 0) return null;
+        int gone = wideGoing + labeledGoing;
+        if (gone == 0) return null;
         int filler = 0;
-        for (int i = size - 1; i >= 0 && (wide + filler) % ROW != 0; i--) {
+        for (int i = size - 1; i >= 0 && (gone + filler) % ROW != 0; i--) {
             if (going[i] || i == ad) continue;
             going[i] = true;
             filler++;
         }
-        return new GridCut(content, items, going, ad, wide, filler);
+        return new GridCut(content, items, going, ad, wideGoing, labeledGoing, filler);
     }
 
     /**
@@ -321,10 +347,12 @@ public final class ExploreGrid {
      * closes up. The few posts sharing a tall reel's block go with it. With [wide], a wide video
      * among a grid section's items leaves that section ({@link #cut}), and a grid section left with
      * nothing goes whole. A page whose sections would all go keeps them, and its items, since
-     * Explore shows its loading placeholder for a page with nothing in it. Answers how many sections
-     * and items went. Throws only what the lists throw, which {@link #hide} catches.
+     * Explore shows its loading placeholder for a page with nothing in it. With [labeled] (Hide
+     * AI-labeled posts on Home, #174), a grid section's posts carrying Instagram's AI label leave it
+     * the same way. Answers how many sections and items went. Throws only what the lists throw,
+     * which {@link #hide} catches.
      */
-    static int drop(List<?> sections, boolean tall, boolean wide) throws IllegalAccessException {
+    static int drop(List<?> sections, boolean tall, boolean wide, boolean labeled) throws IllegalAccessException {
         if (sections == null || sections.isEmpty()) return 0;
         ExploreModel.Reader reader = ExploreModel.reader;
         Map<Object, GridCut> cuts = new IdentityHashMap<>();
@@ -332,8 +360,8 @@ public final class ExploreGrid {
         for (Object section : sections) {
             if (tall && isTall(section) || wide && isWide(section)) {
                 going++;
-            } else if (wide) {
-                GridCut cut = cut(reader, section);
+            } else if (wide || labeled) {
+                GridCut cut = cut(reader, section, wide, labeled);
                 if (cut == null) continue;
                 cuts.put(section, cut);
                 if (cut.emptiesTheSection()) going++;
@@ -348,6 +376,8 @@ public final class ExploreGrid {
         int tallGone = 0;
         int wideGone = 0;
         int wideItems = 0;
+        int labeledGone = 0;
+        int labeledItems = 0;
         int filler = 0;
         for (Iterator<?> each = sections.iterator(); each.hasNext(); ) {
             Object section = each.next();
@@ -364,17 +394,25 @@ public final class ExploreGrid {
             } else if (cut != null) {
                 if (cut.emptiesTheSection()) {
                     each.remove();
-                    wideGone++;
-                    HookStatus.counted(FamilyNames.EXPLORE_GRID, DROPPED_WIDE);
+                    if (cut.wide > 0) {
+                        wideGone++;
+                        HookStatus.counted(FamilyNames.EXPLORE_GRID, DROPPED_WIDE);
+                    } else {
+                        labeledGone++;
+                    }
                 } else {
                     cut.apply(reader);
                 }
                 wideItems += cut.wide;
+                labeledItems += cut.labeled;
                 filler += cut.filler;
                 for (int i = 0; i < cut.wide; i++) HookStatus.counted(FamilyNames.EXPLORE_GRID, DROPPED_WIDE_ITEMS);
+                for (int i = 0; i < cut.labeled; i++) HookStatus.counted(FamilyNames.EXPLORE_GRID, DROPPED_LABELED_ITEMS);
                 int took = cut.wide;
+                int tookLabeled = cut.labeled;
                 int rowFill = cut.filler;
-                Logger.printDebug(() -> "Explore: left out " + took + " wide videos and " + rowFill + " posts to fill the row from a grid section");
+                Logger.printDebug(() -> "Explore: left out " + took + " wide videos, " + tookLabeled + " AI-labeled posts and "
+                        + rowFill + " posts to fill the row from a grid section");
             }
         }
         int left = sections.size();
@@ -385,9 +423,11 @@ public final class ExploreGrid {
             Logger.printDebug(() -> "Explore: left out " + dropped + " tall reel sections, " + left + " sections stay");
         }
         if (wideGone > 0) FeedFilterCounters.removed(ROUTE, wideGone, WIDE_REASON);
+        if (labeledGone > 0) FeedFilterCounters.removed(ROUTE, labeledGone, LABELED_REASON);
         if (wideItems > 0) FeedFilterCounters.removed(ITEM_ROUTE, wideItems, WIDE_REASON);
+        if (labeledItems > 0) FeedFilterCounters.removed(ITEM_ROUTE, labeledItems, LABELED_REASON);
         if (filler > 0) FeedFilterCounters.removed(ITEM_ROUTE, filler, ROW_REASON);
-        return tallGone + wideGone + wideItems + filler;
+        return tallGone + wideGone + labeledGone + wideItems + labeledItems + filler;
     }
 
     /** Whether [section] lays its items out as a plain grid: its layout is one of the {@link #GRID_LAYOUTS}. */

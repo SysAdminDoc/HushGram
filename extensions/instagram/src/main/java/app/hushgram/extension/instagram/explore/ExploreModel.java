@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.explore;
 import java.util.List;
 
 import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.reels.AiLabeledReels;
 
 /**
  * Instagram's Explore sections as far as Hide wide videos in Explore reads into them: a section's
@@ -76,6 +77,9 @@ public final class ExploreModel {
 
         /** A video's {@code video_duration}, in seconds. */
         Double duration(Object media);
+
+        /** Whether a post carries Instagram's AI label, read the way Hide AI-labeled reels reads it (#174). */
+        boolean aiLabeled(Object media);
     }
 
     static final Reader PATCHED = new Reader() {
@@ -132,6 +136,11 @@ public final class ExploreModel {
         @Override
         public Double duration(Object media) {
             return InstagramMedia.videoDuration(media);
+        }
+
+        @Override
+        public boolean aiLabeled(Object media) {
+            return AiLabeledReels.labeledPost(media);
         }
     };
 

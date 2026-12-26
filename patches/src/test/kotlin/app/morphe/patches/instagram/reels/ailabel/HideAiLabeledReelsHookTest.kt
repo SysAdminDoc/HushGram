@@ -25,7 +25,10 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -50,6 +53,9 @@ class HideAiLabeledReelsHookTest {
         for (wanted in listOf(
             AI_PAGE_FILTER.substringAfter("->"),
             AI_FEED_FILTER.substringAfter("->"),
+            AI_STORY_FILTER.substringAfter("->"),
+            "hidesLabeledPosts()Z",
+            "labeledPost(Ljava/lang/Object;)Z",
             "media(Ljava/lang/Object;)Ljava/lang/Object;",
             "feedPost(Ljava/lang/Object;)Ljava/lang/Object;",
             "labelInfo(Ljava/lang/Object;)Ljava/lang/Object;",
@@ -154,6 +160,109 @@ class HideAiLabeledReelsHookTest {
             val filled = parser.code().filter { it.opcode == Opcode.IPUT_OBJECT }.mapNotNull { it.referenceText() }
             assertTrue("$name: the parser doesn't fill $field among $filled", field in filled)
         }
+    }
+
+    /**
+     * In the loop building an account's stories, each post goes to the story filter right after the
+     * cast to Media, in a register nothing reads after that, and a yes jumps to the block noting a left
+     * out story's time. Everything of Instagram's stays where it was.
+     */
+    @Test
+    fun theStoryLoopAsksTheStoryFilter() {
+        val context = PatchContexts.of(standIns() + storyStandIn())
+        val before = storyStandIn().single().methods.single().code()
+
+        context.hideAiLabeledStories()
+
+        val after = context.mutableClassDefBy(REEL).methods.single().code()
+        val cast = before.indexOfFirst { it.opcode == Opcode.CHECK_CAST }
+        assertEquals("size", before.size + 3, after.size)
+        assertEquals("the hook", "invoke-static/range $AI_STORY_FILTER", listOfNotNull(after[cast + 1].opcode.name, after[cast + 1].referenceText()).joinToString(" "))
+        assertEquals("the post's register", 4, (after[cast + 1] as RegisterRangeInstruction).startRegister)
+        assertEquals("the answer", Opcode.MOVE_RESULT, after[cast + 2].opcode)
+        assertEquals("the answer's register", 3, (after[cast + 2] as OneRegisterInstruction).registerA)
+        assertEquals("the branch", Opcode.IF_NEZ, after[cast + 3].opcode)
+        assertEquals("the branch reads the answer", 3, (after[cast + 3] as OneRegisterInstruction).registerA)
+        val left = targetOf(after, cast + 3)
+        assertEquals("the branch lands on the left out block", "invoke-static $TIMES", listOfNotNull(after[left].opcode.name, after[left].referenceText()).joinToString(" "))
+        val text = { code: List<Instruction> -> code.map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") } }
+        assertEquals("Instagram's code", text(before), text(after.take(cast + 1) + after.drop(cast + 4)))
+    }
+
+    /** A loop it can't read exactly, two casts or no left out block, stays as it is and the Reels part applies. */
+    @Test
+    fun aStoryLoopItCantReadStaysAsItIs() {
+        for (shape in listOf(storyStandIn(casts = 2), storyStandIn(leftOut = false))) {
+            val context = PatchContexts.of(standIns() + shape)
+            val before = shape.single().methods.single().code().size
+
+            context.hideAiLabeledStories()
+
+            assertEquals("the loop was touched", before, context.mutableClassDefBy(REEL).methods.single().code().size)
+        }
+    }
+
+    /**
+     * In each 460 build the finder takes the loop of the one method the contract rule picks, the
+     * instance (session)List method holding _cloned and election:hallpass (04sp.A0j on 386614099).
+     * Read off the code here: the cast is to the build's Media, the block it jumps to reads that post
+     * and adds its time to a list Instagram later asks whether it holds the latest story's time (the
+     * ring's seen state), and the hook lands right after the cast.
+     */
+    @Test
+    fun eachDeclaredBuildAsksAtTheStoryLoop() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        for (bundle in bundles) checkStories(if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name, bundle)
+        assertTrue("no fixture of a declared build", bundles.isNotEmpty())
+    }
+
+    private fun checkStories(label: String, bundle: File) {
+        val media = FixtureDex.models(bundle).media
+        val creators = FixtureDex.withStringPools(bundle, FixtureDex.classesCreating(bundle, setOf(STORY_ITEM_TYPE)))
+        val context = PatchContexts.of(creators + ExtensionDex.classDef(AI_LABELED_REELS))
+
+        val loop = context.findStoryLoop()
+
+        val holders = FixtureDex.classesLoadingAny(bundle, setOf(CLONED, HALLPASS))
+        val byType = holders.associateBy { it.type }
+        val picked = holders.flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == LIST &&
+                method.parameterTypes.map(Any::toString) == listOf(SESSION) &&
+                FixtureDex.loads(method, CLONED, byType) && FixtureDex.loads(method, HALLPASS, byType)
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$label: the contract rule picks the story loop's method alone", listOf("${loop.method.definingClass}->${loop.method.name}"), picked)
+
+        val code = loop.method.code()
+        assertEquals("$label: the cast", "check-cast $media", listOfNotNull(code[loop.cast].opcode.name, code[loop.cast].referenceText()).joinToString(" "))
+        val reads = code[loop.leftOut].let { call -> (call as? FiveRegisterInstruction)?.let { listOf(it.registerC).take(it.registerCount) } ?: (call as RegisterRangeInstruction).let { listOf(it.startRegister) } }
+        assertEquals("$label: the left out block reads the post", listOf(loop.media), reads)
+        val time = (loop.leftOut until code.size).first { code[it].method()?.let { m -> m.definingClass == "Ljava/lang/Long;" && m.name == "valueOf" } == true }
+        assertTrue("$label: the block is straight up to the time", (loop.leftOut until time).none { code[it].opcode.name.startsWith("if-") || code[it].opcode.name.startsWith("goto") })
+        val list = (code[time + 2] as FiveRegisterInstruction).registerC
+        val seen = code.indices.filter { at ->
+            at > time && code[at].method()?.name == "contains" && (code[at] as? FiveRegisterInstruction)?.registerC == list &&
+                code[at - 2].method()?.let { it.definingClass == "Ljava/lang/Long;" && it.name == "valueOf" } == true
+        }
+        assertTrue("$label: nothing asks the left out times for the latest story's", seen.isNotEmpty())
+
+        context.hideAiLabeledStories()
+
+        val after = context.mutableClassDefBy(loop.method.definingClass).methods.single {
+            it.name == loop.method.name && it.parameterTypes.map(Any::toString) == listOf(SESSION)
+        }.code()
+        assertEquals("$label: size", code.size + 3, after.size)
+        assertEquals("$label: the hook", "invoke-static/range $AI_STORY_FILTER", listOfNotNull(after[loop.cast + 1].opcode.name, after[loop.cast + 1].referenceText()).joinToString(" "))
+        assertEquals("$label: the hook's post", loop.media, (after[loop.cast + 1] as RegisterRangeInstruction).startRegister)
+        assertEquals("$label: the branch lands on the left out block", loop.leftOut + 3, targetOf(after, loop.cast + 3))
+    }
+
+    /** The index [at]'s branch lands on, by the code units of the instructions before it. */
+    private fun targetOf(code: List<Instruction>, at: Int): Int {
+        val address = IntArray(code.size + 1)
+        code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+        return address.indexOf(address[at] + (code[at] as OffsetInstruction).codeOffset)
     }
 
     private fun feedPostBody(context: app.morphe.patcher.patch.BytecodePatchContext) =
@@ -379,6 +488,14 @@ class HideAiLabeledReelsHookTest {
         const val OBJECT = "Ljava/lang/Object;"
         const val BOOLEAN = "Ljava/lang/Boolean;"
         const val STRING = "Ljava/lang/String;"
+        const val LIST = "Ljava/util/List;"
+        const val REEL = "Lfixture/Reel;"
+        const val STORY_ITEM_TYPE = "Lcom/instagram/model/reels/ReelItem;"
+        const val TIMES = "Lfixture/Times;->of($MEDIA)J"
+
+        /** The two strings the contract rule picks the story loop's method by. */
+        const val CLONED = "_cloned"
+        const val HALLPASS = "election:hallpass"
         val PUBLIC = AccessFlags.PUBLIC.value
         val ABSTRACT = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
 
@@ -444,6 +561,74 @@ class HideAiLabeledReelsHookTest {
                 if (twoTrees) tree("Lfixture/LabelTree2;") else null,
                 if (extension) ExtensionDex.classDef(AI_LABELED_REELS) else null,
             )
+        }
+
+        /**
+         * An account's stories built the way 460's 04sp.A0j builds them: each post the iterator hands
+         * over is cast to Media, a post on the hidden list is skipped, one Instagram doesn't show goes
+         * to the block adding its time to the left out list, and the rest become story items. [casts]
+         * 2 adds a second cast of an iterator's post, and without [leftOut] the block notes no time.
+         */
+        fun storyStandIn(casts: Int = 1, leftOut: Boolean = true): List<ClassDef> {
+            val second = if (casts > 1) {
+                """
+                    iget-object v2, p0, $REEL->more:Ljava/util/List;
+                    invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+                    move-result-object v2
+                    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                    move-result-object v4
+                    check-cast v4, $MEDIA
+                """
+            } else {
+                ""
+            }
+            val left = if (leftOut) {
+                """
+                    invoke-static {v4}, $TIMES
+                    move-result-wide v5
+                    invoke-static {v5, v6}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+                    move-result-object v5
+                    invoke-virtual {v1, v5}, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z
+                """
+            } else {
+                "const/4 v5, 0x0"
+            }
+            val body = """
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+                new-instance v1, Ljava/util/ArrayList;
+                invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
+                $second
+                iget-object v2, p0, $REEL->posts:Ljava/util/List;
+                invoke-interface {v2}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+                move-result-object v2
+                :loop
+                invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+                move-result v3
+                if-eqz v3, :done
+                invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                move-result-object v4
+                check-cast v4, $MEDIA
+                iget-object v3, p0, $REEL->hidden:Ljava/util/Set;
+                invoke-interface {v3, v4}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
+                move-result v3
+                if-nez v3, :loop
+                invoke-virtual {v4}, $MEDIA->shown()Z
+                move-result v3
+                if-eqz v3, :left
+                new-instance v3, $STORY_ITEM_TYPE
+                invoke-direct {v3, v4}, $STORY_ITEM_TYPE-><init>($MEDIA)V
+                invoke-virtual {v0, v3}, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z
+                goto :loop
+                :left
+                $left
+                goto :loop
+                :done
+                return-object v0
+            """
+            val build = method(REEL, "build", listOf(SESSION), LIST, PUBLIC or AccessFlags.FINAL.value, 9,
+                body.lines().joinToString("\n") { it.trim() })
+            return listOf(ImmutableClassDef(REEL, PUBLIC, OBJECT, null, null, null, null, listOf(build)))
         }
 
         fun abstract(type: String, name: String, returns: String): Method =

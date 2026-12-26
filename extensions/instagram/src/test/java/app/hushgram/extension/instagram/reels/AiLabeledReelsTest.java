@@ -491,6 +491,76 @@ public class AiLabeledReelsTest {
         assertNull(AiLabeledReels.feedPost(labeled));
     }
 
+    private int story(Object post) {
+        return AiLabeledReels.story(post, reader, AiLabeledReels::postsSwitchedOn);
+    }
+
+    /**
+     * With both switches on, a story whose post carries the label is left out of its account's
+     * stories (1), and counted. A partial label or none, and no post, stay (0).
+     */
+    @Test
+    public void storiesWithInstagramsAiLabelAreLeftOut() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        assertEquals(1, story(clip(true, "AI info").post));
+        for (Post stays : Arrays.asList(clip(true, "").post, clip(null, "AI info").post, clip(false, "AI info").post, new Post(null))) {
+            assertEquals(0, story(stays));
+        }
+        assertEquals(0, story(null));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains("AI-labeled stories: 0 lists, 0 items, 1 removed"));
+        assertTrue(report, report.contains("AI label 1"));
+        assertTrue(HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString(),
+                HookStatus.missing(FamilyNames.AI_LABELED_REELS).isEmpty());
+    }
+
+    /** Either switch off, paused or before the settings are read, a story stays; a throwing reader keeps it and says so. */
+    @Test
+    public void storiesStayUnlessBothSwitchesAreOn() {
+        Post labeled = clip(true, "AI info").post;
+        assertEquals("the posts' switch starts off", 0, story(labeled));
+        assertFalse(AiLabeledReels.hidesLabeledPosts());
+
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Settings.HIDE_AI_LABELED_REELS.save(false);
+        assertEquals(0, story(labeled));
+        assertFalse(AiLabeledReels.hidesLabeledPosts());
+        Settings.HIDE_AI_LABELED_REELS.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(0, story(labeled));
+        assertFalse(AiLabeledReels.hidesLabeledPosts());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() -> assertEquals(0, story(labeled)));
+        assertTrue(AiLabeledReels.hidesLabeledPosts());
+        assertEquals(1, story(labeled));
+
+        Reader broken = new Reader() {
+            @Override
+            public Object labelInfo(Object media) {
+                throw new ClassCastException("Post cannot be cast to Media");
+            }
+        };
+        assertEquals(0, AiLabeledReels.story(labeled, broken, () -> true));
+        String missing = HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString();
+        assertTrue(missing, missing.contains("'story'"));
+    }
+
+    /** The stubs as built read no label, so the patch's story hook and Explore's grid keep every post. */
+    @Test
+    public void unpatchedStoriesAndExploreTilesStay() {
+        Settings.HIDE_AI_LABELED_POSTS.save(true);
+        Post labeled = clip(true, "AI info").post;
+        assertEquals(0, AiLabeledReels.story(labeled));
+        assertFalse(AiLabeledReels.labeledPost(labeled));
+        assertFalse(AiLabeledReels.labeledPost(null));
+        assertEquals(0, AiLabeledReels.story(null));
+    }
+
     /** A null page stays null, an empty one comes back as it came, and the stubs as built keep every reel. */
     @Test
     public void nullEmptyAndUnpatchedPagesStay() {

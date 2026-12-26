@@ -4428,7 +4428,7 @@ List restored.	Lista restaurada.
 # context: Reels switch under Hide AI-labeled reels: it also takes posts carrying Instagram's AI label out of Home and out of the posts Explore opens
 Hide AI-labeled posts on Home	Ocultar posts com rótulo de IA no Início
 # context: the line under the Hide AI-labeled posts on Home switch
-Also leaves out posts with that label on Home and in the posts Explore opens.	Também tira os posts com esse rótulo do Início e dos posts que o Explorar abre.
+Also leaves out posts with that label on Home and in Explore, and stories that carry it.	Também tira os posts com esse rótulo do Início e do Explorar, e os stories que o têm.
 # context: Profiles switch: a Block button on each row of any Followers or Following list (#613)
 Block button on follow lists	Botão Bloquear nas listas de seguidores
 # context: the line under the Block button on follow lists switch
