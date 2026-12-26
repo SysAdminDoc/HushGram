@@ -255,6 +255,8 @@ Every HushGram release, newest first.
 * With `Playback quality` on `Highest`, stories, reels and feed videos now play their top quality even when Instagram held a video lower as it first loaded, such as while you scroll, so they no longer stay blurry. Reported in #761.
 * With debug logging on, the diagnostic report lists every copy of a video a save was offered and why it passed any over, to show where a story's larger copy went. Reported in #761 and #546.
 * A story you open from an instagram.com/stories/ link now shows even when it carries the AI label and `Hide AI-labeled posts on Home` is on. That account's other labeled stories still stay hidden. Asked for in #174.
+* On Android 17, feed and story videos under the floating `Glass tab bar` keep their HDR, AV1 ones included, and the pill blurs them where they play. With the bar's blur off or in the Material look, videos no longer lose HDR. Reported in #1209.
+* On Android 17, the blur on a video under the glass pill turns off and back on with the phone's blur setting, battery saver included, even while nothing on screen moves. Reported in #1209.
 
 ### Improvements
 
