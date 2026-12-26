@@ -266,6 +266,8 @@ Every HushGram release, newest first.
 * `Keep in chat` now keeps a view once photo that comes in Instagram's older format, like any other. Before, such a photo could still vanish after you opened it. Photos you send keep Instagram's own bubble. Reported in #871.
 * Find the reel you came from no longer prints You just watched over Instagram's own Just watched label on the found reel. The tile keeps its dim and accent edge, and the words are left to Instagram's label.
 * Turning Instagram's own Auto scroll off now also turns off Move on when a reel ends, so auto scroll stays off after a restart, even after the reel menu's Turn on auto scroll. Keep auto scroll on stays as you set it. Reported in #180.
+* Translate comments automatically now works on comments sheets Instagram draws the newer way, a reel's on some accounts, where nothing was translated. Debug logging's comments sheet line now says whether the caption goes at the top. Reported in #920.
+* With Tap to play on, swiping a carousel from a playing video to another video now stops the one you left, so its sound no longer plays on until you tap the next one. Reported in #229.
 
 ### Improvements
 
