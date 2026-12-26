@@ -117,6 +117,7 @@ Every HushGram release, newest first.
 * `Ask before answering a sticker` (Stories, off to start): a tap on a poll, quiz or slider sticker on a story or reel asks first. Send sends your answer, Cancel sends nothing.
 * `Hide AI-labeled posts on Home` also leaves out stories carrying Instagram's AI label, and the AI-labeled tiles in Explore's grid, which close up so their rows stay full. Asked for in #174.
 * The HushGram settings come in French. Asked for in #1265.
+* `Keep HDR on video uploads` is new under Playback. Instagram makes HDR videos SDR on some phones when it encodes them for upload. This keeps them HLG HDR on Android 13 and up. Experimental. Starts off. Asked for in #532.
 
 ### Bug Fixes
 
