@@ -262,6 +262,7 @@ Every HushGram release, newest first.
 * With `Settings per account` on, Undo after an import now puts the settings back on the account you imported onto, even if you switched accounts before tapping it. Asked for in #1199.
 * A reel or video you open from a Home post keeps the floating glass pill, laid out like the Reels tab, instead of the pill going away. Reported in #1063 and #1210.
 * The frost under Search's bar now follows `Frosted edges on Home and Search` only, so it stays off when that switch is off. `See-through top bar` still frosts under Messages and profiles. Reported in #1000.
+* `Keep in chat` now keeps a view once photo that comes in Instagram's older format, like any other. Before, such a photo could still vanish after you opened it. Photos you send keep Instagram's own bubble. Reported in #871.
 
 ### Improvements
 
