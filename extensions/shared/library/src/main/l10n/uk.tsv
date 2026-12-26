@@ -3592,3 +3592,4 @@ Puts a Block button on each account in any Followers or Following list. A tap op
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	Не вдалося відкрити екран блокування
 Other patch bundles in this app: %1$s	Інші набори патчів у цьому застосунку: %1$s
+Carousel saved	Карусель збережено

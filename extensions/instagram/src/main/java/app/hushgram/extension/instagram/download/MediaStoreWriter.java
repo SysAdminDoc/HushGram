@@ -163,6 +163,12 @@ final class MediaStoreWriter implements Downloader.Sink {
         return published;
     }
 
+    /** On Android 9, the finished file {@link #publishedItem} names, else null. */
+    File publishedFile() {
+        String item = published;
+        return item != null && item.startsWith("file:") ? legacyFile : null;
+    }
+
     /** The MIME the save wrote, as {@link #open} settled it, or null before a file is opened. */
     String savedMime() {
         return savedMime;

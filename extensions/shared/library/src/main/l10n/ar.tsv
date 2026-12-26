@@ -3973,3 +3973,4 @@ Puts a Block button on each account in any Followers or Following list. A tap op
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	تعذر فتح شاشة الحظر
 Other patch bundles in this app: %1$s	حزم باتشات أخرى في هذا التطبيق: %1$s
+Carousel saved	تم حفظ الكاروسيل

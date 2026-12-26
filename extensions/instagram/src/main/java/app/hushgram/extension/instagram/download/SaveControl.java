@@ -17,8 +17,11 @@ import android.content.IntentFilter;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.service.notification.StatusBarNotification;
 
+import java.io.File;
+import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -69,6 +73,11 @@ public final class SaveControl {
     static final String SAVED_CHANNEL = "hushgram_saved";
     /** That notification's tag, apart from {@link #TAG}, so {@link #removeStale} leaves it up. */
     static final String SAVED_TAG = "hushgram-saved";
+    /**
+     * The root Instagram's own FileProvider gives the whole of the shared storage, where Android 9
+     * saves its files ({@code external-path name="sdcard_root" path="/"} in 460's provider paths).
+     */
+    static final String SHARED_STORAGE_ROOT = "sdcard_root";
 
     /** Unguessable, and new in every process. */
     private static final String TOKEN = UUID.randomUUID().toString();
@@ -330,6 +339,37 @@ public final class SaveControl {
         return manager;
     }
 
+    /**
+     * Android 9's saved [file] as Instagram's own FileProvider hands it out, the way Open with hands
+     * over its file, since a file:// address may not leave the app. That provider shares the whole of
+     * the shared storage as {@link #SHARED_STORAGE_ROOT}. Null without the provider, or for a file
+     * outside the shared storage.
+     */
+    static Uri shared(Context application, File file) {
+        if (file == null) return null;
+        String provider = TextGrab.authority.of(application);
+        if (provider == null) {
+            MediaSave.info(() -> "saved file's notification: Instagram's FileProvider wasn't found");
+            return null;
+        }
+        try {
+            String root = Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator;
+            String path = file.getCanonicalPath();
+            if (!path.startsWith(root)) {
+                MediaSave.info(() -> "saved file's notification: the file is outside the shared storage");
+                return null;
+            }
+            Uri.Builder address = new Uri.Builder().scheme("content").authority(provider).appendPath(SHARED_STORAGE_ROOT);
+            for (String part : path.substring(root.length()).split(Pattern.quote(File.separator))) {
+                address.appendPath(part);
+            }
+            return address.build();
+        } catch (IOException | RuntimeException unreadable) {
+            MediaSave.failure(() -> "could not tell the saved file's shared address", unreadable);
+            return null;
+        }
+    }
+
     private static synchronized void listen(Context application) {
         if (listeningOn == application) return;
         try {
@@ -407,8 +447,12 @@ public final class SaveControl {
         volatile String label;
         /** The account the media is from, or null, set with [label]. */
         volatile String owner;
-        /** The file a save that went well published, its MIME and where it went, until it ends. */
+        /**
+         * The file a save that went well published, on Android 9 that file itself, its MIME and
+         * where it went, until it ends. A carousel keeps its first page saved.
+         */
         private String savedItem;
+        private File savedFile;
         private String savedMime;
         private String savedWhere;
 
@@ -578,25 +622,32 @@ public final class SaveControl {
         }
 
         /**
-         * The save went well into the gallery entry [item], of [mime], and [where] says where it
-         * went. As it ends, it leaves a notification that opens the file with a tap.
+         * The save went well into the gallery entry [item], on Android 9 the [file] it names, of
+         * [mime], and [where] says where it went. As it ends, it leaves a notification that opens
+         * the file with a tap. A carousel leaves one, for the first page it saved: a viewer opens
+         * one file, not a list.
          */
-        synchronized void saved(String item, String mime, String where) {
+        synchronized void saved(String item, File file, String mime, String where) {
+            if (batchPages > 0 && savedItem != null) return;
             savedItem = item;
+            savedFile = file;
             savedMime = mime;
             savedWhere = where;
         }
 
         void end() {
             String item;
+            File file;
             String mime;
             String where;
             synchronized (this) {
                 ended = true;
                 item = cancelled ? null : savedItem;
+                file = savedFile;
                 mime = savedMime;
                 where = savedWhere;
                 savedItem = null;
+                savedFile = null;
             }
             if (RUNNING.remove(id) != null) tell();
             if (manager != null) {
@@ -606,26 +657,29 @@ public final class SaveControl {
                     MediaSave.failure(() -> "could not remove the save's notification", t);
                 }
             }
-            if (item != null) leave(item, mime, where);
+            if (item != null) leave(item, file, mime, where);
         }
 
         /**
          * Leaves a notification for the saved [item], of [mime], that opens it in the gallery or
-         * another viewer with a tap, says [where] it went, and goes when tapped or swiped away. Never throws.
+         * another viewer with a tap, says [where] it went, and goes when tapped or swiped away.
+         * On Android 9 [item] is the [saved] file's own file:// address. Never throws.
          */
-        private void leave(String item, String mime, String where) {
-            // Android 9 saves a file of its own, and a file:// address may not leave the app.
-            if (item.startsWith("file:")) return;
+        private void leave(String item, File saved, String mime, String where) {
             try {
+                // Android 9 saves a file of its own, and a file:// address may not leave the app.
+                Uri address = item.startsWith("file:") ? shared(application, saved) : Uri.parse(item);
+                if (address == null) return;
                 NotificationManager shade = savedNotifications(application);
                 if (shade == null) return;
-                Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(item), mime)
+                Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(address, mime)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 // Numbered by the file, so a later process's saves can't replace this one.
                 int number = item.hashCode();
                 PendingIntent open = PendingIntent.getActivity(application, number, view,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                String kind = audio ? L10n.t(application, "Voice message saved")
+                String kind = batchPages > 0 ? L10n.t(application, "Carousel saved")
+                    : audio ? L10n.t(application, "Voice message saved")
                     : video ? L10n.t(application, "Video saved") : L10n.t(application, "Photo saved");
                 // A file's name is the title, with the kind beside Instagram's name. The account,
                 // when known, is in the text, which says where the file went.

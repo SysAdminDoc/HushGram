@@ -22,6 +22,7 @@ import android.content.ContentUris;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.ContentValues;
 import android.content.pm.ApplicationInfo;
@@ -29,6 +30,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.ExifInterface;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -54,6 +56,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowEnvironment;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
@@ -1035,6 +1038,73 @@ public class CarouselSaveTest {
         assertEquals(3, VideoDownload.details(MediaBridge.post.get(2), MediaBridge.post).page);
         assertEquals(0, VideoDownload.details(MediaBridge.post, MediaBridge.post).page);
         assertEquals(0, VideoDownload.pageOf(page(false, "/elsewhere.jpg", "9"), MediaBridge.post));
+        assertClean();
+    }
+
+    /**
+     * A carousel leaves one notification as it ends, which opens its first page with a tap. On
+     * Android 9 that page is a file of its own, whose file:// address can't leave the app, so it
+     * goes out through Instagram's own FileProvider, which shares the whole of the shared storage.
+     */
+    @Test @Config(sdk = {28, 37})
+    public void aCarouselLeavesOneNotificationThatOpensItsFirstPage() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        for (String directory : new String[]{Environment.DIRECTORY_PICTURES, Environment.DIRECTORY_MOVIES}) {
+            File[] old = new File(Environment.getExternalStoragePublicDirectory(directory), "Instagram").listFiles();
+            if (old != null) for (File file : old) assertTrue(file.delete());
+        }
+        // On a phone the gallery's folders sit in the shared storage. Robolectric keeps the two apart.
+        ShadowEnvironment.setExternalStorageDirectory(Environment.getExternalStoragePublicDirectory(null).toPath());
+        TextGrab.Authority authority = TextGrab.authority;
+        TextGrab.authority = context -> "com.instagram.fileprovider";
+        try {
+            // Named by the post, each page carries its number, so the first one is known by name.
+            Settings.SAVE_NAME_BY_POST.save(true);
+            Calendar noon = new GregorianCalendar();
+            noon.clear();
+            noon.set(2026, Calendar.SEPTEMBER, 1, 12, 0, 0);
+            MediaBridge.poster = "stevi.ous";
+            MediaBridge.postedAt = noon.getTimeInMillis() / 1000L;
+            MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "101"), page(true, "/second.mp4", "102"),
+                    page(false, "/third.jpg", "103"));
+            String first = "stevi.ous_20260901_120000_1.jpg";
+
+            VideoDownload.saveAll(MediaBridge.post, null);
+            waitForSaves();
+
+            assertEquals("Saved 3 from @" + L10n.isolate("stevi.ous") + ". Failed 0. Skipped 0.",
+                    ShadowToast.getTextOfLatestToast());
+            List<Notification> left = new ArrayList<>();
+            for (android.service.notification.StatusBarNotification up
+                    : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+                if (SaveControl.SAVED_TAG.equals(up.getTag())) left.add(up.getNotification());
+            }
+            assertEquals("one notification for the whole carousel", 1, left.size());
+            Notification shown = left.get(0);
+            assertEquals(SaveControl.SAVED_CHANNEL, shown.getChannelId());
+            assertEquals("Carousel saved", String.valueOf(shown.extras.getCharSequence(Notification.EXTRA_TITLE)));
+            assertEquals(MediaSave.savedText(context, "stevi.ous", "Pictures/Instagram"),
+                    String.valueOf(shown.extras.getCharSequence(Notification.EXTRA_TEXT)));
+            assertTrue(Shadows.shadowOf(shown.contentIntent).isActivityIntent());
+            Intent open = Shadows.shadowOf(shown.contentIntent).getSavedIntent();
+            assertEquals(Intent.ACTION_VIEW, open.getAction());
+            assertEquals("image/jpeg", open.getType());
+            assertTrue("the viewer can't read it", (open.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+            if (MediaStoreWriter.legacyStorage()) {
+                Uri shared = open.getData();
+                assertEquals("content", shared.getScheme());
+                assertEquals("com.instagram.fileprovider", shared.getAuthority());
+                assertEquals(Arrays.asList(SaveControl.SHARED_STORAGE_ROOT, Environment.DIRECTORY_PICTURES, "Instagram", first),
+                        shared.getPathSegments());
+                assertTrue("the address names no saved file", new File(new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Instagram"), first).isFile());
+            } else {
+                assertEquals("the first page isn't what it opens", gallery.inserts.get(0), open.getData());
+                assertEquals(first, gallery.rows.get(1L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+            }
+        } finally {
+            TextGrab.authority = authority;
+        }
         assertClean();
     }
 

@@ -433,6 +433,12 @@ public final class MediaSave {
                         PhotoScrub.scrub(application, writer);
                         PostMetadata.tag(application, writer, page.details);
                         PostDate.apply(application, writer, page.details);
+                        // The carousel's one notification opens its first page saved, not with Save quietly on.
+                        if (!Feedback.quiet() && writer.publishedItem() != null) {
+                            save.saved(writer.publishedItem(), writer.publishedFile(), writer.savedMime(),
+                                    savedText(application, page.details == null ? null : page.details.owner,
+                                            writer.savedLocation()));
+                        }
                     } else if (result.status == Downloader.Status.CANCELLED) {
                         skipped += snapshot.size() - index;
                         cancelled = true;
@@ -1992,7 +1998,7 @@ public final class MediaSave {
                     if (published != null) published(published, writer.publishedItem());
                     // Its notification stays to open the file with a tap, but not with Save quietly on.
                     if (!Feedback.quiet() && writer.publishedItem() != null) {
-                        save.saved(writer.publishedItem(), writer.savedMime(),
+                        save.saved(writer.publishedItem(), writer.publishedFile(), writer.savedMime(),
                                 savedText(application, known.owner, writer.savedLocation()));
                     }
                 }

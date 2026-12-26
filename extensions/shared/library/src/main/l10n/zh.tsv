@@ -4439,3 +4439,4 @@ Puts a Block button on each account in any Followers or Following list. A tap op
 # context: toast when a tap on that Block button couldn't open Instagram's block screen
 Couldn't open the block screen	无法打开屏蔽页面
 Other patch bundles in this app: %1$s	此应用中的其他补丁包：%1$s
+Carousel saved	已保存轮播帖子
