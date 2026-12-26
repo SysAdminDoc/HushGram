@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.view.View;
 import android.widget.SeekBar;
 
 import androidx.annotation.Nullable;
@@ -41,7 +42,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>A reel that's a photo with a song plays through the same player, but its post states no length,
  * so Instagram leaves it without a bar. On its own switch, {@link #photoReel} and {@link #photoRow} say
  * yes to the bar for that kind of reel alone, and {@link #photoProgress} gives its bar the length the
- * player reports.
+ * player reports. The times shown while you drag that bar take the same length ({@link #photoLength}),
+ * and the drag follows the finger ({@link #photoScrubFactor}).
  *
  * <p>A drag, or any other seek on a reel, also left its position on the reel for Instagram's next resume, and the
  * resume often returned before using it, so a later pause and play jumped back there (#938). {@link #forgetSeekTarget}
@@ -76,6 +78,14 @@ public final class ReelSeekBar {
     private static final Map<String, Boolean> PHOTOS = new LinkedHashMap<String, Boolean>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > PHOTOS_KEPT;
+        }
+    };
+
+    /** The song's length in milliseconds the player last reported for each of those reels, by the same tag. Kept under PHOTOS' lock. */
+    private static final Map<String, Integer> LENGTHS = new LinkedHashMap<String, Integer>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
             return size() > PHOTOS_KEPT;
         }
     };
@@ -411,11 +421,54 @@ public final class ReelSeekBar {
     public static void photoProgress(String id, int position, int length) {
         try {
             HookStatus.invoked(FamilyNames.REEL_SEEK_BAR);
-            if (length > 0 && id != null && isPhoto(ReelTimeLabel.REEL_TAG_PREFIX + id)) {
-                ReelTimeLabel.sizeBars(ReelTimeLabel.REEL_TAG_PREFIX + id, length);
+            String tag = ReelTimeLabel.REEL_TAG_PREFIX + id;
+            if (length > 0 && id != null && isPhoto(tag)) {
+                synchronized (PHOTOS) {
+                    LENGTHS.put(tag, length);
+                }
+                ReelTimeLabel.sizeBars(tag, length);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SEEK_BAR, "photo seek bar length", failure);
+        }
+    }
+
+    /**
+     * Injected where the times that show while you drag a reel's bar read the reel's length for the time on the
+     * right, with that length in milliseconds and the reel's id, while {@link #photoBarOn}. A photo's post states
+     * no length, so that time read 0:00 (#10). Answers the length the player last reported for a photo with a song,
+     * and Instagram's length for any other reel, or before the player has said.
+     */
+    public static int photoLength(int length, String id) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_SEEK_BAR);
+            if (length > 0 || id == null) return length;
+            Integer reported;
+            synchronized (PHOTOS) {
+                reported = LENGTHS.get(ReelTimeLabel.REEL_TAG_PREFIX + id);
+            }
+            return reported != null ? reported : length;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SEEK_BAR, "photo seek bar drag length", failure);
+            return length;
+        }
+    }
+
+    /**
+     * Injected where the Reels progress controller works out the point on a reel's bar under a finger dragging
+     * along it, with Instagram's stretch for that and the bar. Below 1, the stretch spreads the middle of the bar's
+     * width over the whole bar, so the point runs ahead of the finger toward either end, and a photo's song played
+     * from about 6 seconds past where the finger let go (#10). Answers 1, no stretch, for the bar of a photo with a
+     * song while {@link #photoBarOn}, and Instagram's stretch for any other bar.
+     */
+    public static float photoScrubFactor(float factor, View bar) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_SEEK_BAR);
+            if (bar == null || !photoBarOn()) return factor;
+            return photoShown(ReelTimeLabel.reelOf(bar)) ? 1f : factor;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SEEK_BAR, "photo seek bar drag", failure);
+            return factor;
         }
     }
 

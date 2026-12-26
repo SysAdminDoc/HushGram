@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -22,8 +23,10 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.flags.FlagLoad
 import app.morphe.patches.instagram.misc.flags.answerFlagLoads
@@ -141,6 +144,15 @@ internal const val PHOTO_BAR_ON = "$REEL_SEEK_BAR->photoBarOn()Z"
 internal const val PHOTO_REEL = "$REEL_SEEK_BAR->photoReel(ILjava/lang/Object;Ljava/lang/String;)Z"
 internal const val PHOTO_ROW = "$REEL_SEEK_BAR->photoRow(Ljava/lang/Object;Ljava/lang/String;)V"
 internal const val PHOTO_PROGRESS = "$REEL_SEEK_BAR->photoProgress(Ljava/lang/String;II)V"
+
+/** The times shown while you drag a photo's bar take the song's length (#10), see [findOverlayLengthSite]. */
+internal const val PHOTO_LENGTH = "$REEL_SEEK_BAR->photoLength(ILjava/lang/String;)I"
+
+/** A drag along a photo's bar follows the finger (#10), see [findScrubStretchSite]. */
+internal const val PHOTO_SCRUB_FACTOR = "$REEL_SEEK_BAR->photoScrubFactor(FLandroid/view/View;)F"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val VIEW = "Landroid/view/View;"
+private const val INT_VALUE = "Ljava/lang/Number;->intValue()I"
 internal const val SEEK_PREVIEW_ON = "$EXTENSION_PACKAGE/feed/SeekPreview;->on()Z"
 internal const val REMEMBER_REEL = "$REEL_SEEK_BAR->rememberReel(Ljava/lang/Object;Ljava/lang/String;)V"
 
@@ -200,7 +212,10 @@ private const val STRING = "Ljava/lang/String;"
  * check of whether the bar shows only while you touch the reel asks the extension too, since a photo,
  * with no length, is shorter than any minimum and had its bar hidden each time it came on screen. Letting go
  * of a hold on the reel shows the bar again only when the controller's check of the strip you drag from says
- * so, which goes by the length too, so that check asks the extension before it does.
+ * so, which goes by the length too, so that check asks the extension before it does. The times shown while you
+ * drag a photo's bar read the post's length too, 0:00, and the drag was stretched past the finger, so a release
+ * played the song from further on: both ask the extension ([findPhotoDragSites]), and a build without either
+ * keeps the rest of the patch.
  *
  * Hide the seek bar on reels (#680) gives every ordinary reel the hidden kind, which only a sideways drag across
  * the reel brings back, and that drag is off on many accounts. The scrubber config's two reads of whether it's
@@ -229,8 +244,10 @@ val reelSeekBarPatch = bytecodePatch(
         requireStatusMethod("reelSeekBar")
         val sites = findReelSeekBarSites()
         val seekTarget = findSeekTargetSite()
+        val drag = findPhotoDragSites(sites)
         applyReelSeekBar(sites)
         applySeekTarget(seekTarget)
+        applyPhotoDrag(drag, sites.photo)
         enableStatus("reelSeekBar")
     }
 }
@@ -1018,6 +1035,180 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
         """,
         ExternalLabel("instagram", player.getInstruction(0)),
     )
+}
+
+/** The two parts of a drag along a photo's bar (#10), each null when this build lacks it. */
+internal class PhotoDragSites(val length: OverlayLengthSite?, val stretch: ScrubStretchSite?)
+
+/**
+ * The read of the reel's length for the time on the right of the times shown while you drag a reel's bar: in
+ * [method], [at] widens the length in [length] for the time's format, [item] is the times' field holding the
+ * reel item as `type->name:type`, and [scratch] is free there.
+ */
+internal class OverlayLengthSite(val method: Method, val at: Int, val length: Int, val item: String, val scratch: Int)
+
+/**
+ * Where the progress controller works out the point on a reel's bar under a dragging finger: in [method], [at]
+ * calls the stretch with the server's factor in [factor], and the bar is in [bar].
+ */
+internal class ScrubStretchSite(val method: Method, val at: Int, val factor: Int, val bar: Int)
+
+/**
+ * Finds both parts of a drag along a photo's bar before anything changes. A build without one gets the rest of
+ * the patch, and the patch log notes what it went without.
+ */
+internal fun BytecodePatchContext.findPhotoDragSites(sites: ReelSeekBarSites): PhotoDragSites {
+    val length = try {
+        findOverlayLengthSite(sites.photo.id.substringBefore("->"))
+    } catch (refused: PatchException) {
+        patchLog.info("${refused.message}. The rest goes in, and the times shown while you drag a photo's bar say 0:00 for its length")
+        null
+    }
+    val stretch = try {
+        findScrubStretchSite(sites.photo.touchOnly.method.definingClass)
+    } catch (refused: PatchException) {
+        patchLog.info("${refused.message}. The rest goes in, and a drag along a photo's bar keeps Instagram's stretch")
+        null
+    }
+    return PhotoDragSites(length, stretch)
+}
+
+/**
+ * The times shown while you drag a reel's bar (on 460's 386614099 LX/01W7, the one class making the class whose
+ * static makes [SEEK_BAR] from a Context, LX/01WT) keep the reel item in one field of [itemType], and format the
+ * reel's length for the time on the right from a box of their own (LX/01W7;->A00(LX/15yV;I) reads A06): the one
+ * place in the class where a [INT_VALUE] read of a Number taken from one of its fields is widened right away and
+ * handed to a static answering a String. A photo's post states no length, so that time read 0:00. The hook goes
+ * at the widening, which nothing jumps to, with `this` still in its register there and one register free.
+ */
+internal fun BytecodePatchContext.findOverlayLengthSite(itemType: String): OverlayLengthSite {
+    val factories = classesCreating(SEEK_BAR).filter { classDef ->
+        !classDef.type.startsWith(EXTENSION_ROOT) && classDef.methods.any { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == SEEK_BAR &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
+        }
+    }
+    val factory = factories.singleOrNull() ?: refuse("expected one class making $SEEK_BAR from a Context, found ${factories.size}")
+    val overlays = classesCreating(factory.type).filter { !it.type.startsWith(EXTENSION_ROOT) }
+    val overlay = overlays.singleOrNull()
+        ?: refuse("expected one class making ${factory.type}, the times shown while you drag a reel's bar, found ${overlays.size}")
+    val items = overlay.fields.filter { it.type == itemType && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val item = items.singleOrNull() ?: refuse("expected ${overlay.type} to keep one $itemType, found ${items.size}")
+    val reads = overlay.methods.flatMap { method ->
+        val code = method.implementation?.instructions?.toList().orEmpty()
+        code.indices.filter { at -> lengthWidenedAt(code, at, overlay.type) }.map { method to it }
+    }
+    val (method, at) = reads.singleOrNull()
+        ?: refuse("expected ${overlay.type} to format one length read from a box of its own, found ${reads.size}")
+    val where = method.signature()
+    val length = (method.implementation!!.instructions.elementAt(at) as TwoRegisterInstruction).registerB
+    if (length > 15) refuse("$where keeps the reel's length in a register past v15")
+    if (at in method.jumpTargets()) refuse("$where jumps to its widening of the reel's length, where the hook goes")
+    method.requireThisIntact("$PATCH: $where", listOf(at))
+    val scratch = method.freeLocalsAt("$PATCH: $where", at, 1, listOf(at), except = listOf(length)).single()
+    return OverlayLengthSite(method, at, length, "${overlay.type}->${item.name}:$itemType", scratch)
+}
+
+/**
+ * Whether [code] at [at] widens an int it just read with [INT_VALUE], of a Number cast from what a field of
+ * [owner] holds, and hands the long straight to a static answering a String.
+ */
+private fun lengthWidenedAt(code: List<Instruction>, at: Int, owner: String): Boolean {
+    val widen = code[at]
+    if (widen.opcode != Opcode.INT_TO_LONG || at < 2) return false
+    val read = code[at - 1]
+    val asked = code[at - 2]
+    val format = code.getOrNull(at + 1)?.let { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val source = (widen as TwoRegisterInstruction).registerB
+    if (read.opcode != Opcode.MOVE_RESULT || (read as OneRegisterInstruction).registerA != source) return false
+    if (asked.methodSignature() != INT_VALUE) return false
+    if (format == null || code[at + 1].opcode != Opcode.INVOKE_STATIC || format.returnType != STRING ||
+        format.parameterTypes.map(CharSequence::toString) != listOf("J") || code[at + 1].arguments().firstOrNull() != widen.registerA
+    ) {
+        return false
+    }
+    return (maxOf(0, at - 6) until at - 2).any { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.definingClass == owner }
+}
+
+/**
+ * The progress controller's ([controllerType]) one static taking a View, itself and two floats and answering a
+ * float (on 460's 386614099 LX/0CsQ;->A00, which the drag's move and its release both ask): where on the bar, the
+ * View, a finger is. It hands the finger's place, the bar's width and a float of the controller, the server's
+ * stretch (LX/0CsQ;->A0U), to one static of three floats answering one. Below 1 that spreads the middle of the
+ * bar over its whole width, so a release on a photo's bar played the song from past the finger. The hook goes at
+ * that call, which nothing jumps to, with the bar still in its own register.
+ */
+internal fun BytecodePatchContext.findScrubStretchSite(controllerType: String): ScrubStretchSite {
+    val controller = classDefByOrNull(controllerType) ?: refuse("this Instagram build has no $controllerType")
+    val maps = controller.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "F" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(VIEW, controllerType, "F", "F")
+    }
+    val method = maps.singleOrNull() ?: refuse(
+        "expected the Reels progress controller $controllerType to have one static (View, itself, float, float) float, " +
+            "where a finger is on the bar, found ${maps.size}",
+    )
+    val where = method.signature()
+    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no body")
+    val stretches = code.indices.filter { at ->
+        val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at].opcode == Opcode.INVOKE_STATIC && called != null && called.returnType == "F" &&
+            called.parameterTypes.map(CharSequence::toString) == listOf("F", "F", "F")
+    }
+    val at = stretches.singleOrNull() ?: refuse("expected $where to stretch the finger's place once, found ${stretches.size}")
+    val factor = code[at].arguments().getOrNull(2) ?: refuse("$where stretches the finger's place in a form the patch hasn't seen")
+    val read = code.getOrNull(at - 1) ?: refuse("$where stretches the finger's place first thing")
+    val field = read.fieldReference()
+    if (read.opcode != Opcode.IGET || (read as TwoRegisterInstruction).registerA != factor || field?.definingClass != controllerType ||
+        field?.type != "F"
+    ) {
+        refuse("$where doesn't read the stretch from a float of its controller right before it stretches")
+    }
+    if (at in method.jumpTargets()) refuse("$where jumps to its stretch, where the hook goes")
+    val bar = method.parameterRegisterNumber(0)
+    if (bar > 15 || factor > 15) refuse("$where keeps the bar or the stretch in a register past v15")
+    method.requireParameterIntact("$PATCH: $where", 0, listOf(at))
+    return ScrubStretchSite(method, at, factor, bar)
+}
+
+/**
+ * Hands [PHOTO_LENGTH] the length the times read and the reel's id while [PHOTO_BAR_ON] says so, and
+ * [PHOTO_SCRUB_FACTOR] the stretch and the bar, each where this build has it.
+ */
+internal fun BytecodePatchContext.applyPhotoDrag(drag: PhotoDragSites, photo: PhotoSites) {
+    fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+        it.name == method.name && it.returnType == method.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+    }
+    drag.length?.let { site ->
+        val times = mutable(site.method)
+        val reel = site.scratch
+        times.addInstructionsWithLabels(
+            site.at,
+            """
+                invoke-static {}, $PHOTO_BAR_ON
+                move-result v$reel
+                if-eqz v$reel, :instagram
+                move-object/from16 v$reel, v${times.localRegisterCount()}
+                iget-object v$reel, v$reel, ${site.item}
+                if-eqz v$reel, :instagram
+                invoke-virtual { v$reel }, ${photo.id}
+                move-result-object v$reel
+                invoke-static { v${site.length}, v$reel }, $PHOTO_LENGTH
+                move-result v${site.length}
+            """,
+            ExternalLabel("instagram", times.getInstruction(site.at)),
+        )
+    }
+    drag.stretch?.let { site ->
+        mutable(site.method).addInstructions(
+            site.at,
+            """
+                invoke-static { v${site.factor}, v${site.bar} }, $PHOTO_SCRUB_FACTOR
+                move-result v${site.factor}
+            """,
+        )
+    }
 }
 
 private fun FlagLoad.signature() = "$type->$name(${parameters.joinToString("")})$returnType"

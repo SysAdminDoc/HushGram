@@ -40,6 +40,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +50,7 @@ class ReelSeekBarHookTest {
     /** The hooks the patch writes are in the ReelSeekBar and ReelSeekTouch the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
-        for (hook in listOf(MIN_SECONDS, LAZY, PASS_THROUGH, PROGRESS, BIND, BIND_REEL, LISTEN, PHOTO_BAR_ON, PHOTO_REEL, PHOTO_ROW, PHOTO_PROGRESS, PHOTO_TOUCH_ONLY, PHOTO_STRIP, SEEK_PREVIEW_ON, REMEMBER_REEL, BARS_HIDDEN, HIDDEN_TOUCH_ONLY)) {
+        for (hook in listOf(MIN_SECONDS, LAZY, PASS_THROUGH, PROGRESS, BIND, BIND_REEL, LISTEN, PHOTO_BAR_ON, PHOTO_REEL, PHOTO_ROW, PHOTO_PROGRESS, PHOTO_TOUCH_ONLY, PHOTO_STRIP, SEEK_PREVIEW_ON, REMEMBER_REEL, BARS_HIDDEN, HIDDEN_TOUCH_ONLY, PHOTO_LENGTH, PHOTO_SCRUB_FACTOR)) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -131,6 +132,46 @@ class ReelSeekBarHookTest {
         }
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(another).findReelSeekBarSites() }
         assertTrue("${failure.message}", failure.message!!.contains("to ask its controller for one $ITEM_TYPE, found 0"))
+    }
+
+    /**
+     * A photo with a song (#10): the times shown while you drag its bar ask [PHOTO_LENGTH] about the length they format
+     * for the right, behind the photo's switch, and the controller's stretch of a finger's place asks [PHOTO_SCRUB_FACTOR].
+     */
+    @Test
+    fun aPhotosDragAsksTheExtensionForItsLengthAndStretch() {
+        val context = PatchContexts.of(dragStandIns())
+        val sites = context.findReelSeekBarSites()
+        val drag = context.findPhotoDragSites(sites)
+        assertEquals("the times' reel item", "$TIMES->A00:$ITEM_TYPE", drag.length?.item)
+        assertEquals("the length's register", 3, drag.length?.length)
+        assertEquals("the stretch and the bar", listOf(0, 2), drag.stretch?.let { listOf(it.factor, it.bar) })
+
+        context.applyReelSeekBar(sites)
+        context.applyPhotoDrag(drag, sites.photo)
+
+        assertPhotoDragHooked("stand-in", context, drag, sites.photo)
+    }
+
+    /** A build without the drag's times or the stretch, or with either in another shape, keeps the rest of the patch. */
+    @Test
+    fun aDragPartABuildLacksIsLeftOut() {
+        val plain = context()
+        val drag = plain.findPhotoDragSites(plain.findReelSeekBarSites())
+        assertNull(drag.length)
+        assertNull(drag.stretch)
+        val noMaker = assertThrows(PatchException::class.java) { plain.findOverlayLengthSite(ITEM_TYPE) }
+        assertTrue("${noMaker.message}", noMaker.message!!.contains("making $SEEK_BAR from a Context, found 0"))
+
+        val elsewhere = PatchContexts.of(dragStandIns(times = times(lengthFrom = "$BOX->A01:$BOX")))
+        val noBox = assertThrows(PatchException::class.java) { elsewhere.findOverlayLengthSite(ITEM_TYPE) }
+        assertTrue("${noBox.message}", noBox.message!!.contains("to format one length read from a box of its own, found 0"))
+        assertEquals("the stretch still goes in", 0, elsewhere.findPhotoDragSites(elsewhere.findReelSeekBarSites()).stretch?.factor)
+
+        val fixed = PatchContexts.of(dragStandIns(stretch = stretch(stretchFrom = "const/high16 v0, 0x3f800000")))
+        val noStretch = assertThrows(PatchException::class.java) { fixed.findScrubStretchSite(STRIP) }
+        assertTrue("${noStretch.message}", noStretch.message!!.contains("doesn't read the stretch from a float of its controller"))
+        assertEquals("the times still go in", 3, fixed.findPhotoDragSites(fixed.findReelSeekBarSites()).length?.length)
     }
 
     /** A build without what a photo's hooks need stops the patch before anything changes, naming what it couldn't find. */
@@ -653,13 +694,25 @@ class ReelSeekBarHookTest {
         holders += FixtureDex.classes(bundle, setOf(itemType)).values
         holders += FixtureDex.classesLoading(bundle, KIND_OF_REPORT)
         holders += ExtensionDex.classDef(REEL_ITEM_READER)
+        // The times shown while you drag the bar make the class that makes it (#10).
+        val makers = holders.filter { classDef ->
+            classDef.methods.any {
+                AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == SEEK_BAR &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
+            }
+        }.mapTo(HashSet()) { it.type }
+        holders += FixtureDex.classesCreating(bundle, makers)
         val context = PatchContexts.of(holders.distinctBy { it.type })
 
         val sites = context.findReelSeekBarSites()
         assertEquals("${label}: reads of the minimum", 3, sites.lengths.size)
         assertEquals("${label}: shared reads of the minimum", 2, sites.lengths.count { it.shared })
         assertTrue("${label}: the hidden kind's read is shared", sites.lazy.shared)
+        // Each declared build has both parts of a photo's drag, so neither may be left out here.
+        val drag = PhotoDragSites(context.findOverlayLengthSite(itemType), context.findScrubStretchSite(sites.photo.touchOnly.method.definingClass))
         context.applyReelSeekBar(sites)
+        context.applyPhotoDrag(drag, sites.photo)
+        assertPhotoDragHooked(label, context, drag, sites.photo)
 
         for (load in sites.lengths) {
             assertAnsweredOnItsOwn(
@@ -679,6 +732,41 @@ class ReelSeekBarHookTest {
         assertTouchHandedOver(label, context.method(sites.touch.method), sites.touch)
         assertPhotoHooked(label, context, sites)
         assertHiddenBarsHooked(label, context, sites)
+    }
+
+    /**
+     * A photo's drag (#10): the times ask [PHOTO_BAR_ON] first, and off, or with no reel item, go on to Instagram's widening
+     * of the length; on, they hand [PHOTO_LENGTH] the length and the reel's id and widen its answer. The stretch goes through
+     * [PHOTO_SCRUB_FACTOR] with the bar right before Instagram's call takes it.
+     */
+    private fun assertPhotoDragHooked(what: String, context: BytecodePatchContext, drag: PhotoDragSites, photo: PhotoSites) {
+        val length = drag.length!!
+        val flow = ControlFlow.of(context.method(length.method))
+        val code = flow.instructions
+        val start = length.at
+        assertTrue("$what: the switch comes first in the drag's times", code[start].calls(PHOTO_BAR_ON))
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT, code[start + 1].opcode)
+        assertEquals("$what: its test", Opcode.IF_EQZ, code[start + 2].opcode)
+        assertEquals("$what: length hooks", 1, code.count { it.calls(PHOTO_LENGTH) })
+        val hookAt = code.indexOfFirst { it.calls(PHOTO_LENGTH) }
+        assertTrue("$what: with the reel's id", code[hookAt - 2].calls(photo.id))
+        val id = (code[hookAt - 1] as OneRegisterInstruction).registerA
+        assertEquals("$what: the length and the id go in", listOf(length.length, id), code[hookAt].arguments())
+        assertEquals("$what: the answer comes back", length.length, (code[hookAt + 1] as OneRegisterInstruction).registerA)
+        val widen = code[hookAt + 2]
+        assertEquals("$what: then Instagram widens it", Opcode.INT_TO_LONG, widen.opcode)
+        assertEquals("$what: the answer", length.length, (widen as TwoRegisterInstruction).registerB)
+        assertTrue("$what: off, Instagram's widening", hookAt + 2 in flow.normal[start + 2])
+        val noItem = (start + 3 until hookAt).single { code[it].opcode == Opcode.IF_EQZ }
+        assertTrue("$what: no reel item, Instagram's widening", hookAt + 2 in flow.normal[noItem])
+
+        val stretch = drag.stretch!!
+        val map = context.method(stretch.method).implementation!!.instructions.toList()
+        assertEquals("$what: stretch hooks", 1, map.count { it.calls(PHOTO_SCRUB_FACTOR) })
+        assertTrue("$what: the stretch asks first", map[stretch.at].calls(PHOTO_SCRUB_FACTOR))
+        assertEquals("$what: the stretch and the bar go in", listOf(stretch.factor, stretch.bar), map[stretch.at].arguments())
+        assertEquals("$what: the stretch comes back", stretch.factor, (map[stretch.at + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: Instagram's call takes it", stretch.factor, map[stretch.at + 2].arguments()[2])
     }
 
     /**
@@ -1021,6 +1109,9 @@ class ReelSeekBarHookTest {
         const val KIND_TYPE = "Lfixture/MixedMediaType;"
         const val MEDIA_TYPE = "Lcom/instagram/feed/media/Media;"
         const val PLAYER = "Lfixture/ClipsVideoPlayerController;"
+        const val TIMES = "Lfixture/ScrubberTimes;"
+        const val BOX = "Lfixture/Box;"
+        const val FORMAT = "Lfixture/Time;->A02(J)Ljava/lang/String;"
 
         const val SET_ON_TOUCH_CALL = "invoke-virtual {v2, v0}, Landroid/view/View;->setOnTouchListener(Landroid/view/View\$OnTouchListener;)V"
 
@@ -1398,17 +1489,101 @@ class ReelSeekBarHookTest {
             ),
         )
 
-        /** Shaped like 449's ScrubberSeekbarPrimitive: the class with the method that makes the bar. */
-        fun primitive(returns: String = SEEK_BAR): ClassDef = classOf(
+        /**
+         * Shaped like 449's ScrubberSeekbarPrimitive: the class with the method that makes the bar. With [makes] it makes
+         * one, as 460's LX/01WT;->A01 does, which the times shown while you drag the bar make in turn.
+         */
+        fun primitive(returns: String = SEEK_BAR, makes: Boolean = false): ClassDef = classOf(
             PRIMITIVE,
             method(
                 PRIMITIVE, "A01", listOf("Landroid/content/Context;"), returns, 2,
-                """
-                    const/4 v0, 0x0
-                    return-object v0
-                """,
+                if (makes) {
+                    """
+                        new-instance v0, $returns
+                        invoke-direct {v0, p0}, $returns-><init>(Landroid/content/Context;)V
+                        return-object v0
+                    """
+                } else {
+                    """
+                        const/4 v0, 0x0
+                        return-object v0
+                    """
+                },
             ),
         )
+
+        /**
+         * Shaped like 460's LX/01W7 on 386614099, the times shown while you drag a reel's bar: it makes the bar's
+         * primitive, keeps the reel item and a box of the length, and A00 formats the position, then the length the box
+         * holds, as the time on the right. [lengthFrom] is the field the length's box is read from.
+         */
+        fun times(lengthFrom: String = "$TIMES->A06:$BOX"): ClassDef = ImmutableClassDef(
+            TIMES, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,
+            listOf(
+                ImmutableField(TIMES, "A00", ITEM_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+                ImmutableField(TIMES, "A06", BOX, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+            ),
+            listOf(
+                method(
+                    TIMES, "A0p", emptyList(), "Ljava/lang/Object;", 2,
+                    """
+                        new-instance v0, $PRIMITIVE
+                        invoke-direct {v0}, $PRIMITIVE-><init>()V
+                        return-object v0
+                    """,
+                    static = false,
+                ),
+                method(
+                    TIMES, "A00", listOf("Ljava/lang/Object;", "I"), "Ljava/lang/Object;", 8,
+                    """
+                        move v0, p2
+                        int-to-long v0, v0
+                        invoke-static {v0, v1}, $FORMAT
+                        move-result-object v2
+                        move-object v3, p0
+                        iget-object v3, v3, $lengthFrom
+                        iget-object v3, v3, $BOX->A00:Ljava/lang/Object;
+                        check-cast v3, Ljava/lang/Number;
+                        invoke-virtual {v3}, Ljava/lang/Number;->intValue()I
+                        move-result v3
+                        int-to-long v3, v3
+                        invoke-static {v3, v4}, $FORMAT
+                        move-result-object v0
+                        invoke-static {v2, v0}, $CONFIGS->both(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+                        move-result-object v0
+                        return-object v0
+                    """,
+                    static = false,
+                ),
+            ),
+        )
+
+        /**
+         * Shaped like 460's LX/0CsQ;->A00 on 386614099, the progress controller's static working out where on the bar a
+         * finger is: the finger's place, the bar's width and the server's stretch, which [stretchFrom] reads, go to one
+         * static of three floats.
+         */
+        fun stretch(stretchFrom: String = "iget v0, p1, $STRIP->A0U:F"): Method = method(
+            STRIP, "A00", listOf("Landroid/view/View;", STRIP, "F", "F"), "F", 6,
+            """
+                invoke-virtual {p0}, Landroid/view/View;->getWidth()I
+                move-result v0
+                int-to-float v1, v0
+                $stretchFrom
+                invoke-static {p2, v1, v0}, $CONFIGS->stretch(FFF)F
+                move-result v0
+                return v0
+            """,
+        )
+
+        /** The stand-ins with the times shown while you drag a reel's bar and the controller's stretch of a finger's place. */
+        fun dragStandIns(times: ClassDef = times(), stretch: Method = stretch()): List<ClassDef> = standIns().map {
+            when (it.type) {
+                PRIMITIVE -> primitive(makes = true)
+                STRIP -> strip(more = listOf(stretch))
+                else -> it
+            }
+        } + times
 
         /**
          * Shaped like 456's LX/08LX->A00, the check of whether a reel gets the bar: static, taking the viewer's

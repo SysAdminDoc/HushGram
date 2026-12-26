@@ -174,6 +174,42 @@ public class ReelPhotoSeekBarTest {
         assertFalse("the hooks were counted", HookStatus.snapshot().isEmpty());
     }
 
+    /**
+     * While you drag a photo's bar Instagram shows the time and the reel's length from its post, which is 0:00 for a
+     * photo (#10). The length is the one the player last reported for that photo, and every other reel keeps its own.
+     */
+    @Test public void theDragTimesTakeAPhotosLengthFromThePlayer() {
+        ReelSeekBar.photoReel(0, Kind.CAROUSEL_WITH_MUSIC, "song");
+        assertEquals("before the player says, Instagram's", 0, ReelSeekBar.photoLength(0, "song"));
+        ReelSeekBar.photoProgress("song", 1_000, 90_000);
+        assertEquals(90_000, ReelSeekBar.photoLength(0, "song"));
+        ReelSeekBar.photoProgress("song", 2_000, 91_000);
+        assertEquals("the latest length", 91_000, ReelSeekBar.photoLength(0, "song"));
+        assertEquals("a length of its own stands", 12_000, ReelSeekBar.photoLength(12_000, "song"));
+        ReelSeekBar.photoProgress("clip", 1_000, 30_000);
+        assertEquals("a video reel is left alone", 0, ReelSeekBar.photoLength(0, "clip"));
+        assertEquals("no id", 0, ReelSeekBar.photoLength(0, null));
+        assertEquals("never seen", 0, ReelSeekBar.photoLength(0, "unknown"));
+        assertFalse("the hook was counted", HookStatus.snapshot().isEmpty());
+    }
+
+    /**
+     * Instagram spreads the middle of a reel's bar over the whole bar while a finger drags along it, so the point ran
+     * ahead of the finger, and a photo's song played from about 6 seconds past where the finger let go (#10). A photo
+     * with a song gets no stretch, so the point is under the finger, and every other bar keeps Instagram's.
+     */
+    @Test public void aDragOnAPhotosBarFollowsTheFinger() {
+        ReelSeekBar.photoReel(0, Kind.PHOTO_WITH_MUSIC, "dragged");
+        SeekBar photo = bar("clips_scrubber_dragged", 90_000);
+        SeekBar video = bar("clips_scrubber_clip", 30_000);
+        assertEquals(1f, ReelSeekBar.photoScrubFactor(0.8f, photo), 0f);
+        assertEquals("a video reel's bar", 0.8f, ReelSeekBar.photoScrubFactor(0.8f, video), 0f);
+        assertEquals("a view in no reel", 0.8f, ReelSeekBar.photoScrubFactor(0.8f, new View(activity.get())), 0f);
+        assertEquals("no view", 0.8f, ReelSeekBar.photoScrubFactor(0.8f, null), 0f);
+        Settings.PHOTO_REEL_SEEK_BAR.save(false);
+        assertEquals("off, Instagram's", 0.8f, ReelSeekBar.photoScrubFactor(0.8f, photo), 0f);
+    }
+
     @Test public void offOrPausedNothingHappens() {
         ReelSeekBar.photoReel(0, Kind.PHOTO_WITH_MUSIC, "quiet");
         SeekBar photo = bar("clips_scrubber_quiet", 5_000);
@@ -189,6 +225,7 @@ public class ReelPhotoSeekBarTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse("paused, the hooks ask and hear no", ReelSeekBar.photoBarOn());
         assertFalse(ReelSeekBar.photoShown("clips_scrubber_quiet"));
+        assertEquals("paused, Instagram's stretch", 0.8f, ReelSeekBar.photoScrubFactor(0.8f, photo), 0f);
         ReelSeekBar.progress(photo, 1_000);
         ShadowLooper.idleMainLooper();
         assertNoTime("paused, no time", photo);
