@@ -30,6 +30,7 @@ function Reset-Producer {
     $script:state.animateFor=0; $script:state.animating=0; $script:state.tapCaptures=0
     $script:state.headingAbsent=$false; $script:state.searchScrolledAway=$false
     $script:state.listDepth=0; $script:state.listOffset=0; $script:state.backBroken=$false
+    $script:state.emulatorDiesAt=0; $script:state.emulatorDead=$false
 }
 # Strict APK/report/PNG validation has its own real-byte fixtures. These tests cover the
 # producer's choice of operations and its propagation of each reader's refusal.
@@ -57,19 +58,35 @@ function New-WalkCaptureApk { 'capture-fixture.apk' }
 function Enter-HushgramDeviceLease { $state.leases++; [pscustomobject]@{ Serial='emulator-5554' } }
 function Confirm-HushgramDevice { }
 function Exit-HushgramDeviceLease { $state.releases++ }
-function Install-WalkCaptureApk { $state.calls.Add('install capture'); 'capture-fixture.apk' }
+# Every reader gets the walk's ADB invoker, which bounds its calls and checks the emulator.
+function Install-WalkCaptureApk {
+    param($Adb, $Serial, $Apk, $DeviceLease, $AdbInvoker)
+    if ($null -eq $AdbInvoker) { throw 'The capture install had no time limit or emulator check.' }
+    $state.calls.Add('install capture'); 'capture-fixture.apk'
+}
 function Get-WalkInstalledState {
+    param($Adb, $Serial, $Package, $RunId, $DeviceLease, $AdbInvoker)
+    if ($null -eq $AdbInvoker) { throw 'The installed state read had no time limit or emulator check.' }
     $state.reads++
     [pscustomobject]@{ versionName='fixture'; files=@([pscustomobject]@{ sha256=('b'*64) }) }
 }
 function Test-WalkInstalledState {
     if (($state.reads -eq 1 -and $state.wrongBefore) -or ($state.reads -eq 2 -and $state.wrongAfter)) { 'The installed candidate differs.' }
 }
+# The emulator's qemu, once state.emulatorDead says it died.
+function Get-WalkEmulatorProblem {
+    param([string]$Serial)
+    if ($state.emulatorDead) { "The emulator behind $Serial stopped: no qemu process listens on its console port 5554." }
+}
 function Invoke-HushgramAdbCommand {
-    param($Adb,[string[]]$Arguments,$DeviceLease)
+    param($Adb,[string[]]$Arguments,$DeviceLease,[int]$TimeoutSeconds,[scriptblock]$DeviceCheck)
     if ($Adb -cne 'adb-fixture' -or $DeviceLease.Serial -cne 'emulator-5554') { throw 'The producer lost its leased ADB identity.' }
+    if ($TimeoutSeconds -lt 30 -or $null -eq $DeviceCheck) { throw 'A walk ADB call had no time limit or emulator check.' }
     $command=$Arguments[2..($Arguments.Count-1)] -join ' '
     $state.calls.Add($command)
+    # The real transport ends a call on a dead emulator with the check's reason.
+    $stopped=& $DeviceCheck $Arguments[1]
+    if ($stopped) { throw $stopped }
     $output=@()
     if ($command -ceq 'shell getprop ro.product.model') { $output=@('sdk_gphone64_x86_64') }
     elseif ($command -ceq 'shell date +%s') { $output=@([string][DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) }
@@ -153,9 +170,15 @@ function New-ProducerUi([switch]$Animating) {
     [xml]"<hierarchy><node package='com.instagram.android' enabled='true' visible-to-user='true' bounds='[0,0][720,1000]'>$children</node></hierarchy>"
 }
 function Invoke-WalkCapture {
-    param($CaptureId,$RunId)
+    param($Adb,$CaptureId,$RunId,$AdbInvoker)
+    if ($null -eq $AdbInvoker) { throw 'A capture had no time limit or emulator check.' }
     $state.captures++
     if ($state.refuseAt -eq $state.captures) { throw 'The active window is a system ANR dialog.' }
+    # The capture's instrumentation call is the one waiting when the emulator dies.
+    if ($state.emulatorDiesAt -eq $state.captures) {
+        $state.emulatorDead=$true
+        [void](& $AdbInvoker 'adb-fixture' @('-s','emulator-5554','shell','am','instrument','-w','-r','fixture-capture'))
+    }
     if ($state.headingTaps -gt 0) { $state.tapCaptures++ }
     $animating=$state.current -ceq 'settings-root' -and $state.animating -gt 0
     if ($animating) { $state.animating-- }
@@ -230,6 +253,15 @@ try {
     $path=Invoke-WalkApp @arguments
     $receipt=Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     Assert-Producer ($receipt.result -ceq 'FAIL' -and -not $receipt.full -and $receipt.problems -contains 'The complete proof was refused.') 'Final validation refusal was discarded.'
+    # An emulator whose qemu dies mid-walk (0.0.24 release walk) ends the walk with that reason at the call
+    # that was waiting, here the third capture's, with no tap or device read after it.
+    Reset-Producer; $state.emulatorDiesAt=3
+    Assert-ProducerRefused { Invoke-WalkApp @arguments } '*The emulator behind emulator-5554 stopped: no qemu process listens on its console port 5554.'
+    Assert-Producer ($state.releases -eq 1 -and $state.reads -eq 1 -and @($state.calls | Where-Object { $_ -like '*input tap*' }).Count -eq 1 -and
+        $state.calls[-1] -ceq 'shell am instrument -w -r fixture-capture') "A dead emulator kept the walk reading it, or leaked its lease: $($state.calls -join '; ')"
+    Reset-Producer; $quick=$arguments.Clone(); $quick.AdbTimeoutSeconds=10
+    Assert-ProducerRefused { Invoke-WalkApp @quick } '*AdbTimeoutSeconds must be between 30 and 3600*'
+    Assert-Producer ($state.leases -eq 0 -and $state.calls.Count -eq 0) 'A walk with an unusable ADB time limit touched a device.'
 
     foreach ($mode in @('pages','flat')) {
         Reset-Producer; $state.settingsMode=$mode

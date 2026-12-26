@@ -23,6 +23,8 @@
     changes the screen-stay-awake setting and never sends sleep or power, on a phone or an emulator
     (the phones are set to stay awake for good). It never uninstalls or clears the installed app; an
     install that can't update the app in place is a problem the walk reports, not one it forces past.
+    Each ADB call is stopped after -AdbTimeoutSeconds, and on an emulator a call that waits checks
+    for the qemu process on the serial's console port, so an emulator that died ends the walk at once.
 
 .EXAMPLE
     scripts/walk-app.ps1 -Serial emulator-5590 -ExpectedModel sdk_gphone64_x86_64 -ExpectedAvd HushGram_API36
@@ -52,6 +54,9 @@ param(
     # Leave the Hush settings page out of the walk. Makes the walk PARTIAL, not a release walk.
     [switch]$SkipSettings,
     [ValidateRange(0,30)][int]$SettleSeconds = 4,
+    # Any one ADB call of the walk that runs longer is stopped, and the walk fails with why. An
+    # emulator whose qemu process died fails it within seconds instead.
+    [ValidateRange(30,3600)][int]$AdbTimeoutSeconds = 600,
     [string]$OutDir = (Join-Path $env:TEMP 'hushgram-walk'),
     # Passed through to patch-for-device.ps1 so the build is signed with the key the installed app
     # already uses (an emulator or the S25 carry the Manager key, not the sideload key).
@@ -104,6 +109,34 @@ function Resolve-WalkOutcome {
     }
     if (@($RequiredDestinations | Select-Object -Unique).Count -ne $seen.Count) { return 'PARTIAL' }
     return 'PASS'
+}
+
+function Get-WalkEmulatorProblem {
+    <#
+    .SYNOPSIS
+        Why an emulator's serial can't answer: no qemu process listens on the console port its serial
+        names (emulator-5554 is port 5554). Nothing for a phone's serial, or when the listeners can't be
+        read. The 0.0.24 release walk waited about 50 minutes on ADB after qemu crashed.
+    #>
+    param([string]$Serial, [scriptblock]$PortOwners = {
+        param([int]$Port)
+        # Get-NetTCPConnection reports no listener as an error of its own. Any other error can't tell
+        # either way, so it is thrown and the check makes no claim.
+        try { $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction Stop) }
+        catch { if ($_.FullyQualifiedErrorId -like 'CmdletizationQuery_NotFound*') { return }; throw }
+        foreach ($owner in @($listeners.OwningProcess | Select-Object -Unique)) {
+            $holder = Get-Process -Id $owner -ErrorAction SilentlyContinue
+            if ($holder) { $holder.ProcessName }
+        }
+    })
+    if ($Serial -cnotmatch '\Aemulator-([1-9][0-9]{0,4})\z') { return }
+    $port = [int]$Matches[1]
+    try { $owners = @(& $PortOwners $port | Select-Object -Unique) } catch { return }
+    # qemu-system-x86_64 serves the console. The emulator launcher's name is let through too: a qemu
+    # that died takes its listening socket with it either way.
+    if (@($owners | Where-Object { $_ -match '\A(qemu-system-|emulator)' }).Count) { return }
+    if (-not $owners.Count) { return "The emulator behind $Serial stopped: no qemu process listens on its console port $port." }
+    "The emulator behind $Serial stopped: its console port $port is held by $($owners -join ', '), not a qemu process."
 }
 
 function Get-WalkActionArea {
@@ -213,12 +246,14 @@ function Invoke-WalkApp {
         [string]$Serial, [string]$ExpectedModel, [string]$ExpectedAvd, [string]$Package,
         [string[]]$Visit, [bool]$SkipPatch, [bool]$SkipSettings, [int]$SettleSeconds,
         [string]$SignedApk, [string]$Report, [string]$Record,
-        [string]$OutDir, [hashtable]$Signing, [string]$Sdk, [string]$Java, [string]$Root
+        [string]$OutDir, [hashtable]$Signing, [string]$Sdk, [string]$Java, [string]$Root,
+        [int]$AdbTimeoutSeconds = 600
     )
     if ($PSVersionTable.PSVersion -lt [version]'7.5') { throw 'Run the walkthrough with PowerShell 7.5 or newer (pwsh).' }
     if (-not $Serial) { throw 'Name the device to walk with -Serial.' }
     if (-not $ExpectedModel) { throw 'Set -ExpectedModel so the walk confirms the device.' }
     if ($SettleSeconds -lt 0 -or $SettleSeconds -gt 30) { throw 'SettleSeconds must be between 0 and 30.' }
+    if ($AdbTimeoutSeconds -lt 30 -or $AdbTimeoutSeconds -gt 3600) { throw 'AdbTimeoutSeconds must be between 30 and 3600.' }
     if (-not $Visit.Count -or @($Visit | Where-Object { $_ -cnotin @('home','explore','reels','inbox','profile') }).Count -or
         @($Visit | Select-Object -Unique).Count -ne $Visit.Count) { throw 'Visit needs unique named native destinations.' }
     if ($SkipPatch -and (-not $SignedApk -or -not $Report -or -not $Record)) {
@@ -265,16 +300,23 @@ function Invoke-WalkApp {
     $captureState = @{ sequence=0 }
     try {
         $deviceLease = Enter-HushgramDeviceLease -Serial $Serial -ExpectedModel $ExpectedModel -ExpectedAvd $ExpectedAvd
-        Confirm-HushgramDevice -Adb $adb -DeviceLease $deviceLease
+        # Every ADB call of the walk, the readers' too, is stopped after AdbTimeoutSeconds, and while it
+        # waits the emulator behind the serial is checked, so a dead one ends the walk at once with why.
+        function Invoke-WalkAdbAnswer([string]$AdbPath, [string[]]$AdbArguments) {
+            Invoke-HushgramAdbCommand -Adb $AdbPath -Arguments $AdbArguments -DeviceLease $deviceLease `
+                -TimeoutSeconds $AdbTimeoutSeconds -DeviceCheck ${function:Get-WalkEmulatorProblem}
+        }
+        $walkAdbInvoker = { param([string]$AdbPath, [string[]]$AdbArguments) Invoke-WalkAdbAnswer $AdbPath $AdbArguments }
+        Confirm-HushgramDevice -Adb $adb -DeviceLease $deviceLease -AdbInvoker $walkAdbInvoker
         function Invoke-WalkAdb([string[]]$Arguments) {
-            $answer = Invoke-HushgramAdbCommand -Adb $adb -Arguments (@('-s',$Serial) + $Arguments) -DeviceLease $deviceLease
+            $answer = Invoke-WalkAdbAnswer $adb (@('-s',$Serial) + $Arguments)
             if ($answer.ExitCode -ne 0) { throw (Format-HushgramAdbFailure -Message 'A walkthrough device operation failed' -Result $answer) }
             $answer
         }
         function Read-WalkCapture {
             $captureState.sequence++
             Invoke-WalkCapture -Adb $adb -Serial $Serial -RunId $runId -CaptureId ('capture-{0:d4}' -f $captureState.sequence) `
-                -Package $Package -OutDir $OutDir -DeviceLease $deviceLease
+                -Package $Package -OutDir $OutDir -DeviceLease $deviceLease -AdbInvoker $walkAdbInvoker
         }
         function Send-WalkTap($Bounds) {
             if ($null -eq $Bounds) { throw 'No unique visible navigation target. No tap was sent.' }
@@ -444,10 +486,10 @@ function Invoke-WalkApp {
         $startedEpochText = (@((Invoke-WalkAdb @('shell','date','+%s')).Stdout) -join '').Trim()
         if ($startedEpochText -cnotmatch '^[1-9][0-9]*$') { throw 'The device returned no exact walk start time.' }
         $startedEpoch = [long]$startedEpochText
-        $before = Get-WalkInstalledState -Adb $adb -Serial $Serial -Package $Package -RunId $runId -DeviceLease $deviceLease
+        $before = Get-WalkInstalledState -Adb $adb -Serial $Serial -Package $Package -RunId $runId -DeviceLease $deviceLease -AdbInvoker $walkAdbInvoker
         $installProblem = Test-WalkInstalledState -State $before -Binding $binding -RunId $runId -Serial $Serial -Started $started -Finished ([DateTimeOffset]::UtcNow)
         if ($installProblem) { throw $installProblem }
-        [void](Install-WalkCaptureApk -Adb $adb -Serial $Serial -Apk $captureApk -DeviceLease $deviceLease)
+        [void](Install-WalkCaptureApk -Adb $adb -Serial $Serial -Apk $captureApk -DeviceLease $deviceLease -AdbInvoker $walkAdbInvoker)
         try {
             [void](Invoke-WalkAdb @('shell','input','keyevent','KEYCODE_WAKEUP'))
             [void](Invoke-WalkAdb @('shell','am','force-stop',$Package))
@@ -516,7 +558,10 @@ function Invoke-WalkApp {
             # A refused active window can be an ANR or a system dialog. Do not tap through it or retry every destination.
             $problems.Add($_.Exception.Message)
         }
-        $after = Get-WalkInstalledState -Adb $adb -Serial $Serial -Package $Package -RunId $runId -DeviceLease $deviceLease
+        # A dead emulator answers nothing more, so the walk ends here with why instead of reading it again.
+        $stopped = if ($problems.Count) { Get-WalkEmulatorProblem -Serial $Serial }
+        if ($stopped) { throw $stopped }
+        $after = Get-WalkInstalledState -Adb $adb -Serial $Serial -Package $Package -RunId $runId -DeviceLease $deviceLease -AdbInvoker $walkAdbInvoker
         $installProblem = Test-WalkInstalledState -State $after -Binding $binding -RunId $runId -Serial $Serial -Started $started -Finished ([DateTimeOffset]::UtcNow)
         if ($installProblem) { $problems.Add($installProblem) }
         if ((ConvertTo-Json $binding -Depth 20 -Compress) -cne (ConvertTo-Json (Get-WalkArtifactBinding @bindingArguments) -Depth 20 -Compress)) {
@@ -571,7 +616,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         if ($PSBoundParameters.ContainsKey($providerField)) { $signing[$providerField] = Get-Variable -Name $providerField -ValueOnly }
     }
     Invoke-WalkApp -Serial $Serial -ExpectedModel $ExpectedModel -ExpectedAvd $ExpectedAvd -Package $Package `
-        -Visit $Visit -SkipPatch:$SkipPatch -SkipSettings:$SkipSettings -SettleSeconds $SettleSeconds `
+        -Visit $Visit -SkipPatch:$SkipPatch -SkipSettings:$SkipSettings -SettleSeconds $SettleSeconds -AdbTimeoutSeconds $AdbTimeoutSeconds `
         -SignedApk $SignedApk -Report $Report -Record $Record `
         -OutDir $OutDir -Signing $signing -Sdk $Sdk -Java $Java -Root $Root
 }

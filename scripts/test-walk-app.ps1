@@ -515,6 +515,101 @@ foreach ($name in @('Get-MppBuildIdentity','Split-SecondAppPatches','Get-PatchTa
     }
     $valid = Test-WalkFixtureReceipt
     Assert-WalkTest $valid.Valid "The valid control was damaged by a negative test: $($valid.Reason)"
+
+    # An emulator whose qemu died left the 0.0.24 walk waiting on ADB for about 50 minutes, then failing
+    # with "The installed walkthrough candidate could not be read." The serial names the console port,
+    # and only a qemu process listening there is a live emulator.
+    foreach ($case in @(
+            @{ serial='emulator-5554'; owners=@('qemu-system-x86_64'); dead=$false },
+            @{ serial='emulator-5554'; owners=@('emulator'); dead=$false },
+            @{ serial='emulator-5554'; owners=@(); dead=$true },
+            @{ serial='emulator-5554'; owners=@('java'); dead=$true },
+            @{ serial='0123456789ABCDEF'; owners=@(); dead=$false },
+            @{ serial='127.0.0.1:5555'; owners=@(); dead=$false },
+            @{ serial='emulator-0'; owners=@(); dead=$false })) {
+        $caseOwners = $case.owners
+        $problem = Get-WalkEmulatorProblem -Serial $case.serial -PortOwners { param($Port) if ($Port -ne 5554) { throw 'Wrong port.' }; $caseOwners }
+        Assert-WalkTest ([bool]$problem -eq $case.dead) "The emulator check for $($case.serial) held by '$($caseOwners -join ',')' said '$problem'."
+    }
+    Assert-WalkTest ($null -eq (Get-WalkEmulatorProblem -Serial 'emulator-5554' -PortOwners { throw 'The listeners could not be read.' })) `
+        'Listeners that could not be read were taken for a dead emulator.'
+    # The real listener read: a port this test holds is no emulator's, and a port nobody holds has no qemu.
+    $holder = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $holder.Start()
+    try {
+        $heldPort = ([Net.IPEndPoint]$holder.LocalEndpoint).Port
+        $held = Get-WalkEmulatorProblem -Serial "emulator-$heldPort"
+        Assert-WalkTest ($held -like "*emulator behind emulator-$heldPort stopped: its console port $heldPort is held by pwsh, not a qemu process.") "A port held by the test read as '$held'."
+    } finally { $holder.Stop() }
+    $free = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $free.Start(); $deadPort = ([Net.IPEndPoint]$free.LocalEndpoint).Port; $free.Stop()
+    $deadSerial = "emulator-$deadPort"
+    $deadReason = "The emulator behind $deadSerial stopped: no qemu process listens on its console port $deadPort."
+    Assert-WalkTest ((Get-WalkEmulatorProblem -Serial $deadSerial) -ceq $deadReason) 'A port nobody listens on was not read as a dead emulator.'
+    # A real ADB process that never answers, as the 0.0.24 walk's did once qemu was gone.
+    $adbSource = Join-Path $script:scratch 'HangingAdb.cs'
+    $hangingAdb = Join-Path $script:scratch 'HangingAdb.exe'
+    [IO.File]::WriteAllText($adbSource, @'
+class HangingAdb {
+    static int Main(string[] args) {
+        string mode = args.Length > 2 ? args[args.Length - 1] : "";
+        if (mode == "ok") { System.Console.Write("OK\r\n"); return 0; }
+        if (mode == "fail") { System.Console.Error.Write("error: device offline\r\n"); return 1; }
+        System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(System.Reflection.Assembly.GetExecutingAssembly().Location, ".pid"),
+            System.Diagnostics.Process.GetCurrentProcess().Id.ToString());
+        System.Threading.Thread.Sleep(300000);
+        return 0;
+    }
+}
+'@)
+    & (Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe') /nologo /target:exe "/out:$hangingAdb" $adbSource | Out-Null
+    Assert-WalkTest ($LASTEXITCODE -eq 0) 'The hanging ADB fixture did not compile.'
+    $pidFile = [IO.Path]::ChangeExtension($hangingAdb, '.pid')
+    function Assert-HangingAdbStopped([string]$Case) {
+        $hungId = [int][IO.File]::ReadAllText($pidFile)
+        Assert-WalkTest ($null -eq (Get-Process -Id $hungId -ErrorAction SilentlyContinue)) "$Case left the hanging ADB process running."
+        [IO.File]::Delete($pidFile)
+    }
+    $deadLease = Enter-HushgramDeviceLease -Serial $deadSerial -ExpectedModel 'FixtureDevice' -ExpectedAvd 'FixtureAvd' `
+        -ChatIdentity 'HushGram/walk-app-tests' -Directory (Join-Path $script:scratch 'leases')
+    try {
+        $deadLease.Verified = $true
+        $walkCheck = ${function:Get-WalkEmulatorProblem}
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        Assert-WalkRefused { Invoke-HushgramAdbCommand -Adb $hangingAdb -Arguments @('-s',$deadSerial,'shell','hang') -DeviceLease $deadLease `
+            -TimeoutSeconds 600 -DeviceCheck $walkCheck } $deadReason
+        Assert-WalkTest ($clock.Elapsed.TotalSeconds -lt 60) "A dead emulator took $([int]$clock.Elapsed.TotalSeconds) seconds to end its ADB call."
+        Assert-HangingAdbStopped 'A dead emulator'
+        # The walk's readers go through its invoker, so the read that failed 0.0.24 says why at once too.
+        $walkInvoker = { param([string]$AdbPath, [string[]]$AdbArguments)
+            Invoke-HushgramAdbCommand -Adb $AdbPath -Arguments $AdbArguments -DeviceLease $deadLease -TimeoutSeconds 600 -DeviceCheck $walkCheck }
+        Assert-WalkRefused { Get-WalkInstalledState -Adb $hangingAdb -Serial $deadSerial -Package 'com.instagram.android' -RunId ('a' * 32) `
+            -DeviceLease $deadLease -AdbInvoker $walkInvoker } $deadReason
+        Assert-HangingAdbStopped 'The installed state read on a dead emulator'
+        # ADB failing outright on a dead emulator gives the same reason, not ADB's own.
+        Assert-WalkRefused { Invoke-HushgramAdbCommand -Adb $hangingAdb -Arguments @('-s',$deadSerial,'shell','fail') -DeviceLease $deadLease `
+            -TimeoutSeconds 600 -DeviceCheck $walkCheck } $deadReason
+        # With the emulator alive, a call that hangs is stopped at the time limit and says so.
+        $clock.Restart()
+        Assert-WalkRefused { Invoke-HushgramAdbCommand -Adb $hangingAdb -Arguments @('-s',$deadSerial,'shell','hang') -DeviceLease $deadLease `
+            -TimeoutSeconds 3 -DeviceCheck { } } "ADB was still running 'shell hang' on $deadSerial after 3 seconds, so it was stopped."
+        Assert-WalkTest ($clock.Elapsed.TotalSeconds -ge 3 -and $clock.Elapsed.TotalSeconds -lt 30) "The time limit stopped the call after $([int]$clock.Elapsed.TotalSeconds) seconds."
+        Assert-HangingAdbStopped 'The time limit'
+        # Calls that answer are untouched, watched or not, and a device failure with a live emulator stays ADB's.
+        foreach ($watch in @(@{}, @{ TimeoutSeconds=600; DeviceCheck=$walkCheck })) {
+            $answer = Invoke-HushgramAdbCommand -Adb $hangingAdb -Arguments @('-s',$deadSerial,'shell','ok') -DeviceLease $deadLease @watch
+            Assert-WalkTest ($answer.ExitCode -eq 0 -and ($answer.Stdout -join '|') -ceq 'OK') 'A call that answered was changed by its watch.'
+        }
+        $failed = Invoke-HushgramAdbCommand -Adb $hangingAdb -Arguments @('-s',$deadSerial,'shell','fail') -DeviceLease $deadLease -TimeoutSeconds 600 -DeviceCheck { }
+        Assert-WalkTest ($failed.ExitCode -eq 1 -and ($failed.Output -join '|') -ceq 'error: device offline') 'A failure on a live device lost ADB''s own answer.'
+    } finally {
+        Exit-HushgramDeviceLease $deadLease
+        if ([IO.File]::Exists($pidFile)) {
+            $leftId = [int][IO.File]::ReadAllText($pidFile)
+            $left = Get-Process -Id $leftId -ErrorAction SilentlyContinue
+            if ($left -and $left.Path -ceq $hangingAdb) { $left.Kill(); $left.WaitForExit() }
+        }
+    }
     . (Join-Path $PSScriptRoot 'script-wiring.ps1')
     Assert-WalkTest (Test-PushGateRunsSuite (Join-Path $PSScriptRoot 'pre-push.ps1') 'scripts/test-walk-app.ps1') 'The push gate does not run walkthrough tests.'
     Write-Output "[walk-app] $script:passed checks passed on PowerShell $($PSVersionTable.PSVersion)"

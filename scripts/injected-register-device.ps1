@@ -17,7 +17,12 @@ function Invoke-HushgramAdbCommand {
         [Parameter(Mandatory = $true)][string]$Adb,
         [Parameter(Mandatory = $true)][string[]]$Arguments,
         [scriptblock]$Invoker,
-        $DeviceLease
+        $DeviceLease,
+        # A real call that runs longer than this many seconds is stopped. 0 waits as long as it takes.
+        [int]$TimeoutSeconds = 0,
+        # Asked with the serial while a real call waits and when one fails. Text it returns is why the
+        # device can't answer (a dead emulator, which leaves ADB waiting), and ends the call with it.
+        [scriptblock]$DeviceCheck
     )
 
     if ($Arguments.Count -lt 3 -or $Arguments[0] -cne '-s') { throw 'Every ADB operation needs an exact serial.' }
@@ -43,7 +48,8 @@ function Invoke-HushgramAdbCommand {
     # repeat a device operation. The shared server missed a connect timeout once while other sessions
     # drove their devices, and that one call ended the 0.0.24 release walk at 8 of 30.
     for ($attempt = 1; ; $attempt++) {
-        $result = Invoke-HushgramAdbProcess -Adb $Adb -Arguments $Arguments -DeviceLease $DeviceLease
+        $result = Invoke-HushgramAdbProcess -Adb $Adb -Arguments $Arguments -DeviceLease $DeviceLease `
+            -TimeoutSeconds $TimeoutSeconds -DeviceCheck $DeviceCheck
         $unreached = $result.ExitCode -ne 0 -and
             @($result.Output | Where-Object { $_ -cmatch '^error: cannot connect to daemon\b' }).Count -gt 0
         if (-not $unreached -or $attempt -ge 3) { return $result }
@@ -53,7 +59,7 @@ function Invoke-HushgramAdbCommand {
 }
 
 function Invoke-HushgramAdbProcess {
-    param([string]$Adb, [string[]]$Arguments, $DeviceLease)
+    param([string]$Adb, [string[]]$Arguments, $DeviceLease, [int]$TimeoutSeconds = 0, [scriptblock]$DeviceCheck)
 
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = [Diagnostics.ProcessStartInfo]::new($Adb)
@@ -68,11 +74,36 @@ function Invoke-HushgramAdbProcess {
         $started = $true
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
-        while (-not $process.WaitForExit(30000)) { Update-HushgramDeviceLease $DeviceLease }
+        # A watched call is looked at every two seconds, so a device that died ends it at once rather
+        # than when ADB gives up (0.0.24 release walk: about 50 minutes after the emulator crashed).
+        $watched = $TimeoutSeconds -gt 0 -or $null -ne $DeviceCheck
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $renewed = $clock.Elapsed
+        while (-not $process.WaitForExit($(if ($watched) { 2000 } else { 30000 }))) {
+            if (-not $watched -or $clock.Elapsed - $renewed -ge [TimeSpan]::FromSeconds(30)) {
+                Update-HushgramDeviceLease $DeviceLease
+                $renewed = $clock.Elapsed
+            }
+            $stop = if ($DeviceCheck) { & $DeviceCheck $Arguments[1] }
+            if (-not $stop -and $TimeoutSeconds -gt 0 -and $clock.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+                $stop = "ADB was still running '$(@($Arguments | Select-Object -Skip 2 -First 3) -join ' ')' on $($Arguments[1]) " +
+                    "after $TimeoutSeconds seconds, so it was stopped."
+            }
+            if ($stop) {
+                # The client alone: an ADB server it started serves every other session's devices too.
+                $process.Kill()
+                $process.WaitForExit()
+                throw [string]$stop
+            }
+        }
         $standardOutput = @($stdout.GetAwaiter().GetResult() -split '\r*\n|\r' |
             Where-Object { $_ -ne '' })
         $standardError = @($stderr.GetAwaiter().GetResult() -split '\r*\n|\r' |
             Where-Object { $_ -ne '' })
+        if ($process.ExitCode -ne 0 -and $DeviceCheck) {
+            $stop = & $DeviceCheck $Arguments[1]
+            if ($stop) { throw [string]$stop }
+        }
         [pscustomobject]@{ ExitCode = $process.ExitCode; Output = @($standardOutput + $standardError); Stdout = $standardOutput }
     } finally {
         # Keep ownership while a started ADB operation finishes, including an exceptional path.
