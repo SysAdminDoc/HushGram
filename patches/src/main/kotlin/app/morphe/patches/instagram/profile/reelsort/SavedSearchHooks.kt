@@ -415,6 +415,7 @@ internal fun BytecodePatchContext.applySavedSearch(sites: SavedSearchSites) {
             """,
         )
     }
+    // Answers an Object: the options sheet's collection, or null when it has no options, so both ways out may meet at one return.
     fillStub(
         SAVED_SEARCH, "sheetCollection", OBJECT, 1,
         """
