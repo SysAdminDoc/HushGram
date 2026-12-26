@@ -132,7 +132,9 @@ public final class LinkCleaner {
      * parser swaps one for the plain /p/<code>/ or /reel/<code>/ link of the post asked for, the
      * code worked out offline from the post's id. Each of those answers comes from one ask, so the
      * post is known when the asks waiting for an answer are all for one post. With asks for two
-     * posts waiting, the link goes as it came, without its tracking keys.
+     * posts waiting, the link goes as it came, without its tracking keys. A story's or a profile's
+     * share link isn't that answer: 460 reads those in callbacks of its own, which name no ask, so
+     * a /share/ one keeps its id too, and the Sanitize sharing links row says so.
      */
     private static final Pattern SHARE_PATH = Pattern.compile("/share/(?:(p|reel)/)?[A-Za-z0-9_-]+/?");
 

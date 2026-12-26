@@ -58,7 +58,9 @@ final class PrivacyCategory {
         if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS)) {
             privacy.add(toggle(context, Settings.SANITIZE_SHARING_LINKS, L10n.t("Sanitize sharing links"),
                     withCoverage(L10n.t("Removes tracking tags from links you copy or share, and opens bio links without "
-                            + "Instagram's click tracker. The link still opens the same post, reel or profile."),
+                            + "Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link "
+                            + "to a story or profile keeps its share id, and so does a post's when you copy links of two "
+                            + "posts at once."),
                             SettingsStatus.sanitizeSharingLinksCoverage())));
             privacy.add(sharingDomainRow(context));
         }

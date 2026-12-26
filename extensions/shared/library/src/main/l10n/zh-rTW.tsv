@@ -165,7 +165,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	隱藏 Instagram Plus 推廣
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	移除聊天、限時動態和選單中 Instagram 邀你試用 Plus 的推廣。Plus 的功能都不會因此開啟。
 Stays in while paused	暫停時仍生效
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	移除複製或分享連結中的追蹤標記，並略過 Instagram 的點擊追蹤器開啟個人簡介連結。連結仍會開啟相同的貼文、Reel 或個人檔案。
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	移除複製或分享連結中的追蹤標記，並略過 Instagram 的點擊追蹤器開啟個人簡介連結。連結仍會開啟相同的貼文、Reel 或個人檔案。 限時動態或個人檔案的 /share/ 連結會保留分享 ID，同時複製兩則貼文的連結時，貼文連結也會保留。
 Tap to turn it back on.	點擊即可重新啟用。
 The report isn't saved yet. Try again in a moment.	目前還無法儲存診斷報告，請稍後再試。
 Couldn't save the diagnostic report. Try again.	無法儲存診斷報告，請再試一次。

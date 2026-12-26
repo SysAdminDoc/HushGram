@@ -158,7 +158,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Ẩn lời mời Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Gỡ các lời mời dùng thử Plus của Instagram khỏi đoạn chat, tin và menu. Không tính năng nào của Plus được bật.
 Stays in while paused	Vẫn giữ khi tạm dừng
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Gỡ thẻ theo dõi khỏi liên kết bạn sao chép hoặc chia sẻ và mở liên kết trong tiểu sử mà không qua trình theo dõi lượt nhấp của Instagram. Liên kết vẫn mở đúng bài viết, reel hoặc trang cá nhân đó.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Gỡ thẻ theo dõi khỏi liên kết bạn sao chép hoặc chia sẻ và mở liên kết trong tiểu sử mà không qua trình theo dõi lượt nhấp của Instagram. Liên kết vẫn mở đúng bài viết, reel hoặc trang cá nhân đó. Liên kết /share/ đến một tin hoặc trang cá nhân vẫn giữ mã chia sẻ, liên kết bài viết cũng vậy khi bạn sao chép liên kết của hai bài viết cùng lúc.
 Tap to turn it back on.	Nhấn để bật lại.
 The report isn't saved yet. Try again in a moment.	Chưa lưu được báo cáo chẩn đoán. Thử lại sau giây lát.
 Couldn't save the diagnostic report. Try again.	Không lưu được báo cáo chẩn đoán. Hãy thử lại.

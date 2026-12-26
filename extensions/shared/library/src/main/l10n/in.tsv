@@ -160,7 +160,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Sembunyikan ajakan Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Menghapus tawaran Instagram untuk mencoba Plus dari chat, cerita, dan menu. Tidak ada fitur Plus yang diaktifkan.
 Stays in while paused	Tetap aktif saat dijeda
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Menghapus tag pelacak dari tautan yang kamu salin atau bagikan, dan membuka tautan di bio tanpa pelacak klik Instagram. Tautan tetap membuka postingan, reel, atau profil yang sama.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Menghapus tag pelacak dari tautan yang kamu salin atau bagikan, dan membuka tautan di bio tanpa pelacak klik Instagram. Tautan tetap membuka postingan, reel, atau profil yang sama. Tautan /share/ ke cerita atau profil tetap membawa id bagikannya, begitu juga tautan postingan saat kamu menyalin tautan dua postingan sekaligus.
 Tap to turn it back on.	Ketuk untuk mengaktifkan HushGram lagi.
 The report isn't saved yet. Try again in a moment.	Laporan belum tersimpan. Coba lagi sebentar lagi.
 Couldn't save the diagnostic report. Try again.	Laporan diagnostik tidak dapat disimpan. Coba lagi.

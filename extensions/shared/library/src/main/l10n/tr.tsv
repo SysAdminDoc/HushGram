@@ -160,7 +160,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Instagram Plus önerilerini gizle
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Instagram'ın Plus'ı denemeni isteyen tekliflerini sohbetlerden, hikayelerden ve menülerden kaldırır. Plus ile gelen hiçbir şey açılmaz.
 Stays in while paused	Duraklatılsa da devrede kalır
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Kopyaladığın veya paylaştığın bağlantılardan izleme etiketlerini kaldırır ve biyografideki bağlantıları Instagram'ın tıklama izleyicisi olmadan açar. Bağlantı yine aynı gönderiyi, reels'i veya profili açar.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Kopyaladığın veya paylaştığın bağlantılardan izleme etiketlerini kaldırır ve biyografideki bağlantıları Instagram'ın tıklama izleyicisi olmadan açar. Bağlantı yine aynı gönderiyi, reels'i veya profili açar. Bir hikayenin veya profilin /share/ bağlantısı paylaşım kimliğini korur, iki gönderinin bağlantısını aynı anda kopyaladığında bir gönderininki de korur.
 Tap to turn it back on.	Yeniden açmak için dokun.
 The report isn't saved yet. Try again in a moment.	Rapor henüz kaydedilmedi. Birazdan tekrar dene.
 Couldn't save the diagnostic report. Try again.	Tanılama raporu kaydedilemedi. Tekrar dene.

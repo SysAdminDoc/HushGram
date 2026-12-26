@@ -161,7 +161,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Instagram Plus 안내 숨기기
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	채팅, 스토리, 메뉴에서 Plus를 사용해 보라는 Instagram의 제안을 없앱니다. Plus에 포함된 기능은 켜지지 않습니다.
 Stays in while paused	일시 정지 중에 유지되는 기능
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다. 스토리나 프로필의 /share/ 링크는 공유 ID가 남고, 두 게시물의 링크를 한꺼번에 복사할 때는 게시물 링크도 그렇습니다.
 Tap to turn it back on.	탭하여 이것을 다시 활성화하세요
 The report isn't saved yet. Try again in a moment.	아직 진단 보고서를 저장할 수 없습니다. 잠시 후 다시 시도하세요
 Couldn't save the diagnostic report. Try again.	진단 보고서를 저장할 수 없습니다. 다시 시도하세요

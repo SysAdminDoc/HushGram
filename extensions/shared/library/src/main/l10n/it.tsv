@@ -160,7 +160,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Nascondi gli inviti a Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Toglie dalle chat, dalle storie e dai menu le offerte di Instagram per provare Plus. Non viene attivato niente di quello che offre Plus.
 Stays in while paused	Resta attivo in pausa
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Rimuove i tag di tracciamento dai link che copi o condividi e apre i link della bio senza il tracker dei clic di Instagram. Il link apre comunque lo stesso post, reel o profilo.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Rimuove i tag di tracciamento dai link che copi o condividi e apre i link della bio senza il tracker dei clic di Instagram. Il link apre comunque lo stesso post, reel o profilo. Un link /share/ a una storia o a un profilo mantiene il suo id di condivisione, e così quello di un post quando copi i link di due post insieme.
 Tap to turn it back on.	Tocca per riattivarlo.
 The report isn't saved yet. Try again in a moment.	Il report non è ancora salvato. Riprova tra poco.
 Couldn't save the diagnostic report. Try again.	Impossibile salvare il report diagnostico. Riprova.

@@ -160,7 +160,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	Instagram Plus-Hinweise ausblenden
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Entfernt die Angebote von Instagram, Plus auszuprobieren, aus Chats, Storys und Menüs. Nichts, was zu Plus gehört, wird eingeschaltet.
 Stays in while paused	Bleibt während der Pause aktiv
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Entfernt Tracking-Zusätze aus Links, die du kopierst oder teilst, und öffnet Links in der Biografie ohne Instagrams Klick-Tracker. Der Link öffnet weiterhin denselben Beitrag, dasselbe Reel oder Profil.
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	Entfernt Tracking-Zusätze aus Links, die du kopierst oder teilst, und öffnet Links in der Biografie ohne Instagrams Klick-Tracker. Der Link öffnet weiterhin denselben Beitrag, dasselbe Reel oder Profil. Ein /share/ Link zu einer Story oder einem Profil behält seine Teilen-ID, ebenso der eines Beitrags, wenn du die Links von zwei Beiträgen gleichzeitig kopierst.
 Tap to turn it back on.	Zum Wiedereinschalten tippen.
 The report isn't saved yet. Try again in a moment.	Bericht noch ungespeichert. Versuch es gleich.
 Couldn't save the diagnostic report. Try again.	Bericht nicht gespeichert. Versuch es noch mal.

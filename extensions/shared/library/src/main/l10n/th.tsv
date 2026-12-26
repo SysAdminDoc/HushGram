@@ -161,7 +161,7 @@ Hides sponsored posts, reels, stories and the ad in comments. No empty gap is le
 Hide Instagram Plus prompts	ซ่อนข้อความแจ้งเตือน Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	ลบข้อเสนอของ Instagram ที่ให้ทดลองใช้ Plus ออกจากแชท, สตอรี่ และเมนูต่างๆ โดยไม่มีฟีเจอร์ใดที่มาพร้อมกับ Plus ถูกเปิดใช้งาน
 Stays in while paused	ยังคงทำงานอยู่ขณะหยุดชั่วคราว
-Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	ลบแท็กติดตามออกจากลิงก์ที่คุณคัดลอกหรือแชร์ และเปิดลิงก์ในประวัติโดยไม่มีตัวติดตามการคลิกของ Instagram โดยลิงก์จะยังคงเปิดโพสต์, รีลส์ หรือโปรไฟล์เดิมเหมือนเดิม
+Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile. A /share/ link to a story or profile keeps its share id, and so does a post's when you copy links of two posts at once.	ลบแท็กติดตามออกจากลิงก์ที่คุณคัดลอกหรือแชร์ และเปิดลิงก์ในประวัติโดยไม่มีตัวติดตามการคลิกของ Instagram โดยลิงก์จะยังคงเปิดโพสต์, รีลส์ หรือโปรไฟล์เดิมเหมือนเดิม ลิงก์ /share/ ของสตอรี่หรือโปรไฟล์ยังคงมีรหัสการแชร์ และลิงก์ของโพสต์ก็เช่นกันเมื่อคุณคัดลอกลิงก์ของสองโพสต์พร้อมกัน
 Tap to turn it back on.	แตะเพื่อเปิดใช้งานอีกครั้ง
 The report isn't saved yet. Try again in a moment.	รายงานยังไม่ได้ถูกบันทึก โปรดลองอีกครั้งในอีกสักครู่
 Couldn't save the diagnostic report. Try again.	ไม่สามารถบันทึกรายงานการวินิจฉัยได้ โปรดลองอีกครั้ง

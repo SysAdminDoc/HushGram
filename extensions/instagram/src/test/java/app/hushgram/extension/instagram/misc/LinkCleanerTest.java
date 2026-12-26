@@ -452,6 +452,27 @@ public class LinkCleanerTest {
         }
     }
 
+    /**
+     * #1178: a story's and a profile's /share/ link leave through the clipboard and the share sheet
+     * without their tracking keys but with their share id, as the Sanitize sharing links row says,
+     * even with a post's ask waiting, and that ask is still the post's own answer's.
+     */
+    @Test
+    public void storyAndProfileShareLinksKeepTheirIdAndLoseTheirKeys() {
+        LinkCleaner.forgetAsks();
+        try {
+            LinkCleaner.permalinkAsked(POST);
+            assertEquals("a story's", "Look https://www.instagram.com/share/stories/someone/BAQxH5gZlP/ now",
+                    LinkCleaner.cleanText("Look https://www.instagram.com/share/stories/someone/BAQxH5gZlP/?igsh=MXd4eXZ4 now"));
+            assertEquals("a profile's", "https://www.instagram.com/share/_aB3-xY9Q",
+                    LinkCleaner.cleanText("https://www.instagram.com/share/_aB3-xY9Q?utm_source=qr&igsh=MXd4eXZ4"));
+            assertEquals("the post's answer still takes its ask", "https://www.instagram.com/p/DdbkeGLCNhO/",
+                    LinkCleaner.sanitizeShared("https://www.instagram.com/share/p/BAQxH5gZlP/"));
+        } finally {
+            LinkCleaner.forgetAsks();
+        }
+    }
+
     /** An ask waits two minutes for its answer, and none is kept while the switch is off. */
     @Test
     public void anAskIsForgottenAfterTwoMinutesAndNotKeptWhileOff() {
