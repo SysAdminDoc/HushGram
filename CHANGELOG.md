@@ -233,7 +233,7 @@ Every HushGram release, newest first.
 * With `Keep your place in Home` on, the Stories tray now stays at the top of Home when you come back to Instagram, instead of floating over the post you were on and pushing it down. Reported in #1163.
 * `Sort reels on profiles`: with Most viewed picked on a profile's Reels tab, the reels that have loaded now show by their own view counts, most first, so a newer reel with more views no longer sits below older ones. Reported in #1263.
 * Full screen reels opened from a profile's Reels tab on Most viewed now follow the grid's order instead of switching to Latest. Swiping stops at the last loaded reel. Scroll the grid to load more. Reported in #1263.
-* `Swipe through a chat's photos and posts`: tapping a post shared in a chat opens the walk at that post again, so you can swipe to the photos around it. Shared reels and albums still open as Instagram has them. For #350.
+* `Swipe through a chat's photos and posts`: tapping a post shared in a chat opens the walk at that post again, so you can swipe to the photos around it. Shared reels still open as Instagram has them. For #350.
 * Stories and reels stay at the playback quality you picked on a good connection. Instagram 460 loads the next videos only partly while they wait, and `Drop quality to keep playing` took that wait for a slow connection and held every video below the pick. Reported in #761.
 * Chat header buttons, `Glass in chats` and chat locks find both of Instagram's chat headers, the old one and the centered one, and the diagnostic report says which header the open chat has. Reported in #1214 and #1205.
 * `Swipe through a chat's reels` keeps all of a chat's reels in line when Instagram splits them by who sent the reel you tapped, so `Only received reels` works the same in every chat. Reported in discussion #1253.
@@ -309,6 +309,7 @@ Every HushGram release, newest first.
 * Five setting descriptions read as whole sentences and name the switches they mean in full. Ghost mode's long-press rows now say they turn Ghost mode on or off.
 * With `Keep in chat` on, a diagnostic report says why a kept view once photo went back to Instagram's own bubble: its link ran out, or it came back with no picture. Reported in #871.
 * Import HushGram settings says when the file you picked holds Instagram's flags, and changes nothing. HushGram leaves Instagram's flags alone for the ban risk. Asked for in #825.
+* `Swipe through a chat's photos and posts`: a shared album now opens on its first photo, and swiping up goes through each of its photos before the next message. Asked for in #350.
 
 ## 0.0.27 (2026-12-24)
 
