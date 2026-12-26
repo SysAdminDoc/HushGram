@@ -115,6 +115,7 @@ Every HushGram release, newest first.
 * `Captions when the sound is off` covers Home videos too: one that starts muted shows Instagram's captions until you turn its sound on. Asked for in #1185.
 * `Links in the story menu` (Stories, off to start) adds a Links row to the menu of a story with a link sticker, listing each link without tracking tags. Tap one to open it, press and hold to copy it.
 * `Ask before answering a sticker` (Stories, off to start): a tap on a poll, quiz or slider sticker on a story or reel asks first. Send sends your answer, Cancel sends nothing.
+* `Hide AI-labeled posts on Home` also leaves out stories carrying Instagram's AI label, and the AI-labeled tiles in Explore's grid, which close up so their rows stay full. Asked for in #174.
 
 ### Bug Fixes
 
@@ -291,6 +292,7 @@ Every HushGram release, newest first.
 * A reel or post you open from a link shows even when a HushGram filter would hide it, such as `Hide reels you've seen` or `Hide videos`. With the Reels tab hidden, a reel link opens over Home.
 * Building HushGram from source no longer needs a GitHub token: the Morphe patcher now comes from Maven Central. The patches themselves don't change.
 * Morphe Manager no longer lists routine patch notes as warnings. When an Instagram build lacks part of a patch, the patch log says so as a note, and a default patch run on Instagram 460 logs no warnings.
+* The `Sanitize sharing links` description says which links keep their share id: a story's or profile's /share/ link, and a post's when you copy the links of two posts at once. Reported in #1178.
 
 ## 0.0.27 (2026-12-24)
 
