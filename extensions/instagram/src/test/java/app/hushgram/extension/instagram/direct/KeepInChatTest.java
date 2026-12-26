@@ -400,6 +400,41 @@ public class KeepInChatTest {
     }
 
     /**
+     * #871: across a restart this class keeps nothing. The cache gets the mode the server sent, and
+     * the copy Instagram reads back from it is kept again while its link holds. One whose link ran
+     * out by then gets Instagram's own bubble and is counted as such.
+     */
+    @Test
+    public void aKeptPhotoReadBackFromTheCacheAfterARestartIsDecidedAgain() {
+        FakeMessage before = new FakeMessage();
+        before.sender = "7";
+        assertEquals("permanent", KeepInChat.viewMode("once", before.visual));
+        KeepInChat.messageRead(before, READER, before);
+        String cached = KeepInChat.storedViewMode("permanent", before.visual);
+        assertEquals("once", cached);
+
+        KeepInChat.clearRemembered();
+        FakeMessage stillShows = new FakeMessage();
+        stillShows.sender = "7";
+        assertEquals("permanent", KeepInChat.viewMode(cached, stillShows.visual));
+        KeepInChat.messageRead(stillShows, READER, stillShows);
+        assertTrue("kept again", stillShows.modes.isEmpty());
+        assertTrue(KeepInChat.keptInChat(stillShows, stillShows));
+
+        KeepInChat.clearRemembered();
+        FakeMessage ranOut = new FakeMessage();
+        ranOut.sender = "7";
+        ranOut.expired.add(ranOut.visual);
+        assertEquals("permanent", KeepInChat.viewMode(cached, ranOut.visual));
+        KeepInChat.messageRead(ranOut, READER, ranOut);
+        assertEquals("once", ranOut.modes.get(ranOut.visual));
+        assertFalse(KeepInChat.keptInChat(ranOut, ranOut));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KeepInChat.EXPIRED + " 1"));
+        assertFalse(report, report.contains(KeepInChat.BLANK));
+    }
+
+    /**
      * #1041: a kept photo or video whose link has run out, or that came with no picture, gets its
      * own view mode back, so Instagram draws its own bubble instead of an empty box that never
      * loads. One that still shows stays kept.
@@ -427,7 +462,9 @@ public class KeepInChatTest {
         assertTrue("a photo that still shows stays kept", showing.modes.isEmpty());
 
         String report = HookStatus.report().toString();
-        assertTrue(report, report.contains(KeepInChat.GONE + " 2"));
+        // #871: a report from a phone tells the two apart.
+        assertTrue(report, report.contains(KeepInChat.EXPIRED + " 1"));
+        assertTrue(report, report.contains(KeepInChat.BLANK + " 1"));
         assertFalse(report, report.contains(KeepInChat.GAVE_BACK));
     }
 

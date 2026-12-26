@@ -66,8 +66,13 @@ public final class KeepInChat {
     static final String NO_VIEWER = "couldn't tell who's signed in";
     /** Counted each time a kept photo or video went to the cache with the view mode it came with. */
     static final String SAVED = "saved a kept photo or video with its own view mode";
-    /** Counted for each kept photo or video given its own view mode back because its picture can't load any more. */
-    static final String GONE = "gave a kept photo or video whose picture ran out Instagram's own bubble";
+    /**
+     * Counted for each kept photo or video given its own view mode back because its link ran out. The
+     * two counts tell apart, in a report from a phone, why kept photos went after a restart (#871).
+     */
+    static final String EXPIRED = "gave a kept photo or video whose link ran out Instagram's own bubble";
+    /** Counted for each kept photo or video given its own view mode back because it came with no picture. */
+    static final String BLANK = "gave a kept photo or video that came with no picture Instagram's own bubble";
     /** Counted for each photo or video in a reply's quote given the view mode it came with back. */
     static final String QUOTED = "gave a reply's quote of a view once photo or video Instagram's own look";
     /** The step a failed read of a reply's quote is reported under. */
@@ -169,10 +174,19 @@ public final class KeepInChat {
      * chat, Instagram drew such a photo as an empty box that never filled in, after a restart most of
      * all (#1041). Instagram renews the link only when its own view once viewer opens the photo, so
      * keeping the picture would take a request the bubble never makes. Its own bubble says what it is.
+     *
+     * <p>Nothing of this class outlives the process: after a restart Instagram reads its cache back,
+     * which holds the mode the server sent, and this decides again. A kept photo that's gone after a
+     * restart went here, or never came back from the server (#871). The debug log says which.
      */
     private static void giveBackIfGone(Object media, Message stubs) {
-        if (isRewritten(media) && (stubs.linkExpired(media) || stubs.picture(media) == null)) {
-            restore(media, stubs, GONE);
+        if (!isRewritten(media)) return;
+        if (stubs.linkExpired(media)) {
+            restore(media, stubs, EXPIRED);
+            Logger.printDebug(() -> "Keep in chat: a kept photo or video's link ran out, so it shows Instagram's own bubble");
+        } else if (stubs.picture(media) == null) {
+            restore(media, stubs, BLANK);
+            Logger.printDebug(() -> "Keep in chat: a kept photo or video came with no picture, so it shows Instagram's own bubble");
         }
     }
 
