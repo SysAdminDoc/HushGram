@@ -304,6 +304,7 @@ Every HushGram release, newest first.
 * `Patch health` names any other patch bundle found in the app on its top line, and Copy includes it.
 * A carousel save leaves one notification that opens its first page, and on Android 9 the finished-save notification opens the file too.
 * Settings search finds switches by the words people asked with: comment box, call recording, long reels, silent or vibrate mode, red bubble and tab bar layout. Asked for in #1066, #386, #732, #880, #907, #908 and #915.
+* Five setting descriptions read as whole sentences and name the switches they mean in full. Ghost mode's long-press rows now say they turn Ghost mode on or off.
 
 ## 0.0.27 (2026-12-24)
 
