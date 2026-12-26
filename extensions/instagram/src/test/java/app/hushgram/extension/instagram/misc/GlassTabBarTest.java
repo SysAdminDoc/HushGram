@@ -5258,6 +5258,76 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1209: from Android 17 a feed video on a SurfaceView under the floating pill is blurred in its own view, so the
+     * glass copies none of its frames and leaves its place clear for the live video, which keeps its HDR. Once the
+     * screen stops blurring, its regions come off and the copies of its frames start again (#144). A feed video takes
+     * no frosted tint: that's for a reel.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 37, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void onAndroid17AFeedVideoUnderThePillIsBlurredInItsOwnViewAndNotCopied() {
+        GlassTabBar.animationsOnForTests = false;
+        SurfaceFrames.Copier previousCopier = SurfaceFrames.copier;
+        java.util.function.Predicate<SurfaceView> previousSurface = SurfaceFrames.hasSurface;
+        java.util.function.Predicate<View> previousBlurs = SurfaceBlur.screenBlurs;
+        SurfaceBlur.Watcher previousWatcher = SurfaceBlur.watcher;
+        AtomicInteger copies = new AtomicInteger();
+        boolean[] screenBlurs = {true};
+        SurfaceFrames.hasSurface = view -> true;
+        SurfaceFrames.copier = (view, into, done) -> {
+            copies.incrementAndGet();
+            into.eraseColor(Color.YELLOW);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> done.copied(true), 1);
+        };
+        SurfaceBlur.screenBlurs = view -> screenBlurs[0];
+        SurfaceBlur.watcher = (view, changed) -> () -> { };
+        BlurCheck.setForTests(true);
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, true)) {
+            SurfaceView video = new SurfaceView(host.activity);
+            host.root.addView(video, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            GlassTabBar.apply(host.activity);
+            for (int i = 0; i < 3; i++) {
+                host.frame();
+                host.recordBackground();
+            }
+            host.frame();
+            assertFalse("blurred in its own view", video.getBlurRegions().isEmpty());
+            Object pill = host.bar.getBackground();
+            assertNull("its place is left clear", ReflectionHelpers.callInstanceMethod(pill, "frameOf",
+                    ReflectionHelpers.ClassParameter.from(View.class, video)));
+            int copied = copies.get();
+            for (int i = 0; i < 3; i++) {
+                ShadowLooper.idleMainLooper(SurfaceFrames.COPY_EVERY_MS * 2, java.util.concurrent.TimeUnit.MILLISECONDS);
+                host.frame();
+                host.recordBackground();
+            }
+            assertEquals("no frame of it is copied", copied, copies.get());
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(GlassTabBar.COUNT_VIDEO_SURFACE_BLURRED + " 1"));
+            assertFalse(report, report.contains(GlassTabBar.COUNT_REEL_SURFACE_BLURRED));
+
+            screenBlurs[0] = false;
+            for (int i = 0; i < 3; i++) {
+                ShadowLooper.idleMainLooper(SurfaceFrames.COPY_EVERY_MS * 2, java.util.concurrent.TimeUnit.MILLISECONDS);
+                host.frame();
+                host.recordBackground();
+            }
+            assertTrue("the screen won't blur: the regions come off", video.getBlurRegions().isEmpty());
+            assertTrue("and its frames are copied again", copies.get() > copied);
+            assertFalse("a feed video takes no frosted tint", (boolean) ReflectionHelpers.getField(pill, "reelUnblurred"));
+        } finally {
+            SurfaceFrames.copier = previousCopier;
+            SurfaceFrames.hasSurface = previousSurface;
+            SurfaceBlur.screenBlurs = previousBlurs;
+            SurfaceBlur.watcher = previousWatcher;
+            BlurCheck.setForTests(null);
+            HookStatus.clear();
+        }
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = 33)

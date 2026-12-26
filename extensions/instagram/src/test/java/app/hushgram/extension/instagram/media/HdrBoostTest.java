@@ -210,13 +210,14 @@ public class HdrBoostTest {
      * #1029: the AV1 decoder's synthetic HDR draws its frames for a SurfaceView's headroom, and on the TextureView
      * a glass or blur switch keeps video on, the screen gives them none. So while one of those switches is on, the
      * synthetic HDR modes become none with the HDR switch off too, counted under the switch keeping the TextureView.
-     * With none of them on, or paused, Instagram's mode stays.
+     * With none of them on, or paused, Instagram's mode stays. The glass sheets stand in for the glass here: they read
+     * a video on every Android, where Glass tab bar's pill gives way on some ({@code VideoSurfaceTest}, #1209).
      */
     @Test
     public void offTheSyntheticHdrStaysOffWhileVideoIsKeptOnATexture() {
         Settings.TURN_OFF_HDR_BOOSTS.save(false);
         try {
-            Settings.GLASS_TAB_BAR.save(true);
+            Settings.GLASS_SHEETS.save(true);
             assertEquals(0, HdrBoost.enhancementMode(12));
             assertEquals(0, HdrBoost.enhancementMode(13));
             assertEquals(0, HdrBoost.enhancementMode(14));
@@ -227,7 +228,7 @@ public class HdrBoostTest {
             assertTrue(report, !report.contains(HdrBoost.SYNTHETIC_HDR_OFF));
 
             HookStatus.clear();
-            Settings.GLASS_TAB_BAR.save(false);
+            Settings.GLASS_SHEETS.save(false);
             Settings.BLUR_REEL_BARS.save(true);
             assertEquals(0, HdrBoost.enhancementMode(13));
             assertTrue(String.join("\n", HookStatus.report()).contains(FamilyNames.REEL_BLUR_BARS));
@@ -235,7 +236,7 @@ public class HdrBoostTest {
             HookStatus.clear();
             Settings.BLUR_REEL_BARS.save(false);
             assertEquals(12, HdrBoost.enhancementMode(12));
-            Settings.GLASS_TAB_BAR.save(true);
+            Settings.GLASS_SHEETS.save(true);
             BaseSettings.PAUSED.save(true);
             PauseForTests.pause(HushgramPause.Reason.SWITCH);
             assertEquals(13, HdrBoost.enhancementMode(13));
@@ -244,7 +245,7 @@ public class HdrBoostTest {
             SettingsContextRule.withoutContext(() -> assertEquals(14, HdrBoost.enhancementMode(14)));
             assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE));
         } finally {
-            Settings.GLASS_TAB_BAR.resetToDefault();
+            Settings.GLASS_SHEETS.resetToDefault();
             Settings.BLUR_REEL_BARS.resetToDefault();
         }
     }

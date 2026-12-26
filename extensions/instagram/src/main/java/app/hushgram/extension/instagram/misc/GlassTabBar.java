@@ -113,7 +113,8 @@ import app.hushgram.extension.shared.settings.preference.LogBufferManager;
  * what's behind it (#262), so nothing of Instagram's own colour is left round the pill. Reels are the one
  * screen left out: the Reels viewer stops at the top of the pill's slot, at one size whether the pill
  * shows, slides away or Instagram hides its bar (#221, #280), and the glass never draws it (#222). From Android 17 a
- * reel left on a SurfaceView for its HDR is blurred under the pill in that view itself ({@link SurfaceBlur}, #1209).
+ * reel or any other video left on a SurfaceView for its HDR is blurred under a floating pill in that view itself
+ * ({@link SurfaceBlur}, #1209), and the glass copies no frames of it while it is.
  *
  * <p>Instagram sets the bar's colour, padding and visibility from time to time, so a draw listener
  * puts the pieces back whenever one is changed. A failure there is reported and the bar carries on. A
@@ -1401,6 +1402,11 @@ public final class GlassTabBar {
      * view, from Android 17 ({@link SurfaceBlur}, #1209).
      */
     static final String COUNT_REEL_SURFACE_BLURRED = "Reel blurred in its own view";
+    /**
+     * Counted each time a video on a SurfaceView outside the Reels viewers, a feed post's, comes under the pill, with
+     * none there before, and is blurred in its own view, from Android 17 ({@link SurfaceBlur}, #1209).
+     */
+    static final String COUNT_VIDEO_SURFACE_BLURRED = "Video blurred in its own view";
     /** Counted each time the blur fails {@link #BLUR_TRIES} recordings in a row and rests on the plain tint. */
     static final String COUNT_BLUR_RESTED = "Blur rested after failing";
     /** Counted each time a tab's own background, Instagram's selected tab capsule, is taken off under the pill. */
@@ -2737,12 +2743,18 @@ public final class GlassTabBar {
         private int reelsSlot;
         /** Every Reels viewer the last look met. */
         private final java.util.Set<View> viewers = java.util.Collections.newSetFromMap(new WeakHashMap<>());
-        /** From Android 17, the blur the pill gives the reels playing on a SurfaceView under it, in their own view (#1209). */
+        /**
+         * From Android 17, the blur the pill gives the reels and other videos playing on a SurfaceView under it, in their
+         * own view (#1209).
+         */
         private final SurfaceBlur reelBlur = new SurfaceBlur();
-        /** The reels' SurfaceViews the last recording left out, gathered each frame for {@link #reelBlur}. */
+        /** The SurfaceViews the last recording left out, gathered each frame for {@link #reelBlur}, and the reels among them. */
+        private final java.util.ArrayList<android.view.SurfaceView> videoSurfaces = new java.util.ArrayList<>();
         private final java.util.ArrayList<android.view.SurfaceView> reelSurfaces = new java.util.ArrayList<>();
         /** Whether a reel on a SurfaceView has come under the pill and been blurred since none last was, for the report. */
         private boolean reelBlurCounted;
+        /** The same for a video on a SurfaceView outside the Reels viewers. */
+        private boolean videoBlurCounted;
         /**
          * The layout params of the reel videos and covers moved up for a reel behind the pill (#450), each
          * with the margin it had before. A video and its cover share one (#763).
@@ -3968,41 +3980,55 @@ public final class GlassTabBar {
         }
 
         /**
-         * From Android 17, blurs each reel playing on a SurfaceView under the pill in that view itself, in the shapes the
-         * pill was last drawn in, and takes the blur off a reel the pill has left ({@link SurfaceBlur}, #1209). Only a
-         * floating pill lies over a reel: a docked bar's glass shows the strip above it. Where the screen won't blur now,
-         * the pill takes its frosted tint over the reel instead ({@link #frostedOverReel}).
+         * From Android 17, blurs each reel or other video playing on a SurfaceView under the pill in that view itself, in
+         * the shapes the pill was last drawn in, and takes the blur off one the pill has left ({@link SurfaceBlur}, #1209).
+         * The recording copies no frames of a video blurred this way ({@link PillDrawable#frameOf}). Only a floating pill
+         * lies over a video: a docked bar's glass shows the strip above it, upside down. Where the screen won't blur now,
+         * the pill takes its frosted tint over a reel ({@link #frostedOverReel}), and a feed video goes back to the copies
+         * of its frames the glass draws in its place (#144).
          */
         private void keepReelBlur() {
             if (!SurfaceBlur.available()) return;
             try {
+                videoSurfaces.clear();
                 reelSurfaces.clear();
                 if (blurWanted && floating && !material && bar.isShown() && !HushgramPause.isPaused() && !besideTheWindow(bar)
                         && (scrollHide == null || !scrollHide.isOffScreen())) {
-                    pill.reelSurfaces(reelSurfaces);
+                    pill.videoSurfaces(videoSurfaces, reelSurfaces);
                 }
-                int under = 0;
                 boolean[] blurs = {true};
-                if (reelSurfaces.isEmpty()) {
+                if (videoSurfaces.isEmpty()) {
                     reelBlur.clear();
                 } else {
                     float blur = GlassBlur.radiusPx(Settings.GLASS_TAB_BAR_BLUR_RADIUS.get(), density);
-                    under = reelBlur.keep(bar, reelSurfaces, pill.drawnShapes, pill.drawnCount, blur,
+                    reelBlur.keep(bar, videoSurfaces, pill.drawnShapes, pill.drawnCount, blur,
                             () -> blurs[0] = SurfaceBlur.screenBlurs.test(bar));
                 }
-                boolean unblurred = under > 0 && !blurs[0];
+                boolean reelUnder = false;
+                boolean reelBlurred = false;
+                for (android.view.SurfaceView reel : reelSurfaces) {
+                    reelUnder |= reelBlur.lies(reel);
+                    reelBlurred |= reelBlur.blurs(reel);
+                }
+                boolean unblurred = reelUnder && !blurs[0];
                 if (unblurred != pill.reelUnblurred) {
                     pill.reelUnblurred = unblurred;
                     bar.invalidate();
                 }
-                boolean blurred = reelBlur.any();
-                if (blurred && !reelBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_SURFACE_BLURRED);
-                reelBlurCounted = blurred;
+                if (reelBlurred && !reelBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_SURFACE_BLURRED);
+                reelBlurCounted = reelBlurred;
+                boolean videoBlurred = false;
+                for (android.view.SurfaceView video : videoSurfaces) {
+                    if (!reelSurfaces.contains(video) && reelBlur.blurs(video)) videoBlurred = true;
+                }
+                if (videoBlurred && !videoBlurCounted) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_VIDEO_SURFACE_BLURRED);
+                videoBlurCounted = videoBlurred;
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "reel blur", failure);
                 diagnose("reel blur failed", failure);
             } finally {
                 // Only for this frame: held on to, a reel swiped past would stay in memory until the next (#1065).
+                videoSurfaces.clear();
                 reelSurfaces.clear();
             }
         }
@@ -4234,11 +4260,16 @@ public final class GlassTabBar {
                 drawnShapes[at + 4] = radius;
             }
 
-            /** Puts in [into] each SurfaceView in a Reels viewer the last recording left out (#222), the reels' videos. */
-            void reelSurfaces(java.util.List<android.view.SurfaceView> into) {
+            /**
+             * Puts in [into] each SurfaceView the last recording left out, the videos under the bar, and in [reels] those
+             * of them in a Reels viewer (#222).
+             */
+            void videoSurfaces(java.util.List<android.view.SurfaceView> into, java.util.List<android.view.SurfaceView> reels) {
                 if (!recorded) return;
                 for (View view : leftOut) {
-                    if (view instanceof android.view.SurfaceView && insideSkipped(view)) into.add((android.view.SurfaceView) view);
+                    if (!(view instanceof android.view.SurfaceView)) continue;
+                    into.add((android.view.SurfaceView) view);
+                    if (insideSkipped(view)) reels.add((android.view.SurfaceView) view);
                 }
             }
 
@@ -4716,13 +4747,14 @@ public final class GlassTabBar {
 
             /**
              * Asks for a fresh copy of each SurfaceView's frame in [parent] that crosses the strip the glass shows,
-             * from [top] and [tall] high, leaving out those inside a Reels viewer the glass doesn't draw (#222).
+             * from [top] and [tall] high, leaving out those inside a Reels viewer the glass doesn't draw (#222) and those
+             * blurred in their own view from Android 17 ({@link #frameOf}, #1209).
              */
             private void askFrames(ViewGroup parent, float top, float tall) {
                 long now = SystemClock.uptimeMillis();
                 Rect place = new Rect();
                 for (View view : leftOut) {
-                    if (!(view instanceof android.view.SurfaceView) || insideSkipped(view)) continue;
+                    if (!(view instanceof android.view.SurfaceView) || insideSkipped(view) || reelBlur.blurs(view)) continue;
                     place.set(0, 0, view.getWidth(), view.getHeight());
                     try {
                         parent.offsetDescendantRectToMyCoords(view, place);
@@ -4732,6 +4764,15 @@ public final class GlassTabBar {
                     if (place.bottom <= top || place.top >= top + tall) continue;
                     frames.ask((android.view.SurfaceView) view, now, frameLanded);
                 }
+            }
+
+            /**
+             * The copy of [view]'s frame to draw in its place ({@link SurfaceFrames}), or null to leave it clear: always for
+             * a video blurred in its own view from Android 17, which shows through there live (#1209).
+             */
+            @Nullable
+            android.graphics.Bitmap frameOf(View view) {
+                return reelBlur.blurs(view) ? null : frames.frameOf(view);
             }
 
             private boolean insideSkipped(View view) {
@@ -4903,7 +4944,7 @@ public final class GlassTabBar {
                         stripTall = tall;
                         stripPad = pad;
                         leftOutDraw = drawUnderBar(recording, base, parent, barIndex, top, tall, leftOut, skipped,
-                                frames::frameOf, reelFrames);
+                                this::frameOf, reelFrames);
                     } finally {
                         backdrop.endRecording();
                     }

@@ -65,6 +65,10 @@ public class VideoSurfaceTest {
         Settings.GLASS_KEEP_REEL_HDR.save(false);
         Settings.ROUNDED_POST_CORNERS.save(false);
         Settings.WHOLE_REEL_IN_REEL_MENU.save(false);
+        Settings.GLASS_TAB_BAR_FLOAT.save(true);
+        Settings.GLASS_TAB_BAR_BLUR.save(true);
+        Settings.GLASS_TAB_BAR_MATERIAL.save(false);
+        Settings.GLASS_TAB_BAR_LIQUID.save(false);
         Built.refreshRate = true;
         ViewerConfigs.install();
         HookStatus.clear();
@@ -77,6 +81,10 @@ public class VideoSurfaceTest {
         Settings.GLASS_KEEP_REEL_HDR.resetToDefault();
         Settings.ROUNDED_POST_CORNERS.resetToDefault();
         Settings.WHOLE_REEL_IN_REEL_MENU.resetToDefault();
+        Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
+        Settings.GLASS_TAB_BAR_BLUR.resetToDefault();
+        Settings.GLASS_TAB_BAR_MATERIAL.resetToDefault();
+        Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
         Built.refreshRate = true;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -149,25 +157,126 @@ public class VideoSurfaceTest {
     }
 
     /**
-     * #1209: from Android 17 the glass tab bar blurs a reel's SurfaceView itself, so on the Reels viewers it no longer
-     * takes a reel to a TextureView, and an HDR reel stays bright under the pill. Each reel left there is counted. Home's
-     * feed and a story still need the TextureView for the bar, and a chat's reel viewer is left as it was (#1029).
+     * #1209: from Android 17 a floating glass pill blurs a video's SurfaceView itself, so Glass tab bar no longer takes a
+     * reel, a feed video or a story to a TextureView, and an HDR video stays bright under the pill. Each one left there is
+     * counted, reels apart from the rest. A chat's reel viewer is left as it was (#1029), and the glass sheets, which read
+     * a video's pixels, still keep a feed video on a TextureView.
      */
     @Test
     @Config(sdk = 37)
-    public void onAndroid17TheGlassTabBarLeavesReelsOnInstagramsViewToBlurThemThere() {
+    public void onAndroid17TheGlassTabBarLeavesVideosOnInstagramsViewToBlurThemThere() {
         Settings.GLASS_TAB_BAR.save(true);
         assertFalse("the Reels tab", VideoSurface.textureOnly(tab));
         assertFalse("a reel opened from Explore", VideoSurface.textureOnly(new String("clips_viewer_explore")));
+        assertFalse("Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
+        assertFalse("a profile's posts", VideoSurface.textureOnly(new String("feed_contextual_profile")));
+        assertFalse("a story", VideoSurface.textureOnly(new String("reel_feed_timeline")));
         String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
         assertTrue(bar, bar.contains(VideoSurface.REEL_BLURRED_LEFT + " 2"));
+        assertTrue(bar, bar.contains(VideoSurface.VIDEO_BLURRED_LEFT + " 3"));
         assertFalse(bar, bar.contains(VideoSurface.REEL_HDR_LEFT));
         assertFalse(bar, bar.contains(VideoSurface.KEPT));
-        assertTrue("Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
-        assertTrue("a story", VideoSurface.textureOnly(new String("reel_feed_timeline")));
-        assertTrue(lineOf(FamilyNames.GLASS_TAB_BAR), lineOf(FamilyNames.GLASS_TAB_BAR).contains(VideoSurface.KEPT + " 2"));
         assertFalse("a chat's reel viewer", VideoSurface.textureOnly(chatViewer(ViewerConfigs.CHAT)));
         assertTrue(lineOf(FamilyNames.GLASS_TAB_BAR), lineOf(FamilyNames.GLASS_TAB_BAR).contains(VideoSurface.CHAT_LEFT + " 1"));
+        Settings.GLASS_SHEETS.save(true);
+        assertTrue("the glass sheets read the feed video", VideoSurface.textureOnly(new String("feed_timeline")));
+        assertTrue(lineOf(FamilyNames.GLASS_TAB_BAR), lineOf(FamilyNames.GLASS_TAB_BAR).contains(VideoSurface.KEPT + " 1"));
+    }
+
+    /**
+     * #1209: a docked bar's glass shows the strip above it upside down, which a SurfaceView can't blur in place, so on
+     * Android 17 a docked bar still takes Home's feed and a story to a TextureView. The Reels viewers stay on Instagram's
+     * view, as they did before the pill floated there.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void onAndroid17ADockedGlassBarStillKeepsFeedVideosOnATexture() {
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_FLOAT.save(false);
+        assertTrue("Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
+        assertTrue("a story", VideoSurface.textureOnly(new String("reel_feed_timeline")));
+        assertFalse("the Reels tab", VideoSurface.textureOnly(tab));
+        String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(bar, bar.contains(VideoSurface.KEPT + " 2"));
+        assertTrue(bar, bar.contains(VideoSurface.REEL_BLURRED_LEFT + " 1"));
+        assertFalse(bar, bar.contains(VideoSurface.VIDEO_BLURRED_LEFT));
+    }
+
+    /**
+     * #1209: a glass pill that draws no blur reads nothing under it, so Glass tab bar leaves a reel and a feed video to
+     * Instagram with its blur switch off or in the Material look, which is solid. The Material look rests while the
+     * liquid look is on, and then the bar's blur reads the video again.
+     */
+    @Test
+    @Config(sdk = 36)
+    public void aGlassBarWithoutItsBlurLeavesVideoToInstagram() {
+        String feed = new String("feed_timeline");
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_BLUR.save(false);
+        assertFalse("blur off: the Reels tab", VideoSurface.textureOnly(tab));
+        assertFalse("blur off: Home's feed", VideoSurface.textureOnly(feed));
+        Settings.GLASS_TAB_BAR_BLUR.save(true);
+        Settings.GLASS_TAB_BAR_MATERIAL.save(true);
+        assertFalse("the Material look: the Reels tab", VideoSurface.textureOnly(tab));
+        assertFalse("the Material look: Home's feed", VideoSurface.textureOnly(feed));
+        assertFalse(report(), report().contains(VideoSurface.KEPT));
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        assertTrue("the liquid look rests the Material one", VideoSurface.textureOnly(feed));
+        Settings.GLASS_TAB_BAR_LIQUID.save(false);
+        Settings.GLASS_TAB_BAR_MATERIAL.save(false);
+        assertTrue("with its blur the bar reads the video", VideoSurface.textureOnly(feed));
+        Settings.GLASS_TAB_BAR_BLUR.save(false);
+        Settings.GLASS_SHEETS.save(true);
+        assertTrue("the glass sheets still read it", VideoSurface.textureOnly(feed));
+    }
+
+    /** #1209: below Android 12 the glass pill has no blur to draw and reads nothing, so Instagram chooses. */
+    @Test
+    @Config(sdk = 30)
+    public void belowAndroid12TheGlassBarLeavesVideoToInstagram() {
+        Settings.GLASS_TAB_BAR.save(true);
+        assertFalse("the Reels tab", VideoSurface.textureOnly(tab));
+        assertFalse("Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
+        assertFalse(report(), report().contains(VideoSurface.KEPT));
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        assertTrue("Home's top bar still reads it", VideoSurface.textureOnly(new String("feed_timeline")));
+    }
+
+    /**
+     * #1209 with #1029: the AV1 decoder's synthetic HDR is held off while a switch keeps some video on a TextureView,
+     * since there it shows dim, and the decoder is set up with no word of the screen or the view. From Android 17 under
+     * a floating pill Glass tab bar keeps no video there, a reel's or a feed post's, so the synthetic HDR is left on. A
+     * docked bar still moves feed videos, and the glass sheets read them, so with either it stays held off.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void onAndroid17UnderAFloatingPillTheAv1SyntheticHdrIsLeftOn() {
+        Settings.GLASS_TAB_BAR.save(true);
+        assertEquals("floating", 12, HdrBoost.enhancementMode(12));
+        assertEquals("floating", 13, HdrBoost.enhancementMode(13));
+        assertFalse(report(), report().contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE));
+        Settings.GLASS_TAB_BAR_FLOAT.save(false);
+        assertEquals("docked", 0, HdrBoost.enhancementMode(12));
+        Settings.GLASS_TAB_BAR_FLOAT.save(true);
+        Settings.GLASS_SHEETS.save(true);
+        assertEquals("the glass sheets", 0, HdrBoost.enhancementMode(13));
+        String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(bar, bar.contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE + " 2"));
+    }
+
+    /**
+     * #1209: on Android 16 Glass tab bar's blur still takes feed videos to a TextureView, so it holds the AV1 decoder's
+     * synthetic HDR off, as before. A pill that draws no blur moves no video and holds nothing off.
+     */
+    @Test
+    @Config(sdk = 36)
+    public void onAndroid16TheGlassBarHoldsTheAv1SyntheticHdrOffOnlyWhileItReadsVideo() {
+        Settings.GLASS_TAB_BAR.save(true);
+        assertEquals(0, HdrBoost.enhancementMode(12));
+        Settings.GLASS_TAB_BAR_BLUR.save(false);
+        assertEquals("without its blur", 12, HdrBoost.enhancementMode(12));
+        String bar = lineOf(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(bar, bar.contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE + " 1"));
     }
 
     /**
@@ -224,21 +333,29 @@ public class VideoSurfaceTest {
     }
 
     /**
-     * #868 with #1209: from Android 17 Glass tab bar leaves a reel to Smoother video playback, which puts it on a
-     * SurfaceView, while Home's feed stays on a TextureView for the bar.
+     * #868 with #1209: from Android 17 Glass tab bar's floating pill leaves a reel and a feed video to Smoother video
+     * playback, which puts them on a SurfaceView. With the bar docked, Home's feed stays on a TextureView for it.
      */
     @Test
     @Config(sdk = 37, shadows = Built.class)
-    public void onAndroid17SmootherPlaybackPutsReelsUnderTheGlassBarOnASurface() {
+    public void onAndroid17SmootherPlaybackPutsVideosUnderTheGlassPillOnASurface() {
         Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
         Settings.GLASS_TAB_BAR.save(true);
         assertEquals("the Reels tab", "surface", hook(tab));
-        assertEquals("Home's feed", "texture", hook(new String("feed_timeline")));
+        assertEquals("Home's feed", "surface", hook(new String("feed_timeline")));
         String report = report();
-        assertTrue(report, report.contains(VideoSurface.SURFACE + " 1"));
+        assertTrue(report, report.contains(VideoSurface.SURFACE + " 2"));
+        assertFalse(report, report.contains(VideoSurface.SURFACE_LEFT));
+        HookStatus.clear();
+        Settings.GLASS_TAB_BAR_FLOAT.save(false);
+        assertEquals("docked: Home's feed", "texture", hook(new String("feed_timeline")));
+        assertEquals("docked: the Reels tab", "surface", hook(tab));
+        report = report();
         assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + FamilyNames.GLASS_TAB_BAR + " 1"));
+        Settings.GLASS_TAB_BAR_FLOAT.save(true);
         Settings.GLASS_SHEETS.save(true);
         assertEquals("the glass sheets read the reel", "texture", hook(tab));
+        assertEquals("the glass sheets read the feed video", "texture", hook(new String("feed_timeline")));
     }
 
     /** The reel bars' blur and ambient light copy pixels from a TextureView and find none on a SurfaceView. */
