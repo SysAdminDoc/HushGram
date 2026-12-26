@@ -307,6 +307,8 @@ Every HushGram release, newest first.
 * A carousel save leaves one notification that opens its first page, and on Android 9 the finished-save notification opens the file too.
 * Settings search finds switches by the words people asked with: comment box, call recording, long reels, silent or vibrate mode, red bubble and tab bar layout. Asked for in #1066, #386, #732, #880, #907, #908 and #915.
 * Five setting descriptions read as whole sentences and name the switches they mean in full. Ghost mode's long-press rows now say they turn Ghost mode on or off.
+* With `Keep in chat` on, a diagnostic report says why a kept view once photo went back to Instagram's own bubble: its link ran out, or it came back with no picture. Reported in #871.
+* Import HushGram settings says when the file you picked holds Instagram's flags, and changes nothing. HushGram leaves Instagram's flags alone for the ban risk. Asked for in #825.
 
 ## 0.0.27 (2026-12-24)
 
