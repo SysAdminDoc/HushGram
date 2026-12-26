@@ -244,6 +244,40 @@ final class DashManifest {
         return tracks;
     }
 
+    /**
+     * The tracks of [manifest] that {@link #parse} leaves out, each as {@link Track#toString} would
+     * describe it and why it's left out: no file of its own, as for a track in segments, an address
+     * that isn't https, or no type. For the report, so never an address. Empty for a manifest over
+     * the limits, which isn't read. Never throws, and never returns {@code null}.
+     */
+    static List<String> leftOut(String manifest) {
+        List<String> left = new ArrayList<>();
+        if (!withinLimits(manifest)) return left;
+
+        try {
+            Matcher sets = ADAPTATION_SET.matcher(manifest);
+            while (sets.find()) {
+                String setAttributes = sets.group(1);
+                Matcher representations = REPRESENTATION.matcher(sets.group(2));
+                while (representations.find()) {
+                    String attributes = representations.group(1);
+                    String why = whyLeftOut(setAttributes, attributes, representations.group(2));
+                    if (why == null) continue;
+                    String mime = mimeOf(setAttributes, attributes);
+                    Track track = new Track(mime == null ? "no type" : mime.toLowerCase(Locale.US),
+                        codecsOf(setAttributes, attributes), number(attribute(attributes, "width")),
+                        number(attribute(attributes, "height")), number(attribute(attributes, "bandwidth")), "",
+                        qualityLabel(attribute(attributes, "FBQualityLabel")));
+                    left.add(track + " (" + why + ")");
+                }
+            }
+        } catch (Throwable ignored) {
+            // A manifest of an unexpected shape answers with what was read so far, as parse does.
+        }
+
+        return left;
+    }
+
     /** The best supported video track, using the same ranking as retries. */
     static Track bestVideo(List<Track> tracks, boolean allowAv1) {
         return pickVideo(tracks, allowAv1, DownloadQuality.BEST);
@@ -577,26 +611,13 @@ final class DashManifest {
     }
 
     private static Track track(String setAttributes, boolean setHdr, String attributes, String body) {
-        if (body == null) return null;
+        if (whyLeftOut(setAttributes, attributes, body) != null) return null;
 
         Matcher base = BASE_URL.matcher(body);
-        if (!base.find()) return null;
-
+        base.find();
         String url = unescape(base.group(1).trim());
-        if (!url.toLowerCase(Locale.US).startsWith("https://")) return null;
-
-        // A track gives its type on itself or on its adaptation set.
-        String mime = attribute(attributes, "mimeType");
-        if (mime == null) mime = attribute(setAttributes, "mimeType");
-        if (mime == null) {
-            String content = attribute(setAttributes, "contentType");
-            if (content != null) mime = content + "/mp4";
-        }
-        if (mime == null) return null;
-
-        String codecs = attribute(attributes, "codecs");
-        if (codecs == null) codecs = attribute(setAttributes, "codecs");
-        codecs = codecs == null ? "" : codecs.toLowerCase(Locale.US);
+        String mime = mimeOf(setAttributes, attributes);
+        String codecs = codecsOf(setAttributes, attributes);
         String rate = attribute(attributes, "frameRate");
 
         return new Track(
@@ -611,6 +632,39 @@ final class DashManifest {
             frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate),
             segments(body)
         );
+    }
+
+    /**
+     * Why {@link #track} leaves the track [attributes] and [body] describe out, in the report's
+     * words, or null when it reads it: one fetch of a {@code BaseURL} of its own must get the whole
+     * track, over https, and the track must say what it is.
+     */
+    private static String whyLeftOut(String setAttributes, String attributes, String body) {
+        if (body == null) return "no file of its own";
+        Matcher base = BASE_URL.matcher(body);
+        if (!base.find()) return "no file of its own";
+        if (!unescape(base.group(1).trim()).toLowerCase(Locale.US).startsWith("https://")) {
+            return "an address that isn't https";
+        }
+        return mimeOf(setAttributes, attributes) == null ? "no type" : null;
+    }
+
+    /** A track's type, which it gives on itself or on its adaptation set, or null. */
+    private static String mimeOf(String setAttributes, String attributes) {
+        String mime = attribute(attributes, "mimeType");
+        if (mime == null) mime = attribute(setAttributes, "mimeType");
+        if (mime == null) {
+            String content = attribute(setAttributes, "contentType");
+            if (content != null) mime = content + "/mp4";
+        }
+        return mime;
+    }
+
+    /** A track's codecs, on itself or on its adaptation set, in lower case; empty when neither says. */
+    private static String codecsOf(String setAttributes, String attributes) {
+        String codecs = attribute(attributes, "codecs");
+        if (codecs == null) codecs = attribute(setAttributes, "codecs");
+        return codecs == null ? "" : codecs.toLowerCase(Locale.US);
     }
 
     /**

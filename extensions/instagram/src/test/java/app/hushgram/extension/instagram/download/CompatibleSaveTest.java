@@ -333,6 +333,46 @@ public class CompatibleSaveTest {
     }
 
     /**
+     * #546: stories saved at 720 though more was offered. With Debug logging on, the report also
+     * names each track of the manifest the pick never sees, with why, and every single file
+     * beside it, so a report shows whether a larger picture was offered where a save doesn't
+     * look: one in segments, one not over https, one on a host that isn't Meta's. Never an address.
+     */
+    @Test
+    public void debugLoggingListsWhatThePickNeverSees() throws Exception {
+        BaseSettings.DEBUG.save(true);
+        String segmented = "<Representation codecs=\"avc1.640028\" width=\"1080\" height=\"1920\" bandwidth=\"2500000\""
+                + " FBQualityLabel=\"1080p\"><SegmentTemplate media=\"v1080-$Number$.m4s\"/></Representation>";
+        String plain = "<Representation codecs=\"avc1.640028\" width=\"1440\" height=\"2560\" bandwidth=\"4000000\""
+                + " FBQualityLabel=\"1440p\"><BaseURL>http://video-iad3-1.xx.fbcdn.net/o1/v/plain.mp4</BaseURL></Representation>";
+        String foreign = "<Representation codecs=\"avc1.640033\" width=\"2160\" height=\"3840\" bandwidth=\"8000000\""
+                + " FBQualityLabel=\"2160p\"><BaseURL>https://example.com/foreign.mp4</BaseURL></Representation>";
+        String manifest = manifest(segmented + plain + foreign
+                + representation("avc1.64001f", 720, 1280, 1_200_000, "720p", "v720"), sound("mp4a.40.2", 64_000, "lc"));
+        String report = reelSave(false, new ReelSource(HD, SD, manifest));
+        String left = "the manifest of the video leaves 3 track(s) out of the pick: ["
+                + "video/mp4 avc1.640028 1080x1920 2500kbps 1080p (no file of its own), "
+                + "video/mp4 avc1.640028 1440x2560 4000kbps 1440p (an address that isn't https), "
+                + "video/mp4 avc1.640033 2160x3840 8000kbps 2160p (an address a save doesn't fetch)], "
+                + "beside 2 single file(s): [mp4 (720p), mp4 (360p)]";
+        assertTrue(report, report.contains(left));
+        String line = report.substring(report.lastIndexOf('\n', report.indexOf(left)) + 1,
+                report.indexOf('\n', report.indexOf(left)));
+        assertTrue(line, line.contains("DEBUG"));
+        assertFalse(line, line.contains("://") || line.contains("fbcdn") || line.contains("example")
+                || line.contains(".mp4") || line.contains("m4s"));
+
+        // A manifest the save reads whole says so too.
+        report = reelSave(false, new ReelSource(HD, SD, MANIFEST));
+        assertTrue(report, report.contains("the manifest of the video leaves 0 track(s) out of the pick: [], "
+                + "beside 2 single file(s): [mp4 (720p), mp4 (360p)]"));
+
+        BaseSettings.DEBUG.save(false);
+        report = reelSave(false, new ReelSource(HD, SD, manifest));
+        assertFalse("a Debug line reached the report with Debug logging off", report.contains("out of the pick"));
+    }
+
+    /**
      * With Debug logging on, the report lists every track the manifest offered, as type, codec,
      * size and bitrate, and never an address.
      */

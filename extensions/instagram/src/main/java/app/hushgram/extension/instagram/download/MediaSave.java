@@ -871,6 +871,24 @@ public final class MediaSave {
             + (isVideo ? qualityNote(quality) + singleFileNote(dash) + belowNote(better) : ""));
     }
 
+    /**
+     * The report line naming what a save from [manifest] leaves out: the tracks the parse can't
+     * take ({@link DashManifest#leftOut}), those whose address a save doesn't fetch ([refused]),
+     * and the single files beside it ([files]). Never an address.
+     */
+    private static String leftOutLine(String label, String manifest, List<DashManifest.Track> refused,
+            List<Rendition> files) {
+        List<String> left = DashManifest.leftOut(manifest);
+        for (DashManifest.Track track : refused) left.add(track + " (an address a save doesn't fetch)");
+        StringBuilder single = new StringBuilder();
+        for (Rendition file : files) {
+            if (single.length() > 0) single.append(", ");
+            single.append(describe(file));
+        }
+        return "the manifest of " + label + " leaves " + left.size() + " track(s) out of the pick: " + left
+            + ", beside " + files.size() + " single file(s): [" + single + "]";
+    }
+
     /** Every one of [renditions] by {@link #describePicture}, for a report line. */
     private static String picturesOf(List<Rendition> renditions) {
         StringBuilder all = new StringBuilder();
@@ -1298,9 +1316,14 @@ public final class MediaSave {
                 "the manifest is over the limits a save reads", null, quality, writer, progress);
         }
         List<DashManifest.Track> parsed = new ArrayList<>();
+        List<DashManifest.Track> refused = new ArrayList<>();
         for (DashManifest.Track track : DashManifest.parse(manifest)) {
-            if (MediaUrlPolicy.shapeRefusal(track.url) == null) parsed.add(track);
+            (MediaUrlPolicy.shapeRefusal(track.url) == null ? parsed : refused).add(track);
         }
+        // What the pick below never sees, and every single file beside the manifest, so a report
+        // shows whether a larger picture was offered where a save doesn't look (#546).
+        final List<Rendition> files = renditions;
+        Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> leftOutLine(label, manifest, refused, files));
         List<DashManifest.Track> asked = Vp9Video.asked() ? WebManifest.withVp9(label, parsed, details) : parsed;
         // Not with saves other apps can open on and no conversion: those are H.264, which ends at 1080p.
         List<DashManifest.Track> tracks = quality == DownloadQuality.ABOVE_1080 && (!compatible || convert)
