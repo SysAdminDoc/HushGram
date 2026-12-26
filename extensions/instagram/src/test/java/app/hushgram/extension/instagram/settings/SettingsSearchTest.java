@@ -262,6 +262,47 @@ public class SettingsSearchTest {
         }
     }
 
+    /**
+     * Seven threads asked for switches HushGram already ships, by their own words (#1066, #386, #732,
+     * #880, #907, #908, #915): each lands on the switch the thread asked for.
+     */
+    @Test public void theWordsSevenThreadsAskedWithFindTheirSwitches() throws Exception {
+        Settings.START_STORIES_WITH_SOUND.save(true);
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        try {
+            open(PatchFamily.REEL_DECLUTTER, PatchFamily.CALL_RECORDER, PatchFamily.EXPLORE_GRID, PatchFamily.STORY_SOUND,
+                    PatchFamily.PROFILE_SUGGESTIONS, PatchFamily.GLASS_TAB_BAR, PatchFamily.SPOOF_LOCATION);
+            String[][] asked = {
+                    {"add comment", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"comment box", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"comment input", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"input bar", Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.key},
+                    {"call recording", Settings.CALL_RECORDER.key},
+                    {"recordings", Settings.CALL_RECORDER.key},
+                    {"call recorder", Settings.CALL_RECORDER.key},
+                    {"long reels", Settings.HIDE_EXPLORE_TALL_REELS.key},
+                    {"silent mode", Settings.START_STORIES_ON_SILENT.key},
+                    {"vibrate mode", Settings.START_STORIES_ON_SILENT.key},
+                    {"stories sound silent", Settings.START_STORIES_ON_SILENT.key},
+                    {"red bubble", Settings.HIDE_HEART_BADGE.key},
+                    {"red popup", Settings.HIDE_HEART_BADGE.key},
+                    {"red notification", Settings.HIDE_HEART_BADGE.key},
+                    {"number", Settings.HIDE_HEART_BADGE.key},
+                    {"glass tab bar layout", Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.key},
+            };
+            for (String[] ask : asked) {
+                page.searchSettings(ask[0]);
+                assertNotNull(ask[0], visible(ask[1]));
+                assertNull(ask[0], visible(Settings.SPOOF_LOCATION.key));
+            }
+        } finally {
+            Settings.START_STORIES_WITH_SOUND.resetToDefault();
+            Settings.GLASS_TAB_BAR.resetToDefault();
+            Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        }
+    }
+
     /** #928: Put the sound button on the reel is found by the words for what the button does. */
     @Test public void muteFindsTheSoundButtonOnTheReel() throws Exception {
         open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);

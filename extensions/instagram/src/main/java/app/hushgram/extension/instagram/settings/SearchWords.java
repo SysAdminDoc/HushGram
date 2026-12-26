@@ -44,6 +44,14 @@ final class SearchWords {
             // Asked for on Reddit by words the rows didn't have, for switches that ship.
             new Same("Full screen", "fullscreen", "full-screen", "immersive"),
             new Same("popup", "pop-up", "pop-ups"),
+            // Asked for in threads by words their rows didn't have, for switches that ship. Each goes by
+            // its switch's title, so a word finds that switch in every language.
+            new Same("Hide the comment bar on all reels", "box", "input"),
+            new Same("Record calls", "recording", "recordings", "recorder"),
+            new Same("Hide tall reels in Explore", "long"),
+            new Same("Even on silent", "mode"),
+            new Same("Hide the heart's badge", "bubble"),
+            new Same("Keep Search in the pill", "layout"),
     };
 
     /**
