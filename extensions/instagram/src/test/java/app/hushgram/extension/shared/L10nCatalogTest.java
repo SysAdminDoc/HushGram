@@ -70,6 +70,14 @@ public class L10nCatalogTest {
     private static final Pattern PLACEHOLDER = Pattern.compile("%(?:[1-9]\\d*\\$)?[sSbBhHcCdoxXeEfgGaA%n]");
     private static final Pattern PLURAL_VARIANT = Pattern.compile("^(.+)\\|(zero|two|few|many)$");
 
+    /** What scripts/gen-l10n.py writes: the lookup, and the folder of its parts. */
+    private static final String GENERATED_LOOKUP =
+            "extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java";
+    private static final String GENERATED_PARTS = "extensions/shared/library/src/main/java/app/hushgram/extension/shared/l10n";
+
+    /** scripts/gen-l10n.py's PART_LIMIT: the most bytes one generated source may take. */
+    private static final long PART_LIMIT = 1024 * 1024;
+
     @Test
     public void theGeneratedClassIsTheTables() throws IOException {
         // Every other check reads L10nTranslations, which is generated. A table edited without
@@ -99,6 +107,26 @@ public class L10nCatalogTest {
         changed.put("an extra row", "x");
         changed.put(key, table.get(key));
         assertEquals(1, differences("de", table, changed).size());
+    }
+
+    /**
+     * Lint skips a source over 2500 KB and fails the build for it. The generated table was one
+     * 12.8 MB file in December 2026, past that limit and the 8192 KB one it was given instead, so
+     * scripts/gen-l10n.py now splits it into parts of at most its PART_LIMIT.
+     */
+    @Test
+    public void noGeneratedSourceNearsLintsSizeLimit() throws IOException {
+        List<Path> generated = new ArrayList<>();
+        generated.add(new File(root(), GENERATED_LOOKUP).toPath());
+        try (Stream<Path> parts = Files.list(new File(root(), GENERATED_PARTS).toPath())) {
+            parts.sorted().forEach(generated::add);
+        }
+        assertTrue("fewer parts than languages: " + generated, generated.size() > L10nTranslations.LANGUAGES.length);
+        List<String> big = new ArrayList<>();
+        for (Path file : generated) {
+            if (Files.size(file) > PART_LIMIT) big.add(file.getFileName() + " " + Files.size(file));
+        }
+        assertEquals("run scripts/gen-l10n.py: " + big, 0, big.size());
     }
 
     @Test
@@ -503,12 +531,14 @@ public class L10nCatalogTest {
 
     static List<Path> sources() throws IOException {
         List<Path> files = new ArrayList<>();
+        Path parts = new File(root(), GENERATED_PARTS).toPath();
         for (String tree : new String[]{"extensions/shared/library/src/main/java", "extensions/instagram/src/main/java"}) {
             File folder = new File(root(), tree);
             assertTrue("no sources at " + folder, folder.isDirectory());
             try (Stream<Path> walk = Files.walk(folder.toPath())) {
                 walk.filter(path -> path.toString().endsWith(".java"))
                         .filter(path -> !path.getFileName().toString().equals("L10nTranslations.java"))
+                        .filter(path -> !path.startsWith(parts))
                         .sorted()
                         .forEach(files::add);
             }

@@ -84,8 +84,8 @@ class TranslationTests(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/gen-l10n.py", script)
         folder = self.root / bridge.TABLE_DIRECTORY
         before = {path.name: path.read_bytes() for path in folder.glob("*.tsv")}
-        java = self.root / "extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nTranslations.java"
-        generated = java.read_bytes()
+        generated = self.generated_sources()
+        self.assertGreater(len(generated), len(before), "the lookup and a part for each language")
         counts = {name[:-4]: sum(b"\t" in line for line in data.splitlines()) for name, data in before.items()}
         source_keys = {generator.decode_field(line.split(b"\t", 1)[0].decode("utf-8"))
                        for data in before.values() for line in data.splitlines() if b"\t" in line}
@@ -98,7 +98,82 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(before, {path.name: path.read_bytes() for path in folder.glob("*.tsv")})
         regenerated = subprocess.run([sys.executable, "-B", str(script)], capture_output=True, text=True, check=False)
         self.assertEqual(0, regenerated.returncode, regenerated.stderr)
-        self.assertEqual(generated, java.read_bytes())
+        self.assertEqual(generated, self.generated_sources())
+
+    def generated_sources(self):
+        """The lookup and every part in this repository, by path."""
+        sources = {generator.DISPATCHER: (self.root / generator.DISPATCHER).read_bytes()}
+        for path in sorted((self.root / generator.GENERATED).iterdir()):
+            sources[str(path.relative_to(self.root))] = path.read_bytes()
+        return sources
+
+    def split_tables(self):
+        """Tables big enough that a 4 KB part holds only some of a language's rows."""
+        rows = {f"Row {number:03d} of the catalog": f"Zeile {number:03d} \u00fcber" for number in range(120)}
+        return {"de": rows, "pt-rBR": {key: value + " pt" for key, value in rows.items()}, "uk": {"Row 000 of the catalog": "x"}}
+
+    def test_a_language_past_the_part_limit_is_split_into_parts_under_it(self):
+        tables = self.split_tables()
+        dispatcher, parts = generator.render(tables, 4096)
+        self.assertEqual(dispatcher, generator.render(tables, 4096)[0])
+        self.assertEqual(parts, generator.render(tables, 4096)[1])
+        german = sorted(name for name in parts if name.startswith("TableDe_"))
+        self.assertGreater(len(german), 1)
+        self.assertEqual([f"TableDe_{number}" for number in range(1, len(german) + 1)], german)
+        self.assertEqual(["TableUk_1"], sorted(name for name in parts if name.startswith("TableUk_")))
+        for name, text in parts.items():
+            self.assertLessEqual(len(text), 4096, name)
+            self.assertTrue(generator.PART_FILE.fullmatch(name + ".java"), name)
+            self.assertIn(f"public final class {name} {{", text)
+            self.assertTrue(text.isascii(), name)
+        # Every row lands in exactly one part, and the lookup fills the language from each of them.
+        carried = []
+        for name in german:
+            carried += [line for line in parts[name].splitlines() if line.lstrip().startswith("table.put(")]
+        self.assertEqual(len(tables["de"]), len(carried))
+        self.assertEqual(len(carried), len(set(carried)))
+        for name in german:
+            self.assertIn(f"        {name}.fill(table);\n", dispatcher)
+            self.assertIn(f"import {generator.GENERATED_PACKAGE}.{name};\n", dispatcher)
+        self.assertIn("new HashMap<>(240);", dispatcher)
+        # A row too big for any part stops the run instead of passing the limit.
+        with self.assertRaisesRegex(ValueError, "uk: no split keeps every part under 900 bytes"):
+            generator.render({"uk": {"Row": "x" * 1000}}, 900)
+
+    def test_a_new_row_changes_only_the_part_it_falls_in(self):
+        tables = self.split_tables()
+        _, before = generator.render(tables, 4096)
+        tables["de"]["Row 500 of the catalog"] = "Zeile 500"
+        _, after = generator.render(tables, 4096)
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual(1, sum(before[name] != after[name] for name in before if name.startswith("TableDe_")))
+
+    def test_generating_replaces_old_parts_and_refuses_a_foreign_file(self):
+        parts = self.root / generator.GENERATED
+        parts.mkdir(parents=True)
+        (parts / "TableXx_1.java").write_text("stale", encoding="ascii")
+        (parts / "tmpabc_12.tmp").write_text("left by a stopped run", encoding="ascii")
+        generator.generate(str(self.root))
+        self.assertEqual(["TableDe_1.java"], sorted(path.name for path in parts.iterdir()))
+        lookup = (self.root / generator.DISPATCHER).read_bytes()
+        self.assertIn(b"TableDe_1.fill(table);", lookup)
+        (parts / "Notes.java").write_text("class Notes {}", encoding="ascii")
+        self.table.write_bytes(self.table.read_bytes().replace(b"Hello\tHallo\n", b"Hello\tHallo neu\n"))
+        self.assertIn(b"Hallo neu", self.table.read_bytes())
+        with self.assertRaises(SystemExit) as stopped:
+            generator.generate(str(self.root))
+        self.assertIn("Notes.java", str(stopped.exception.code))
+        self.assertEqual(lookup, (self.root / generator.DISPATCHER).read_bytes())
+        self.assertNotIn(b"Hallo neu", (parts / "TableDe_1.java").read_bytes())
+        self.assertEqual(["Notes.java", "TableDe_1.java"], sorted(path.name for path in parts.iterdir()))
+
+    def test_the_source_scan_reads_past_the_generated_parts(self):
+        parts = self.root / generator.GENERATED
+        parts.mkdir(parents=True)
+        (parts / "TableDe_1.java").write_text('class TableDe_1 { void a() { L10n.t("Not code"); } }', encoding="ascii")
+        keys, _ = generator.source_catalog(str(self.root))
+        self.assertNotIn("Not code", keys)
+        self.assertEqual(set(self.rows), keys)
 
     def test_identifiers_use_full_sha256_of_exact_english(self):
         english = "line\nnext \\n"

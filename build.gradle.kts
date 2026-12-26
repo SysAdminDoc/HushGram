@@ -4,10 +4,10 @@ plugins {
 
 apply(from = "scripts/build-inputs.gradle")
 
-// Lint refuses a source larger than idea.max.intellisense.filesize (set in gradle.properties for the
-// generated translation table), but the build cache keys lint's analysis on sources only. After the
-// limit was raised for the 0.0.24 gate, the refusal still came back from the cache. Keying every
-// lint analysis on the limit makes a changed limit run lint again.
+// Lint refuses a source larger than idea.max.intellisense.filesize (2500 KB unless a system property
+// sets it), but the build cache keys lint's analysis on sources only. After the limit was raised for
+// the 0.0.24 gate, the refusal still came back from the cache. Keying every lint analysis on the
+// limit makes a changed limit run lint again.
 val lintSourceSizeLimit = providers.systemProperty("idea.max.intellisense.filesize")
 allprojects {
     tasks.matching { it.name.startsWith("lint") && it.name.contains("Analyze") }.configureEach {
