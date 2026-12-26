@@ -253,6 +253,7 @@ Every HushGram release, newest first.
 * With the wallpaper `Accent color` on Android 14 and newer, the launch screen fills with the accent's own color. Asked for in #1223.
 * With `Playback quality` on `Highest`, stories, reels and feed videos now play their top quality even when Instagram held a video lower as it first loaded, such as while you scroll, so they no longer stay blurry. Reported in #761.
 * With debug logging on, the diagnostic report lists every copy of a video a save was offered and why it passed any over, to show where a story's larger copy went. Reported in #761 and #546.
+* A story you open from an instagram.com/stories/ link now shows even when it carries the AI label and `Hide AI-labeled posts on Home` is on. That account's other labeled stories still stay hidden. Asked for in #174.
 
 ### Improvements
 
@@ -299,6 +300,7 @@ Every HushGram release, newest first.
 * Clearing story viewers, sent requests or profile history shows Undo, like the other history clears. Leaving the page makes the clear final.
 * `Patch health` names any other patch bundle found in the app on its top line, and Copy includes it.
 * A carousel save leaves one notification that opens its first page, and on Android 9 the finished-save notification opens the file too.
+* Settings search finds switches by the words people asked with: comment box, call recording, long reels, silent or vibrate mode, red bubble and tab bar layout. Asked for in #1066, #386, #732, #880, #907, #908 and #915.
 
 ## 0.0.27 (2026-12-24)
 
