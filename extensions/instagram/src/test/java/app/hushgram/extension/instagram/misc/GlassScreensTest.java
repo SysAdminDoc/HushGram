@@ -16,6 +16,8 @@ import android.graphics.Color;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
@@ -560,6 +562,51 @@ public class GlassScreensTest {
         GlassScreens.check(decor());
         assertFalse("paused", GlassChat.hasDisc(likes));
         assertSame(likesOwn, likes.getBackground());
+    }
+
+    /**
+     * #1083: while Instagram floats Home's header buttons over the feed you scroll, each wears a round chip of its
+     * own, and the wider disc under it showed as a ring round the chip. The disc now takes the chip's place and its
+     * size, and the chip comes back with the switch off. A background that isn't such a chip stays under the disc.
+     */
+    @Test
+    public void aHomeButtonsRoundChipGivesWayToTheDiscAtItsSize() {
+        int chipPx = 40;
+        FrameLayout header = new FrameLayout(activity);
+        header.setId(HOME_BAR_ID);
+        LinearLayout right = new LinearLayout(activity);
+        right.setId(RIGHT_ROW_ID);
+        View likes = new View(activity);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.WHITE);
+        LayerDrawable chip = new LayerDrawable(new Drawable[] {circle});
+        chip.setLayerSize(0, chipPx, chipPx);
+        chip.setLayerGravity(0, android.view.Gravity.CENTER);
+        likes.setBackground(chip);
+        View messages = new View(activity);
+        LayerDrawable square = new LayerDrawable(new Drawable[] {new GradientDrawable()});
+        square.setLayerSize(0, chipPx, chipPx);
+        messages.setBackground(square);
+        right.addView(likes, new LinearLayout.LayoutParams(136, 158));
+        right.addView(messages, new LinearLayout.LayoutParams(136, 158));
+        header.addView(right, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 158));
+        root.addView(header, new FrameLayout.LayoutParams(MATCH, 158));
+        layout();
+
+        Settings.GLASS_HOME_BUTTONS.save(true);
+        GlassScreens.check(decor());
+        assertTrue(GlassChat.hasDisc(likes));
+        assertEquals("the disc is the chip's size", chipPx, GlassChat.discDiameter(likes), 0.01f);
+        assertEquals("the chip isn't drawn under it", 1, ((LayerDrawable) likes.getBackground()).getNumberOfLayers());
+        assertTrue(GlassChat.hasDisc(messages));
+        assertEquals("a square stays under the disc", 2, ((LayerDrawable) messages.getBackground()).getNumberOfLayers());
+        assertTrue("and that disc keeps its own size", GlassChat.discDiameter(messages) > chipPx);
+
+        Settings.GLASS_HOME_BUTTONS.save(false);
+        GlassScreens.check(decor());
+        assertSame("the chip back", chip, likes.getBackground());
+        assertSame(square, messages.getBackground());
     }
 
     /**

@@ -589,7 +589,9 @@ public final class GlassChat {
     /**
      * Puts a glass disc under [button]'s background, the one a chat's header buttons sit on, for the other
      * screens' buttons to wear too (#912): Home's header and a story's. A button that has one already only
-     * takes the new shade. Answers whether a disc went on now; the caller keeps the button to take it off.
+     * takes the new shade. A round chip Instagram drew on the button ({@link #chipSize}) gives way to the disc,
+     * which takes its size, so no ring of the disc shows round it (#1083). Answers whether a disc went on now; the
+     * caller keeps the button to take it off.
      */
     public static boolean putDisc(View button, boolean night, float density) {
         Drawable now = button.getBackground();
@@ -600,8 +602,23 @@ public final class GlassChat {
             rim.invalidateSelf();
             return false;
         }
-        button.setBackground(new Rim(new Disc(night, density), now));
+        int chip = chipSize(now);
+        button.setBackground(new Rim(new Disc(night, density, chip), now, chip > 0));
         return true;
+    }
+
+    /**
+     * How wide [background] is when it's a round chip Instagram drew itself: one oval of a set size in a plain layer,
+     * as each of Home's header buttons wears while Instagram floats them over the feed you scroll (#1083), or 0.
+     * Under it the disc showed a thin ring round the chip, like an outline left behind.
+     */
+    static int chipSize(@Nullable Drawable background) {
+        if (background == null || background.getClass() != LayerDrawable.class) return 0;
+        LayerDrawable layers = (LayerDrawable) background;
+        if (layers.getNumberOfLayers() != 1 || !(layers.getDrawable(0) instanceof GradientDrawable)) return 0;
+        if (((GradientDrawable) layers.getDrawable(0)).getShape() != GradientDrawable.OVAL) return 0;
+        int wide = layers.getLayerWidth(0);
+        return wide > 0 && wide == layers.getLayerHeight(0) ? wide : 0;
     }
 
     /** Takes the disc {@link #putDisc} put on [button] off, giving back the background it had. */
@@ -657,10 +674,18 @@ public final class GlassChat {
         private float shapedY = Float.NaN;
         private float shapedRadius = Float.NaN;
         private boolean shapedNight;
+        /** The widest the disc draws, in pixels: {@link #DISC_DP}, or the size of the chip it stands in for. */
+        private final float widest;
 
         Disc(boolean night, float density) {
+            this(night, density, 0);
+        }
+
+        /** A disc at most [chip] pixels wide when that's more than 0, the round chip it takes the place of. */
+        Disc(boolean night, float density, int chip) {
             this.night = night;
             this.density = density;
+            widest = chip > 0 ? chip : DISC_DP * density;
             rim.setStyle(Paint.Style.STROKE);
             rim.setStrokeWidth(Math.max(1f, density));
             shade.setColor(SHADE_LIGHT);
@@ -669,7 +694,7 @@ public final class GlassChat {
         /** The diameter drawn in [bounds], its shadow included: {@link #DISC_GAP_DP} in from its nearest sides. */
         float diameter(Rect bounds) {
             float side = Math.min(bounds.width(), bounds.height()) - 2f * DISC_GAP_DP * density;
-            return Math.max(0f, Math.min(side, DISC_DP * density));
+            return Math.max(0f, Math.min(side, widest));
         }
 
         @Override
@@ -716,13 +741,16 @@ public final class GlassChat {
         }
     }
 
-    /** A button's background while it has a disc: the disc under the background it had, kept as it was. */
+    /**
+     * A button's background while it has a disc: the disc under the background it had, kept as it was, or the disc
+     * alone in place of a round chip Instagram drew ([replaces], #1083), which comes back with the disc's removal.
+     */
     static final class Rim extends LayerDrawable {
         final Disc disc;
         @Nullable final Drawable original;
 
-        Rim(Disc disc, @Nullable Drawable original) {
-            super(original == null ? new Drawable[] {disc} : new Drawable[] {disc, original});
+        Rim(Disc disc, @Nullable Drawable original, boolean replaces) {
+            super(original == null || replaces ? new Drawable[] {disc} : new Drawable[] {disc, original});
             this.disc = disc;
             this.original = original;
         }
