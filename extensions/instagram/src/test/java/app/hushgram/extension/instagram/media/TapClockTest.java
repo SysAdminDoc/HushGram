@@ -119,6 +119,35 @@ public class TapClockTest {
         assertEquals(-1, TapClock.msSinceTap(1_100));
     }
 
+    /**
+     * #1012: while a touch is down the clock keeps when its first finger landed and when a second
+     * joined it, which tells a pinch from a hold a second finger joined later. A third finger
+     * changes nothing, and a new touch starts over.
+     */
+    @Test
+    public void aTouchKeepsWhenItsFirstAndSecondFingersLanded() {
+        assertEquals("no touch", -1, TapClock.firstDownAt());
+        assertEquals("no touch", -1, TapClock.secondDownAt());
+        down(100, 100, 1_000);
+        assertEquals(1_000, TapClock.firstDownAt());
+        assertEquals("one finger", -1, TapClock.secondDownAt());
+        TapClock.record(MotionEvent.ACTION_POINTER_DOWN, 300, 100, 1_090, SLOP);
+        assertEquals(1_090, TapClock.secondDownAt());
+        TapClock.record(MotionEvent.ACTION_POINTER_DOWN, 500, 100, 1_200, SLOP);
+        TapClock.record(MotionEvent.ACTION_POINTER_UP, 500, 100, 1_300, SLOP);
+        assertEquals("a third finger", 1_090, TapClock.secondDownAt());
+        assertEquals(1_000, TapClock.firstDownAt());
+        up(100, 100, 1_500);
+        assertEquals("lifted", -1, TapClock.firstDownAt());
+        assertEquals("lifted", -1, TapClock.secondDownAt());
+
+        down(100, 100, 2_000);
+        assertEquals(2_000, TapClock.firstDownAt());
+        assertEquals("a new touch", -1, TapClock.secondDownAt());
+        TapClock.record(MotionEvent.ACTION_CANCEL, 100, 100, 2_010, SLOP);
+        assertEquals("cancelled", -1, TapClock.firstDownAt());
+    }
+
     @Test
     public void aSecondFingerOrACancelIsntATap() {
         down(100, 100, 1_000);

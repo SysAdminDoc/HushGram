@@ -11,6 +11,10 @@ import static org.junit.Assert.assertTrue;
 import android.os.SystemClock;
 import android.view.ViewConfiguration;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -20,6 +24,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
+import app.hushgram.extension.instagram.media.TapToPlayForTests;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -41,10 +46,13 @@ public class StoryZoomPlayTest {
         StoryZoomPlay.reset();
         // A finger stays down unless a test lifts it, so no test reads the shared touch clock.
         StoryStuckHold.fingersForTests(true);
+        // No touch on the clock unless a test puts one there.
+        TapToPlayForTests.forget();
     }
 
     @After
     public void restore() {
+        TapToPlayForTests.forget();
         StoryStuckHold.resetForTests();
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -75,17 +83,21 @@ public class StoryZoomPlayTest {
     }
 
     /**
-     * On 453 a story held still keeps the pause its first finger made until the finger lifts, so a
-     * pinch starting past the touch and hold delay after that pause is a pinch on a held story.
+     * One finger held still past the touch and hold delay, then a second one to zoom: the story was
+     * held first, so it stays paused for the zoom.
      */
     @Test
-    public void aStoryHeldPastTheTouchAndHoldDelayStaysPaused() {
+    public void aHoldThenASecondFingerStaysPaused() {
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        long delay = ViewConfiguration.getLongPressTimeout();
         StoryZoomPlay.paused(StoryZoomPlay.TAP);
-        SystemClock.sleep(ViewConfiguration.getLongPressTimeout());
+        SystemClock.sleep(delay + 150);
+        TapToPlayForTests.twoFingersDown(delay + 150, 50);
         assertFalse(StoryZoomPlay.keepPlaying());
+        TapToPlayForTests.lift();
         StoryZoomPlay.resumed();
-        assertTrue(StoryZoomPlay.keepPlaying());
+        TapToPlayForTests.twoFingersDown(80, 40);
+        assertTrue("the next pinch", StoryZoomPlay.keepPlaying());
     }
 
     @Test
@@ -93,18 +105,92 @@ public class StoryZoomPlayTest {
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
         StoryZoomPlay.paused(StoryZoomPlay.TAP);
         SystemClock.sleep(40);
+        TapToPlayForTests.twoFingersDown(40, 10);
         assertTrue(StoryZoomPlay.keepPlaying());
     }
 
-    /** A tap that moved to the next story gets no resume; the pinch's own first finger replaces it. */
+    /**
+     * #1012: the viewer's pinch pause comes when its scale detector begins, once the fingers are far
+     * enough apart, so two fingers that land together and spread slowly start the pinch long after the
+     * first finger's pause. Both landed together, so it's a pinch, not a hold.
+     */
     @Test
-    public void thePinchsOwnTapReplacesAnOldOne() {
+    public void aSlowSpreadAfterBothFingersLandedKeepsPlaying() {
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
         StoryZoomPlay.paused(StoryZoomPlay.TAP);
-        SystemClock.sleep(60_000);
-        StoryZoomPlay.paused(StoryZoomPlay.TAP);
         SystemClock.sleep(40);
+        TapToPlayForTests.twoFingersDown(40, 0);
+        SystemClock.sleep(600);
         assertTrue(StoryZoomPlay.keepPlaying());
+        assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report())
+                .contains(StoryZoomPlay.KEPT + " 1"));
+    }
+
+    /** A hold that moved to the next story got no resume: its pause doesn't hold a quick pinch later. */
+    @Test
+    public void anOldHoldDoesNotHoldANewPinch() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        StoryZoomPlay.paused(StoryZoomPlay.HOLD);
+        SystemClock.sleep(5_000);
+        StoryZoomPlay.paused(StoryZoomPlay.TAP);
+        TapToPlayForTests.twoFingersDown(0, 0);
+        SystemClock.sleep(700);
+        assertTrue(StoryZoomPlay.keepPlaying());
+    }
+
+    /**
+     * Without Tap to play's touch clock nothing says when the second finger landed, and when the pinch
+     * starts is no guide, so only a long press pause counts as a hold.
+     */
+    @Test
+    public void withoutTheTouchClockALatePinchStillKeepsPlaying() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        StoryZoomPlay.paused(StoryZoomPlay.TAP);
+        SystemClock.sleep(ViewConfiguration.getLongPressTimeout() + 300);
+        assertTrue(StoryZoomPlay.keepPlaying());
+        StoryZoomPlay.paused(StoryZoomPlay.HOLD);
+        assertFalse(StoryZoomPlay.keepPlaying());
+    }
+
+    /** The log line says how long after the first finger the pinch began and the second finger landed. */
+    @Test
+    public void theLogSaysWhenEachFingerLanded() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+            // The test clock starts near 0, and a touch can't land before it did.
+            SystemClock.sleep(640);
+            TapToPlayForTests.twoFingersDown(640, 600);
+            assertTrue(StoryZoomPlay.keepPlaying());
+            List<String> all = new ArrayList<>();
+            List<String> lines = new ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                all.add(item.tag + ": " + item.msg);
+                if (item.msg != null && item.msg.startsWith("Pinch on a story")) lines.add(item.msg);
+            }
+            assertEquals(String.join("\n", all), Collections.singletonList("Pinch on a story: kept playing, pinch began "
+                    + "640 ms after the first finger, second finger after 40 ms"), lines);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    /**
+     * A kept pinch's resume that one of the viewer's checks turned down before its drag check is
+     * counted, so a report shows a kept pinch that still left the story paused.
+     */
+    @Test
+    public void aKeptPinchsResumeTurnedDownEarlyIsCounted() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        assertTrue(StoryZoomPlay.keepPlaying());
+        assertEquals(0, StoryZoomPlay.dragging(1));
+        StoryZoomPlay.pinchResumed();
+        assertFalse(String.join("\n", HookStatus.report()).contains(StoryZoomPlay.TURNED_DOWN));
+        assertTrue(StoryZoomPlay.keepPlaying());
+        StoryZoomPlay.pinchResumed();
+        assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report())
+                .contains(StoryZoomPlay.TURNED_DOWN + " 1"));
     }
 
     /**

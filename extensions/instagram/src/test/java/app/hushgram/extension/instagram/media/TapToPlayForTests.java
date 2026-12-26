@@ -20,6 +20,21 @@ public final class TapToPlayForTests {
         TapClock.record(MotionEvent.ACTION_UP, 102, 101, up, 8);
     }
 
+    /**
+     * A touch still on the screen whose first finger landed [firstMsAgo] milliseconds before now and
+     * whose second joined it [secondMsAgo] milliseconds before now.
+     */
+    public static void twoFingersDown(long firstMsAgo, long secondMsAgo) {
+        long now = SystemClock.uptimeMillis();
+        TapClock.record(MotionEvent.ACTION_DOWN, 100, 100, now - firstMsAgo, 8);
+        TapClock.record(MotionEvent.ACTION_POINTER_DOWN, 300, 100, now - secondMsAgo, 8);
+    }
+
+    /** Every finger of the touch on the screen lifts. */
+    public static void lift() {
+        TapClock.record(MotionEvent.ACTION_UP, 100, 100, SystemClock.uptimeMillis(), 8);
+    }
+
     /** Forgets every tap, armed player and log count. */
     public static void forget() {
         TapClock.forget();

@@ -31,6 +31,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * invalidates that tap, so swiping to another reel can't borrow it. Each tap is also handed on as
  * it comes up ({@link TapToPlay#tapEnded}), so a tap on a waiting carousel page can start it.
  *
+ * <p>While a finger is down it also keeps when that touch's first finger landed and when a second
+ * one joined it, which tells a pinch from a press and hold that a second finger joined later (#1012).
+ *
  * <p>It only reads the event. It never changes, consumes or recycles one, and the hook returns
  * nothing, so Instagram gets every event exactly as it was.
  */
@@ -50,6 +53,8 @@ public final class TapClock {
     /** The activity the last finger went down on, which the tap's window belongs to. */
     private static volatile WeakReference<Activity> lastActivity = new WeakReference<>(null);
     private static long downTime;
+    /** When a second finger joined the touch now down, or -1 before one has. */
+    private static long secondDownTime = -1;
     private static int slop = -1;
     private static boolean tracking;
     private static boolean moved;
@@ -85,9 +90,11 @@ public final class TapClock {
                 downX = x;
                 downY = y;
                 downTime = time;
+                secondDownTime = -1;
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
                 // A second finger makes a pinch or a zoom, not a tap.
+                if (tracking && secondDownTime < 0) secondDownTime = time;
                 invalidateTap();
                 break;
             case MotionEvent.ACTION_MOVE:
@@ -160,6 +167,19 @@ public final class TapClock {
         return tracking;
     }
 
+    /**
+     * When the first finger of the touch now down landed, on {@link MotionEvent#getEventTime()}'s
+     * clock, or -1 while no finger is down (#1012).
+     */
+    public static synchronized long firstDownAt() {
+        return tracking ? downTime : -1;
+    }
+
+    /** When a second finger joined the touch now down, or -1 before one has or while no finger is down (#1012). */
+    public static synchronized long secondDownAt() {
+        return tracking ? secondDownTime : -1;
+    }
+
     /** How long the finger stayed down for the last tap, or -1 when there's none. */
     static long heldMs() {
         return lastTapUp == NO_TAP ? -1 : lastTapHeld;
@@ -199,6 +219,7 @@ public final class TapClock {
         lastActivity = new WeakReference<>(null);
         tracking = false;
         moved = false;
+        secondDownTime = -1;
         slop = -1;
     }
 }

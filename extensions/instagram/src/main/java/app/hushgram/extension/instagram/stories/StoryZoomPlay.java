@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.stories;
 import android.os.SystemClock;
 import android.view.ViewConfiguration;
 
+import app.hushgram.extension.instagram.media.TapClock;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -25,14 +26,16 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * one call.
  *
  * <p>A pinch that starts on a story the user is already holding still leaves it paused, which is
- * what holding and then adding a finger to zoom asks for. The patch reports every pause here
- * ({@link #paused(String)}) and every resume ({@link #resumed()}). On 453 a story held still keeps
- * the pause its first finger made ({@link #TAP}) until the finger lifts, so a pinch starting longer
- * than the system's touch and hold delay after that pause counts as held; a plain pinch starts
- * about 40 ms after its first finger lands, and that finger's own pause replaces any older one. A
- * pause for {@link #HOLD} counts as held too, until the next resume. Nothing else does: leaving the
- * viewer pauses it too ("fragment_paused"), and the next story starts playing without a resume, so
- * counting that pause kept every later pinch paused.
+ * what holding and then adding a finger to zoom asks for. Held means the first finger stayed down
+ * alone for the system's touch and hold delay before the second one joined, the same rule Android's
+ * own long press keeps, which a second finger cancels. Tap to play's touch clock says when each
+ * finger landed. When the pinch starts is no guide (#1012): the viewer's pinch pause comes from its
+ * scale detector's begin, which waits until the fingers are far enough apart and have spread past the
+ * slop, so a slow spread, or fingers that land close together, begin well past that delay. In a build
+ * without the touch clock, only a pause for {@link #HOLD} counts as held, until the next resume. The
+ * patch reports every pause here ({@link #paused(String)}) and every resume ({@link #resumed()}).
+ * Nothing else counts as held: leaving the viewer pauses it too ("fragment_paused"), and the next
+ * story starts playing without a resume, so counting that pause kept every later pinch paused.
  *
  * <p>A kept pinch skips the pause that would have armed {@link StoryStuckHold}'s look, so it arms one
  * itself (#1012): when one of the resume's checks turns the pinch's resume down, the story stayed on
@@ -55,13 +58,20 @@ public final class StoryZoomPlay {
     static final String KEPT = "pinches kept playing";
     static final String LEFT_HELD = "pinches left paused, story held";
 
+    /** What the diagnostic report counts when the viewer turns a kept pinch's resume down before its drag check. */
+    static final String TURNED_DOWN = "kept pinches the viewer turned down before its drag check";
+
+    /** True from a {@link #HOLD} pause until the next resume. */
     private static volatile boolean held;
 
-    /** When the last {@link #TAP} pause came, in uptime ms, or -1 after a resume. */
+    /** When the last {@link #TAP} pause came, in uptime ms, or -1 after a resume. Only the log reads it. */
     private static volatile long tappedAt = -1;
 
     /** True while the resume a kept pinch asks for runs. */
     private static volatile boolean pinchResume;
+
+    /** True once that resume has reached its drag check. */
+    private static volatile boolean pinchDragAsked;
 
     /** True from a pinch until the next finger lands on the story (#1012). */
     private static volatile boolean pinched;
@@ -109,17 +119,24 @@ public final class StoryZoomPlay {
         try {
             HookStatus.invoked(FamilyNames.STORY_ZOOM_PLAY);
             if (!on()) return false;
-            long tapped = tappedAt;
-            boolean heldStill = tapped >= 0
-                    && SystemClock.uptimeMillis() - tapped >= ViewConfiguration.getLongPressTimeout();
-            boolean keep = !held && !heldStill;
+            long now = SystemClock.uptimeMillis();
+            long first = TapClock.firstDownAt();
+            long second = TapClock.secondDownAt();
+            boolean timed = first >= 0 && second >= first;
+            boolean keep = timed ? second - first < ViewConfiguration.getLongPressTimeout() : !held;
             pinchResume = keep;
+            pinchDragAsked = false;
             if (keep) {
                 pinched = true;
                 StoryStuckHold.pinchKept();
             }
             HookStatus.counted(FamilyNames.STORY_ZOOM_PLAY, keep ? KEPT : LEFT_HELD);
-            Logger.printDebug(() -> keep ? "Pinch on a story: kept playing" : "Pinch on a story: held, left paused");
+            long tapped = tappedAt;
+            Logger.printDebug(() -> (keep ? "Pinch on a story: kept playing, " : "Pinch on a story: held, left paused, ")
+                    + (timed ? "pinch began " + (now - first) + " ms after the first finger, second finger after "
+                            + (second - first) + " ms"
+                    : tapped >= 0 ? "pinch began " + (now - tapped) + " ms after the first finger's pause, no touch clock"
+                    : "no touch clock"));
             return keep;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_ZOOM_PLAY, "pinch pause", failure);
@@ -132,9 +149,20 @@ public final class StoryZoomPlay {
         return Utils.settingsReady() && Settings.KEEP_STORIES_PLAYING_ON_ZOOM.get();
     }
 
-    /** Injected right after the resume a kept pinch asks for returns. */
+    /**
+     * Injected right after the resume a kept pinch asks for returns. A resume that never reached its
+     * drag check was turned down by one of the viewer's earlier checks, which the report counts.
+     * Never throws.
+     */
     public static void pinchResumed() {
         pinchResume = false;
+        try {
+            if (pinchDragAsked) return;
+            HookStatus.counted(FamilyNames.STORY_ZOOM_PLAY, TURNED_DOWN);
+            Logger.printDebug(() -> "Pinch on a story: the viewer turned the resume down before its drag check");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_ZOOM_PLAY, "pinch resumed", failure);
+        }
     }
 
     /** The pinch's own pause armed a look at the story: its lifted fingers aren't a drag either. */
@@ -150,6 +178,7 @@ public final class StoryZoomPlay {
      */
     public static int dragging(int dragging) {
         try {
+            if (pinchResume) pinchDragAsked = true;
             if (dragging == 0) return 0;
             if (pinchResume) {
                 Logger.printDebug(() -> "Pinch on a story: resumed past the drag check");
@@ -170,6 +199,7 @@ public final class StoryZoomPlay {
         held = false;
         tappedAt = -1;
         pinchResume = false;
+        pinchDragAsked = false;
         pinched = false;
     }
 }
