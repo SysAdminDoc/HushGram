@@ -7,17 +7,24 @@ package app.morphe.patches.instagram.stories.mentions
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER_CACHE
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
+import app.morphe.patches.instagram.reels.profiletabbar.ACTIVITY
+import app.morphe.patches.instagram.reels.profiletabbar.FRAGMENT
+import app.morphe.patches.instagram.reels.profiletabbar.LAUNCH_CONFIG
+import app.morphe.patches.instagram.reels.profiletabbar.SESSION
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.instagram.stories.time.STORY_ITEM
 import app.morphe.patches.instagram.stories.zoom.PAUSE_MARK
@@ -186,6 +193,9 @@ class StoryMentionsHookTest {
         for (hook in listOf(VIEWER_SHOWN, HOLDS_STORY)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->").substringBefore(")") + ")" in declared)
         }
+        val stubs = ExtensionDex.classDef(STORY_MENTIONS).methods
+            .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("openInApp is not in the extension: $stubs", OPEN_IN_APP in stubs)
         for ((stub, count) in HOLD_STUBS) {
             assertTrue("$stub is not in the extension: $declared", "$stub(${"Ljava/lang/Object;".repeat(count)})" in declared)
         }
@@ -591,6 +601,259 @@ class StoryMentionsHookTest {
         }
         assertTrue("no fixture was checked", checked > 0)
     }
+
+    private val builder = "Lfixture/ProfileBuilder;"
+    private val factory = "Lfixture/ProfileFactory;"
+    private val factories = "Lfixture/ProfileFactories;"
+    private val profile = "Lfixture/Profile;"
+    private val navigator = "Lfixture/StoryNavigator;"
+    private val controller = "Lfixture/StoryController;"
+    private val viewerBase = "Lfixture/ViewerBase;"
+    private val bundleType = "Landroid/os/Bundle;"
+
+    /** A method of [owner] whose code is the smali [code], with [registers] registers in all. */
+    private fun smali(owner: String, name: String, parameters: List<String>, returns: String, flags: Int, registers: Int, code: String): Method {
+        val method = MutableMethod(
+            ImmutableMethod(
+                owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
+                ImmutableMethodImplementation(registers, emptyList(), null, null),
+            ),
+        )
+        method.addInstructionsWithLabels(0, code.trimIndent())
+        return ImmutableMethod.of(method)
+    }
+
+    /**
+     * The story viewer's own route to a mentioned account's profile, as 460 has it: a builder whose
+     * start from a username asks the accounts cache about it (and one from an id that doesn't), the
+     * factory and its getter, a navigator, and the story viewer's push taking only the builder. With
+     * [twoStarts] the id's start asks the cache too, with [branches] the push branches, with [leaks]
+     * it hands its navigator to another call, and [closed] names a part made package-private. With
+     * [helper] one static call builds the profile from the session, the factory and the builder, as
+     * on 386614098 and 386614100.
+     */
+    private fun profileRoute(
+        twoStarts: Boolean = false,
+        branches: Boolean = false,
+        leaks: Boolean = false,
+        closed: String? = null,
+        helper: Boolean = false,
+    ): List<ClassDef> {
+        val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        fun flags(part: String, open: Int) = if (part == closed) open and AccessFlags.PUBLIC.value.inv() else open
+        val start = listOf(SESSION, string, string, string)
+        fun asks(asks: Boolean) = if (asks) "invoke-virtual { v0, p1 }, $NAMED_USER_CACHE->A08($string)$USER\n" else ""
+        val push = """
+            iget-object v0, p0, $controller->A05:$ACTIVITY
+            iget-object v4, p0, $controller->A0C:$SESSION
+            new-instance v3, $navigator
+            invoke-direct { v3, v0, v4 }, $navigator-><init>($ACTIVITY$SESSION)V
+            const/4 v2, 0x1
+            iput-boolean v2, v3, $navigator->A02:Z
+            invoke-virtual { v3 }, $navigator->A01()V
+            ${if (branches) "if-eqz p1, :done" else ""}
+            invoke-static { }, $factories->A0Q()$factory
+            move-result-object v1
+            ${if (helper) "invoke-static { v4, v1, p1 }, $builder->A05($SESSION$factory$builder)$profile" else "invoke-virtual { p1 }, $builder->A03()$LAUNCH_CONFIG"}
+            ${if (helper) "" else "move-result-object v0"}
+            ${if (helper) "" else "invoke-virtual { v1, v4, v0 }, $factory->A04($SESSION$LAUNCH_CONFIG)$profile"}
+            move-result-object v1
+            const/4 v0, 0x0
+            invoke-virtual { v3, v0, v1 }, $navigator->A02($bundleType$FRAGMENT)V
+            iput-boolean v2, v3, $navigator->A01:Z
+            ${if (leaks) "invoke-static { v3 }, $controller->A00(Ljava/lang/Object;)V" else ""}
+            invoke-virtual { v3 }, $navigator->A00()V
+            :done
+            return-void
+        """
+        return listOf(
+            type(builder, methods = listOf(
+                smali(builder, "A03", emptyList(), LAUNCH_CONFIG, flags("build", public), 2, "new-instance v0, $LAUNCH_CONFIG\nreturn-object v0"),
+                smali(builder, "A01", start, builder, static, 6, "invoke-static { p0 }, $NAMED_USER_CACHE->A00($SESSION)$NAMED_USER_CACHE\nmove-result-object v0\n${asks(twoStarts)}new-instance v1, $builder\nreturn-object v1"),
+                smali(builder, "A02", start, builder, flags("start", static), 6, "invoke-static { p0 }, $NAMED_USER_CACHE->A00($SESSION)$NAMED_USER_CACHE\nmove-result-object v0\n${asks(true)}new-instance v1, $builder\nreturn-object v1"),
+                smali(builder, "A05", listOf(SESSION, factory, builder), profile, flags("helper", static), 4, "const/4 v0, 0x0\nreturn-object v0"),
+            ), flags = public),
+            type(NAMED_USER_CACHE, flags = public),
+            type(factory, methods = listOf(smali(factory, "A04", listOf(SESSION, LAUNCH_CONFIG), profile, public, 4, "const/4 v0, 0x0\nreturn-object v0")), flags = public),
+            type(factories, methods = listOf(smali(factories, "A0Q", emptyList(), factory, flags("getter", static), 1, "const/4 v0, 0x0\nreturn-object v0")), flags = public),
+            ImmutableClassDef(profile, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, FRAGMENT, null, null, null, emptyList(), emptyList()),
+            type(
+                navigator,
+                fields = listOf(field(navigator, "A01", "Z", flags("flag", AccessFlags.PUBLIC.value)), field(navigator, "A02", "Z")),
+                methods = listOf(
+                    smali(navigator, "<init>", listOf(ACTIVITY, SESSION), "V", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, 3, "return-void"),
+                    smali(navigator, "A00", emptyList(), "V", public, 1, "return-void"),
+                    smali(navigator, "A01", emptyList(), "V", flags("step", public), 1, "return-void"),
+                    smali(navigator, "A02", listOf(bundleType, FRAGMENT), "V", public, 3, "return-void"),
+                ),
+                flags = flags("navigator", public),
+            ),
+            type(controller, methods = listOf(
+                smali(controller, "GgP", listOf(string), "V", public, 3, "const-string v0, \"$STORY_ENTRY\"\nreturn-void"),
+                smali(controller, "A0d", listOf(builder), "V", AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, 7, push),
+                smali(controller, "A0e", listOf(builder, string), "V", public, 3, "invoke-virtual { p1 }, $builder->A03()$LAUNCH_CONFIG\nreturn-void"),
+            ), flags = public),
+            ImmutableClassDef(viewerBase, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, FRAGMENT, null, null, null, emptyList(), listOf(
+                smali(viewerBase, "getSession", emptyList(), SESSION, public, 2, "const/4 v0, 0x0\nreturn-object v0"),
+            )),
+            ImmutableClassDef(STORY_VIEWER, flags("viewer", public), viewerBase, null, null, null, emptyList(), listOf(
+                smali(STORY_VIEWER, "getModuleName", emptyList(), string, public, 2, "const/4 v0, 0x0\nreturn-object v0"),
+            )),
+            ExtensionDex.classDef(STORY_MENTIONS),
+        )
+    }
+
+    /**
+     * #403 follow-up: a tap on an account in the list opens the profile the way the story viewer's
+     * own tap on a mention does. The stub reads the viewer's activity, session and module, starts the
+     * builder from the username, builds the profile through the factory and takes the push's steps
+     * on a navigator of the same kind, in the same order. A viewer with no activity answers false.
+     */
+    @Test
+    fun aTapOnAnAccountOpensTheProfileTheWayTheStorysMentionDoes() {
+        val context = PatchContexts.of(profileRoute())
+        val route = context.findMentionProfileRoute()
+        context.writeProfileOpen(route)
+        val code = context.stub("openInApp")
+        assertEquals(
+            listOf(
+                STORY_VIEWER, "$FRAGMENT->getActivity()$ACTIVITY", "$STORY_VIEWER->getSession()$SESSION", "$STORY_VIEWER->getModuleName()$string",
+                STORY_ENTRY, "$builder->A02($SESSION$string$string$string)$builder", "$builder->A03()$LAUNCH_CONFIG",
+                "$factories->A0Q()$factory", "$factory->A04($SESSION$LAUNCH_CONFIG)$profile", navigator, "$navigator-><init>($ACTIVITY$SESSION)V",
+                "$navigator->A02:Z", "$navigator->A01()V", "$navigator->A02($bundleType$FRAGMENT)V", "$navigator->A01:Z", "$navigator->A00()V",
+            ),
+            code.mapNotNull { it.referenceText() },
+        )
+        val flags = code.indices.filter { code[it].opcode == Opcode.IPUT_BOOLEAN }
+        assertEquals("both flags set to true, as the push sets them", listOf(1, 1), flags.map { (code[it - 1] as NarrowLiteralInstruction).narrowLiteral })
+        val bundleLeftOut = code.indexOfFirst { it.referenceText() == "$navigator->A02($bundleType$FRAGMENT)V" }
+        assertEquals("with no Bundle", 0, (code[bundleLeftOut - 1] as NarrowLiteralInstruction).narrowLiteral)
+        val opened = code.indexOfFirst { it.referenceText() == "$navigator->A00()V" }
+        assertEquals("then true", listOf(Opcode.CONST_4, Opcode.RETURN), code.subList(opened + 1, opened + 3).map { it.opcode })
+        assertEquals(1, (code[opened + 1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("a viewer with no activity answers false", 0, (code[opened + 3] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(opened + 3, (code[3] as BuilderOffsetInstruction).target.location.index)
+    }
+
+    /**
+     * On 386614098 and 386614100 one static call builds the profile from the session, the factory
+     * and the builder. The stub makes that call with the viewer's session, the factory it gets and
+     * the builder it starts, and gives the profile to the navigator the same way.
+     */
+    @Test
+    fun aBuildWhoseOneCallBuildsTheProfileOpensItTheSameWay() {
+        val context = PatchContexts.of(profileRoute(helper = true))
+        val route = context.findMentionProfileRoute()
+        assertEquals(listOf(ProfilePart.SESSION, ProfilePart.FACTORY, ProfilePart.BUILDER), route.parts)
+        context.writeProfileOpen(route)
+        val code = context.stub("openInApp")
+        val start = "$builder->A02($SESSION$string$string$string)$builder"
+        val helper = "$builder->A05($SESSION$factory$builder)$profile"
+        assertEquals(
+            listOf(
+                STORY_VIEWER, "$FRAGMENT->getActivity()$ACTIVITY", "$STORY_VIEWER->getSession()$SESSION", "$STORY_VIEWER->getModuleName()$string",
+                STORY_ENTRY, start, "$factories->A0Q()$factory", helper, navigator, "$navigator-><init>($ACTIVITY$SESSION)V",
+                "$navigator->A02:Z", "$navigator->A01()V", "$navigator->A02($bundleType$FRAGMENT)V", "$navigator->A01:Z", "$navigator->A00()V",
+            ),
+            code.mapNotNull { it.referenceText() },
+        )
+        fun resultOf(call: String) = (code[code.indexOfFirst { it.referenceText() == call } + 1] as OneRegisterInstruction).registerA
+        val built = code.single { it.referenceText() == helper } as FiveRegisterInstruction
+        assertEquals(Opcode.INVOKE_STATIC, (built as Instruction).opcode)
+        assertEquals(
+            "the session, the factory and the builder, in the push's order",
+            listOf(resultOf("$STORY_VIEWER->getSession()$SESSION"), resultOf("$factories->A0Q()$factory"), resultOf(start)),
+            listOf(built.registerC, built.registerD, built.registerE),
+        )
+        refuses("$helper isn't public") { PatchContexts.of(profileRoute(helper = true, closed = "helper")).findMentionProfileRoute() }
+    }
+
+    @Test
+    fun twoStartsFromAUsernameLeaveTheLink() =
+        refuses("expected one start of $builder from a username, found 2") { PatchContexts.of(profileRoute(twoStarts = true)).findMentionProfileRoute() }
+
+    @Test
+    fun aPushThatBranchesLeavesTheLink() =
+        refuses("the story viewer's push of a profile branches") { PatchContexts.of(profileRoute(branches = true)).findMentionProfileRoute() }
+
+    @Test
+    fun aPushHandingItsNavigatorOnLeavesTheLink() =
+        refuses("hands its navigator to $controller->A00") { PatchContexts.of(profileRoute(leaks = true)).findMentionProfileRoute() }
+
+    /** The stub calls each part from the extension's package, so a part that isn't public leaves the link. */
+    @Test
+    fun whatTheProfileStubCantReachLeavesTheLink() {
+        for ((part, named) in mapOf(
+            "build" to "$builder->A03()", "start" to "$builder->A02(", "getter" to "$factories->A0Q()",
+            "navigator" to "$navigator-><init>", "step" to "$navigator->A01()V", "flag" to "$navigator->A01:Z",
+        )) {
+            refuses(named) { PatchContexts.of(profileRoute(closed = part)).findMentionProfileRoute() }
+        }
+    }
+
+    /** A build whose route isn't found still gets the rest of the patch, with the list opening links. */
+    @Test
+    fun aRouteNotFoundLeavesTheStubAnsweringFalse() {
+        val context = PatchContexts.of(profileRoute(branches = true))
+        assertEquals(null, context.mentionProfileRouteOrLink())
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN), context.stub("openInApp").map { it.opcode })
+    }
+
+    /**
+     * In each declared build the story viewer's own push of a mention's profile is read whole, every
+     * part of it is public, and the stub takes its steps on a navigator of its kind.
+     */
+    @Test
+    fun eachDeclaredBuildOpensAProfileTheWayTheStorysMentionDoes() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertEquals("the declared build and the others", Fixtures.BUILDS, bundles.size)
+        var checked = 0
+        for (bundle in bundles) {
+            val creating = FixtureDex.classesCreating(bundle, setOf(LAUNCH_CONFIG))
+            val story = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, STORY_ENTRY))
+            val builders = creating.map { it.type }.toSet()
+            // What the push names, and the classes each of them and the story viewer extend, for the public checks.
+            val named = story.flatMap { it.methods }
+                .filter { method -> method.returnType == "V" && method.parameterTypes.map(Any::toString).let { it.size == 1 && it[0] in builders } }
+                .flatMap { it.instructions() }
+                .flatMap { instruction ->
+                    when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                        is MethodReference -> listOf(reference.definingClass, reference.returnType)
+                        is FieldReference -> listOf(reference.definingClass)
+                        is TypeReference -> listOf(reference.type)
+                        else -> emptyList()
+                    }
+                }.toSet() + STORY_VIEWER + builders
+            val supers = HashMap<String, String?>()
+            FixtureDex.forEach(bundle) { dex -> for (classDef in dex.classes) supers[classDef.type] = classDef.superclass }
+            val wanted = HashSet<String>()
+            for (type in named) {
+                var at: String? = type
+                while (at != null && at in supers && wanted.add(at)) at = supers[at]
+            }
+            val have = (creating + story).map { it.type }.toSet()
+            val classes = (creating + story + FixtureDex.classes(bundle, wanted - have).values + ExtensionDex.classDef(STORY_MENTIONS)).distinctBy { it.type }
+            val context = PatchContexts.of(classes)
+            val route = context.findMentionProfileRoute()
+            context.writeProfileOpen(route)
+            val code = context.stub("openInApp")
+            val calls = code.mapNotNull { it.referenceText() }
+            assertEquals("${buildOf(bundle)}: the stub reads the viewer first", STORY_VIEWER, calls[0])
+            assertTrue("${buildOf(bundle)}: it starts from the username with the story's entry: $calls", STORY_ENTRY in calls)
+            val navigatorAt = calls.indexOf(route.navigator.definingClass)
+            assertTrue("${buildOf(bundle)}: the navigator is made after the profile is built: $calls", navigatorAt > calls.indexOf(callText(route.fragment)))
+            assertEquals("${buildOf(bundle)}: every step, in order", route.steps.size, calls.size - navigatorAt - 2)
+            assertTrue("${buildOf(bundle)}: the profile is handed over once", route.steps.count { it.call?.parameterTypes?.any { p -> p.toString() == FRAGMENT } == true } == 1)
+            println("MENTION-PROFILE ${buildOf(bundle)} ${callText(route.byName)} ${callText(route.fragment)} parts=${route.parts} ${route.navigator.definingClass} steps=${route.steps.map { it.call?.name ?: "${it.flag!!.name}=${it.value}" }}")
+            checked++
+        }
+        assertEquals("every declared build is read", Fixtures.BUILDS, checked)
+    }
+
+    private fun callText(call: MethodReference) =
+        "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}"
 
     private fun name(bundle: java.io.File) = bundle.parentFile?.name ?: bundle.name
 

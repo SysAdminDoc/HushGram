@@ -1088,11 +1088,12 @@ public final class StoryMentions {
         for (Mention person : people) {
             rows.addView(row(themed, person, sheet, () -> {
                 leaving[0] = true;
-                backToList = new BackToList(people, activity, heldList.get() == dialog ? heldViewer.get() : null);
+                Object holding = heldList.get() == dialog ? heldViewer.get() : null;
+                backToList = new BackToList(people, activity, holding);
                 Logger.printDebug(() -> "Story mentions: the list waits for a profile to close");
                 watch(activity);
                 dialog.dismiss();
-                openProfile(activity, person.username);
+                openProfile(activity, person.username, holding);
             }));
         }
         // Names by the picture in a right-to-left layout, in the sheet too, which isn't a painted dialog.
@@ -1510,8 +1511,50 @@ public final class StoryMentions {
         return dx * dx + dy * dy > (float) slop * slop;
     }
 
-    /** Opens [username]'s profile the way a link to it opens inside Instagram. */
-    static void openProfile(Activity activity, String username) {
+    /** What the diagnostics report counts for each profile a tap on the list opens, and the step a failed one is reported under. */
+    static final String PROFILE_IN_STORY = "profile opened in the story's screen";
+    static final String PROFILE_BY_LINK = "profile opened by its link";
+    static final String PROFILE_ROUTE = "story mentions profile";
+
+    /** How a tap on an account opens its profile over the story: the stub the patch fills, or a test's stand-in. */
+    interface Profiles {
+        /** Opens [username]'s profile in the screen [viewer] shows its story in, and answers whether it did. */
+        boolean openInApp(Object viewer, String username);
+    }
+
+    static final Profiles PATCHED_PROFILES = new Profiles() {
+        @Override public boolean openInApp(Object viewer, String username) {
+            return StoryMentions.openInApp(viewer, username, null, null, null, null);
+        }
+    };
+
+    /** Set by tests: what opens a profile in the story's screen in place of the patched stub. */
+    @Nullable static Profiles profilesForTests;
+
+    private static Profiles profiles() {
+        Profiles forTests = profilesForTests;
+        return forTests != null ? forTests : PATCHED_PROFILES;
+    }
+
+    /**
+     * Opens [username]'s profile over the story [viewer] shows, the way the story's own tap on a
+     * mention does: in the story's screen, so Back brings the story and its list back. A story
+     * opened from an instagram.com link shows in the screen Instagram opens links in, and the
+     * profile's link took that screen over, so Back never came to the story (#403). With no viewer
+     * known, or no route this Instagram's patch found, the profile's link opens inside Instagram.
+     */
+    static void openProfile(Activity activity, String username, @Nullable Object viewer) {
+        if (viewer != null) {
+            try {
+                if (profiles().openInApp(viewer, username)) {
+                    HookStatus.counted(FamilyNames.STORY_MENTIONS, PROFILE_IN_STORY);
+                    return;
+                }
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.STORY_MENTIONS, PROFILE_ROUTE, failure);
+            }
+        }
+        HookStatus.counted(FamilyNames.STORY_MENTIONS, PROFILE_BY_LINK);
         Intent open = new Intent(Intent.ACTION_VIEW, profileLink(username));
         open.setPackage(activity.getPackageName());
         activity.startActivity(open);
@@ -1696,5 +1739,15 @@ public final class StoryMentions {
      * The spares are the patch's registers.
      */
     public static void playStory(Object viewer, @Nullable Object spare1, @Nullable Object spare2) {
+    }
+
+    /**
+     * Filled in by the patch: opens [username]'s profile in the screen [viewer] shows its story in,
+     * the way the story's own tap on a mention does, and answers true. False when the viewer has no
+     * screen, or when this Instagram's route wasn't found. The spares are the patch's registers.
+     */
+    public static boolean openInApp(Object viewer, String username, @Nullable Object spare1, @Nullable Object spare2,
+                                    @Nullable Object spare3, @Nullable Object spare4) {
+        return false;
     }
 }

@@ -131,11 +131,27 @@ public class StoryMentionsTest {
         }
     }
 
+    /** Which profiles a tap asked the story's own screen to open, over which viewer, and what it answered. */
+    static final class ProfilesRecorder implements StoryMentions.Profiles {
+        final List<String> asked = new ArrayList<>();
+        final List<Object> viewers = new ArrayList<>();
+        boolean opens = true;
+        boolean throwing;
+
+        @Override public boolean openInApp(Object viewer, String username) {
+            asked.add(username);
+            viewers.add(viewer);
+            if (throwing) throw new IllegalStateException("the story's screen went away");
+            return opens;
+        }
+    }
+
     private static final Account ANA = new Account("ana", "Ana Lima", "https://scontent.cdninstagram.com/ana.jpg");
     private static final Account BO = new Account("bo.k", null, null);
 
     private final Reads reads = new Reads();
     private final PlaybackRecorder playback = new PlaybackRecorder();
+    private final ProfilesRecorder profiles = new ProfilesRecorder();
     private ActivityController<Activity> controller;
     private Activity activity;
     private FrameLayout root;
@@ -173,6 +189,7 @@ public class StoryMentionsTest {
         controller.close();
         StoryMentions.readsForTests = null;
         StoryMentions.playbackForTests = null;
+        StoryMentions.profilesForTests = null;
         StoryMentions.picturesForTests = null;
         StoryMentions.headerIdForTests = 0;
         StoryMentions.titleIdForTests = 0;
@@ -724,6 +741,72 @@ public class StoryMentionsTest {
         assertNotSame(first, again);
         assertTrue("the list is open again", again.isShowing());
         assertNotNull(find(again.getWindow().getDecorView(), view -> "@bo.k".equals(textOf(view))));
+    }
+
+    /**
+     * #403 follow-up: a tap on an account opens the profile in the story's own screen, the way the
+     * story's tap on a mention does, and no link opens. A story from an instagram.com link shows in
+     * the screen links open in, and the profile's link took that screen over. The profile covers
+     * the story in its screen, and when Back brings the story back its list opens again.
+     */
+    @Test
+    public void aRowOpensTheProfileInTheStorysOwnScreen() {
+        Object viewer = new Object();
+        StoryMentions.viewerShown(viewer);
+        StoryMentions.profilesForTests = profiles;
+        bind(ANA, BO);
+        AlertDialog first = openedList();
+        tapAccount(first, "Ana Lima, @ana");
+        assertEquals(Collections.singletonList("ana"), profiles.asked);
+        assertSame("over the story the list held", viewer, profiles.viewers.get(0));
+        assertNull("no link opens", shadowOf(activity).getNextStartedActivity());
+        assertFalse("the list closes", first.isShowing());
+        assertEquals("the profile doesn't play the story", Collections.singletonList("hold"), playback.asked);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(StoryMentions.PROFILE_IN_STORY));
+
+        StoryMentions.Pill pill = pill();
+        pill.setVisibility(View.GONE);
+        idle();
+        pill.setVisibility(View.VISIBLE);
+        idle();
+        AlertDialog again = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotSame(first, again);
+        assertTrue("Back brings the list back", again.isShowing());
+        assertNotNull(find(again.getWindow().getDecorView(), view -> "@bo.k".equals(textOf(view))));
+    }
+
+    /** With no viewer known, a route that can't open it, or one that throws, the profile's link opens as before. */
+    @Test
+    public void whereTheStorysScreenCantOpenTheProfileItsLinkDoes() {
+        StoryMentions.profilesForTests = profiles;
+        bind(ANA, BO);
+        tapAccount(openedList(), "Ana Lima, @ana");
+        assertTrue("with no viewer known nothing is asked", profiles.asked.isEmpty());
+        assertLinkOpened("https://www.instagram.com/ana/");
+
+        Object viewer = new Object();
+        StoryMentions.viewerShown(viewer);
+        profiles.opens = false;
+        tapAccount(openedList(), "@bo.k");
+        assertEquals(Collections.singletonList("bo.k"), profiles.asked);
+        assertLinkOpened("https://www.instagram.com/bo.k/");
+
+        profiles.throwing = true;
+        tapAccount(openedList(), "Ana Lima, @ana");
+        assertEquals(Arrays.asList("bo.k", "ana"), profiles.asked);
+        assertLinkOpened("https://www.instagram.com/ana/");
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(StoryMentions.PROFILE_ROUTE));
+        assertTrue(report, report.contains(StoryMentions.PROFILE_BY_LINK));
+    }
+
+    private void assertLinkOpened(String link) {
+        Intent started = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
+        assertEquals(link, started.getDataString());
+        assertEquals(activity.getPackageName(), started.getPackage());
     }
 
     /** #403 again: the viewer brings back the pages beside the story first, and one of them mentions others. */

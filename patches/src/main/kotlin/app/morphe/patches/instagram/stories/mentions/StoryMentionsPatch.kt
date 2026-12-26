@@ -18,29 +18,44 @@ import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.modelUserCache
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.profiletabbar.ACTIVITY
+import app.morphe.patches.instagram.reels.profiletabbar.FRAGMENT
+import app.morphe.patches.instagram.reels.profiletabbar.LAUNCH_CONFIG
+import app.morphe.patches.instagram.reels.profiletabbar.SESSION
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.instagram.stories.time.STORY_ITEM
 import app.morphe.patches.instagram.stories.zoom.ViewerPlayback
 import app.morphe.patches.instagram.stories.zoom.findViewerPlayback
 import app.morphe.patches.instagram.stories.zoom.viewerInvoke
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.extendsClass
 import app.morphe.util.readOnly
+import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -87,7 +102,9 @@ private const val STRING = "Ljava/lang/String;"
 /**
  * See who a story mentions (#44): a pill after the name in a story's header saying how many
  * accounts the story mentions, from the story's own list, and a list of them on a tap. In the
- * default selection with its switch off, since it adds to Instagram's own header.
+ * default selection with its switch off, since it adds to Instagram's own header. A tap on an
+ * account opens the profile in the story's own screen, the way the story's tap on a mention
+ * does (#403); a build whose route isn't found opens the profile's link instead.
  */
 @Suppress("unused")
 val storyMentionsPatch = bytecodePatch(
@@ -107,11 +124,13 @@ val storyMentionsPatch = bytecodePatch(
         val hold = findStoryHold()
         val holdStubs = storyHoldStubs()
         val pictures = accountBridges(PATCH)
+        val profiles = mentionProfileRouteOrLink()
         stubs.fill(found)
         pictures()
         hookStoryBinds(found)
         hookPillTouch(touch)
         hookStoryHold(hold, holdStubs)
+        profiles?.let { writeProfileOpen(it) }
         enableStatus("storyMentions")
     }
 }
@@ -436,6 +455,287 @@ internal fun BytecodePatchContext.hookStoryHold(hold: StoryHold, stubs: Map<Stri
         """,
         ExternalLabel("play", resume.getInstruction(0)),
     )
+}
+
+/**
+ * The entry the story viewer names when its own tap on a mention opens that account's profile.
+ * The tap's push of the profile is the one method of a class loading it that takes only the
+ * profile's builder, and a profile the list opens names it too.
+ */
+internal const val STORY_ENTRY = "feed_story_header"
+
+/** The stub that opens a profile over the story in the story's own screen (#403). Its last four are spares. */
+internal const val OPEN_IN_APP =
+    "$STORY_MENTIONS->openInApp(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
+
+private const val BUNDLE = "Landroid/os/Bundle;"
+
+/** One step the story viewer's push takes on its navigator: [call], or setting [flag] to [value]. */
+internal class NavigatorStep(val call: MethodReference?, val flag: FieldReference?, val value: Int)
+
+/** What the story viewer's push hands the call that builds the profile, in its order. */
+internal enum class ProfilePart { SESSION, FACTORY, BUILDER, CONFIG }
+
+/**
+ * How the story viewer opens a mentioned account's profile in its own screen (#403). [byName]
+ * starts the profile's builder from the session, a username, the entry and the viewer's module,
+ * [getter] answers the factory, and [fragment] builds the profile from the [parts] the push hands
+ * it: on 386614099 the factory's own call taking the launch config [build] makes, on 386614098
+ * and 386614100 a static call taking the factory and the builder. A navigator made by
+ * [navigator] from the activity and the session takes the [steps]. [session] and [module] are
+ * the viewer's own getters.
+ */
+internal class MentionProfileRoute(
+    val session: String,
+    val module: String,
+    val byName: MethodReference,
+    val build: MethodReference,
+    val getter: MethodReference?,
+    val fragment: MethodReference,
+    val fragmentIsStatic: Boolean,
+    val parts: List<ProfilePart>,
+    val navigator: MethodReference,
+    val steps: List<NavigatorStep>,
+)
+
+/**
+ * Reads how the story viewer's own tap on a mention opens the profile (`0BW3->A0d` on 386614099):
+ * the one builder making [LAUNCH_CONFIG] with no arguments, its one start taking the session and
+ * three strings that asks the accounts cache about the first of them, the username, and the one
+ * method of a class loading [STORY_ENTRY] that takes only the builder and makes a navigator from
+ * the activity and the session. That method builds the profile from the session, the factory and
+ * the builder or its launch config, and gives it to the navigator, with no branch. Every part the
+ * stub calls must be public. Fails before anything changes when any of it isn't there once.
+ */
+internal fun BytecodePatchContext.findMentionProfileRoute(): MentionProfileRoute {
+    val builds = classesCreating(LAUNCH_CONFIG).flatMap { it.methods }.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == LAUNCH_CONFIG &&
+            method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference() == LAUNCH_CONFIG }
+    }
+    val build = builds.singleOrNull() ?: refuse("expected one builder making $LAUNCH_CONFIG, found ${builds.size}")
+    val builder = build.definingClass
+    val cache = modelUserCache
+    val starts = classDefBy(builder).methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == builder &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(SESSION, STRING, STRING, STRING) && method.asksAbout(cache)
+    }
+    val byName = starts.singleOrNull() ?: refuse("expected one start of $builder from a username, found ${starts.size}")
+    val pushes = classesLoadingString(STORY_ENTRY).flatMap { it.methods }.filter { method ->
+        method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(builder) &&
+            method.code().any { it.called()?.let { call -> call.name == "<init>" && call.parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, SESSION) } == true }
+    }
+    val push = pushes.singleOrNull() ?: refuse("expected one push of a profile from $builder in the story viewer, found ${pushes.size}")
+    val code = push.code()
+    if (code.any { it is OffsetInstruction }) refuse("the story viewer's push of a profile branches")
+
+    val built = code.indices.filter { index ->
+        code[index].called()?.let { SESSION in it.parameterTypes.map(CharSequence::toString) && extendsClass(it.returnType, FRAGMENT) } == true
+    }
+    val builtAt = built.singleOrNull() ?: refuse("expected the story viewer's push to build one profile, found ${built.size}")
+    val fragment = code[builtAt].called()!!
+    val fragmentIsStatic = when (code[builtAt].opcode) {
+        Opcode.INVOKE_STATIC -> true
+        Opcode.INVOKE_VIRTUAL -> false
+        else -> refuse("the story viewer's push builds the profile in a ${code[builtAt].opcode.name}")
+    }
+    val profile = code.getOrNull(builtAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA }
+        ?: refuse("the story viewer's push doesn't keep the profile it builds")
+    // Where each value the push hands the profile's build came from: the session it holds, a getter
+    // with no arguments (the factory), the builder it takes, or the launch config the builder makes.
+    val builderAt = push.readOnly().implementation!!.registerCount - 1
+    val sources = hashMapOf(builderAt to ProfilePart.BUILDER)
+    val gotten = HashMap<Int, MethodReference>()
+    for (index in 0 until builtAt) {
+        val instruction = code[index]
+        if (!instruction.opcode.setsRegister()) continue
+        val written = (instruction as OneRegisterInstruction).registerA
+        val before = if (index > 0) code[index - 1] else instruction
+        val call = before.called()
+        gotten.remove(written)
+        val source = when {
+            instruction.opcode == Opcode.IGET_OBJECT && instruction.fieldReference()?.type == SESSION -> ProfilePart.SESSION
+            instruction.opcode != Opcode.MOVE_RESULT_OBJECT -> null
+            call == null -> null
+            before.opcode == Opcode.INVOKE_STATIC && call.parameterTypes.isEmpty() -> ProfilePart.FACTORY.also { gotten[written] = call }
+            call.text() == build.text() && before.registers() == listOf(builderAt) -> ProfilePart.CONFIG
+            else -> null
+        }
+        if (source == null) sources.remove(written) else sources[written] = source
+    }
+    val handedOn = code[builtAt].registers()
+    val parts = handedOn.map { sources[it] ?: refuse("the story viewer's push builds the profile from a value it works out") }
+    if (!fragmentIsStatic && parts.first() != ProfilePart.FACTORY) refuse("the story viewer's push builds the profile on something besides the factory")
+    if (ProfilePart.BUILDER in parts && ProfilePart.CONFIG in parts) refuse("the story viewer's push builds the profile from both the builder and its launch config")
+    val factories = handedOn.filter { sources[it] == ProfilePart.FACTORY }.mapNotNull { gotten[it] }.distinctBy { it.text() }
+    if (factories.size > 1) refuse("the story viewer's push builds the profile from ${factories.size} factories")
+    val getter = factories.singleOrNull()
+
+    val made = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE }
+    val at = made.singleOrNull() ?: refuse("expected the story viewer's push to make one navigator, found ${made.size}")
+    val type = code[at].typeReference()!!
+    val navigator = code.getOrNull(at + 1)?.called()?.takeIf {
+        it.name == "<init>" && it.definingClass == type && it.parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, SESSION)
+    } ?: refuse("$type isn't made from an activity and a session")
+    val held = (code[at] as OneRegisterInstruction).registerA
+    // Each const the push loads, by register, so a flag it sets and a Bundle it leaves out are read as written.
+    val literals = HashMap<Int, Int>()
+    val steps = mutableListOf<NavigatorStep>()
+    for ((index, instruction) in code.withIndex()) {
+        val call = instruction.called()
+        val used = instruction.registers()
+        if (index > at + 1) when {
+            instruction.opcode == Opcode.IPUT_BOOLEAN && (instruction as TwoRegisterInstruction).registerB == held -> {
+                val flag = instruction.fieldReference()!!
+                if (flag.definingClass != type) refuse("the story viewer's push sets ${flag.text()} on its navigator")
+                steps += NavigatorStep(null, flag, literals[(instruction as TwoRegisterInstruction).registerA] ?: refuse("the story viewer's push sets ${flag.name} to a value it works out"))
+            }
+            call != null && held in used -> {
+                val handed = used.drop(1)
+                val fits = instruction.opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == type && used.first() == held &&
+                    call.returnType == "V" && when (call.parameterTypes.map(CharSequence::toString)) {
+                        emptyList<String>() -> true
+                        listOf(FRAGMENT) -> handed == listOf(profile)
+                        listOf(BUNDLE, FRAGMENT) -> literals[handed[0]] == 0 && handed[1] == profile
+                        else -> false
+                    }
+                if (!fits) refuse("the story viewer's push hands its navigator to ${call.text()}")
+                steps += NavigatorStep(call, null, 0)
+            }
+            held in used -> refuse("the story viewer's push uses its navigator in a ${instruction.opcode.name}")
+        }
+        if (instruction.opcode.setsRegister()) {
+            val written = (instruction as OneRegisterInstruction).registerA
+            if (index > at && written == held) refuse("the story viewer's push overwrites its navigator")
+            if (instruction is NarrowLiteralInstruction) literals[written] = instruction.narrowLiteral else literals.remove(written)
+        }
+    }
+    val handing = steps.count { step -> step.call?.parameterTypes?.any { it.toString() == FRAGMENT } == true }
+    if (handing != 1) refuse("the story viewer's push gives its navigator the profile $handing times")
+
+    if (!extendsClass(STORY_VIEWER, FRAGMENT)) refuse("$STORY_VIEWER isn't a Fragment")
+    val session = viewerGetter("getSession", SESSION)
+    val module = viewerGetter("getModuleName", STRING)
+    val called = listOfNotNull(byName, build.takeIf { ProfilePart.CONFIG in parts }, getter, fragment, navigator) + steps.mapNotNull { it.call }
+    val closed = called.filterNot { isOpen(it) }.map { it.text() } + steps.mapNotNull { it.flag }.filterNot { isOpen(it) }.map { it.text() }
+    if (closed.isNotEmpty()) refuse("${closed.joinToString()} isn't public, so the extension can't reach it")
+    return MentionProfileRoute(session, module, byName, build, getter, fragment, fragmentIsStatic, parts, navigator, steps)
+}
+
+/** [findMentionProfileRoute], or null after the patch log says why: the list then opens a profile by its link. */
+internal fun BytecodePatchContext.mentionProfileRouteOrLink(): MentionProfileRoute? = try {
+    findMentionProfileRoute()
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $PATCH goes in with the list opening a profile by its link.")
+    null
+}
+
+/**
+ * Writes [OPEN_IN_APP]: it reads the viewer's activity, session and module, starts the profile's
+ * builder from the username with [STORY_ENTRY], builds the profile from what the push hands its
+ * build and gives it to a navigator the way the story viewer's push does, then answers true. A viewer with no
+ * activity answers false, and the list opens the profile's link. The spares are its registers.
+ */
+internal fun BytecodePatchContext.writeProfileOpen(route: MentionProfileRoute) {
+    val stub = mutableClassDefBy(STORY_MENTIONS).methods.single { it.call() == OPEN_IN_APP }
+    val steps = route.steps.joinToString("\n") { step ->
+        val call = step.call
+        when {
+            call == null -> "const/4 p5, ${step.value}\niput-boolean p5, p4, ${step.flag!!.text()}"
+            call.parameterTypes.isEmpty() -> "invoke-virtual { p4 }, ${call.text()}"
+            call.parameterTypes.size == 1 -> "invoke-virtual { p4, p1 }, ${call.text()}"
+            else -> "const/4 p5, 0x0\ninvoke-virtual { p4, p5, p1 }, ${call.text()}"
+        }
+    }
+    val config = if (ProfilePart.CONFIG in route.parts) "invoke-virtual { p1 }, ${route.build.text()}\nmove-result-object p1\n" else ""
+    val factory = route.getter?.let { "invoke-static { }, ${it.text()}\nmove-result-object p5\n" }.orEmpty()
+    val handed = route.parts.joinToString(", ") { part ->
+        when (part) {
+            ProfilePart.SESSION -> "p3"
+            ProfilePart.FACTORY -> "p5"
+            ProfilePart.BUILDER, ProfilePart.CONFIG -> "p1"
+        }
+    }
+    val kind = if (route.fragmentIsStatic) "invoke-static" else "invoke-virtual"
+    stub.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, $STORY_VIEWER
+            invoke-virtual { p0 }, $FRAGMENT->getActivity()$ACTIVITY
+            move-result-object p2
+            if-eqz p2, :none
+            invoke-virtual { p0 }, ${route.session}
+            move-result-object p3
+            if-eqz p3, :none
+            invoke-virtual { p0 }, ${route.module}
+            move-result-object p4
+            const-string p5, "$STORY_ENTRY"
+            invoke-static { p3, p1, p5, p4 }, ${route.byName.text()}
+            move-result-object p1
+        """.trimIndent() + "\n" + config + factory + """
+            $kind { $handed }, ${route.fragment.text()}
+            move-result-object p1
+            new-instance p4, ${route.navigator.definingClass}
+            invoke-direct { p4, p2, p3 }, ${route.navigator.text()}
+        """.trimIndent() + "\n" + steps + "\n" + """
+            const/4 p0, 0x1
+            return p0
+            :none
+            const/4 p0, 0x0
+            return p0
+        """.trimIndent(),
+    )
+}
+
+/** The story viewer's own getter [name] answering [returns], declared on it or a class it extends, as the stub calls it. */
+private fun BytecodePatchContext.viewerGetter(name: String, returns: String): String {
+    for (type in superclassChain(STORY_VIEWER)) {
+        val owner = classDefByOrNull(type) ?: break
+        val getter = owner.methods.firstOrNull {
+            it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns && !AccessFlags.STATIC.isSet(it.accessFlags)
+        } ?: continue
+        if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) refuse("$type->$name isn't public")
+        return "$STORY_VIEWER->$name()$returns"
+    }
+    refuse("$STORY_VIEWER has no $name() answering $returns")
+}
+
+/** Whether this static method hands its second parameter, the username, to a call into [cache]. */
+private fun Method.asksAbout(cache: String): Boolean {
+    val implementation = readOnly().implementation ?: return false
+    val name = implementation.registerCount - parameterTypes.size + 1
+    return implementation.instructions.any { it.called()?.definingClass == cache && name in it.registers() }
+}
+
+private fun BytecodePatchContext.isOpen(call: MethodReference): Boolean {
+    val owner = classDefByOrNull(call.definingClass) ?: return false
+    val method = owner.methods.firstOrNull {
+        it.name == call.name && it.returnType == call.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+    } ?: return false
+    return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags)
+}
+
+private fun BytecodePatchContext.isOpen(field: FieldReference): Boolean {
+    val owner = classDefByOrNull(field.definingClass) ?: return false
+    val held = owner.fields.firstOrNull { it.name == field.name && it.type == field.type } ?: return false
+    return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(held.accessFlags) && !AccessFlags.FINAL.isSet(held.accessFlags)
+}
+
+private fun MethodReference.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun FieldReference.text() = "$definingClass->$name:$type"
+
+private fun Instruction.called(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun Instruction.typeReference(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+private fun Instruction.registers(): List<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
+    is TwoRegisterInstruction -> listOf(registerA, registerB)
+    is OneRegisterInstruction -> listOf(registerA)
+    else -> emptyList()
 }
 
 private fun Method.call() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
