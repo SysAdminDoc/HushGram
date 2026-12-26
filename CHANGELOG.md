@@ -250,6 +250,7 @@ Every HushGram release, newest first.
 * `Sanitize sharing links` turns Instagram's newer /share/ links for posts and reels into the plain post or reel link, so the link no longer says who shared it. Reported in #1178.
 * With `Captions when the sound is off` on, a Home video no longer gets captions because the last reel you watched was muted.
 * `See who a story mentions` opens a profile inside the story's own screen, the way tapping a mention does, so Back brings the story back with its list open, even for a story opened from an instagram.com link. Reported in #403.
+* With the wallpaper `Accent color` on Android 14 and newer, the launch screen fills with the accent's own color. Asked for in #1223.
 
 ### Improvements
 
@@ -293,6 +294,9 @@ Every HushGram release, newest first.
 * Building HushGram from source no longer needs a GitHub token: the Morphe patcher now comes from Maven Central. The patches themselves don't change.
 * Morphe Manager no longer lists routine patch notes as warnings. When an Instagram build lacks part of a patch, the patch log says so as a note, and a default patch run on Instagram 460 logs no warnings.
 * The `Sanitize sharing links` description says which links keep their share id: a story's or profile's /share/ link, and a post's when you copy the links of two posts at once. Reported in #1178.
+* Clearing story viewers, sent requests or profile history shows Undo, like the other history clears. Leaving the page makes the clear final.
+* `Patch health` names any other patch bundle found in the app on its top line, and Copy includes it.
+* A carousel save leaves one notification that opens its first page, and on Android 9 the finished-save notification opens the file too.
 
 ## 0.0.27 (2026-12-24)
 
