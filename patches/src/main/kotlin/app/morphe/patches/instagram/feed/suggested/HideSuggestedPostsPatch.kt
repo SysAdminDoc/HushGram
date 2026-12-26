@@ -79,7 +79,8 @@ internal val SHOPPING_UNITS = listOf("SHOPPING_RECOMMENDATION_UNIT", "PRODUCT_PI
 val hideSuggestedPostsPatch = bytecodePatch(
     name = "Hide suggested posts",
     description = "Removes posts from accounts you don't follow, suggested accounts, surveys and shopping rows " +
-        "from Home. It also takes shop tiles out of Explore and the shopping bag off posts with tagged products. " +
+        "from Home. It also takes shop tiles out of Explore, the shopping bag, product labels and View shop bar off posts, " +
+        "and the Shop button off profiles. " +
         "Posts from accounts you follow stay. Extra switches can also hide the 'Are you interested in this post?' " +
         "question on Home and Reels, the caught up card, the Join bar on channel posts, rows of stories about to expire, all videos, photos, carousels, posts " +
         "you've liked, posts from business and creator accounts or posts from accounts you pick. A post's menu has Hide posts from this account to add one " +
