@@ -927,6 +927,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/LongPressSheetSlideTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressSheetSlideHook.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressSheetSlideHookTest.kt",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelHoldEdgeHook.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelHoldEdgeHookTest.kt",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/MutedCaptions.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/MutedCaptionsTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/MutedCaptionsHook.kt",

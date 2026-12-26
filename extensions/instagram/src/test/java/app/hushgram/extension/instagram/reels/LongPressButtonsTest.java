@@ -42,6 +42,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -390,6 +391,45 @@ public class LongPressButtonsTest {
             SettingsContextRule.withoutContext(() -> assertFalse("not ready", LongPressButtons.show(presenter, activity)));
             assertNull(LongPressButtons.showing());
         }
+    }
+
+    /**
+     * #1267: Instagram's server can widen the edge where a hold plays a reel at 2x to the whole screen, and both
+     * the 2x and the long press sheet ask the edge test, so the buttons never come. With the switch on, a hold in
+     * the middle third of the screen is the buttons', so the test answers no edge there, counted once per hold
+     * however often Instagram asks; the outer thirds keep Instagram's answer. Off, paused or before the settings
+     * are ready, every hold keeps it.
+     */
+    @Test
+    public void aHoldInTheMiddleThirdIsTheButtonsNotTwoX() {
+        int width = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().widthPixels;
+        assertTrue("a screen to measure", width > 30);
+        float middle = width / 2f;
+        assertFalse("Settings.REEL_LONG_PRESS_BUTTONS starts off", Settings.REEL_LONG_PRESS_BUTTONS.get());
+        assertFalse("off", LongPressButtons.middleHold(middle));
+
+        Settings.REEL_LONG_PRESS_BUTTONS.save(true);
+        LongPressButtons.fingerDown(middle, 400);
+        assertTrue("the middle", LongPressButtons.middleHold(middle));
+        assertTrue("just inside the middle third", LongPressButtons.middleHold(width / 3f + 1));
+        assertTrue("just inside its other side", LongPressButtons.middleHold(width * 2 / 3f - 1));
+        assertEquals("one hold, counted once", 1, HookStatus.count(FamilyNames.REEL_TAP_AND_VOLUME, LongPressButtons.MIDDLE));
+        assertFalse("the left third", LongPressButtons.middleHold(width / 3f - 1));
+        assertFalse("the right third", LongPressButtons.middleHold(width * 2 / 3f + 1));
+        assertFalse("the left edge", LongPressButtons.middleHold(0));
+        assertFalse("the right edge", LongPressButtons.middleHold(width));
+        assertFalse("no x", LongPressButtons.middleHold(Float.NaN));
+        LongPressButtons.fingerUp(middle, 400);
+        LongPressButtons.fingerDown(middle, 400);
+        assertTrue("the next hold", LongPressButtons.middleHold(middle));
+        assertEquals("the next hold counts too", 2, HookStatus.count(FamilyNames.REEL_TAP_AND_VOLUME, LongPressButtons.MIDDLE));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", LongPressButtons.middleHold(middle));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("not ready", LongPressButtons.middleHold(middle)));
     }
 
     /**

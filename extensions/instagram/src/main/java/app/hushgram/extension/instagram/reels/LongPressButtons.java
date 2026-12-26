@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.Resources;
 import android.graphics.Insets;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -72,6 +73,12 @@ public final class LongPressButtons {
     static final String SHOWN = "long press buttons shown";
     static final String KEPT = "long press sheet kept";
     static final String SHUT = "long press menus kept shut";
+    /** The edge test's hook in a failure report, and its count of holds in the middle it kept from 2x (#1267). */
+    static final String EDGE_HOOK = "reel hold edge";
+    static final String MIDDLE = "holds in the middle kept for the buttons";
+
+    /** The share of the screen's width at each side where a hold keeps Instagram's 2x when the buttons take the middle (#1267). */
+    static final float SIDE = 1f / 3f;
 
     /** What {@link #rowKind} answers. */
     static final int UNKNOWN = 0;
@@ -110,6 +117,9 @@ public final class LongPressButtons {
     /** Where the last finger went down, in screen pixels; NaN before the first. */
     private static float downX = Float.NaN;
     private static float downY = Float.NaN;
+
+    /** Whether the hold of the finger that last went down was counted as the buttons' already: the edge test runs a few times per hold. */
+    private static boolean middleCounted;
 
     @Nullable
     private static Overlay showing;
@@ -281,6 +291,7 @@ public final class LongPressButtons {
         downX = x;
         downY = y;
         fingerHeld = true;
+        middleCounted = false;
         // A new finger on buttons already up taps them: only the finger that opened them picks by sliding.
         Overlay overlay = showing;
         if (overlay != null) overlay.endSlide();
@@ -359,6 +370,37 @@ public final class LongPressButtons {
         HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, SHUT);
         Logger.printDebug(() -> "Long press buttons: kept Instagram's long press menu shut");
         return true;
+    }
+
+    /**
+     * The hook, first thing in Instagram's test of whether a hold on a reel is at its edge, handed the
+     * finger's x in pixels (#1267). A hold at the edge plays the reel at 2x, and both the 2x and the long
+     * press sheet ask that test, so a hold the test calls an edge never opens the sheet, nor the buttons in
+     * its place. Instagram's server sets how wide the edge is, a share of the screen's width or a width of
+     * its own with no limit, and for some accounts it covers the whole width, so every hold plays 2x. With
+     * Floating buttons on a long press on, true for a hold in the middle third of the screen, so the test
+     * answers no there and the hold opens the buttons; the outer thirds keep Instagram's answer, and a
+     * middle Instagram never called an edge stays the middle. False with the switch off, HushGram paused,
+     * the settings not ready, or no width to go by. Never throws.
+     */
+    public static boolean middleHold(float x) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_TAP_AND_VOLUME);
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.REEL_LONG_PRESS_BUTTONS.get()) return false;
+            Context context = Utils.getContext();
+            int width = (context != null ? context.getResources() : Resources.getSystem()).getDisplayMetrics().widthPixels;
+            if (width <= 0 || !(x > width * SIDE && x < width - width * SIDE)) return false;
+            if (!middleCounted) {
+                middleCounted = true;
+                HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, MIDDLE);
+                Logger.printDebug(() -> "Long press buttons: a hold in the middle third at x " + Math.round(x) + " of " + width
+                        + " is the buttons', not 2x");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, EDGE_HOOK, failure);
+            return false;
+        }
     }
 
     @Nullable
@@ -513,6 +555,7 @@ public final class LongPressButtons {
         downX = Float.NaN;
         downY = Float.NaN;
         fingerHeld = false;
+        middleCounted = false;
         iconIds.clear();
         reel = CONTROLLER;
     }

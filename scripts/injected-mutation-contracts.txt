@@ -5832,6 +5832,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/la
 # lands on every declared build.
 start-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
 once-call Lapp/hushgram/extension/instagram/reels/LongPressSheetSlide;->sheetShown(Landroid/view/View;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V class-holding clips_long_press_redesign_bottom_sheet
+# Instagram's test of whether a hold on a reel is at its edge (the static (owner, float) boolean fast play's hold
+# handler asks before it plays 2x, and the long press sheet's check asks too; 0Qe2.A0E on 386614099, the one of its
+# shape in the class holding cancel_lock_up and the fast play hint's impression) asks LongPressButtons.middleHold
+# first, and a yes answers no edge, so with Floating buttons on a long press on a hold in the middle third opens the
+# buttons where Instagram's server makes the whole width an edge (#1267). Left out, every hold there plays 2x and the
+# buttons never come; twice or elsewhere, it isn't the hook the patch wrote. ReelHoldEdgeHookTest checks where it
+# lands on every declared build.
+start-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->middleHold(F)Z in static (LX/*;F)Z class-holding cancel_lock_up instagram_clips_fast_reels_nux_impression
+once-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->middleHold(F)Z in static (LX/*;F)Z class-holding cancel_lock_up instagram_clips_fast_reels_nux_impression
 # Instagram's read of its own Captions setting (show_video_captions, 0x15136812; the static (UserSession)Z method
 # 05vR.A02 on 386614099) asks MutedCaptions.captionsOn first, and a yes answers on, so a reel playing with its
 # sound off shows captions (#1185). Left out, the switch does nothing; twice or elsewhere, it isn't the hook the
