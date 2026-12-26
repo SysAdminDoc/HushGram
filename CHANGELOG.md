@@ -268,6 +268,7 @@ Every HushGram release, newest first.
 * Turning Instagram's own Auto scroll off now also turns off Move on when a reel ends, so auto scroll stays off after a restart, even after the reel menu's Turn on auto scroll. Keep auto scroll on stays as you set it. Reported in #180.
 * Translate comments automatically now works on comments sheets Instagram draws the newer way, a reel's on some accounts, where nothing was translated. Debug logging's comments sheet line now says whether the caption goes at the top. Reported in #920.
 * With Tap to play on, swiping a carousel from a playing video to another video now stops the one you left, so its sound no longer plays on until you tap the next one. Reported in #229.
+* Seek bar on photos with music: while you drag the bar, the time on the right now shows the song's length instead of 0:00, and letting go plays from where your finger stopped. Asked for in #10.
 
 ### Improvements
 
@@ -323,6 +324,7 @@ Every HushGram release, newest first.
 * **Tooling:** The translation tables are generated as one class per language, split further past 1 MB, instead of one 12.8 MB file. Lint reads every file at its default size limit again.
 * **Tooling:** the extension's unit tests start a fresh test process every 50 test classes, so their memory stays level on long runs instead of running out.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
+* Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
 
 ## 0.0.27 (2026-12-24)
 
