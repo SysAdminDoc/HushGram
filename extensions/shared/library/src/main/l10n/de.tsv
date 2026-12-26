@@ -474,7 +474,6 @@ The same Download on a photo post, and on a carousel showing a photo. Saves the 
 Save photos at full size	Fotos in voller Größe speichern
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	Feed-Fotos herunterladen speichert ein Foto in der Größe, in der es gepostet wurde, statt der 1080-Pixel-Kopie, die Instagram zeigt. Rasterbilder laden auch größer, was mehr Daten verbraucht. Starte Instagram neu, um die Änderung zu sehen.
 the start-up fix for x86 devices	der Startfix für x86-Geräte
-# context: toasts when a long press of Home gave up waiting on Instagram's developer options to load
 Pure black dark mode	Rein schwarzer Dunkelmodus
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	Der Dunkelmodus von Instagram nutzt reines Schwarz statt seines fast schwarzen Graus, auch in den Menüs, die von unten hereingleiten. Schaltflächen behalten ihre eigenen Grautöne.
 Pure black dark mode isn't in this build	Rein schwarzer Dunkelmodus ist nicht in diesem Build

@@ -474,7 +474,6 @@ The same Download on a photo post, and on a carousel showing a photo. Saves the 
 Save photos at full size	Fotoğrafları tam boyutta kaydet
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	Akıştaki fotoğrafları indir, bir fotoğrafı Instagram'ın gösterdiği 1080 piksellik kopya yerine paylaşıldığı boyutta kaydeder. Izgara resimleri de daha büyük yüklenir, bu da daha fazla veri kullanır. Değişikliği görmek için Instagram'ı yeniden başlat.
 the start-up fix for x86 devices	x86 cihazlar için açılış düzeltmesi
-# context: toasts when a long press of Home gave up waiting on Instagram's developer options to load
 Pure black dark mode	Saf siyah karanlık mod
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	Instagram'ın karanlık modu, siyaha yakın grisi yerine saf siyah kullanır. Alttan açılan menüler de siyah olur. Düğmeler kendi gri tonlarını korur.
 Pure black dark mode isn't in this build	Saf siyah karanlık mod bu derlemede yok

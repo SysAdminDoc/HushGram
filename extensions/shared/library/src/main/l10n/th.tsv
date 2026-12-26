@@ -471,7 +471,6 @@ The same Download on a photo post, and on a carousel showing a photo. Saves the 
 Save photos at full size	บันทึกรูปภาพในขนาดเต็ม
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	"ดาวน์โหลดรูปภาพบนฟีด" จะบันทึกรูปภาพในขนาดที่โพสต์ไว้ แทนสำเนา 1080 พิกเซลที่ Instagram แสดง รูปภาพในตารางจะโหลดใหญ่ขึ้นด้วย ซึ่งใช้ข้อมูลมากขึ้น โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 the start-up fix for x86 devices	การแก้ไขปัญหาการเริ่มต้นสำหรับอุปกรณ์ x86
-# context: toasts when a long press of Home gave up waiting on Instagram's developer options to load
 Pure black dark mode	โหมดมืดสีดำสนิท
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	โหมดมืดของ Instagram จะใช้สีดำสนิทแทนสีเทาเกือบดำ รวมถึงเมนูที่เลื่อนขึ้นมาจากด้านล่างด้วย ส่วนปุ่มต่างๆ จะยังคงใช้สีเทาตามเดิม
 Pure black dark mode isn't in this build	โหมดมืดสีดำสนิทไม่มีอยู่ในบิลด์นี้

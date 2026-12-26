@@ -479,7 +479,6 @@ The same Download on a photo post, and on a carousel showing a photo. Saves the 
 Save photos at full size	以完整尺寸保存照片
 Download feed photos saves a photo at the size it was posted, not the 1080 pixel copy Instagram shows. Grid pictures load larger too, which uses more data. Restart Instagram to see the change.	“下载动态首页照片”会以照片发布时的尺寸保存，而不是 Instagram 显示的 1080 像素副本。网格图片也会以更大尺寸加载，会使用更多数据。请重新启动 Instagram 以应用变更。
 the start-up fix for x86 devices	x86 设备启动修正
-# context: toasts when a long press of Home gave up waiting on Instagram's developer options to load
 Pure black dark mode	AMOLED 纯黑模式
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	将 Instagram 深色模式的近黑灰色改为纯黑，底部滑出的菜单也适用。按钮仍保留原本的灰色。
 Pure black dark mode isn't in this build	这个版本没有 AMOLED 纯黑模式
